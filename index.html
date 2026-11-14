@@ -12678,9 +12678,9 @@ function welcomeInit(){
    A molecule is recognised by its structure, not its formula, so ethanol is not
    dimethyl ether. Three stars under 40 s, two under 90 s. */
 const GAME_ROUNDS = [
-  ['water', 'H₂O', 'Click O in the table, then use Add H on it.'],
+  ['water', 'H₂O', 'Add an O, click it on the bench to select it, then click H twice in the table. Or use Add H on it.'],
   ['ammonia', 'NH₃', 'Nitrogen makes three bonds.'],
-  ['methane', 'CH₄', 'Carbon makes four bonds.'],
+  ['methane', 'CH₄', 'Add a C, click it to select it, then click H four times in the table.'],
   ['carbon dioxide', 'CO₂', 'O=C=O: click a bond twice with the Bond tool to make it double.'],
   ['hydrogen peroxide', 'H₂O₂', 'Two oxygens joined, each with one H.'],
   ['ethene', 'C₂H₄', 'A C=C double bond, then fill the rest with H.'],
@@ -12700,10 +12700,10 @@ function gameKey3(mol){
 const gameStars = s => s < 40 ? 3 : s < 90 ? 2 : 1;
 function gameRound(){
   const r = GAME_ROUNDS[GAME.i]; if(!r){ gameEnd(); return; }
-  GAME._inRound = true; showEmpty3D(298, 380); GAME._inRound = false; L3.showGroups = false; l3SetTool('move');
+  GAME._inRound = true; showEmpty3D(150, 380); GAME._inRound = false; L3.showGroups = false; l3SetTool('move');
   GAME.key = smilesKey(GAME_SMILES[GAME.i]); GAME.t0 = performance.now(); GAME.won = false; GAME.hint = false;
   try{ renderLeft3D(); l3Build(); }catch(e){}
-  say('Build '+r[0]+' from atoms: click elements in the table, join them, fill with Add H.', 'bench');
+  say('Build '+r[0]+' from atoms. Click an atom to select it, then click elements in the table to join them on, or use Add H.', 'bench');
   gameRender();
 }
 function gameStart(){
@@ -22080,7 +22080,7 @@ function renderLeft3D(){
     if(b.dataset.l3poly){ l3Polymerise(); return; }
     if(b.dataset.l3undo){ l3Undo(); return; }
     if(b.dataset.l3add || b.dataset.l3pre || b.dataset.l3iso || b.dataset.l3nuc || b.dataset.l3rm || b.dataset.l3 === 'clear') l3Push();
-    if(b.dataset.l3add){ for(let i=0;i<(ev.shiftKey?5:1);i++) l3Add(b.dataset.l3add); }
+    if(b.dataset.l3add){ l3AddFromTable(b.dataset.l3add, ev.shiftKey ? 5 : 1); }
     else if(b.dataset.l3pre) l3Preset(b.dataset.l3pre);
     else if(b.dataset.l3iso){ const [s, A] = b.dataset.l3iso.split('|'); for(let i=0;i<(ev.shiftKey?5:1);i++) l3Add(s, null, null, null, +A); }
     else if(b.dataset.l3nuc === 'chain'){ for(let i=0;i<14;i++) l3Add('U', ((i%3)-1)*250, (Math.floor(i/3)%3-1)*250, (Math.floor(i/9)-0.5)*250, 235); const u = L3.atoms[L3.atoms.length-1]; l3Neutron(u.x-300, u.y, u.z, 3200, 0, 0); say('Fourteen U-235 and one neutron: watch each split free more.','nuclear'); }
@@ -22224,6 +22224,27 @@ function l3FillH(a){
   }
   return n;
 }
+/* An element clicked in the table joins the selected atom, if both have a free bond:
+   pick a carbon, click H four times, and it is methane. With nothing selected (or no
+   room) the atom drops somewhere free in the box, as before. */
+function l3AddFromTable(sym, n){
+  const e = BY_SYM[sym]; if(!e) return;
+  let joined = 0;
+  for(let i=0;i<n;i++){
+    const s0 = L3.sel;
+    const canJoin = s0 && L3.atoms.includes(s0) && !s0.ion && !l3Metal(s0) && l3Free(s0) > 0 && l3Valence(e) > 0 && !isMetal(e);
+    if(!canJoin){ l3Add(sym); continue; }
+    let ux = 0, uy = 0, uz = 0;
+    l3Bonds(s0).forEach(b=>{ const o = l3Find(l3Other(b, s0.id)); if(!o) return; const d = Math.hypot(o.x-s0.x, o.y-s0.y, o.z-s0.z)||1; ux -= (o.x-s0.x)/d; uy -= (o.y-s0.y)/d; uz -= (o.z-s0.z)/d; });
+    ux += (Math.random()-0.5)*0.9; uy += (Math.random()-0.5)*0.9; uz += (Math.random()-0.5)*0.9;
+    const dn = Math.hypot(ux, uy, uz)||1, a = l3Add(sym, s0.x + ux/dn*110, s0.y + uy/dn*110, s0.z + uz/dn*110); if(!a) continue;
+    let r0 = 110; try{ r0 = l3Len(s0, a, 1); }catch(err){}
+    a.x = s0.x + ux/dn*r0; a.y = s0.y + uy/dn*r0; a.z = s0.z + uz/dn*r0; a.vx = s0.vx; a.vy = s0.vy; a.vz = s0.vz;
+    l3Bond(s0, a, 1); joined++;
+  }
+  if(joined){ const s0 = L3.sel; say(capFirst(e.name)+' joined to the selected '+EL[s0.e].name.toLowerCase()+(l3Free(s0) > 0 ? ': it has room for '+l3Free(s0)+' more.' : ': it is full now.')+' Click empty space to stop joining.', 'bond'); }
+  L3.dirty = true;
+}
 function l3ToolClick(hit, sx, sy){
   const a = hit ? hit.atom : null, k = L3.tool;
   if(k !== 'measure' && !(k === 'bond' && !L3.pend)) l3Push();
@@ -22245,7 +22266,15 @@ function l3ToolClick(hit, sx, sy){
     }
     const ionicPair = (isMetal(EL[p.e]) !== isMetal(EL[q.e])) && Math.abs(EL[p.e].en - EL[q.e].en) >= 1.7;
     if((l3Free(p) > 0 && l3Free(q) > 0) || ionicPair){
-      const nb = l3Bond(p, q, 1); l3Kick(p, q, nb.energy*0.3); l3Note(-nb.energy, 'formed', p, q);
+      /* atoms joined by hand from across the box are brought to the bond's length, the
+         smaller molecule moving to the larger, instead of snapping together at speed */
+      const d0 = Math.hypot(p.x-q.x, p.y-q.y, p.z-q.z);
+      { const mp = l3Molecules().find(m=>m.includes(p)) || [p], mq = l3Molecules().find(m=>m.includes(q)) || [q];
+        const [fix, mov, mv] = mq.length <= mp.length ? [p, q, mq] : [q, p, mp];
+        let r0 = 120; try{ r0 = l3Len(fix, mov, 1); }catch(err){}
+        if(d0 > r0*1.25){ const k = (d0 - r0)/d0, dx = (fix.x-mov.x)*k, dy = (fix.y-mov.y)*k, dz = (fix.z-mov.z)*k;
+          mv.forEach(x=>{ x.x += dx; x.y += dy; x.z += dz; x.vx = fix.vx; x.vy = fix.vy; x.vz = fix.vz; }); } }
+      const nb = l3Bond(p, q, 1); l3Note(-nb.energy, 'formed', p, q);
       say(EL[p.e].name+'\u2013'+EL[q.e].name+' '+(nb.type)+' bond, '+Math.round(nb.energy)+' kJ/mol.','bond');
     } else say((l3Free(p) > 0 ? EL[q.e].name : EL[p.e].name)+' has no room for another bond.','note');
   } else if(k === 'break'){
@@ -22398,7 +22427,7 @@ function l3Build(){
   bar.onclick = ev=>{
     const b = ev.target.closest('button'); if(!b) return;
     setTimeout(()=>{ try{ renderSwitches(); }catch(e){} }, 0);   /* keep the Forces tab's switches in step */
-    if(b.dataset.l3add){ for(let i=0;i<(ev.shiftKey?5:1);i++) l3Add(b.dataset.l3add); }
+    if(b.dataset.l3add){ l3AddFromTable(b.dataset.l3add, ev.shiftKey ? 5 : 1); }
     else if(b.dataset.l3pre) l3Preset(b.dataset.l3pre);
     else if(b.dataset.l3 === 'exit') set3D(false);
     else if(b.dataset.l3 === 'send2d') sendTo2D();
@@ -23070,8 +23099,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 164;
+const VERSION = 165;
 const CHANGELOG = [
+  [165, 'Building by hand is easier. Select an atom, then click an element in the table, and the new atom is joined straight onto it: select a carbon and click H four times for methane. With nothing selected the atom drops into the box as before. Atoms joined with the Bond tool from across the box are now brought together at the right distance instead of snapping together so hard that loose atoms flew off. Build it! now plays at 150 K, so the atoms keep still while you work.'],
   [164, 'Build it!, a game. A new button in the top bar starts ten rounds: water, ammonia, methane, carbon dioxide, hydrogen peroxide, ethene, ethanol, hydrogen cyanide, formaldehyde and acetic acid. Each has to be put together from atoms on the bench (typing its name into Build does not count), and it is recognised by its structure, so the right atoms joined the wrong way are not enough. The clock gives three stars under 40 seconds and two under 90; there is a hint for every round, a skip, and your best score is remembered. It is also on the welcome card and in How do I\u2026?.'],
   [163, 'Three more labels under Show on the molecules. Hybridisation names each central atom sp, sp\u00b2, sp\u00b3, sp\u00b3d or sp\u00b3d\u00b2 from the atoms around it and its lone pairs. Bond lengths labels every bond with its length in picometres, steadied over a moment so the vibration does not blur it. Scale bar shows how long 100 pm (one \u00e5ngstr\u00f6m) is at the current zoom.'],
   [162, 'Oxidation numbers can be shown on every atom (under Show on the molecules): each bond\u2019s electrons go to the more electronegative atom, so the carbon in methane reads \u22124 and in carbon dioxide +4. The Delete tool removes a whole molecule on a double-click. Three new Showcase demonstrations: Boil and condense (a burner, a condenser and a thermometer on a box of water), Mass is conserved (a balance under acid meeting base) and Functional groups (six organic molecules with their groups named). Every demonstration now starts with gravity off and the new labels cleared.'],
