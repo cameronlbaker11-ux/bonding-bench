@@ -363,6 +363,8 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border:1.5px solid va
 .vdel:hover{background:var(--sunk);color:var(--ink)}
 .vault-tip{margin:9px 0 0;font-size:11px;line-height:1.55;color:var(--faint)}
 .mol{position:relative}
+.mol.focused{box-shadow:0 0 0 2px var(--accent),var(--shadow-m)!important}
+.mol .focus-tag{position:absolute;top:-8px;left:12px;background:var(--accent);color:#fff;font:600 9.5px var(--font-ui);letter-spacing:.05em;text-transform:uppercase;padding:2px 7px;border-radius:6px;z-index:1}
 .save-mol{
   position:absolute;top:8px;right:8px;width:22px;height:22px;border-radius:6px;display:flex;
   align-items:center;justify-content:center;color:var(--faint);opacity:0;
@@ -21836,8 +21838,11 @@ function renderPanel3D(){
   purgeRefresh('3', [...kinds.values()].map(k=>{ const q = k.list.reduce((t,x)=>t+(x.ion||0)+(x.fq||0), 0); return ['3:'+k.key, {lists:k.all, n:k.n, label:benchFormula(countsOf(k.list))+(q ? chargeSup(q) : '')}]; }));
   const W3 = 1300, H3 = 975;
   let cards = '';
-  const kindList = [...kinds.values()].slice(0, 12);
-  kindList.forEach(({list, n, key:kkey}, ci)=>{
+  /* the molecule picked with Focus comes first, opened and marked */
+  const isFoc = k => !!(L3.focus && k.all.some(l=>l.some(a=>L3.focus.has(a.id))));
+  const kindList = [...kinds.values()].sort((p, q)=>isFoc(q) - isFoc(p)).slice(0, 12);
+  kindList.forEach(({list, n, key:kkey, all}, ci)=>{
+    const focused = isFoc({all});
     const ids = new Set(list.map(x=>x.id));
     const bl = L3.bonds.filter(b=>ids.has(b.a));
     const nm = l3Named(list, bl);
@@ -21916,8 +21921,8 @@ function renderPanel3D(){
     const proj = list.map(x=>{ const pp = l3Project(x, W3, H3); return {id:x.id, e:x.e, charge:0, dying:0, x:pp.x, y:pp.y}; });
     const sketch = list.length > 1 && list.length <= 150 ? structSVG({key:'3d'+list[0].id+'-'+Math.round(L3.yaw*4)+Math.round(L3.pitch*4), atoms:proj, bonds:bl}) : '';
     const netQ = list.reduce((t,x)=>t+(x.ion||0)+(x.fq||0), 0);
-    const ck = '3|'+benchFormula(countsOf(list))+'|'+(nm.name||''), open = cardOpen(ck, ci, kindList.length);
-    cards += '<div class="mol '+(open ? 'open' : 'shut')+(PURGE.sel.has('3:'+kkey) ? ' picked' : '')+'">'+purgeActs('3:'+kkey, n)+'<div class="mol-head" data-cardkey="'+escAttr(ck)+'" role="button" tabindex="0" aria-expanded="'+open+'"><div class="mol-top"><span class="formula">'+subHtml(benchFormula(countsOf(list)))+(netQ ? '<sup>'+(Math.abs(netQ) > 1 ? Math.abs(netQ) : '')+(netQ > 0 ? '+' : '\u2212')+'</sup>' : '')+
+    const ck = '3|'+benchFormula(countsOf(list))+'|'+(nm.name||''), open = focused || cardOpen(ck, ci, kindList.length);
+    cards += '<div class="mol '+(open ? 'open' : 'shut')+(PURGE.sel.has('3:'+kkey) ? ' picked' : '')+(focused ? ' focused' : '')+'">'+(focused ? '<span class="focus-tag">Focused</span>' : '')+purgeActs('3:'+kkey, n)+'<div class="mol-head" data-cardkey="'+escAttr(ck)+'" role="button" tabindex="0" aria-expanded="'+open+'"><div class="mol-top"><span class="formula">'+subHtml(benchFormula(countsOf(list)))+(netQ ? '<sup>'+(Math.abs(netQ) > 1 ? Math.abs(netQ) : '')+(netQ > 0 ? '+' : '\u2212')+'</sup>' : '')+
       (n>1?'<span style="font-size:11px;color:var(--muted)"> \u00d7'+n+'</span>':'')+
       '</span><span class="mol-name">'+(nm.name||'')+'<i class="chev">\u203a</i></span></div>'+
       '<div class="badges">'+badges+'</div></div>'+
@@ -21933,7 +21938,8 @@ function renderPanel3D(){
     const cc = e.c && CONCEPTS[e.c];
     return '<div class="p3-ev'+(cc ? ' lk' : '')+'"'+(cc ? ' data-learn="'+e.c+'" title="Learn: '+cc.name+'" style="--ec:'+CONCEPT_CATS[cc.cat].col+'"' : '')+'><i>'+(cc ? cc.g : ic)+'</i><span>'+w+'</span><em>'+(Math.abs(e.dE) >= 1 ? (e.dE < 0 ? '\u2212' : '+')+Math.round(Math.abs(e.dE))+' kJ' : '')+(ago ? ' \u00b7 '+ago+' s' : '')+'</em></div>';
   }).join('')+'</div>';
-  if(host._html !== html){ host.innerHTML = html; host._html = html; }
+  if(host._html !== html){ host.innerHTML = html; host._html = html;
+    if(L3.focus && L3._focusShown !== L3.focus){ L3._focusShown = L3.focus; const fc = host.querySelector('.mol.focused'); if(fc) setTimeout(()=>{ try{ fc.scrollIntoView({block:'nearest', behavior:'smooth'}); }catch(e){} }, 30); } }
   if(!host._learn){ host._learn = true; host.addEventListener('click', ev=>{ const L = ev.target.closest('[data-learn]'); if(L) openConcept(L.dataset.learn); }); }
   wireCardToggles(host, renderPanel3D);
   /* the chart lives outside the rebuilt html, so it keeps its canvas */
@@ -22334,7 +22340,7 @@ function l3ToolClick(hit, sx, sy){
   } else if(k === 'focus'){
     if(!a){ L3.focus = null; say('Showing everything again.', 'bench'); L3.dirty = true; return; }
     const mol = l3Molecules().find(m=>m.includes(a)) || [a];
-    L3.focus = new Set(mol.map(x=>x.id));
+    L3.focus = new Set(mol.map(x=>x.id)); try{ setTab('bench'); }catch(e){}
     const t = {x:mol.reduce((s2,x)=>s2+x.x,0)/mol.length, y:mol.reduce((s2,x)=>s2+x.y,0)/mol.length, z:mol.reduce((s2,x)=>s2+x.z,0)/mol.length};
     try{ l3CamTo(t, Math.max(l3MinDist(t), Math.min(L3.dist, 1100)), true); }catch(e){}
     say('Focused on one molecule. Click another to switch, or empty space to see everything.', 'bench'); L3.dirty = true;
@@ -23099,8 +23105,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 165;
+const VERSION = 166;
 const CHANGELOG = [
+  [166, 'Focus now picks out the molecule in the panel on the right as well: its card moves to the top, opens, and is outlined and tagged Focused.'],
   [165, 'Building by hand is easier. Select an atom, then click an element in the table, and the new atom is joined straight onto it: select a carbon and click H four times for methane. With nothing selected the atom drops into the box as before. Atoms joined with the Bond tool from across the box are now brought together at the right distance instead of snapping together so hard that loose atoms flew off. Build it! now plays at 150 K, so the atoms keep still while you work.'],
   [164, 'Build it!, a game. A new button in the top bar starts ten rounds: water, ammonia, methane, carbon dioxide, hydrogen peroxide, ethene, ethanol, hydrogen cyanide, formaldehyde and acetic acid. Each has to be put together from atoms on the bench (typing its name into Build does not count), and it is recognised by its structure, so the right atoms joined the wrong way are not enough. The clock gives three stars under 40 seconds and two under 90; there is a hint for every round, a skip, and your best score is remembered. It is also on the welcome card and in How do I\u2026?.'],
   [163, 'Three more labels under Show on the molecules. Hybridisation names each central atom sp, sp\u00b2, sp\u00b3, sp\u00b3d or sp\u00b3d\u00b2 from the atoms around it and its lone pairs. Bond lengths labels every bond with its length in picometres, steadied over a moment so the vibration does not blur it. Scale bar shows how long 100 pm (one \u00e5ngstr\u00f6m) is at the current zoom.'],
