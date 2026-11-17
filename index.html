@@ -682,6 +682,12 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border:1.5px solid va
 #gameCard .gm-dots i{flex:1;height:5px;border-radius:3px;background:var(--line)}
 #gameCard .gm-dots i.d1{background:#E8C26A}#gameCard .gm-dots i.d2{background:#E0A526}#gameCard .gm-dots i.d3{background:#C98A10}#gameCard .gm-dots i.sk{background:#C9CDD2}#gameCard .gm-dots i.cur{background:#B5651D}
 #gameCard .gm-win{margin-top:8px;padding:8px 10px;border-radius:9px;background:#FBF3E2;color:#8A5A12;font-size:13px;font-weight:600}
+.qz-q{margin:8px 0 8px;font-family:var(--font-display);font-size:19px;line-height:1.3;font-weight:500}
+.qz-opt{display:block;width:100%;text-align:left;margin-top:6px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font:13px/1.4 var(--font-ui);cursor:pointer;color:var(--ink)}
+.qz-opt:hover:not(:disabled){border-color:var(--ink-2);background:var(--sunk)}
+.qz-opt.right{border-color:#2A7A48;background:#EAF5EC;color:#1E5B35;font-weight:600}
+.qz-opt.wrong{border-color:#C0503A;background:#FBECE8;color:#8F3524}
+.qz-opt.dim{opacity:.5}
 #gameCard .gm-sum{margin:8px 0 0;font-size:13px;line-height:1.55;color:var(--ink-2)}
 .lab-btn{color:#2A7A78!important;font-weight:600}
 #labCard{width:min(340px,calc(100vw - 32px));max-height:calc(100vh - 176px);overflow:auto}
@@ -700,6 +706,9 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border:1.5px solid va
 .lb-big{display:flex;align-items:center;gap:10px;margin:8px 0 2px}
 .lb-big span{font-family:var(--font-mono);font-size:28px;font-weight:500}
 .lb-big i{width:26px;height:26px;border-radius:50%;border:1px solid var(--line);background:#fff;transition:background .5s}
+.lb-bulb{width:44px!important;height:44px!important;background:#EBECE8;transition:background .6s,box-shadow .6s}
+.lb-adds{display:flex;flex-wrap:wrap;gap:5px}
+.lb-adds .gm-btn{padding:5px 9px;font-size:12px}
 .lb-chart{display:block;width:100%;height:150px;margin:8px 0 2px}
 .lb-seg{display:flex;gap:3px;margin-top:9px;background:var(--sunk);border-radius:9px;padding:3px}
 .lb-seg button{flex:1;border:0;background:none;border-radius:7px;padding:5px 4px;font:500 11px var(--font-ui);color:var(--ink-2);cursor:pointer}
@@ -1498,7 +1507,7 @@ abbr.gl{text-decoration:none;border-bottom:1px dotted currentColor;cursor:help}
     <span class="chip" id="benchRT">RT 2.48 kJ/mol</span>
     <button class="ghost-btn help-btn" id="helpBtn" type="button" title="Find any feature: type what you want to do (press /)">How do I&hellip;?</button>
     <button class="ghost-btn show-btn" id="showBtn" type="button" title="One-click demonstrations of everything the bench can do">Showcase</button>
-    <button class="ghost-btn play-btn" id="playBtn" type="button" title="A game: build molecules from atoms against the clock">Build it!</button>
+    <button class="ghost-btn play-btn" id="playBtn" type="button" title="Games: predict what a reaction does, or build molecules from atoms against the clock">Games</button>
     <button class="ghost-btn lab-btn" id="labBtn" type="button" title="Experiments to run yourself: a titration and the gas laws, with live charts">Labs</button>
     <button class="ghost-btn course-btn" id="courseBtn" type="button" title="A whole chemistry course taught on the bench: lessons, guided bench time and free bench time">Course</button>
     <button class="ghost-btn ana-btn" id="anaBtn" type="button" title="Look at one to four compounds in depth: structure, bonds, shape, electrons, polarity, acids and bases, spectra, and how they react together">Analyse</button>
@@ -12798,7 +12807,7 @@ function gameRound(){
   gameRender();
 }
 function gameOpen(){
-  if(CRS.on || LEARN.on || ANA.on){ say('Leave '+(CRS.on ? 'the course' : ANA.on ? 'Analyse' : 'Learn mode')+' first, then press Build it! again.', 'bench'); return false; }
+  if(CRS.on || LEARN.on || ANA.on){ say('Leave '+(CRS.on ? 'the course' : ANA.on ? 'Analyse' : 'Learn mode')+' first, then press Games again.', 'bench'); return false; }
   try{ closeShowcase(); closeWelcome(true); closeFinder(); }catch(e){}
   try{ SHOWC.i = -1; renderDemoCard(); }catch(e){}
   try{ if(LAB.on) labStop(); }catch(e){}
@@ -12806,9 +12815,9 @@ function gameOpen(){
   return true;
 }
 /* the button opens the pack chooser; choosing a pack starts it */
-function gameStart(){ if(!gameOpen()) return; GAME.on = true; GAME.menu = true; GAME.rounds = []; clearInterval(GAME.timer); gameRender(); }
+function gameStart(){ if(!gameOpen()) return; QUIZ.on = false; GAME.on = true; GAME.menu = true; GAME.rounds = []; clearInterval(GAME.timer); gameRender(); }
 function gamePlay(pack, rounds, label){
-  if(!gameOpen()) return;
+  if(!gameOpen()) return; QUIZ.on = false;
   GAME.on = true; GAME.menu = false; GAME.pack = pack; GAME.label = label; GAME.rounds = rounds; GAME.i = 0; GAME.res = [];
   sfx('start'); gameRound();
   clearInterval(GAME.timer); GAME.timer = setInterval(gameTick, 400);
@@ -12816,7 +12825,7 @@ function gamePlay(pack, rounds, label){
 function gameStop(){ GAME.on = false; clearInterval(GAME.timer); el('gameCard').hidden = true; L3.shiftX = 0; try{ l3FitView(true); }catch(e){} }
 function gameTick(){
   if(!GAME.on){ clearInterval(GAME.timer); return; }
-  if(GAME.won || !GAME.key || GAME.menu){ return; }
+  if(GAME.won || !GAME.key || GAME.menu || QUIZ.on){ return; }
   const sec = (performance.now() - GAME.t0)/1000;
   const ck = el('gmClock'); if(ck) ck.textContent = Math.floor(sec)+' s';
   const sk = el('gmStars'); if(sk){ const n = gameStars(sec); const t = '★'.repeat(n)+'☆'.repeat(3-n); if(sk.textContent !== t) sk.textContent = t; }
@@ -12843,8 +12852,11 @@ function gameEnd(){
 function gameRender(end, stars, made){
   const c = el('gameCard'); if(!c) return; c.hidden = false;
   if(GAME.menu){
-    c.innerHTML = '<div class="gm-top"><span>Build it!</span><button type="button" data-gm="close">Close ✕</button></div>'+
-      '<h3>Choose a pack</h3><p class="gm-hint">Build each molecule from atoms, against the clock. Three stars under 40 seconds.</p>'+
+    let qb = 0; try{ qb = +localStorage.getItem('bondingbench.quizbest') || 0; }catch(e){}
+    c.innerHTML = '<div class="gm-top"><span>Games</span><button type="button" data-gm="close">Close \u2715</button></div>'+
+      '<h3>What happens?</h3><p class="gm-hint">Predict the outcome of a reaction, then watch the bench run it.</p>'+
+      '<button type="button" class="gm-pack" data-gm="quiz"><b>What happens?</b><span>Twelve reactions: metals in acid, solutions that make solids, gases that meet.</span><em>'+(qb ? 'best '+qb+' of '+QUIZ_ROUNDS.length : QUIZ_ROUNDS.length+' questions')+'</em></button>'+
+      '<h3 style="margin-top:14px">Build it!</h3><p class="gm-hint">Build each molecule from atoms, against the clock. Three stars under 40 seconds.</p>'+
       GAME_PACKS.map(p=>'<button type="button" class="gm-pack" data-gmpack="'+p.k+'"><b>'+p.name+'</b><span>'+p.d+'</span><em>'+(GAME.best[p.k] ? GAME.best[p.k]+' ★ of '+p.rounds.length*3 : p.rounds.length+' molecules')+'</em></button>').join('')+
       '<details class="gm-own"><summary>Make your own set (for a class)</summary>'+
         '<p class="gm-hint">Type molecule names, separated by commas. You get a link: anyone who opens it plays your set.</p>'+
@@ -12875,14 +12887,67 @@ function gameRender(end, stars, made){
   /* the bench moves over so the card does not cover the atoms */
   try{ const rc = l3Canvas().getBoundingClientRect(), rd = c.getBoundingClientRect(); const ov = Math.max(0, Math.min(rc.right, rd.right) - Math.max(rc.left, rd.left)); L3.shiftX = rc.width - ov < 280 ? 0 : Math.round(ov/2); }catch(e){}
 }
+/* ---------- What happens? ----------
+   A reaction is named, three outcomes are offered, and then the bench runs it so the
+   answer can be seen rather than taken on trust. */
+const QUIZ_ROUNDS = [
+  ['naw', 'A piece of sodium is dropped into water.', ['It fizzes: hydrogen gas comes off and sodium hydroxide is left', 'Nothing: sodium does not react with water', 'It makes sodium oxide and oxygen gas'], 'Sodium gives its outer electron away so easily that it takes water apart: each water that accepts an electron loses an H, the H atoms pair up as H\u2082, and Na\u207a and OH\u207b stay in solution.'],
+  ['cuacid', 'Copper metal is put into hydrochloric acid.', ['Nothing happens', 'It fizzes, giving off hydrogen', 'The copper dissolves and turns the acid blue'], 'Copper holds its electrons more tightly than H\u207a can pull them away (it sits below hydrogen in the reactivity series), so nothing happens.'],
+  ['znacid', 'Zinc metal is put into hydrochloric acid.', ['It fizzes: hydrogen comes off and the zinc dissolves as Zn\u00b2\u207a', 'Nothing happens', 'Chlorine gas comes off'], 'Zinc sits above hydrogen in the reactivity series: it hands electrons to H\u207a, which pairs up as H\u2082 gas, and the zinc goes into solution as Zn\u00b2\u207a.'],
+  ['neutral', 'Sodium hydroxide solution is added to hydrochloric acid.', ['They neutralise: water forms, and Na\u207a and Cl\u207b are left in solution', 'A solid forms and sinks', 'Hydrogen gas comes off'], 'OH\u207b takes a proton from H\u2083O\u207a and both become water. The sodium and chloride ions just watch: evaporate the water and they are left as salt.'],
+  ['agcl', 'Silver nitrate solution is mixed with salt water.', ['A white solid, silver chloride, forms', 'Nothing: all four ions stay dissolved', 'Silver metal comes out'], 'Silver ions and chloride ions hold each other more strongly than water can hold them apart, so they come out as solid AgCl. Na\u207a and NO\u2083\u207b stay dissolved.'],
+  ['pbi2', 'Lead nitrate solution is mixed with potassium iodide solution.', ['A bright yellow solid, lead iodide, forms', 'A white solid forms', 'The colourless solutions stay clear'], 'Pb\u00b2\u207a and I\u207b meet and fall out of solution as yellow lead iodide: the \u201cgolden rain\u201d. K\u207a and NO\u2083\u207b stay dissolved.'],
+  ['zncu', 'A strip of zinc is dipped into copper sulfate solution.', ['Copper metal comes out on the zinc, and zinc dissolves', 'Nothing happens', 'Zinc sulfate comes out as a white solid'], 'Zinc is the more reactive metal: it gives its electrons to Cu\u00b2\u207a. Copper ions become copper metal and zinc atoms become Zn\u00b2\u207a ions. It is the reaction inside a battery.'],
+  ['agcu', 'A copper wire is dipped into silver nitrate solution.', ['Silver metal grows on the wire, and copper dissolves', 'Nothing happens', 'Copper nitrate comes out as a solid'], 'Copper is more reactive than silver: it gives electrons to Ag\u207a. Silver comes out as metal and copper goes into solution as Cu\u00b2\u207a.'],
+  ['br2', 'Ethene gas is bubbled through bromine.', ['The bromine adds across the C=C double bond', 'Nothing: ethene does not react with bromine', 'The ethene burns'], 'The double bond opens and one bromine atom joins each carbon, giving 1,2-dibromoethane. It is the test for a C=C bond: the orange bromine colour disappears.'],
+  ['nh3hcl', 'Ammonia gas meets hydrogen chloride gas.', ['A white smoke of ammonium chloride forms', 'Nothing: two gases cannot react', 'Nitrogen and hydrogen gas form'], 'HCl hands its proton to ammonia\u2019s lone pair, making NH\u2084\u207a and Cl\u207b, which stick together as tiny crystals of ammonium chloride: a white smoke.'],
+  ['mgw', 'Magnesium ribbon is put into cold water.', ['Hardly anything happens until it is heated', 'It fizzes violently, like sodium', 'The magnesium dissolves at once'], 'Magnesium is reactive, but far less so than sodium, and a thin oxide layer protects it. In cold water it barely reacts; in steam it reacts fast.'],
+  ['saltaq', 'A crystal of table salt is dropped into water.', ['It dissolves: the water pulls Na\u207a and Cl\u207b ions apart', 'It reacts to make hydrogen gas', 'Nothing: the crystal stays whole'], 'No new substance forms. Water molecules surround the ions at the corners and edges of the crystal and pull them off one at a time: dissolving is a physical change.']
+];
+const QUIZ = {on:false, i:0, score:0, pick:-1, order:[]};
+function quizStart(){ if(!gameOpen()) return; GAME.on = true; GAME.menu = false; clearInterval(GAME.timer); QUIZ.on = true; QUIZ.i = 0; QUIZ.score = 0; sfx('start'); quizRound(); }
+function quizRound(){
+  const r = QUIZ_ROUNDS[QUIZ.i]; QUIZ.pick = -1;
+  if(!r){ quizRender(true); sfx('end'); return; }
+  QUIZ.order = [0, 1, 2].sort(()=>Math.random() - 0.5);
+  GAME._inRound = true; try{ showEmpty3D(298, 540); }catch(e){} GAME._inRound = false;
+  quizRender();
+}
+function quizAnswer(k){
+  if(QUIZ.pick >= 0) return; const r = QUIZ_ROUNDS[QUIZ.i]; QUIZ.pick = k;
+  const right = QUIZ.order[k] === 0; if(right) QUIZ.score++; sfx(right ? 'win' : 'skip');
+  GAME._inRound = true; try{ showScene(r[0]); }catch(e){} GAME._inRound = false;
+  quizRender();
+}
+function quizRender(end){
+  const c = el('gameCard'); if(!c) return; c.hidden = false; const N = QUIZ_ROUNDS.length;
+  if(end){
+    try{ const b = +localStorage.getItem('bondingbench.quizbest') || 0; if(QUIZ.score > b) localStorage.setItem('bondingbench.quizbest', String(QUIZ.score)); }catch(e){}
+    c.innerHTML = '<div class="gm-top"><span>What happens? \u00b7 finished</span><button type="button" data-gm="close">Close \u2715</button></div><h3>'+QUIZ.score+' of '+N+'</h3>'+
+      '<p class="gm-sum">'+(QUIZ.score === N ? 'Every one right.' : QUIZ.score >= N*0.75 ? 'Well predicted.' : 'Chemistry has a few surprises: try again and watch each one run.')+'</p>'+
+      '<div class="gm-row"><button type="button" class="gm-btn gm-go" data-gm="quiz">Play again</button><button type="button" class="gm-btn" data-gm="packs">Other games</button></div>';
+  } else {
+    const r = QUIZ_ROUNDS[QUIZ.i], done = QUIZ.pick >= 0;
+    c.innerHTML = '<div class="gm-top"><span>What happens? \u00b7 '+(QUIZ.i+1)+' of '+N+'</span><button type="button" data-gm="close">Quit \u2715</button></div>'+
+      '<p class="qz-q">'+r[1]+'</p>'+
+      QUIZ.order.map((o, k)=>'<button type="button" class="qz-opt'+(done ? (o === 0 ? ' right' : k === QUIZ.pick ? ' wrong' : ' dim') : '')+'" data-qz="'+k+'"'+(done ? ' disabled' : '')+'>'+r[2][o]+'</button>').join('')+
+      (done ? '<p class="gm-hint"><b>'+(QUIZ.order[QUIZ.pick] === 0 ? 'Right.' : 'Not this time.')+'</b> '+r[3]+' Watch it happen on the bench.</p>'+
+        '<div class="gm-row"><span class="gm-f" style="margin-right:auto">'+QUIZ.score+' right so far</span><button type="button" class="gm-btn gm-go" data-gm="qznext">'+(QUIZ.i + 1 < N ? 'Next \u2192' : 'See your score')+'</button></div>'
+       : '<p class="gm-hint">Pick what you think will happen. Then the bench runs it.</p>');
+  }
+  try{ const rc = l3Canvas().getBoundingClientRect(), rd = c.getBoundingClientRect(); const ov = Math.max(0, Math.min(rc.right, rd.right) - Math.max(rc.left, rd.left)); L3.shiftX = rc.width - ov < 280 ? 0 : Math.round(ov/2); l3FitView(true); }catch(e){}
+}
 function gameInit(){
   const b = el('playBtn'); if(b) b.onclick = gameStart;
   el('gameCard').addEventListener('keydown', ev=>ev.stopPropagation());
   el('gameCard').addEventListener('click', ev=>{
+    const qz = ev.target.closest('[data-qz]'); if(qz){ quizAnswer(+qz.dataset.qz); return; }
     const pk = ev.target.closest('[data-gmpack]');
     if(pk){ const p = GAME_PACKS.find(x=>x.k === pk.dataset.gmpack); if(p) gamePlay(p.k, p.rounds, 'Build it! · '+p.name); return; }
     const t = ev.target.closest('[data-gm]'); if(!t) return; const k = t.dataset.gm;
-    if(k === 'close'){ gameStop(); }
+    if(k === 'close'){ QUIZ.on = false; gameStop(); }
+    else if(k === 'quiz'){ quizStart(); }
+    else if(k === 'qznext'){ QUIZ.i++; quizRound(); }
     else if(k === 'packs'){ gameStart(); }
     else if(k === 'again'){ gamePlay(GAME.pack, GAME.rounds, GAME.label); }
     else if(k === 'hint'){ GAME.hint = true; gameRender(); }
@@ -12942,6 +13007,15 @@ function labStart(kind){
     labTint(null); LAB.drops = 0; LAB.trace = [[0, labPH().pH]]; LAB.ind = LAB.ind || 'phph'; LAB.eq = null; LAB.turned = false;
     try{ l3MixToggle(true); }catch(e){}
     say('Hydrochloric acid in water, standing for 0.1 mol/L: six H₃O⁺ and six Cl⁻ among the water molecules. Add sodium hydroxide a drop at a time.', 'bench');
+  } else if(kind === 'melt'){
+    labTint(null); showEmpty3D(120, 540); l3Crystal('ice'); L3.box = L3.boxTo = 1000; L3.dist = 2600;
+    LAB.T = 120; LAB.ramp = false; LAB.pts = []; LAB.hbE = null; LAB.mob = null; LAB.prev = null;
+    say('A crystal of ice at 120 K. Every water molecule is held in place by hydrogen bonds to its neighbours.', 'bench');
+  } else if(kind === 'cond'){
+    labTint(null); showEmpty3D(298, 430); l3Bulk([['water', 44]], true);
+    LAB.added = []; LAB.trace = []; LAB.t0 = performance.now();
+    try{ l3MixToggle(true); }catch(e){}
+    say('Pure water: almost no ions, so the bulb stays dark. Add something and see.', 'bench');
   } else {
     labTint(null); showEmpty3D(300, 1000);
     for(let i=0;i<50;i++) l3Add('He');
@@ -12953,6 +13027,15 @@ function labStart(kind){
   sfx('start'); labRender();
   clearInterval(LAB.timer); LAB.timer = setInterval(labTick, 500);
 }
+const LAB_SUBS = {
+  salt:['Table salt', ()=>{ for(let i=0;i<3;i++) l3BuildAny('[Na+].[Cl-]'); }, 'an ionic solid: water pulls its Na\u207a and Cl\u207b apart, and they carry the current'],
+  hcl:['Hydrochloric acid', ()=>{ for(let i=0;i<3;i++) l3BuildAny('HCl'); }, 'a strong acid: every HCl gives its proton to water, making H\u2083O\u207a and Cl\u207b'],
+  acetic:['Vinegar (acetic acid)', ()=>{ for(let i=0;i<3;i++) l3BuildAny('acetic acid'); }, 'a weak acid: only a few molecules in a thousand ionise, so the bulb barely glows'],
+  sugar:['Sugar', ()=>{ l3BuildAny('glucose'); }, 'it dissolves as whole molecules: no ions, so no current'],
+  ethanol:['Alcohol (ethanol)', ()=>{ for(let i=0;i<3;i++) l3BuildAny('ethanol'); }, 'it mixes with water as whole molecules: no ions, so no current']
+};
+function labIons(){ let n = 0; for(const m of l3Molecules()){ const q = m.reduce((t, a)=>t + (a.ion||0) + (a.fq||0), 0); if(Math.abs(q) > 0.5) n++; } return n; }
+function labAdd(k){ const S = LAB_SUBS[k]; if(!S) return; try{ S[1](); }catch(e){} LAB.added.push(k); LAB.last = k; sfx('drop'); labTick(); labRender(); }
 function labDrop(n){
   for(let i=0;i<n;i++){ l3BuildAny('[Na+].[OH-]'); LAB.drops++; LAB.trace.push([LAB.drops, labPH().pH]); }
   sfx('drop'); labTick();
@@ -12975,6 +13058,28 @@ function labTick(){
     if(LAB.ind === 'phph' && col && !LAB.turned){ LAB.turned = true; sfx('turn'); say('The indicator has turned pink: the acid is used up. That is the end point.', 'discovery'); }
     const msg = el('lbMsg'); if(msg){ const t = LAB.eq == null ? 'Each drop brings one OH⁻. It takes a proton from an H₃O⁺ and both become water. The six H₃O⁺ stand for 0.1 mol/L acid.' : r.net === 0 ? 'Neutral: every H₃O⁺ has met an OH⁻. It took '+LAB.eq+' drops for 6 H₃O⁺, one for one.' : 'Past the end point: the extra OH⁻ has nothing left to react with, so the pH jumps. Equivalence was at '+LAB.eq+' drops.'; if(msg.textContent !== t) msg.textContent = t; }
     labDraw();
+  } else if(LAB.kind === 'melt'){
+    if(LAB.ramp){ LAB.T = Math.min(560, LAB.T + 4); showK(LAB.T); if(LAB.T >= 560){ LAB.ramp = false; labRender(); } }
+    const waters = L3.atoms.filter(a=>EL[a.e].sym === 'O').length || 1, hb = (L3.hb||[]).length/waters;
+    LAB.hbE = LAB.hbE == null ? hb : LAB.hbE + (hb - LAB.hbE)*0.4;
+    /* how far each molecule has moved since the last reading, with the drift of the whole lump taken off */
+    { const O = L3.atoms.filter(a=>EL[a.e].sym === 'O'), cur = new Map(O.map(a=>[a.id, [a.x, a.y, a.z]]));
+      if(LAB.prev && O.length){ let cx = 0, cy = 0, cz = 0, n = 0; const d = []; for(const a of O){ const p = LAB.prev.get(a.id); if(!p) continue; d.push([a.x-p[0], a.y-p[1], a.z-p[2]]); cx += a.x-p[0]; cy += a.y-p[1]; cz += a.z-p[2]; n++; }
+        if(n){ cx /= n; cy /= n; cz /= n; const m = d.reduce((t, v)=>t + Math.hypot(v[0]-cx, v[1]-cy, v[2]-cz), 0)/n; LAB.mob = LAB.mob == null ? m : LAB.mob + (m - LAB.mob)*0.35; } }
+      LAB.prev = cur; }
+    const T = Math.round(L3.Tkin || LAB.T);
+    if(LAB.ramp || !LAB.pts.length) LAB.pts.push([T, LAB.hbE]);
+    const a = el('lbT'); if(a) a.textContent = T+' K \u00b7 '+(T - 273)+' \u00b0C';
+    const b = el('lbP'); if(b) b.textContent = LAB.hbE.toFixed(2);
+    const st = LAB.hbE > 1.55 ? 'Solid: nearly every hydrogen bond is in place and the molecules only vibrate.' : LAB.hbE > 0.75 ? 'Liquid: the lattice has gone. Hydrogen bonds still form, but they break and re-form as the molecules slide past each other.' : 'Gas: the molecules have broken free and fly apart. Hardly any hydrogen bonds are left.';
+    const m = el('lbMsg'); if(m && m.textContent !== st) m.textContent = st;
+    labDraw();
+  } else if(LAB.kind === 'cond'){
+    const n = labIons(); LAB.trace.push(n); if(LAB.trace.length > 120) LAB.trace.shift();
+    const bulb = el('lbBulb'); if(bulb){ const g2 = clamp(n/6, 0, 1); bulb.style.background = 'rgb('+Math.round(235 + 20*g2)+','+Math.round(236 - 20*(1-g2)*0 + 0)+','+Math.round(232 - 150*g2)+')'; bulb.style.boxShadow = g2 > 0.02 ? '0 0 '+Math.round(8 + 34*g2)+'px '+Math.round(2 + 12*g2)+'px rgba(255,205,60,'+(0.25 + 0.6*g2).toFixed(2)+')' : 'none'; }
+    const a = el('lbP'); if(a) a.textContent = n+' free ion'+(n === 1 ? '' : 's');
+    const b = el('lbV'); if(b) b.textContent = n === 0 ? 'dark' : n < 3 ? 'a faint glow' : n < 6 ? 'glowing' : 'bright';
+    labDraw();
   } else if(LAB.kind === 'gas'){
     LAB.Pe = LAB.Pe ? LAB.Pe + ((L3.P||0) - LAB.Pe)*0.25 : (L3.P||0);
     const V = Math.pow(2*L3.box/1000, 3), T = Math.round(L3.Tkin || 0);
@@ -12991,8 +13096,8 @@ function labStats(){
     : '<b>P ÷ T = '+m.toFixed(2)+' ± '+sd.toFixed(2)+'</b> for every point: pressure rises in step with temperature in kelvin, and the line heads for zero pressure at 0 K.';
 }
 function labDraw(){
-  const cv = el('lbChart'); if(!cv) return; const dpr = Math.min(window.devicePixelRatio||1, 2), W = cv.clientWidth || 290, H = 150;
-  if(cv.width !== W*dpr){ cv.width = W*dpr; cv.height = H*dpr; }
+  const cv = el('lbChart'); if(!cv) return; const dpr = Math.min(window.devicePixelRatio||1, 2), W = cv.clientWidth || 290, H = cv.clientHeight || 150;
+  if(cv.width !== W*dpr || cv.height !== H*dpr){ cv.width = W*dpr; cv.height = H*dpr; }
   const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
   const L = 30, R = 8, T = 8, B = 22, pw = W - L - R, ph = H - T - B;
   g.strokeStyle = '#D9DCE0'; g.lineWidth = 1; g.strokeRect(L + 0.5, T + 0.5, pw, ph);
@@ -13005,6 +13110,20 @@ function labDraw(){
     if(LAB.eq != null){ g.strokeStyle = 'rgba(42,122,72,.7)'; g.setLineDash([2, 3]); g.beginPath(); g.moveTo(X(LAB.eq), T); g.lineTo(X(LAB.eq), T + ph); g.stroke(); g.setLineDash([]); g.fillStyle = '#2A7A48'; g.fillText('equivalence', Math.min(L + pw - 30, X(LAB.eq)), T + 10); }
     g.strokeStyle = '#2F5BEA'; g.lineWidth = 2; g.lineJoin = 'round'; g.beginPath(); LAB.trace.forEach(([d, p], k)=>{ k ? g.lineTo(X(d), Y(p)) : g.moveTo(X(d), Y(p)); }); g.stroke();
     g.fillStyle = '#2F5BEA'; LAB.trace.forEach(([d, p])=>{ g.beginPath(); g.arc(X(d), Y(p), 2.6, 0, 6.3); g.fill(); });
+  } else if(LAB.kind === 'melt'){
+    const X = v => L + clamp((v - 100)/480, 0, 1)*pw, Y = v => T + (1 - clamp(v, 0, 2.1)/2.1)*ph;
+    g.textAlign = 'right'; [0, 1, 2].forEach(v=>g.fillText(v, L - 4, Y(v)));
+    [[273, 'melts 273 K'], [373, 'boils 373 K']].forEach(([v, t])=>{ g.strokeStyle = '#D5D9DE'; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(X(v), T); g.lineTo(X(v), T + ph); g.stroke(); g.setLineDash([]); g.textAlign = 'center'; g.fillStyle = '#A3A8AF'; g.fillText(t, X(v), T + 9); });
+    g.fillStyle = '#8E949C'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillText('temperature, K (100 to 580)', L + pw/2, H - 5);
+    g.save(); g.translate(9, T + ph/2); g.rotate(-Math.PI/2); g.fillText('H-bonds per molecule', 0, 0); g.restore();
+    g.strokeStyle = '#2F5BEA'; g.lineWidth = 2; g.lineJoin = 'round'; g.beginPath(); LAB.pts.forEach(([x, y], k)=>{ k ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y)); }); g.stroke();
+    if(LAB.pts.length){ const p = LAB.pts[LAB.pts.length-1]; g.fillStyle = '#2F5BEA'; g.beginPath(); g.arc(X(p[0]), Y(p[1]), 3.5, 0, 6.3); g.fill(); }
+  } else if(LAB.kind === 'cond'){
+    const tr = LAB.trace, ymax = Math.max(8, ...tr) + 1, X = k => L + k/119*pw, Y = v => T + (1 - v/ymax)*ph;
+    g.textAlign = 'right'; g.fillText(ymax, L - 4, T + 4); g.fillText('0', L - 4, T + ph);
+    g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillText('the last minute', L + pw/2, H - 5);
+    g.save(); g.translate(9, T + ph/2); g.rotate(-Math.PI/2); g.fillText('free ions', 0, 0); g.restore();
+    g.strokeStyle = '#D9A21B'; g.lineWidth = 2; g.lineJoin = 'round'; g.beginPath(); tr.forEach((v, k)=>{ const x = X(k + 120 - tr.length); k ? g.lineTo(x, Y(v)) : g.moveTo(x, Y(v)); }); g.stroke();
   } else {
     const P = LAB.pts, pv = LAB.mode === 'pv', xs = P.map(p=>pv ? p.V : p.T), ys = P.map(p=>p.P);
     const xmax = Math.max(pv ? 2 : 600, ...xs)*1.1, ymax = Math.max(50, ...ys)*1.15, X = v => L + v/xmax*pw, Y = v => T + (1 - v/ymax)*ph;
@@ -13025,6 +13144,7 @@ function labRender(){
     c.innerHTML = '<div class="gm-top"><span>Labs</span><button type="button" data-lb="close">Close ✕</button></div><h3>Choose an experiment</h3>'+
       '<p class="gm-hint">Experiments you run yourself, with a chart that draws as you go.</p>'+
       '<button type="button" class="gm-pack" data-lb="titr"><b>Titration</b><span>Add sodium hydroxide to hydrochloric acid a drop at a time. Watch the pH curve and catch the end point with an indicator.</span><em>acids and bases</em></button>'+
+      '<button type="button" class="gm-pack" data-lb="cond"><b>Does it conduct?</b><span>Dissolve salt, sugar, acid or alcohol in water and see which light the bulb. Only free ions carry a current.</span><em>solutions and ions</em></button>'+
       '<button type="button" class="gm-pack" data-lb="gas"><b>Gas laws</b><span>Squeeze or heat a box of helium and measure the pressure on the walls. Find Boyle’s law and the pressure–temperature law from your own points.</span><em>gases</em></button>';
     L3.shiftX = 0; return;
   }
@@ -13035,6 +13155,20 @@ function labRender(){
       '<div class="gm-row"><button type="button" class="gm-btn gm-go" data-lb="drop1">Add a drop</button><button type="button" class="gm-btn" data-lb="drop3">Add 3</button><button type="button" class="gm-btn" data-lb="again" style="margin-left:auto">Start again</button></div>'+
       '<div class="lb-seg">'+Object.keys(LAB_IND).map(k=>'<button type="button" data-lbind="'+k+'"'+(LAB.ind === k ? ' class="on"' : '')+' title="'+LAB_IND[k].note+'">'+LAB_IND[k].name+'</button>').join('')+'</div>'+
       '<p class="gm-hint" id="lbMsg"></p>';
+  } else if(LAB.kind === 'melt'){
+    c.innerHTML = '<div class="gm-top"><span>Lab \u00b7 melting and boiling</span><button type="button" data-lb="menu">Labs \u2039</button></div>'+
+      '<div class="lb-read"><span><i>Temperature</i><b id="lbT">\u2013</b></span><span><i>H-bonds each</i><b id="lbP">\u2013</b></span></div>'+
+      '<canvas id="lbChart" class="lb-chart"></canvas>'+
+      '<div class="gm-row"><button type="button" class="gm-btn gm-go" data-lb="heat">'+(LAB.ramp ? 'Pause the heating' : LAB.T >= 560 ? 'Finished' : LAB.T > 120 ? 'Carry on heating' : 'Start heating')+'</button><button type="button" class="gm-btn" data-lb="again" style="margin-left:auto">Freeze it again</button></div>'+
+      '<p class="gm-hint" id="lbMsg"></p><p class="gm-hint">In ice each molecule shares in four hydrogen bonds, which counts as two each. Watch the number fall in two steps.</p>';
+  } else if(LAB.kind === 'cond'){
+    const last = LAB.last && LAB_SUBS[LAB.last];
+    c.innerHTML = '<div class="gm-top"><span>Lab \u00b7 does it conduct?</span><button type="button" data-lb="menu">Labs \u2039</button></div>'+
+      '<div class="lb-big"><i id="lbBulb" class="lb-bulb" title="the bulb"></i><div><span id="lbV" style="font-size:20px">dark</span><span class="gm-f" id="lbP" style="display:block">0 free ions</span></div></div>'+
+      '<canvas id="lbChart" class="lb-chart" style="height:110px"></canvas>'+
+      '<p class="gm-hint" style="margin-bottom:4px">Add to the water:</p><div class="lb-adds">'+Object.keys(LAB_SUBS).map(k=>'<button type="button" class="gm-btn" data-lb="add:'+k+'">'+LAB_SUBS[k][0]+'</button>').join('')+'</div>'+
+      '<div class="gm-row"><button type="button" class="gm-btn" data-lb="again" style="margin-left:auto">Fresh water</button></div>'+
+      '<p class="gm-hint" id="lbMsg">'+(last ? '<b>'+last[0]+':</b> '+last[2]+'. Give it a few seconds to dissolve.' : 'A current is carried by charged particles that are free to move. Pure water has almost none.')+'</p>';
   } else {
     const pv = LAB.mode === 'pv';
     c.innerHTML = '<div class="gm-top"><span>Lab · gas laws</span><button type="button" data-lb="menu">Labs ‹</button></div>'+
@@ -13061,7 +13195,9 @@ function labInit(){
     const t = ev.target.closest('[data-lb]'); if(!t) return; const k = t.dataset.lb;
     if(k === 'close') labStop();
     else if(k === 'menu') labMenu();
-    else if(k === 'titr' || k === 'gas') labStart(k);
+    else if(k === 'titr' || k === 'gas' || k === 'cond') labStart(k);
+    else if(k === 'heat'){ LAB.ramp = !LAB.ramp; labRender(); }
+    else if(k && k.indexOf('add:') === 0){ labAdd(k.slice(4)); }
     else if(k === 'again') labStart(LAB.kind);
     else if(k === 'drop1') labDrop(1);
     else if(k === 'drop3') labDrop(3);
@@ -13146,10 +13282,12 @@ const FINDER = [
   ]],
   ['Learn', [
     ['Watch demonstrations', 'Thirty-three one-click demos with explanations.', 'showcase demo demonstration example watch', 'Top bar → Showcase', ()=>openShowcase()],
-    ['Play Build it!', 'A game: build molecules from atoms against the clock, for stars. Three packs of ten.', 'game play challenge build fun score stars quiz', 'Top bar \u2192 Build it!', ()=>gameStart()],
+    ['Play Build it!', 'A game: build molecules from atoms against the clock, for stars. Three packs of ten.', 'game play challenge build fun score stars quiz', 'Top bar \u2192 Games', ()=>gameStart()],
+    ['Play What happens?', 'Predict what a reaction will do, then watch it run. Twelve questions.', 'game quiz predict reaction what happens guess', 'Top bar \u2192 Games', ()=>quizStart()],
+    ['Test what conducts electricity', 'Dissolve salt, sugar, acid or alcohol and see which light the bulb.', 'conduct conductivity electrolyte ions bulb salt sugar lab electricity solution', 'Top bar \u2192 Labs', ()=>labStart('cond')],
     ['Run a titration', 'Add base to acid a drop at a time, with a live pH curve and an indicator.', 'titration lab experiment ph curve indicator acid base neutralise end point equivalence burette', 'Top bar \u2192 Labs', ()=>labStart('titr')],
     ['Test the gas laws', 'Squeeze or heat a gas, record the pressure and find Boyle\u2019s law.', 'gas law boyle charles pressure volume temperature lab experiment piston', 'Top bar \u2192 Labs', ()=>labStart('gas')],
-    ['Make a Build it! set for a class', 'Pick the molecules and share a link your students open.', 'teacher class custom set assignment link share game build', 'Top bar \u2192 Build it! \u2192 Make your own set', ()=>gameStart()],
+    ['Make a Build it! set for a class', 'Pick the molecules and share a link your students open.', 'teacher class custom set assignment link share game build', 'Top bar \u2192 Games \u2192 Make your own set', ()=>gameStart()],
     ['Turn the sounds on or off', 'The game and the labs make a few short sounds.', 'sound mute audio volume quiet noise', '\u22ef menu \u2192 Sounds', ()=>{ SFX.on = !SFX.on; try{ localStorage.setItem('bondingbench.sound', SFX.on ? '1' : '0'); l3Build(); }catch(e){} say(SFX.on ? 'Sounds on.' : 'Sounds off.', 'bench'); }],
     ['Take the course', 'Thirteen units with tasks and questions.', 'course lesson unit teach class curriculum quiz', 'Top bar → Course', ()=>el('courseBtn').click()],
     ['Compare compounds in depth', 'Analyse up to four compounds: structure, polarity, spectra, reactions.', 'analyse analyze compare spectra ir nmr acid base pka', 'Top bar → Analyse', ()=>el('anaBtn').click()],
@@ -23407,8 +23545,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 167;
+const VERSION = 168;
 const CHANGELOG = [
+  [168, 'A second game and another lab. What happens? names a reaction (sodium in water, copper in acid, silver nitrate and salt water, ethene and bromine: twelve in all) and offers three outcomes; you pick, and then the bench runs the reaction so you can see who was right, with the reason. The Build it! button is now Games and opens on both. In Labs, Does it conduct? dissolves table salt, hydrochloric acid, vinegar, sugar or alcohol in water and lights a bulb according to the free ions: salt and strong acid light it, sugar, alcohol and vinegar leave it dark or barely glowing.'],
   [167, 'A big one: Labs, more of Build it!, and sound. Labs (a new button in the top bar) are experiments you run yourself. In Titration you add sodium hydroxide to hydrochloric acid a drop at a time: the pH meter reads live, the curve draws against the drops, the equivalence point is marked, and phenolphthalein or universal indicator colours the whole bench as it turns. In Gas laws you squeeze or heat fifty helium atoms, read the pressure off the walls, record points, and the chart fits them: P \u00d7 V comes out constant (Boyle), and P \u00f7 T constant when you heat it. Build it! now opens on a choice of three packs of ten (Basics, Small molecules, Organic) with a best score for each, and a teacher can make a set: type molecule names, copy the link, and anyone who opens it plays that set. The game and the labs have a few short sounds, with a switch in the \u22ef menu.'],
   [166, 'Focus now picks out the molecule in the panel on the right as well: its card moves to the top, opens, and is outlined and tagged Focused.'],
   [165, 'Building by hand is easier. Select an atom, then click an element in the table, and the new atom is joined straight onto it: select a carbon and click H four times for methane. With nothing selected the atom drops into the box as before. Atoms joined with the Bond tool from across the box are now brought together at the right distance instead of snapping together so hard that loose atoms flew off. Build it! now plays at 150 K, so the atoms keep still while you work.'],
