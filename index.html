@@ -706,6 +706,31 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border:1.5px solid va
 .lb-big{display:flex;align-items:center;gap:10px;margin:8px 0 2px}
 .lb-big span{font-family:var(--font-mono);font-size:28px;font-weight:500}
 .lb-big i{width:26px;height:26px;border-radius:50%;border:1px solid var(--line);background:#fff;transition:background .5s}
+.mx-open{display:block;width:100%;text-align:left;margin:2px 0 8px;padding:8px 10px;border:1px dashed #2A7A78;border-radius:9px;background:rgba(42,122,120,.06);color:#2A7A78;font:600 12.5px var(--font-ui);cursor:pointer}
+.mx-open:hover{background:rgba(42,122,120,.12)}
+.mx-pre{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.mx-pre button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:4px 9px;font:500 11.5px var(--font-ui);cursor:pointer;color:var(--ink-2)}
+.mx-pre button:hover{border-color:#2A7A78;color:#2A7A78}
+.mx-rows{margin-top:9px;display:flex;flex-direction:column;gap:5px}
+.mx-row{display:flex;gap:5px;align-items:center}
+.mx-row input{border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:13px var(--font-ui);background:var(--sunk);min-width:0}
+.mx-row input[type=number]{width:58px;font-family:var(--font-mono);text-align:right}
+.mx-row input[type=text]{flex:1}
+.mx-row input:focus{outline:none;border-color:#2A7A78;background:var(--surface)}
+.mx-x{border:0;background:none;color:var(--faint);cursor:pointer;font-size:12px;padding:4px}
+.mx-x:hover{color:#C0503A}
+.mx-addrow{margin-top:5px;border:0;background:none;color:#2A7A78;font:600 12px var(--font-ui);cursor:pointer;padding:3px 0}
+.mx-go{font-size:14px!important;padding:8px 20px!important}
+.gm-btn.on{background:var(--sunk);border-color:var(--ink-2)}
+.mx-tally{width:100%;border-collapse:collapse;margin-top:10px;font-size:12px}
+.mx-tally th{text-align:left;font:500 9px var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:3px 4px;border-bottom:1px solid var(--line)}
+.mx-tally td{padding:4px 4px;border-bottom:1px solid var(--hair);font-family:var(--font-mono)}
+.mx-tally td:first-child{font-family:var(--font-ui)}
+.mx-tally td i{font-style:normal;color:var(--muted);font-size:11px}
+.mx-tally tr.used td:last-child{color:#C0503A}
+.mx-tally tr.new td{background:#EAF5EC}
+.mx-tally tr.new td:last-child,.mx-tally tr.more td:last-child{color:#1E7A45;font-weight:600}
+.mx-tally em{font-style:normal;font-family:var(--font-ui);font-size:10px;font-weight:600}
 .lb-bulb{width:44px!important;height:44px!important;background:#EBECE8;transition:background .6s,box-shadow .6s}
 .lb-adds{display:flex;flex-wrap:wrap;gap:5px}
 .lb-adds .gm-btn{padding:5px 9px;font-size:12px}
@@ -13036,6 +13061,70 @@ const LAB_SUBS = {
 };
 function labIons(){ let n = 0; for(const m of l3Molecules()){ const q = m.reduce((t, a)=>t + (a.ion||0) + (a.fq||0), 0); if(Math.abs(q) > 0.5) n++; } return n; }
 function labAdd(k){ const S = LAB_SUBS[k]; if(!S) return; try{ S[1](); }catch(e){} LAB.added.push(k); LAB.last = k; sfx('drop'); labTick(); labRender(); }
+/* ---------- Mix and react ----------
+   Choose what goes in and how much, press React: they appear spread through the box,
+   stirred and at the temperature you set, and a tally shows what is used up and what
+   is made, molecule by molecule. */
+const MIX_PRESETS = [
+  ['Acid + alkali', [['hydrochloric acid', 6], ['sodium hydroxide', 6], ['water', 30]], 298, 'Every OH⁻ takes a proton from an acid: water forms, and Na⁺ and Cl⁻ are left over.'],
+  ['Too little alkali', [['hydrochloric acid', 6], ['sodium hydroxide', 3], ['water', 30]], 298, 'Only half as much alkali: which runs out first, and what is left over?'],
+  ['Sodium + water', [['sodium', 4], ['water', 30]], 320, 'Each sodium atom gives an electron to a water molecule: hydroxide ions and hydrogen.'],
+  ['Magnesium + acid', [['magnesium', 3], ['hydrochloric acid', 8], ['water', 30]], 320, 'The metal gives its electrons to H⁺: magnesium ions and hydrogen gas.'],
+  ['HCl in water', [['hydrogen chloride', 6], ['water', 30]], 298, 'A strong acid: nearly every HCl hands its proton to water.'],
+  ['Ammonia + HCl', [['ammonia', 6], ['hydrogen chloride', 6]], 298, 'The proton jumps to nitrogen’s lone pair: ammonium chloride.'],
+  ['Weak acid + base', [['acetic acid', 6], ['ammonia', 6]], 298, 'Acetic acid is weak, so only some of it reacts at a time.'],
+  ['Ethene + HBr', [['ethene', 5], ['hydrogen bromide', 5]], 420, 'HBr adds across the double bond: bromoethane.'],
+  ['Ethene + bromine', [['ethene', 5], ['bromine', 5]], 330, 'The bromine test: Br₂ adds across C=C.']
+];
+const MIX = {rows:[['hydrochloric acid', 6], ['sodium hydroxide', 6], ['water', 30]], K:298, stir:true, start:null, names:new Map(), started:false};
+function mixTemplate(name){
+  let t = null; try{ t = l3Template(name); }catch(e){}
+  if(t) return {name, n:t.label};
+  const e = EL.find(x=>x.name.toLowerCase() === String(name).toLowerCase().trim()) || BY_SYM[String(name).trim()];
+  return e ? {name:e.sym, n:e.name.toLowerCase(), atom:true} : null;
+}
+function mixKey(m){ return benchFormula(countsOf(m))+'|'+m.reduce((t, a)=>t + (a.ion||0) + (a.fq||0), 0); }
+function mixName(m){
+  const k = mixKey(m); if(MIX.names.has(k)) return MIX.names.get(k);
+  let n = ''; try{ const ids = new Set(m.map(x=>x.id)); n = (l3Named(m, L3.bonds.filter(b=>ids.has(b.a))) || {}).name || ''; }catch(e){}
+  const q = m.reduce((t, a)=>t + (a.ion||0) + (a.fq||0), 0);
+  const f = subPlain ? benchFormula(countsOf(m)) : '';
+  const lbl = {f:f+(q ? chargeSup(q) : ''), n}; MIX.names.set(k, lbl); return lbl;
+}
+function mixTally(){
+  const t = new Map(); for(const m of l3Molecules()){ const k = mixKey(m); const e = t.get(k); if(e) e.c++; else t.set(k, {c:1, m}); } return t;
+}
+function mixReact(){
+  const list = [], bad = []; let total = 0;
+  for(const [nm, k] of MIX.rows){ if(!String(nm).trim() || !(k > 0)) continue; const T = mixTemplate(nm); if(!T){ bad.push(nm); continue; } const n = Math.min(80, Math.round(k)); total += n; list.push([T.name, n, T]); }
+  const msg = el('mxMsg');
+  if(bad.length){ if(msg) msg.innerHTML = '<b>Not found:</b> '+bad.join(', ').replace(/[<&]/g, '')+'. Try a name like water, methane or sodium hydroxide, or a formula like HCl.'; return; }
+  if(!list.length){ if(msg) msg.textContent = 'Add at least one molecule and an amount.'; return; }
+  if(total > 300){ if(msg) msg.textContent = 'That is '+total+' molecules: keep it to 300 or fewer so it runs smoothly.'; return; }
+  LAB._in = true; showEmpty3D(MIX.K, 540); LAB._in = false;
+  const mols = list.filter(x=>!x[2].atom), atoms = list.filter(x=>x[2].atom);
+  if(mols.length) l3Bulk(mols.map(x=>[x[0], x[1]]), true, 260);
+  atoms.forEach(([sym, n])=>{ for(let i=0;i<n;i++) l3Add(sym); });
+  if(MIX.stir){ try{ l3MixToggle(true); }catch(e){} }
+  MIX.start = mixTally(); MIX.started = true; MIX.t0 = performance.now();
+  try{ renderLeft3D(); l3Build(); l3FitView(true); }catch(e){}
+  const names = list.map(x=>String(x[2].n).toLowerCase());
+  if(names.includes('oxygen') && names.some(n=>/methane|ethane|propane|butane|hydrogen$|ethanol|glucose|carbon monoxide|octane/.test(n))) setTimeout(()=>{ const m = el('mxMsg'); if(m) m.innerHTML = '<b>A heads-up:</b> the bench does not simulate burning in oxygen yet, so this mix will not catch fire. Try one of the ready mixes above.'; }, 50);
+  sfx('start'); say('In they go: '+list.map(x=>x[1]+' '+x[2].n).join(', ')+', at '+MIX.K+' K. Watch the tally.', 'bench');
+  labRender();
+}
+function mixSpark(){ try{ const keep = L3.tool; L3.tool = 'spark'; l3ToolClick(null, 0, 0); L3.tool = keep; }catch(e){} sfx('turn'); }
+function mixTallyHTML(){
+  if(!MIX.started) return '';
+  const now = mixTally(), keys = new Set([...MIX.start.keys(), ...now.keys()]), rows = [];
+  keys.forEach(k=>{ const a = MIX.start.get(k), b = now.get(k), m = (b || a).m, L = mixName(m); rows.push({k, a:a ? a.c : 0, b:b ? b.c : 0, L}); });
+  rows.sort((p, q)=>(q.a - p.a) || (q.b - p.b));
+  const sec = Math.round((performance.now() - MIX.t0)/1000);
+  return '<table class="mx-tally"><tr><th>Molecule</th><th>At the start</th><th>Now</th></tr>'+rows.slice(0, 14).map(r=>{
+    const cls = r.a === 0 ? 'new' : r.b < r.a ? 'used' : r.b > r.a ? 'more' : '';
+    return '<tr class="'+cls+'"><td><b>'+r.L.f.replace(/(\d+)/g, '<sub>$1</sub>').replace(/<sub>(\d+)<\/sub>([+\u2212-])/, '<sup>$1$2</sup>')+'</b> '+(r.L.n ? '<i>'+r.L.n+'</i>' : '')+'</td><td>'+(r.a || '\u2013')+'</td><td>'+(r.b || '\u2013')+(cls === 'new' ? ' <em>made</em>' : cls === 'used' && !r.b ? ' <em>used up</em>' : '')+'</td></tr>'; }).join('')+'</table>'+
+    '<p class="gm-hint">'+sec+' s since you pressed React.'+(rows.some(r=>r.a === 0) ? '' : ' Nothing new yet: try warmer, or add a spark.')+'</p>';
+}
 function labDrop(n){
   for(let i=0;i<n;i++){ l3BuildAny('[Na+].[OH-]'); LAB.drops++; LAB.trace.push([LAB.drops, labPH().pH]); }
   sfx('drop'); labTick();
@@ -13048,6 +13137,7 @@ function labRecord(){
 }
 function labTick(){
   if(!LAB.on){ clearInterval(LAB.timer); return; }
+  if(LAB.kind === 'mix'){ const t = el('mxTally'); if(t && MIX.started){ const h = mixTallyHTML(); if(t._h !== h){ t.innerHTML = h; t._h = h; } } return; }
   if(LAB.kind === 'titr'){
     const r = labPH(), last = LAB.trace[LAB.trace.length-1]; last[1] = r.pH;        /* the newest drop is still reacting: its point moves */
     if(LAB.eq == null && LAB.drops > 0 && r.net <= 0) { LAB.eq = LAB.drops; }
@@ -13143,13 +13233,34 @@ function labRender(){
   if(!LAB.kind){
     c.innerHTML = '<div class="gm-top"><span>Labs</span><button type="button" data-lb="close">Close ✕</button></div><h3>Choose an experiment</h3>'+
       '<p class="gm-hint">Experiments you run yourself, with a chart that draws as you go.</p>'+
+      '<button type="button" class="gm-pack" data-lb="mix"><b>Mix and react</b><span>Choose the molecules and how many of each, press React, and watch them spread out and react, with a tally of what is used up and what is made.</span><em>any reaction</em></button>'+
       '<button type="button" class="gm-pack" data-lb="titr"><b>Titration</b><span>Add sodium hydroxide to hydrochloric acid a drop at a time. Watch the pH curve and catch the end point with an indicator.</span><em>acids and bases</em></button>'+
       '<button type="button" class="gm-pack" data-lb="cond"><b>Does it conduct?</b><span>Dissolve salt, sugar, acid or alcohol in water and see which light the bulb. Only free ions carry a current.</span><em>solutions and ions</em></button>'+
       '<button type="button" class="gm-pack" data-lb="gas"><b>Gas laws</b><span>Squeeze or heat a box of helium and measure the pressure on the walls. Find Boyle’s law and the pressure–temperature law from your own points.</span><em>gases</em></button>';
     L3.shiftX = 0; return;
   }
+  if(LAB.kind === 'mix'){
+    const esc = t => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+    c.innerHTML = '<div class="gm-top"><span>Lab \u00b7 mix and react</span><button type="button" data-lb="menu">Labs \u2039</button></div>'+
+      '<h3 style="font-size:22px">What goes in?</h3>'+
+      '<div class="mx-pre">'+MIX_PRESETS.map((p, i)=>'<button type="button" data-lb="mxpre:'+i+'">'+p[0]+'</button>').join('')+'</div>'+
+      (MIX.note ? '<p class="gm-hint" style="margin-top:6px">'+MIX.note+'</p>' : '')+
+      '<datalist id="mxNames">'+['water','hydrogen','oxygen','nitrogen','methane','ethane','propane','ethene','ethanol','ammonia','hydrogen chloride','hydrochloric acid','hydrogen bromide','bromine','chlorine','carbon dioxide','carbon monoxide','sodium hydroxide','sodium chloride','acetic acid','sulfuric acid','glucose','ozone','hydrogen peroxide','sodium','zinc','magnesium'].map(n=>'<option value="'+n+'">').join('')+'</datalist>'+
+      '<div class="mx-rows">'+MIX.rows.map(([n, k], i)=>'<div class="mx-row"><input type="number" min="1" max="80" value="'+k+'" data-mxk="'+i+'" aria-label="how many"><input type="text" list="mxNames" value="'+esc(n)+'" placeholder="a molecule: water, methane, HCl\u2026" data-mxn="'+i+'" spellcheck="false" autocomplete="off"><button type="button" class="mx-x" data-lb="mxrm:'+i+'" aria-label="remove">\u2715</button></div>').join('')+'</div>'+
+      '<button type="button" class="mx-addrow" data-lb="mxadd">+ Add another</button>'+
+      '<label class="lb-sl">Temperature<input type="range" id="mxK" min="100" max="2000" step="10" value="'+MIX.K+'"><b id="mxKv" style="font-family:var(--font-mono);font-size:12px;min-width:56px;text-align:right">'+MIX.K+' K</b></label>'+
+      '<div class="gm-row"><button type="button" class="gm-btn gm-go mx-go" data-lb="mxreact">'+(MIX.started ? 'React again' : 'React')+'</button>'+
+        '<button type="button" class="gm-btn" data-lb="mxspark" title="A burst of energy through the box, to get a slow reaction going">Spark</button>'+
+        '<button type="button" class="gm-btn'+(MIX.stir ? ' on' : '')+'" data-lb="mxstir">Stir: '+(MIX.stir ? 'on' : 'off')+'</button></div>'+
+      '<p class="gm-hint" id="mxMsg"></p><div id="mxTally">'+mixTallyHTML()+'</div>';
+    c.querySelectorAll('[data-mxn]').forEach(inp=>{ inp.oninput = ()=>{ MIX.rows[+inp.dataset.mxn][0] = inp.value; }; inp.onkeydown = ev=>{ if(ev.key === 'Enter') mixReact(); }; });
+    c.querySelectorAll('[data-mxk]').forEach(inp=>{ inp.oninput = ()=>{ MIX.rows[+inp.dataset.mxk][1] = +inp.value; }; });
+    const ks = el('mxK'); if(ks) ks.oninput = ()=>{ MIX.K = +ks.value; el('mxKv').textContent = MIX.K+' K'; if(MIX.started) showK(MIX.K); };
+    try{ const rc = l3Canvas().getBoundingClientRect(), rd = c.getBoundingClientRect(); const ov = Math.max(0, Math.min(rc.right, rd.right) - Math.max(rc.left, rd.left)); L3.shiftX = rc.width - ov < 280 ? 0 : Math.round(ov/2); }catch(e){}
+    return;
+  }
   if(LAB.kind === 'titr'){
-    c.innerHTML = '<div class="gm-top"><span>Lab · titration</span><button type="button" data-lb="menu">Labs ‹</button></div>'+
+    c.innerHTML = '<div class="gm-top"><span>Lab \u00b7 titration</span><button type="button" data-lb="menu">Labs ‹</button></div>'+
       '<div class="lb-big"><span id="lbPH">pH</span><i id="lbSwatch" title="the indicator’s colour"></i></div><span class="gm-f" id="lbCount"></span>'+
       '<canvas id="lbChart" class="lb-chart"></canvas>'+
       '<div class="gm-row"><button type="button" class="gm-btn gm-go" data-lb="drop1">Add a drop</button><button type="button" class="gm-btn" data-lb="drop3">Add 3</button><button type="button" class="gm-btn" data-lb="again" style="margin-left:auto">Start again</button></div>'+
@@ -13186,6 +13297,7 @@ function labRender(){
   labDraw(); labTick();
   try{ const rc = l3Canvas().getBoundingClientRect(), rd = c.getBoundingClientRect(); const ov = Math.max(0, Math.min(rc.right, rd.right) - Math.max(rc.left, rd.left)); L3.shiftX = rc.width - ov < 280 ? 0 : Math.round(ov/2); }catch(e){}
 }
+function mixOpen(){ if(!labOpen()) return; LAB.on = true; LAB.kind = 'mix'; MIX.started = false; clearInterval(LAB.timer); LAB.timer = setInterval(labTick, 700); labRender(); }
 function labInit(){
   const b = el('labBtn'); if(b) b.onclick = labMenu;
   el('labCard').addEventListener('keydown', ev=>ev.stopPropagation());
@@ -13196,6 +13308,13 @@ function labInit(){
     if(k === 'close') labStop();
     else if(k === 'menu') labMenu();
     else if(k === 'titr' || k === 'gas' || k === 'cond') labStart(k);
+    else if(k === 'mix'){ mixOpen(); }
+    else if(k === 'mxreact'){ mixReact(); }
+    else if(k === 'mxspark'){ mixSpark(); }
+    else if(k === 'mxadd'){ MIX.rows.push(['', 4]); labRender(); }
+    else if(k === 'mxstir'){ MIX.stir = !MIX.stir; try{ l3MixToggle(MIX.stir); }catch(e){} labRender(); }
+    else if(k.indexOf('mxrm:') === 0){ MIX.rows.splice(+k.slice(5), 1); if(!MIX.rows.length) MIX.rows.push(['', 4]); labRender(); }
+    else if(k.indexOf('mxpre:') === 0){ const p = MIX_PRESETS[+k.slice(6)]; MIX.rows = p[1].map(r=>r.slice()); MIX.K = p[2]; MIX.note = p[3]; MIX.started = false; labRender(); }
     else if(k === 'heat'){ LAB.ramp = !LAB.ramp; labRender(); }
     else if(k && k.indexOf('add:') === 0){ labAdd(k.slice(4)); }
     else if(k === 'again') labStart(LAB.kind);
@@ -13285,6 +13404,7 @@ const FINDER = [
     ['Play Build it!', 'A game: build molecules from atoms against the clock, for stars. Three packs of ten.', 'game play challenge build fun score stars quiz', 'Top bar \u2192 Games', ()=>gameStart()],
     ['Play What happens?', 'Predict what a reaction will do, then watch it run. Twelve questions.', 'game quiz predict reaction what happens guess', 'Top bar \u2192 Games', ()=>quizStart()],
     ['Test what conducts electricity', 'Dissolve salt, sugar, acid or alcohol and see which light the bulb.', 'conduct conductivity electrolyte ions bulb salt sugar lab electricity solution', 'Top bar \u2192 Labs', ()=>labStart('cond')],
+    ['Mix your own reaction', 'Choose molecules and how many of each, press React, and watch them react, with a tally.', 'mix react reaction choose amount molecules custom spawn combine reactants products stoichiometry limiting', 'Top bar \u2192 Labs \u2192 Mix and react, or Left panel \u2192 Reactions', ()=>mixOpen()],
     ['Run a titration', 'Add base to acid a drop at a time, with a live pH curve and an indicator.', 'titration lab experiment ph curve indicator acid base neutralise end point equivalence burette', 'Top bar \u2192 Labs', ()=>labStart('titr')],
     ['Test the gas laws', 'Squeeze or heat a gas, record the pressure and find Boyle\u2019s law.', 'gas law boyle charles pressure volume temperature lab experiment piston', 'Top bar \u2192 Labs', ()=>labStart('gas')],
     ['Make a Build it! set for a class', 'Pick the molecules and share a link your students open.', 'teacher class custom set assignment link share game build', 'Top bar \u2192 Games \u2192 Make your own set', ()=>gameStart()],
@@ -22479,7 +22599,7 @@ function renderLeft3D(){
     '<details class="l3-sec l3-show" data-sec="show"'+(open.show === 0 ? '' : ' open')+'><summary><span class="sec-t">Show on the molecules<small>'+L3_SEC_HINT.show+'</small></span></summary><div class="l3-sec-in">'+
       L3_SHOWS.map(([k, t, d, get])=>'<button type="button" class="switch'+(get() ? ' on' : '')+'" role="switch" aria-checked="'+!!get()+'" data-l3show="'+k+'"><span>'+t+'<small>'+d+'</small></span><span class="track"></span></button>').join('')+
     '</div></details>'+
-    sec('rx', 'Reactions', rx, SCENES.length)+
+    sec('rx', 'Reactions', '<button type="button" class="mx-open" data-l3mix="1">Mix your own: choose molecules and amounts \u2192</button>'+rx, SCENES.length)+
     sec('air', 'Air', '<div class="l3-pres">'+[[250,'250 molecules'],[1000,'1,000'],[3000,'3,000']].map(([k, l])=>'<button type="button" data-l3air="'+k+'">'+l+'</button>').join('')+'</div>'+
       '<button type="button" class="switch'+(L3.airHumid ? ' on' : '')+'" role="switch" aria-checked="'+!!L3.airHumid+'" data-l3humid="1" style="margin-top:6px"><span>Humid <em>'+(L3.airHumid ? '2% water vapour' : 'dry air')+'</em></span><span class="track"></span></button>'+
       '<div class="btn-row" style="margin-top:6px"><button class="ghost-btn" type="button" data-l3trace="1">Add one of each trace gas</button></div>'+
@@ -22515,6 +22635,7 @@ function renderLeft3D(){
     if(b.dataset.l3air){ l3Push(); l3Air(+b.dataset.l3air, L3.airHumid); return; }
     if(b.dataset.l3trace){ l3Push(); l3AirTrace(); return; }
     if(b.dataset.l3humid){ L3.airHumid = !L3.airHumid; renderLeft3D(); return; }
+    if(b.dataset.l3mix){ mixOpen(); return; }
     if(b.dataset.l3tmode){ L3.tmode = b.dataset.l3tmode; try{ localStorage.setItem('bondingbench.l3table', L3.tmode); }catch(e){} renderLeft3D(); return; }
     if(b.dataset.l3show){ l3ShowSet(b.dataset.l3show); return; }
     if(b.dataset.l3scene){ l3Scene(b.dataset.l3scene); return; }
@@ -23545,8 +23666,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 168;
+const VERSION = 169;
 const CHANGELOG = [
+  [169, 'Mix and react. Choose molecules and how many of each (water, methane, oxygen, sodium hydroxide, a formula like HCl, or a metal by name), set the temperature, and press React: they appear spread through the box, stirred, and start reacting. A tally beside the bench counts every kind of molecule at the start and now, marks what is used up in red and what is made in green, so the products and the reactant that runs out first can be read straight off. Nine ready mixes to start from (acid and alkali, too little alkali, sodium in water, magnesium in acid, ethene and bromine\u2026) and a Spark button for a reaction that needs a push. Burning in oxygen is not simulated yet, and the card says so if you try it. It is in Labs and at the top of the Reactions section in the left panel.'],
   [168, 'A second game and another lab. What happens? names a reaction (sodium in water, copper in acid, silver nitrate and salt water, ethene and bromine: twelve in all) and offers three outcomes; you pick, and then the bench runs the reaction so you can see who was right, with the reason. The Build it! button is now Games and opens on both. In Labs, Does it conduct? dissolves table salt, hydrochloric acid, vinegar, sugar or alcohol in water and lights a bulb according to the free ions: salt and strong acid light it, sugar, alcohol and vinegar leave it dark or barely glowing.'],
   [167, 'A big one: Labs, more of Build it!, and sound. Labs (a new button in the top bar) are experiments you run yourself. In Titration you add sodium hydroxide to hydrochloric acid a drop at a time: the pH meter reads live, the curve draws against the drops, the equivalence point is marked, and phenolphthalein or universal indicator colours the whole bench as it turns. In Gas laws you squeeze or heat fifty helium atoms, read the pressure off the walls, record points, and the chart fits them: P \u00d7 V comes out constant (Boyle), and P \u00f7 T constant when you heat it. Build it! now opens on a choice of three packs of ten (Basics, Small molecules, Organic) with a best score for each, and a teacher can make a set: type molecule names, copy the link, and anyone who opens it plays that set. The game and the labs have a few short sounds, with a switch in the \u22ef menu.'],
   [166, 'Focus now picks out the molecule in the panel on the right as well: its card moves to the top, opens, and is outlined and tagged Focused.'],
