@@ -771,6 +771,8 @@ body.exp-lock #l3tools .exp-off,body.exp-lock #l3tools .tg-more{display:none}
 body.exp-lock:not(.exp-labels) #l3bar [data-l3="menu-disp"]{display:none}
 body.exp-lock #l3bar [data-l3="menu-more"]{display:none}
 body.exp-lock:not(.exp-temp) #left3d .slider:has(#l3Temp){opacity:.5}
+.l3-sub{display:block;font-family:var(--font-mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px}
+.l3-sub:first-child{margin-top:2px}
 .exp-els{margin-bottom:6px}
 .exp-elrow{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .exp-elrow button{display:flex;flex-direction:column;align-items:center;justify-content:center;width:58px;height:54px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font:600 18px var(--font-ui);cursor:pointer}
@@ -2166,9 +2168,9 @@ abbr.gl{text-decoration:none;border-bottom:1px dotted currentColor;cursor:help}
         <svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M2 2l9 9M11 2l-9 9"/></svg>
       </button>
     </div>
-    <p class="show-intro">A chemistry lab where you can see the atoms. Build molecules, watch them take their shapes, and set reactions going. Where would you like to start?</p>
+    <p class="show-intro">A chemistry lab where you can see the atoms: real shapes, real forces, real reactions. Pick a place to start, or close this and explore.</p>
     <div class="wel-grid" id="welGrid"></div>
-    <p class="wel-foot">You can come back to any of these from the top bar: <b>Showcase</b>, <b>Course</b> and <b>Learn mode</b>. New here? <button type="button" id="welTour">Take the one-minute tour</button>.</p>
+    <p class="wel-foot">Want to know where everything is? <button type="button" id="welTour">Take the one-minute tour</button>. Stuck later? Press <b>How do I…?</b> at the top.</p>
   </div>
 </div>
 <div id="showcase" hidden role="dialog" aria-modal="true" aria-label="Showcase">
@@ -11038,6 +11040,7 @@ function wireLearnDock(){
 /* the first time something happens, the HUD offers its card */
 function conceptDiscover(c){
   const k = CONCEPTS[c]; if(!k) return;
+  try{ if(!el('welcome').hidden || WALK.on || performance.now() < 20000 && !localStorage.getItem('bondingbench.welcomed')) return; }catch(e){}
   const b = el('hudLearn'); if(!b) return;
   setTimeout(()=>{
     el('hudKind').textContent = 'New';
@@ -12088,11 +12091,12 @@ const GOALS = [
   {k:'lattice',  t:'Grow a lattice',          d:'Six or more ions ordered into one net.',
    test:g=>g.some(x=>x.ionic && x.atoms.length>=6)}
 ];
-let goalsDone = {};
+let goalsDone = {}, benchTouched = false;   /* the starting molecules do not earn challenges: only what you do does */
 function loadGoals(){ try{ goalsDone = JSON.parse(localStorage.getItem('bondingbench.goals')||'{}'); }catch(e){ goalsDone={}; } }
 function saveGoals(){ try{ localStorage.setItem('bondingbench.goals', JSON.stringify(goalsDone)); }catch(e){} }
 function goalHit(k){
   if(goalsDone[k]) return;
+  { const g0 = GOALS.find(x=>x.k === k); if(g0 && !g0.manual && !benchTouched) return; }
   goalsDone[k]=1; saveGoals();
   const g = GOALS.filter(x=>x.k===k)[0];
   if(g){
@@ -12777,7 +12781,7 @@ const SHOWCASE = [
   {g:'Reactions you can watch', t:'A metal pushes out another', d:'Zinc gives its electrons to copper ions: the reaction inside a battery.', go:()=>showScene('zncu'),
     watch:'Zinc (−0.76 V) gives electrons to Cu²⁺ (+0.34 V): zinc dissolves and copper metal comes out, with a cell voltage of 1.10 V. Separate the two halves with a wire and this is a Daniell cell.',
     tries:[['Work out the cell in Analysis', ()=>anaStart(['zinc', 'copper(II) ion'], 'rx')], ['Copper and silver ions', ()=>showScene('agcu')]]},
-  {g:'Reactions you can watch', t:'Stir it to react', d:'Mix brings molecules together without breaking any of them.', go:()=>{ showScene('hbr'); l3MixToggle(true); },
+  {g:'Reactions you can watch', t:'Stir it to react', d:'Stir brings molecules together without breaking any of them.', go:()=>{ showScene('hbr'); l3MixToggle(true); },
     watch:'The liquid itself is stirred and carries every molecule along whole: no bond is stretched and no heat is added. Partners simply meet more often, so HBr adds across ethene’s double bond sooner.',
     tries:[['Stop stirring', ()=>l3MixToggle(false)], ['Step through each reaction', ()=>stepMode(true)]]},
   {g:'Reactions you can watch', t:'An equilibrium', d:'Acid and alcohol make an ester and water, and the ester comes apart again.', go:()=>showScene('ester'),
@@ -12889,14 +12893,12 @@ function renderDemoCard(){
    A first visit opens on five plain choices instead of a bare bench and a periodic
    table. Each leads into something the bench already does. */
 const WELCOME = [
-  ['⚗', '#C2402F', 'Watch a reaction', 'Acid meets base, sodium in water, golden rain: one click each.', ()=>showDemo(0)],
-  ['◇', '#2A7A78', 'See molecule shapes', 'Why water is bent and methane is not, with the real angles.', ()=>showDemo(SHOWCASE.findIndex(x=>x.t === 'The basic shapes'))],
-  ['≋', '#8A5BB0', 'Forces between molecules', 'Why water boils at 100 °C and methane at −162.', ()=>showDemo(SHOWCASE.findIndex(x=>x.t.startsWith('Why water boils')))],
-  ['\u2605', '#B5651D', 'Play Build it!', 'Build molecules from atoms against the clock, in three packs. How many stars can you get?', ()=>gameStart()],
+  ['⚗', '#C2402F', 'Watch a reaction', 'Acid meets base, sodium in water: one click and it happens.', ()=>showDemo(0)],
+  ['\u2605', '#B5651D', 'Play a game', 'Build molecules from atoms against the clock. How many stars can you get?', ()=>gameStart()],
   ['\u2697', '#2A7A78', 'Run an experiment', 'A titration with a live pH curve, or the gas laws from your own measurements.', ()=>labMenu()],
   ['✎', '#2F5BEA', 'Build your own', 'Type a name like caffeine, or click atoms together.', ()=>{ if(!L3.on) set3D(true); setTimeout(()=>{ const f = el('l3Formula'); if(f) f.focus(); }, 60); say('Type a name, a formula or click an element on the left, then press Build.', 'bench'); }],
   ['▤', '#A98411', 'Take the course', 'Thirteen units of chemistry with things to do on the bench.', ()=>{ const b = el('courseBtn'); if(b) b.click(); }],
-  ['★', '#6B7A8A', 'Everything it can do', 'The full Showcase: every demonstration, with a short explanation of each.', ()=>openShowcase()]
+  ['★', '#6B7A8A', 'See everything it can do', 'Every demonstration in one place, with a note on what to watch.', ()=>openShowcase()]
 ];
 function openWelcome(){
   el('welGrid').innerHTML = WELCOME.map(([ic, col, t, d], i)=>'<button type="button" class="wel-tile" data-wel="'+i+'" style="--wc:'+col+'"><i style="color:'+col+'">'+ic+'</i><b>'+t+'</b><span>'+d+'</span></button>').join('');
@@ -12913,8 +12915,7 @@ function welcomeInit(){
   let toured = false; try{ toured = !!localStorage.getItem('bondingbench.tour'); }catch(e){ toured = true; }
   walkInit(); finderInit(); gameInit(); labInit(); expInit(); moreInit(); moveCardsInit(); accInit();
   if(location.hash || (typeof CRS !== 'undefined' && CRS.on) || (typeof LEARN !== 'undefined' && LEARN.on)) return;
-  if(!toured) setTimeout(walkOpen, 500);
-  else if(!seen) setTimeout(openWelcome, 350);
+  if(!seen) setTimeout(openWelcome, 350);
 }
 /* ---------- sound ----------
    A few short synthesised sounds for the game and the labs: no files, nothing plays
@@ -14510,14 +14511,14 @@ const FINDER = [
     ['Break a bond', 'Click a bond to cut it.', 'break cut split bond cleave', 'Tool rail → third tool', ()=>findTool('break')],
     ['Delete an atom', 'Click an atom to remove it (or select it and press Delete).', 'delete remove erase atom', 'Tool rail → bin', ()=>findTool('remove')],
     ['Add water', 'Twelve water molecules at once, to dissolve things in.', 'water solvent dissolve aqueous solution', '⋯ menu → Add 12 waters', ()=>findMore('water')],
-    ['Make a sample of air', 'Nitrogen, oxygen, argon and CO₂ in their real proportions.', 'air atmosphere gas nitrogen oxygen mixture', 'Left panel → Air', ()=>{ if(find3D()){ l3Push(); l3Air(250, L3.airHumid); findFlash('#left3d details[data-sec="air"] summary'); } }],
+    ['Make a sample of air', 'Nitrogen, oxygen, argon and CO₂ in their real proportions.', 'air atmosphere gas nitrogen oxygen mixture', 'Left panel → More to try → Air', ()=>{ if(find3D()){ l3Push(); l3Air(250, L3.airHumid); findFlash('#left3d details[data-sec="air"] summary'); } }],
     ['Undo', 'Step back one change.', 'undo back mistake revert', 'Left panel → Undo, or Ctrl/Cmd + Z', ()=>{ const b = document.querySelector('[data-l3undo]'); if(L3.on && b) b.click(); else undo(); }],
     ['Clear the bench', 'Remove everything (Undo brings it back).', 'clear empty reset wipe start over', 'Top bar → More → Clear the bench', ()=>el('clearBtn').click()]
   ]],
   ['Make things happen', [
     ['Run a ready-made reaction', 'Acid + base, metals in water or acid, precipitation, organic reactions.', 'reaction react acid base neutralisation metal precipitate combustion redox', 'Left panel → Reactions', ()=>{ if(find3D()) findFlash('#left3d details[data-sec="rx"] summary'); }],
     ['Heat or cool the bench', 'Slide the temperature: liquids boil, reactions speed up.', 'heat cool temperature hot cold boil freeze melt kelvin', 'Left panel → Temperature', ()=>{ if(find3D()) findFlash(el('l3Temp').closest('.slider')); }],
-    ['Stir the mixture', 'Mix moves whole molecules around so they meet new partners.', 'stir mix shake circulate', 'Top of the bench → Mix (M)', ()=>{ if(find3D()){ l3MixToggle(true); findFlash('#l3bar [data-l3="mix"]'); } }],
+    ['Stir the mixture', 'Stir moves whole molecules around so they meet new partners.', 'stir mix shake circulate', 'Top of the bench → Stir (M)', ()=>{ if(find3D()){ l3MixToggle(true); findFlash('#l3bar [data-l3="mix"]'); } }],
     ['Slow down or speed up time', 'Drag the Speed slider.', 'speed slow fast time motion pause', 'Top of the bench → Speed', ()=>{ if(find3D()) findFlash('#l3bar input[type=range]'); }],
     ['Pause', 'Freeze everything where it is.', 'pause stop freeze hold', 'Tool rail → pause, or Space', ()=>{ if(!paused) togglePause(); try{ l3BuildTools(); }catch(e){} }],
     ['Step through a reaction slowly', 'Each step plays in slow motion and stops with an explanation.', 'step slow mechanism explain one at a time', 'Top of the bench → Step through', ()=>{ if(find3D()){ const b = document.querySelector('#l3bar [data-steptoggle], #l3bar [data-l3="step"]') || document.querySelector('[data-steptoggle]'); if(b) b.click(); } }],
@@ -14603,7 +14604,7 @@ const WALK = { on:false, i:0, steps:[
   {q:()=>el('l3Temp') && el('l3Temp').closest('.slider'), t:'Temperature', d:'Slide to heat or cool the bench. Liquids boil, gases condense and reactions speed up, because the molecules really do move faster.'},
   {q:()=>document.querySelector('#left3d details[data-sec="show"]'), t:'Show on the molecules', d:'Switch on dipole arrows, partial charges, shapes and angles, lone pairs and hydrogen bonds. Each switch says what it draws.'},
   {q:()=>document.querySelector('#left3d details[data-sec="rx"] summary'), t:'Ready-made reactions', d:'Open this for one-click reactions: acid and base, a metal in acid, precipitation, combustion and more. The sections below it hold air samples, common molecules, crystals and equipment.'},
-  {q:()=>el('l3tools'), t:'Tools', d:'Each tool has its name under it: bond and break, delete, measure, shine light, apply an electric field. Hover over one for a fuller description and its key.'},
+  {q:()=>el('l3tools'), t:'Tools', d:'Move, bond, break, delete, add hydrogens, heat and cool. More tools opens the rest: measure, add or take electrons, shine light, an electric field. Hover over any tool for what it does and its key.'},
   {q:()=>document.querySelector('.panel.right'), t:'What you are looking at', d:'Click any atom and this panel names the molecule and gives its shape, bond angles, polarity and the forces holding it to its neighbours.'},
   {q:()=>el('helpBtn'), t:'How do I\u2026?', d:'Lost? Click here and type what you want, such as dipole, heat or measure an angle. It finds the feature, switches it on and shows you where it lives.'},
   {q:()=>el('showBtn'), t:'Showcase', d:'One-click demonstrations with a short explanation each: molecule shapes, polarity, why water boils at 100 °C, golden rain, chain reactions.'},
@@ -23683,7 +23684,7 @@ function l3ShowSet(k, v){
   dirty = true;
 }
 const L3_SEC_HINT = {show:'arrows, charges, shapes and labels', rx:'ready-made reactions to watch', air:'a sample of real air', mol:'common molecules and the library',
-  vault:'compounds you have kept', crys:'salt crystals and metal lattices', box:'box size, piston and pressure', gear:'two electrodes and a lamp', nuc:'isotopes, decay and fission'};
+  vault:'compounds you have kept', crys:'salt crystals and metal lattices', box:'box size, piston and pressure', gear:'two electrodes and a lamp', nuc:'isotopes, decay and fission', more:'box and pressure, air, crystals and metals, nuclear'};
 try{ const tm = localStorage.getItem('bondingbench.l3table'); if(tm === 'common' || tm === 'all') L3.tmode = tm; }catch(e){}
 /* dragging the panel narrower or wider swaps the table over, unless a view has been chosen */
 function l3TableAuto(){ try{ if(!L3.on || L3.tmode) return; const h = el('left3d'), w = h && h.clientWidth; if(w && (w < 300) !== !!L3._tnarrow) renderLeft3D(); }catch(e){} }
@@ -23716,6 +23717,7 @@ function renderLeft3D(){
   /* the few things wanted all the time stay open; the rest fold away, and stay
      the way you left them */
   const open = L3.open || (L3.open = (()=>{ try{ return JSON.parse(localStorage.getItem('bondingbench.l3open')||'null') || {}; }catch(e){ return {}; } })());
+  const sub = (t, inner) => '<span class="l3-sub">'+t+'</span>'+inner;
   const sec = (k, title, inner, n) => '<details class="l3-sec" data-sec="'+k+'"'+(open[k] ? ' open' : '')+'><summary title="'+(L3_SEC_HINT[k]||'')+'"><span class="sec-t">'+title+(n ? '<em>'+n+'</em>' : '')+'</span></summary><div class="l3-sec-in">'+inner+'</div></details>';
   const grouped = new Set(), groups = SCENE_GROUPS.map(([t, ks])=>{ ks.forEach(k=>grouped.add(k)); return [t, ks.map(k=>SCENES.find(x=>x.k === k)).filter(Boolean)]; });
   const rest = SCENES.filter(x=>!grouped.has(x.k)); if(rest.length) groups.push(['Other', rest]);
@@ -23724,7 +23726,7 @@ function renderLeft3D(){
      elements at full size instead, with the whole table one click away */
   const pw = host.clientWidth || (el('left3d').parentElement||{}).clientWidth || 330, tnarrow = pw < 300;
   L3._tnarrow = tnarrow;
-  const tmode = L3.tmode || (tnarrow ? 'common' : 'all');
+  const tmode = L3.tmode || 'common';
   const cell = (e, col, row) => '<button type="button" data-l3add="'+e.sym+'" style="color:'+e.col+';grid-column:'+col+';grid-row:'+row+';--cc:'+(CAT_COL[e.cat]||'#9AA0A8')+'" aria-label="'+e.name+'" title="'+e.name+'">'+e.sym+'</button>';
   const common = EL.filter(e=>e.row <= 6 && (e.gcol <= 2 || e.gcol >= 13)).map(e=>cell(e, e.gcol <= 2 ? e.gcol : e.gcol - 10, e.row)).join('')+
     '<span class="l3-tsub" style="grid-column:1 / -1;grid-row:7">Common metals</span>'+
@@ -23742,34 +23744,35 @@ function renderLeft3D(){
         const main = L3_SHOWS.filter(x=>first.includes(x[0]) || L3.showMore), rest = L3_SHOWS.filter(x=>!first.includes(x[0]));
         return main.map(sw).join('')+(L3.showMore ? '<button type="button" class="l3-show-more" data-l3showmore="1">Fewer labels \u25b4</button>' : '<button type="button" class="l3-show-more" data-l3showmore="1">More labels: '+rest.length+' more ('+rest.filter(x=>x[3]()).length+' on) \u25be</button>'); })()+
     '</div></details>'+
-    sec('rx', 'Reactions', '<button type="button" class="mx-open" data-l3mix="1">Mix your own: choose molecules and amounts \u2192</button>'+rx, SCENES.length)+
-    sec('air', 'Air', '<div class="l3-pres">'+[[250,'250 molecules'],[1000,'1,000'],[3000,'3,000']].map(([k, l])=>'<button type="button" data-l3air="'+k+'">'+l+'</button>').join('')+'</div>'+
-      '<button type="button" class="switch'+(L3.airHumid ? ' on' : '')+'" role="switch" aria-checked="'+!!L3.airHumid+'" data-l3humid="1" style="margin-top:6px"><span>Humid <em>'+(L3.airHumid ? '2% water vapour' : 'dry air')+'</em></span><span class="track"></span></button>'+
-      '<div class="btn-row" style="margin-top:6px"><button class="ghost-btn" type="button" data-l3trace="1">Add one of each trace gas</button></div>'+
-      '<p class="vault-tip">78% nitrogen, 21% oxygen, 0.93% argon and 0.04% CO\u2082, molecule for molecule. The bigger the sample, the slower it runs: 3,000 molecules is over 6,000 atoms.</p>')+
     sec('mol', 'Molecules', '<div class="l3-pres">'+Object.keys(L3_PRESETS).map(k=>'<button type="button" data-l3pre="'+k+'">'+k+'</button>').join('')+'</div>'+
       '<div class="btn-row" style="margin-top:8px"><button class="ghost-btn" type="button" data-l3lib="1">Molecule library</button><button class="ghost-btn" type="button" data-l3poly="1">Polymerise the alkenes</button></div>', Object.keys(L3_PRESETS).length)+
-    sec('vault', 'Saved compounds', (vault.length ? '<div class="l3-pres sm">'+vault.slice(0, 24).map(v=>'<button type="button" data-l3vault="'+v.id+'" title="Build it here">'+subHtml(v.f)+'</button>').join('')+'</div>' : '<p class="vault-tip">Nothing kept yet.</p>')+
-      '<div class="btn-row" style="margin-top:8px"><button class="ghost-btn" type="button" data-l3keep="1">Keep the selected molecule</button></div>', vault.length || '')+
-    sec('crys', 'Crystals and metals', '<div class="l3-pres">'+
-      [['salt','Rock salt'],['benzene','Benzene'],['ice','Water cluster']].map(([k,l])=>'<button type="button" data-l3crys="'+k+'">'+l+'</button>').join('')+'</div>'+
-      '<div class="l3-build"><select id="l3MetalSel" title="Which metal">'+
-      ['Na','K','Li','Cs','Mg','Ca','Al','Ti','Cr','Fe','Co','Ni','Cu','Zn','Ag','Sn','W','Pt','Au','Hg','Pb'].map(x=>'<option value="'+x+'"'+((L3.metalSym||'Na')===x?' selected':'')+'>'+EL[BY_SYM[x].i].name+' \u00b7 '+(STRUCT_NAME[METAL_STRUCT[x]]||'complex')+'</option>').join('')+
-      '</select><button type="button" data-l3crys="metal">Metal crystal</button></div>'+
-    '')+
-    sec('box', 'Box and pressure', '<div class="l3-pres">'+
+    sec('rx', 'Reactions', '<button type="button" class="mx-open" data-l3mix="1">Mix your own: choose molecules and amounts \u2192</button>'+rx, SCENES.length)+
+    sec('gear', 'Equipment', '<div class="l3-gear-add">'+gearRow+'</div>'+cards+(L3.gear.length ? '' : '<p class="vault-tip">Two electrodes and a lamp.</p>'), L3.gear.length || '')+
+    sec('more', 'More to try', ''+
+      sub('Box and pressure', '<div class="l3-pres">'+
       [['Small',540],['Medium',820],['Large',1150],['Huge',2000],['Giant',3500]].map(([l,bx])=>'<button type="button" data-l3box="'+bx+'"'+(L3.boxTo===bx?' style="background:var(--ink);color:#fff"':'')+'>'+l+'</button>').join('')+'</div>'+
     '<div class="slider" style="margin-top:10px"><label>Piston</label><span class="val" id="l3BoxVal">'+Math.round(L3.boxTo*2)+' pm across</span>'+
       '<input type="range" id="l3Box" min="300" max="3500" step="10" value="'+Math.round(L3.boxTo)+'"><span class="note">squeeze the walls in: pressure rises, and a gas heats as you push</span></div>'+
       '<button type="button" class="switch'+(L3.freePress ? '' : ' on')+'" role="switch" aria-checked="'+!L3.freePress+'" data-l3press="1" style="margin-top:4px"><span>Realistic press <em>'+(L3.freePress ? 'off: crushes anything, and what it crushes flies apart' : 'stalls at '+PISTON_MAX.toLocaleString()+' atm')+'</em></span><span class="track"></span></button>'+
       '')+
-    sec('gear', 'Equipment', '<div class="l3-gear-add">'+gearRow+'</div>'+cards+(L3.gear.length ? '' : '<p class="vault-tip">Two electrodes and a lamp.</p>'), L3.gear.length || '')+
-    sec('nuc', 'Nuclear', '<div class="l3-pres">'+
+      sub('Air', '<div class="l3-pres">'+[[250,'250 molecules'],[1000,'1,000'],[3000,'3,000']].map(([k, l])=>'<button type="button" data-l3air="'+k+'">'+l+'</button>').join('')+'</div>'+
+      '<button type="button" class="switch'+(L3.airHumid ? ' on' : '')+'" role="switch" aria-checked="'+!!L3.airHumid+'" data-l3humid="1" style="margin-top:6px"><span>Humid <em>'+(L3.airHumid ? '2% water vapour' : 'dry air')+'</em></span><span class="track"></span></button>'+
+      '<div class="btn-row" style="margin-top:6px"><button class="ghost-btn" type="button" data-l3trace="1">Add one of each trace gas</button></div>'+
+      '<p class="vault-tip">78% nitrogen, 21% oxygen, 0.93% argon and 0.04% CO\u2082, molecule for molecule. The bigger the sample, the slower it runs: 3,000 molecules is over 6,000 atoms.</p>')+
+      sub('Crystals and metals', '<div class="l3-pres">'+
+      [['salt','Rock salt'],['benzene','Benzene'],['ice','Water cluster']].map(([k,l])=>'<button type="button" data-l3crys="'+k+'">'+l+'</button>').join('')+'</div>'+
+      '<div class="l3-build"><select id="l3MetalSel" title="Which metal">'+
+      ['Na','K','Li','Cs','Mg','Ca','Al','Ti','Cr','Fe','Co','Ni','Cu','Zn','Ag','Sn','W','Pt','Au','Hg','Pb'].map(x=>'<option value="'+x+'"'+((L3.metalSym||'Na')===x?' selected':'')+'>'+EL[BY_SYM[x].i].name+' \u00b7 '+(STRUCT_NAME[METAL_STRUCT[x]]||'complex')+'</option>').join('')+
+      '</select><button type="button" data-l3crys="metal">Metal crystal</button></div>'+
+    '')+
+      sub('Nuclear', '<div class="l3-pres">'+
       [['D','H',2],['T','H',3],['U-235','U',235],['U-238','U',238],['Pu-239','Pu',239],['Ra-226','Ra',226],['C-14','C',14],['Co-60','Co',60]]
         .map(([l,s,A])=>'<button type="button" data-l3iso="'+s+'|'+A+'">'+l+'</button>').join('')+
       '<button type="button" data-l3nuc="chain">Chain reaction</button><button type="button" data-l3nuc="fusion">D + T fusion</button></div>'+
-      '')+
-    '<div class="btn-row" style="margin-top:14px"><button class="ghost-btn" type="button" data-l3="exit">Back to the flat bench</button></div>';
+      ''))+
+    (vault.length ? sec('vault', 'Saved compounds', (vault.length ? '<div class="l3-pres sm">'+vault.slice(0, 24).map(v=>'<button type="button" data-l3vault="'+v.id+'" title="Build it here">'+subHtml(v.f)+'</button>').join('')+'</div>' : '<p class="vault-tip">Nothing kept yet.</p>')+
+      '<div class="btn-row" style="margin-top:8px"><button class="ghost-btn" type="button" data-l3keep="1">Keep the selected molecule</button></div>', vault.length || '') : '')+
+    '';
   if(!host._sec){ host._sec = true; host.addEventListener('toggle', ev=>{ const d = ev.target.closest && ev.target.closest('details[data-sec]'); if(!d) return;
     L3.open[d.dataset.sec] = d.open ? 1 : 0; try{ localStorage.setItem('bondingbench.l3open', JSON.stringify(L3.open)); }catch(e){} }, true); }
   host.onclick = ev=>{
@@ -23863,13 +23866,13 @@ const L3_TIPS = {focus:'Fade everything but one molecule: click it; click empty 
   photon:'Shine light at an atom, at the lamp\u2019s wavelength: it acts only if that molecule absorbs that colour', field:'Electric field: drag its direction; click, or press 8 again, to switch it off',
   neutron:'Fire a neutron at an atom', catalyst:'Catalyst patch: click to place, click it again to lift'};
 /* the rail in groups; the specialist tools fold away under More tools */
-const L3_TOOL_GROUPS = [['Build', ['move','bond','break','remove','addh','copy']], ['Charge', ['eplus','eminus']], ['Energy', ['spark','cool']], ['Look', ['measure','focus']],
-  ['More', ['pin','photon','field','neutron']]];
-const L3_TOOLS_MORE = ['pin','photon','field','neutron'];
+const L3_TOOL_GROUPS = [['Build', ['move','bond','break','remove','addh']], ['Energy', ['spark','cool']],
+  ['More', ['copy','eplus','eminus','measure','focus','pin','photon','field','neutron']]];
+const L3_TOOLS_MORE = ['copy','eplus','eminus','measure','focus','pin','photon','field','neutron'];
 try{ L3.toolsMore = localStorage.getItem('bondingbench.toolsmore') === '1'; }catch(e){}
 function l3BuildTools(){
   const wrap = el('l3tools'); if(!wrap) return;
-  const more = !!L3.toolsMore || L3_TOOLS_MORE.includes(L3.tool);
+  const more = !!L3.toolsMore || L3_TOOLS_MORE.includes(L3.tool) || (typeof CRS !== 'undefined' && CRS.on) || (typeof LEARN !== 'undefined' && LEARN.on) || (typeof EXP !== 'undefined' && EXP.on);
   const btn = (k, i)=>{
     const t = TOOLS.find(x=>x.k===k) || {svg:L3_SVG[k]};
     return '<button type="button" class="tool'+(L3.tool===k?' on':'')+'" data-l3tool="'+k+'" aria-label="'+L3_TOOL_NAMES[k]+': '+L3_TIPS[k]+'">'+
@@ -24122,7 +24125,7 @@ function l3Build(){
   bar.innerHTML = 
     '<span class="l3-dd"><button type="button" data-l3="menu-disp" class="'+(L3.menu === 'disp' ? 'open' : '')+'" aria-expanded="'+(L3.menu === 'disp')+'">View &amp; labels ▾</button>'+dispMenu+'</span>'+
     '<button type="button" class="l3-step'+(STEP.on ? ' on' : '')+'" data-steptoggle="1" title="Slow reactions down and stop after each step">'+(STEP.on ? 'Stepping ✓' : 'Step through')+'</button>'+
-    '<button type="button" class="l3-mix'+(L3.mix ? ' on' : '')+'" data-l3="mix" title="Stir the box: whole molecules circulate so new partners meet. Nothing is broken. (M)">'+(L3.mix ? '<i class="l3-mix-spin">⟳</i> Mixing' : 'Mix')+'</button>'+
+    '<button type="button" class="l3-mix'+(L3.mix ? ' on' : '')+'" data-l3="mix" title="Stir the box: whole molecules circulate so new partners meet. Nothing is broken. (M)">'+(L3.mix ? '<i class="l3-mix-spin">⟳</i> Stirring' : 'Stir')+'</button>'+
     '<label class="l3-speed" title="How fast time runs on the 3D bench: 0.1x (slow motion) to 3x. Double-click for 1x.">Speed'+
       '<input type="range" id="l3Speed" min="-1" max="0.477" step="0.01" value="'+Math.log10(L3.speed||1).toFixed(2)+'">'+
       '<b id="l3SpeedVal">'+l3SpeedText()+'</b></label>'+
@@ -24293,7 +24296,7 @@ function l3Restore(s){
   L3.stable = null; L3.lastSig = null; L3.dirty = true;
 }
 const L3_UNDO = [];
-function l3Push(){ L3_UNDO.push(JSON.stringify(l3Snap())); if(L3_UNDO.length > 40) L3_UNDO.shift(); }
+function l3Push(){ benchTouched = true; L3_UNDO.push(JSON.stringify(l3Snap())); if(L3_UNDO.length > 40) L3_UNDO.shift(); }
 function l3Undo(){
   if(!L3_UNDO.length){ say('Nothing to undo on the 3D bench.','note'); return; }
   l3Restore(JSON.parse(L3_UNDO.pop())); renderLeft3D(); say('Undone.','bench');
@@ -24865,8 +24868,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 175;
+const VERSION = 176;
 const CHANGELOG = [
+  [176, 'Friendlier for a first visit. It opens on six plain choices (watch a reaction, play a game, run an experiment, build your own, take the course, see everything), with the one-minute tour as a link rather than the first thing you meet. The tool rail shows the seven everyday tools (move, bond, break, delete, add H, heat, cool); the rest are under More tools. The left panel has four sections: Molecules, Reactions, Equipment and More to try (box and pressure, air, crystals and metals, nuclear), plus your saved compounds once you have some. The periodic table opens on the larger common elements, with All 118 one click away. Challenges are only earned by what you do, not by the molecules already on the bench, and the "new idea" pop-ups wait until you have had a moment to look round. Mix is now called Stir.'],
   [175, 'Classes, with an optional account. Everything stays free with no account; signing in is only for classes. A teacher makes a class and gets a six-letter code (with a join link, a full-screen code for the board, and Google Classroom and email buttons), assigns experiments from Teacher tools, and sees a live table of every student: which step they are on, how many questions they got right, when they last worked, and their answers. Students join with the code, see what is assigned, and can stop and carry on later; their progress saves as they go. Sharing an experiment link is easier too: Google Classroom and email buttons next to the link.'],
   [174, 'Teacher experiments ask for more. A step can now list several things to do before a student can go on: build a molecule (or several, from atoms only), wait for a product to form or a substance to be used up, reach or hold a temperature, click on a molecule or element, switch on a label, watch for a while, answer a question right (with another try) or write an answer of a set length, all at once or one at a time in order. While a student works, the bench gives them only what the step needs, or what the teacher chose: just the elements for the molecule, no menus, no other modes. The lesson, experiment, game and lab cards can be dragged by their top edge, and stay where you put them (double-click the edge to put one back). Quieter still: the labels and sections on the left keep their descriptions as tooltips.'],
   [173, 'A quieter screen. The header is one short row: How do I\u2026?, Showcase, Games, Labs, Course, Teach and Share, with Analyse, Learn mode, Clear, installing, sounds, what\u2019s new and About under More. The left panel shows the four labels used most, with the rest under More labels. The right panel puts the molecules first: the chart and the measurement tiles fold into one Measurements line that still shows the temperature and pressure. The corner help text is gone (How do I\u2026? and the tour cover it).'],
