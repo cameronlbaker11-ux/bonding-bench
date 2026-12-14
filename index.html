@@ -697,6 +697,7 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border:1.5px solid va
 .gm-pack:hover{transform:translateY(-1px);box-shadow:var(--shadow-s);border-color:var(--ink-2)}
 .gm-pack b{display:block;font-size:14px;font-weight:600}
 .gm-pack span{display:block;font-size:12px;color:var(--muted);line-height:1.4;margin-top:1px}
+.gm-daily{border-color:#E0A526;background:linear-gradient(180deg,#FFFBF0,var(--surface))}
 .gm-pack em{display:block;font-style:normal;font-family:var(--font-mono);font-size:10px;color:#B5651D;margin-top:4px}
 #labCard .gm-pack em{color:#2A7A78}
 .gm-own{margin-top:10px;border-top:1px solid var(--hair);padding-top:8px}
@@ -744,6 +745,8 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border:1.5px solid va
 .lb-read b{font-family:var(--font-mono);font-size:14px;font-weight:500}
 .lb-sl{display:flex;align-items:center;gap:10px;margin-top:9px;font-size:12px;color:var(--ink-2)}
 .lb-sl input{flex:1}
+/* the flat bench is gone: no switch for it */
+#modeSeg{display:none!important}
 /* presenting: the bench alone, for a projector */
 body.presenting .bar{display:none}
 body.presenting .workspace{grid-template-columns:minmax(0,1fr)}
@@ -1732,14 +1735,13 @@ abbr.gl{text-decoration:none;border-bottom:1px dotted currentColor;cursor:help}
           <div class="chart-card" style="margin-top:9px">
             <div class="chart-head"><b>Emission lines</b><span id="specNote"></span></div>
             <canvas id="chartSpec"></canvas>
-            <div class="chart-head" style="margin-top:8px"><b>Seen on the bench</b><span></span></div>
-            <canvas id="chartObs"></canvas>
+            <div hidden><canvas id="chartObs"></canvas></div>
           </div>
           <div class="chart-card">
             <div class="chart-head"><b>Ionisation energy</b><span id="ieNote"></span></div>
             <canvas id="chartIE"></canvas>
           </div>
-          <div class="chart-card">
+          <div class="chart-card" hidden>
             <div class="chart-head"><b>Photoelectric effect</b><span id="peNote"></span></div>
             <canvas id="chartPE"></canvas>
             <div class="legend-dots"><span>shine short light on a metal and read the slope</span></div>
@@ -1843,7 +1845,7 @@ abbr.gl{text-decoration:none;border-bottom:1px dotted currentColor;cursor:help}
             <canvas id="chartConc"></canvas>
             <div class="legend-dots"><span>first-order fit to whatever is being consumed</span></div>
           </div>
-          <div class="chart-card">
+          <div class="chart-card" hidden>
             <div class="chart-head"><b>Equilibrium</b><span></span></div>
             <div class="mode-note" id="eqNow"></div>
           </div>
@@ -1918,18 +1920,18 @@ abbr.gl{text-decoration:none;border-bottom:1px dotted currentColor;cursor:help}
             <canvas id="chartMSD"></canvas>
             <div class="legend-dots"><span>a straight line means ordinary diffusion</span></div>
           </div>
-          <div class="chart-card">
+          <div class="chart-card" hidden>
             <div class="chart-head"><b>Stress and strain</b><span id="strainNote"></span></div>
             <canvas id="chartStrain"></canvas>
             <div class="legend-dots"><span>compress a lattice with the piston</span></div>
           </div>
           <div class="chart-card">
-            <div class="chart-head"><b>Gas law</b><span>sim units</span></div>
+            <div class="chart-head"><b>Gas law</b><span>the 3D box</span></div>
             <div class="energy" style="margin-top:0">
-              <div><b id="gasPV">0</b><span>pressure &times; volume</span></div>
-              <div><b id="gasNKT">0</b><span>total kinetic energy</span></div>
+              <div><b id="gasPV">0</b><span>pressure on the walls, atm</span></div>
+              <div><b id="gasNKT">0</b><span>PV ÷ nRT</span></div>
             </div>
-            <div class="legend-dots"><span id="gasNote">drag the piston on the right edge of the bench</span></div>
+            <div class="legend-dots"><span id="gasNote">1 for an ideal gas; below 1 when the molecules attract each other</span></div>
           </div>
         </div>
       </div>
@@ -1947,8 +1949,7 @@ abbr.gl{text-decoration:none;border-bottom:1px dotted currentColor;cursor:help}
         <div class="sect">
           <div class="sect-head"><span class="eyebrow">Guide</span><span class="eyebrow" id="guideCount"></span></div>
           <button type="button" class="g-learn" onclick="learnMode(true)"><b>Enter Learn mode</b><span>A quiet full-screen view: pick a reaction and watch it one explained step at a time.</span></button>
-          <span class="eyebrow g-sec">Guided lessons \u00b7 on the flat bench</span>
-          <div class="g-lessons" id="guideLessons"></div>
+          <div class="g-lessons" id="guideLessons" hidden></div>
           <span class="eyebrow g-sec">Everything the benches do</span>
           <input class="g-q" id="guideQ" type="search" placeholder="Search: ester, pKa, redox, ionisation…" aria-label="Search the guide">
           <div class="g-cats" id="guideCats"></div>
@@ -1957,10 +1958,6 @@ abbr.gl{text-decoration:none;border-bottom:1px dotted currentColor;cursor:help}
       </div>
 
       <div class="pane" data-pane="goals" hidden>
-        <div class="sect">
-          <div class="sect-head"><span class="eyebrow">Species of the day</span></div>
-          <div id="dailyCard"></div>
-        </div>
         <div class="sect">
           <div class="sect-head"><span class="eyebrow">Challenges</span>
             <span class="eyebrow" id="goalCount"></span></div>
@@ -1975,13 +1972,6 @@ abbr.gl{text-decoration:none;border-bottom:1px dotted currentColor;cursor:help}
             <span class="eyebrow" id="quizScore"></span></div>
           <div id="quizCard"></div>
         </div>
-        <div class="sect">
-          <div class="sect-head"><span class="eyebrow">Session report</span></div>
-          <textarea id="reportBox" spellcheck="false" aria-label="Session report"></textarea>
-          <div class="btn-row">
-            <button class="ghost-btn" id="reportMake" type="button">Write it up</button>
-            <button class="ghost-btn" id="reportCopy" type="button">Copy</button>
-          </div>
         </div>
         <div class="sect">
           <div class="sect-head"><span class="eyebrow">Collection</span>
@@ -10972,12 +10962,11 @@ async function saveLog(){
 let guideOpen = null, guideQuery = '', guideCat = '', guideDirty = true;
 function tryConcept(c, bench){
   const lt = LEARN_TOPICS.find(x=>x.c === c && (bench !== '2D' || x.flat !== false));
-  if(lt){ if(bench === '3D' && !L3.on) set3D(true); if(bench === '2D' && L3.on) set3D(false); learnStart(lt.k); return; }
+  if(lt){ if(!L3.on) set3D(true); learnStart(lt.k); return; }
   const t = CONCEPTS[c] && CONCEPTS[c].tr; if(!t) return;
   const sc = t.scene ? SCENES.find(x=>x.k === t.scene) : {k:'guide-'+c, label:CONCEPTS[c].name, note:CONCEPTS[c].one.replace(/\.$/, '').toLowerCase(), mols:t.mols, box:t.box||460, temp:t.temp};
   if(!sc) return;
-  if(bench === '3D' && !L3.on) set3D(true);
-  if(bench === '2D' && L3.on) set3D(false);
+  if(!L3.on) set3D(true);
   if(L3.on) l3Scene(sc); else scene2D(sc);
   /* a scene from the guide is for watching: slowed, one step at a time */
   if(!STEP.on) stepMode(true, true); else stepNext();
@@ -11098,6 +11087,7 @@ const subHtml  = t => t.replace(/([0-9]+)/g, '<sub>$1</sub>');
 let stableCensus=null, lastCensus=null, settleTicks=0, dhWindow=0, lastReaction=null;
 function censusOf(){
   const c={};
+  if(L3.on){ for(const m of l3Molecules()){ const q = m.reduce((t, a)=>t + (a.ion||0) + (a.fq||0), 0); const k = benchFormula(countsOf(m))+(q ? chargeSup(q) : ''); c[k] = (c[k]||0) + 1; } return c; }
   groupsCache.forEach(g=>{ c[g.text] = (c[g.text]||0) + (g.units||1); });
   return c;
 }
@@ -11227,7 +11217,7 @@ function drawCharts(){
   if(activeTab==='rates'){ drawRateCharts(); return; }
   if(activeTab==='bench'){ if(!el('titrCard').hidden) drawTitration(); return; }
   if(activeTab!=='physics') return;
-  drawStrain(); drawGR(); drawMSD(); energyPanel();
+  if(L3.on){ drawGR3(); drawMSD3(); energyPanel3(); } else { drawStrain(); drawGR(); drawMSD(); energyPanel(); }
   const E=fitCanvas(el('chartE')), V=fitCanvas(el('chartV')), I=fitCanvas(el('chartIR'));
   /* energy */
   const g=E.g; g.clearRect(0,0,E.w,E.h);
@@ -11250,7 +11240,8 @@ function drawCharts(){
   }
   /* speed distribution with a Maxwell-Boltzmann curve fitted to the mean */
   const v=V.g; v.clearRect(0,0,V.w,V.h);
-  const speeds = atoms.filter(a=>!a.dying).map(a=>Math.hypot(a.vx,a.vy));
+  /* on the 3D bench: real speeds in m/s (the bench's units scaled so that kT matches) */
+  const speeds = L3.on ? l3Molecules().map(m=>{ let M = 0, px = 0, py = 0, pz = 0; for(const a of m){ const w = l3Mass(a); M += w; px += w*a.vx; py += w*a.vy; pz += w*a.vz; } return Math.hypot(px, py, pz)/M*L3_TO_MS; }) : atoms.filter(a=>!a.dying).map(a=>Math.hypot(a.vx,a.vy));
   if(speeds.length){
     const top = Math.max(60, Math.max.apply(null,speeds)*1.05), bins=16, hist=new Array(bins).fill(0);
     speeds.forEach(sp=>{ hist[Math.min(bins-1, Math.floor(sp/top*bins))]++; });
@@ -11271,14 +11262,10 @@ function drawCharts(){
       i?v.lineTo(x,y):v.moveTo(x,y);
     }
     v.stroke();
-    el('chartVnow').textContent='mean '+Math.round(mean)+' px/s';
+    el('chartVnow').textContent='mean '+Math.round(mean)+(L3.on ? ' m/s' : ' px/s');
   } else el('chartVnow').textContent='';
-  const law = gasLaw();
-  el('gasPV').textContent = law.pv.toFixed(1);
-  el('gasNKT').textContent = law.nkt.toFixed(1);
-  el('gasNote').textContent = law.n
-    ? 'PV/NkT = '+(law.nkt? (law.pv/law.nkt).toFixed(2) : '\u2014')+' \u00b7 near 1 when nothing is bonded'
-    : 'drag the piston on the right edge of the bench';
+  if(L3.on){ el('gasPV').textContent = L3.atoms.length ? (L3.P||0).toFixed(L3.P < 10 ? 2 : 0) : '0'; el('gasNKT').textContent = L3.atoms.length ? (L3.Z||1).toFixed(2) : '\u2013'; }
+  else { const law = gasLaw(); el('gasPV').textContent = law.pv.toFixed(1); el('gasNKT').textContent = law.nkt.toFixed(1); }
 
 }
 
@@ -11286,7 +11273,38 @@ function drawCharts(){
 /* photon energy in kJ/mol = 119627 / wavelength in nm */
 const WAVELENGTHS = [254, 365, 450, 550, 700, 1200];
 let lambda = 254;
-const photonEnergy = nm => 119627/nm;
+const photonEnergy = nm => 119627/nm;           /* kJ per mole of photons */
+/* What light each kind of bond actually absorbs: the longest wavelength (nm) at which the
+   molecule takes in light strongly enough to break that bond. Molecules are transparent to
+   everything longer. Halogens are coloured because they absorb visible light (iodine is
+   violet, bromine red-brown, chlorine yellow-green); ozone absorbs ultraviolet below about
+   310 nm (the ozone layer) and a little visible light; O2 only below 242 nm; water, methane
+   and other C-H, O-H and N-H bonds only in the far ultraviolet. */
+const L3_ABS = {
+  'I-I':800, 'Br-Br':620, 'Cl-Cl':480, 'F-F':420, 'Br-Cl':560, 'Cl-I':640, 'Br-I':700,
+  'O-O':360,                    /* peroxides, O-O single bonds */
+  'O=O':242,                    /* O2: only short-wave ultraviolet */
+  'N-O':420, 'N=O':420,         /* nitrogen dioxide and nitrites: violet and near UV */
+  'H-I':330, 'Br-H':260, 'Cl-H':220, 'F-H':160,
+  'C-I':330, 'Br-C':290, 'C-Cl':235, 'C-F':170,
+  'S-S':400, 'H-S':240, 'C-S':240,
+  'N-N':260, 'Cl-N':500, 'Cl-O':480, 'Cl-S':420,
+  'H-O':190, 'C-H':160, 'H-N':220, 'H-H':110, 'C-C':170, 'C=C':200, 'C#C':190, 'C-O':185, 'C-N':200, 'C=O':300, 'C#O':150, 'N#N':100
+};
+function lampWho(nm){
+  const band = nm < 200 ? 'far ultraviolet' : nm < 280 ? 'short-wave ultraviolet (UV-C)' : nm < 315 ? 'UV-B' : nm < 400 ? 'UV-A' : nm < 450 ? 'violet' : nm < 495 ? 'blue' : nm < 570 ? 'green' : nm < 590 ? 'yellow' : nm < 620 ? 'orange' : 'red';
+  const can = [['iodine', 800], ['bromine', 620], ['chlorine', 480], ['nitrogen dioxide', 420], ['fluorine', 420], ['hydrogen peroxide', 360], ['ozone', 1100], ['C\u2013Br and C\u2013I bonds', 330], ['oxygen (O\u2082)', 242], ['C\u2013Cl bonds (CFCs)', 235], ['ammonia', 220], ['water', 190], ['methane', 160]].filter(x=>nm <= x[1]).map(x=>x[0]);
+  return band+' light; absorbed by '+(can.length > 6 ? 'almost everything' : can.join(', '))+'.';
+}
+function l3Absorbs(b, nm){
+  const p = l3Find(b.a), q = l3Find(b.b); if(!p || !q) return false;
+  if(b.type === 'ionic' || b.type === 'metallic') return nm <= 400;       /* salts and metals: in practice UV light heats them */
+  const k = [EL[p.e].sym, EL[q.e].sym].sort().join(b.arom || b.order === 1 ? '-' : b.order === 2 ? '=' : '#');
+  let lim = L3_ABS[k];
+  if(k === 'O-O' && b._rz) lim = 1100;                                    /* ozone: the Hartley band in the UV and the weak Chappuis band in the visible */
+  if(lim == null){ lim = Math.min(260, 0.6*119627/Math.max(1, b.energy)); }   /* anything else: far ultraviolet */
+  return nm <= lim;
+}
 let photons = [];
 function wavelengthColor(nm){
   if(nm<380) return '#8A6BC8';
@@ -12619,12 +12637,6 @@ const SHOWCASE = [
   {g:'Matter and energy', t:'Melt ice', d:'Warm a cluster of frozen water and watch the hydrogen bonds let go.', go:()=>{ showEmpty3D(150); l3Crystal('ice'); showFit(); },
     watch:'At 150 K the waters sit locked in a hydrogen-bonded network (Weak-force lines show the bonds). Warm it past 273 K and they start to slide; past 373 K they fly apart as steam.',
     tries:[['Warm it to 290 K', ()=>showK(290)], ['Boil it at 420 K', ()=>showK(420)], ['Freeze it again', ()=>showK(150)]]},
-  {g:'Matter and energy', t:'Boil and condense', d:'A burner under the box and a condenser across the top: water boils, rises and comes back down.', go:()=>{ showEmpty3D(300, 540); setSlider('gravity', 35); l3Bulk([['water', 70]], true); L3.burnK = 950; L3.condK = 190; ['burner','condenser','thermo'].forEach(k=>l3AddGear(k)); L3.open.gear = 1; renderLeft3D(); showFit(); },
-    watch:'Gravity holds the liquid on the floor, where the burner heats it. Molecules that gain enough energy break their hydrogen bonds and fly up as vapour; at the cold top they slow, stick together again and fall back. The thermometer in the Equipment section shows the hot bottom and the cold top.',
-    tries:[['Hotter flame', ()=>{ L3.burnK = 1600; renderLeft3D(); }], ['Condenser off', ()=>{ const g = L3.gear.find(x=>x.kind==='condenser'); if(g) g.on = false; renderLeft3D(); }], ['Burner off', ()=>{ const g = L3.gear.find(x=>x.kind==='burner'); if(g) g.on = false; renderLeft3D(); }]]},
-  {g:'Matter and energy', t:'Mass is conserved', d:'Acid meets base on a balance: molecules change, the mass does not.', go:()=>{ showScene('neutral'); l3AddGear('balance'); L3.open.gear = 1; renderLeft3D(); },
-    watch:'The balance in the Equipment section weighs every atom on the bench. Watch it while the protons move: hydronium and hydroxide become water, but no atom is made or lost, so the reading never changes. That is the law of conservation of mass.',
-    tries:[['Speed it up: stir', ()=>l3MixToggle(true)], ['Heat it to 400 K', ()=>showK(400)]]},
   {g:'Matter and energy', t:'A metal crystal', d:'Copper atoms in their real face-centred cubic packing, at the real spacing.', go:()=>{ showFresh3D(298); L3.metalSym = 'Cu'; l3Crystal('metal'); },
     watch:'Each copper atom has twelve neighbours, held by a sea of shared electrons rather than bonds to any one of them. Heat it far enough and the lattice melts.',
     tries:[['Melt it at 1600 K', ()=>showK(1600)], ['Iron instead (body-centred)', ()=>{ showFresh3D(298); L3.metalSym = 'Fe'; l3Crystal('metal'); }]]},
@@ -12669,11 +12681,6 @@ const SHOWCASE = [
     watch:'Pick a topic: each one explains the idea, runs it on the bench, and asks you to predict what happens first.', tries:[]},
   {g:'Learn chemistry', t:'The course', d:'Thirteen units of chemistry, taught on the bench with hands-on tasks.', go:()=>{ if(ANA.on) anaExit(); if(LEARN.on) learnMode(false); const b = el('courseBtn'); if(b) b.click(); },
     watch:'Lessons mix reading, worked examples, things to do on the bench (checked as you do them) and quizzes.', tries:[]},
-  /* the flat bench */
-  {g:'The flat bench', t:'A guided tour', d:'Sharing electrons, step by step, on the 2D bench.', go:()=>{ if(ANA.on) anaExit(); if(L3.on) set3D(false); startTour('covalent'); },
-    watch:'The flat bench draws molecules as chemists do: shells, lone pairs, partial charges and electron movement.', tries:[['Handing electrons over (ionic)', ()=>startTour('ionic')]]},
-  {g:'The flat bench', t:'An electrochemical cell', d:'Split the bench into two half-cells joined by a wire.', go:()=>{ if(ANA.on) anaExit(); if(L3.on) set3D(false); toggleMode('cell', true); scene2D('zncu'); },
-    watch:'Electrons flow through the wire from the zinc side to the copper side, and the voltage comes from the difference in their electrode potentials.', tries:[['Back to one bench', ()=>toggleMode('cell', false)]]},
 ];
 function showcaseHTML(){
   const groups = [...new Set(SHOWCASE.map(x=>x.g))];
@@ -12719,7 +12726,7 @@ const WELCOME = [
   ['\u2697', '#2A7A78', 'Run an experiment', 'A titration with a live pH curve, or the gas laws from your own measurements.', ()=>labMenu()],
   ['✎', '#2F5BEA', 'Build your own', 'Type a name like caffeine, or click atoms together.', ()=>{ if(!L3.on) set3D(true); setTimeout(()=>{ const f = el('l3Formula'); if(f) f.focus(); }, 60); say('Type a name, a formula or click an element on the left, then press Build.', 'bench'); }],
   ['▤', '#A98411', 'Take the course', 'Thirteen units of chemistry with things to do on the bench.', ()=>{ const b = el('courseBtn'); if(b) b.click(); }],
-  ['★', '#6B7A8A', 'Everything it can do', 'The full Showcase: 33 demonstrations, with a guided tour.', ()=>openShowcase()]
+  ['★', '#6B7A8A', 'Everything it can do', 'The full Showcase: every demonstration, with a short explanation of each.', ()=>openShowcase()]
 ];
 function openWelcome(){
   el('welGrid').innerHTML = WELCOME.map(([ic, col, t, d], i)=>'<button type="button" class="wel-tile" data-wel="'+i+'" style="--wc:'+col+'"><i style="color:'+col+'">'+ic+'</i><b>'+t+'</b><span>'+d+'</span></button>').join('');
@@ -12839,6 +12846,27 @@ function gameOpen(){
   if(!L3.on) set3D(true);
   return true;
 }
+/* ---------- Species of the day ----------
+   One molecule a day, the same for everyone, to build from atoms. Build it on the day
+   it is set and the streak grows. */
+let DAILY_POOL = null;
+function dailyPool(){
+  if(DAILY_POOL) return DAILY_POOL;
+  DAILY_POOL = [];
+  const seen = new Set(), add = (name, sm)=>{ if(!sm || /[.+\-]/.test(sm)) return; let n = 0, key; try{ const cc = l3SmilesCounts(sm); n = Object.keys(cc).reduce((t, x)=>t + cc[x], 0); key = smilesKey(sm); }catch(e){ return; }
+    if(n < 3 || n > 20 || !key || seen.has(key)) return; seen.add(key); DAILY_POOL.push({name, sm}); };
+  for(const c of CATALOGUE){ const k = libLookup(c.name.toLowerCase()); if(k) add(k, L3_LIB[k]); }
+  GAME_PACKS.forEach(p=>p.rounds.forEach(r=>add(r[0], r[1])));
+  ['propan-1-ol','propan-2-ol','butane','acetonitrile','methyl formate','urea','glycine','ethylamine','chloroform','dichloromethane','acetamide','propanal','butanone','ethylene glycol','methyl acetate','nitromethane','thiophene','pyridine','furan','phenol','benzene','toluene','cyclohexane','acrylonitrile','dimethylamine','trimethylamine','formamide','carbonic acid','nitric acid','phosphoric acid','sulfur dioxide','sulfur trioxide'].forEach(n=>{ const k = libLookup(n); if(k) add(k, L3_LIB[k]); });
+  return DAILY_POOL;
+}
+function dailyPick(){ const P = dailyPool(); if(!P.length) return null; let h = dailySeed() % 100003; h = (h*31 + 17) % 100003; h = (h*37 + 11) % 100003; return P[h % P.length]; }
+function dailyPlay(){ const t = dailyPick(); if(!t) return; gamePlay('daily', [[t.name, t.sm, 'Count the bonds each atom needs: C 4, N 3, O 2, H 1, halogens 1.']], 'Species of the day'); }
+function dailyWin(){
+  const seed = String(dailySeed()); if(dailyState.done === seed) return;
+  dailyState.streak = (dailyState.last === String(yesterdaySeed()) ? (dailyState.streak||0) : 0) + 1;
+  dailyState.done = seed; dailyState.last = seed; try{ saveCollection(); }catch(e){}
+}
 /* the button opens the pack chooser; choosing a pack starts it */
 function gameStart(){ if(!gameOpen()) return; QUIZ.on = false; GAME.on = true; GAME.menu = true; GAME.rounds = []; clearInterval(GAME.timer); gameRender(); }
 function gamePlay(pack, rounds, label){
@@ -12865,6 +12893,7 @@ function gameWin(mol, sec){
   GAME.res[GAME.i] = {s:Math.round(sec), st};
   mol.forEach(a=>L3.flashes.push({x:a.x, y:a.y, z:a.z, t:0, hot:true}));
   sfx('win');
+  if(GAME.pack === 'daily') dailyWin();
   say('Built it! '+GAME.rounds[GAME.i][0]+' in '+Math.round(sec)+' s: '+'★'.repeat(st), 'discovery');
   gameRender();
 }
@@ -12881,6 +12910,8 @@ function gameRender(end, stars, made){
     c.innerHTML = '<div class="gm-top"><span>Games</span><button type="button" data-gm="close">Close \u2715</button></div>'+
       '<h3>What happens?</h3><p class="gm-hint">Predict the outcome of a reaction, then watch the bench run it.</p>'+
       '<button type="button" class="gm-pack" data-gm="quiz"><b>What happens?</b><span>Twelve reactions: metals in acid, solutions that make solids, gases that meet.</span><em>'+(qb ? 'best '+qb+' of '+QUIZ_ROUNDS.length : QUIZ_ROUNDS.length+' questions')+'</em></button>'+
+      (()=>{ const t = dailyPick(); if(!t) return ''; const done = dailyState.done === String(dailySeed()), st = dailyState.streak||0;
+        return '<h3 style="margin-top:14px">Species of the day</h3><button type="button" class="gm-pack gm-daily" data-gm="daily"><b>'+(done ? capFirst(t.name)+' \u2713' : 'Today\u2019s molecule')+'</b><span>'+(done ? 'Built today. A new one tomorrow.' : 'A new molecule every day, the same for everyone. Build it from atoms to keep your streak.')+'</span><em>'+(st ? 'streak: '+st+' day'+(st === 1 ? '' : 's') : 'start a streak')+'</em></button>'; })()+
       '<h3 style="margin-top:14px">Build it!</h3><p class="gm-hint">Build each molecule from atoms, against the clock. Three stars under 40 seconds.</p>'+
       GAME_PACKS.map(p=>'<button type="button" class="gm-pack" data-gmpack="'+p.k+'"><b>'+p.name+'</b><span>'+p.d+'</span><em>'+(GAME.best[p.k] ? GAME.best[p.k]+' ★ of '+p.rounds.length*3 : p.rounds.length+' molecules')+'</em></button>').join('')+
       '<details class="gm-own"><summary>Make your own set (for a class)</summary>'+
@@ -12895,6 +12926,7 @@ function gameRender(end, stars, made){
   const dots = '<div class="gm-dots">'+GAME.rounds.map((_, k)=>{ const r = GAME.res[k]; return '<i class="'+(r ? 'd'+r.st : k < GAME.i ? 'sk' : k === GAME.i && !end ? 'cur' : '')+'"></i>'; }).join('')+'</div>';
   if(end){
     const pk = GAME.pack || 'custom';
+    if(pk === 'daily'){ c.innerHTML = '<div class="gm-top"><span>Species of the day</span><button type="button" data-gm="close">Close \u2715</button></div><h3>'+(made ? 'Built! \u2605' : 'Not today')+'</h3><p class="gm-sum">'+(made ? 'Streak: '+(dailyState.streak||1)+' day'+((dailyState.streak||1) === 1 ? '' : 's')+'. A new molecule tomorrow.' : 'Skipped. It is still there to build until midnight.')+'</p><div class="gm-row"><button type="button" class="gm-btn gm-go" data-gm="packs">Other games</button></div>'; return; }
     c.innerHTML = '<div class="gm-top"><span>'+GAME.label+' · finished</span><button type="button" data-gm="close">Close ✕</button></div>'+
       '<h3>'+stars+' ★ of '+N*3+'</h3><p class="gm-sum">'+made+' of '+N+' molecules built.'+(pk === 'custom' ? '' : GAME.newBest ? ' <b>A new best!</b>' : ' Your best is '+(GAME.best[pk]||0)+' ★.')+
       (made < N ? ' Skipped ones are grey on the bar below.' : '')+'</p>'+dots+
@@ -12972,6 +13004,7 @@ function gameInit(){
     const t = ev.target.closest('[data-gm]'); if(!t) return; const k = t.dataset.gm;
     if(k === 'close'){ QUIZ.on = false; gameStop(); }
     else if(k === 'quiz'){ quizStart(); }
+    else if(k === 'daily'){ dailyPlay(); }
     else if(k === 'qznext'){ QUIZ.i++; quizRound(); }
     else if(k === 'packs'){ gameStart(); }
     else if(k === 'again'){ gamePlay(GAME.pack, GAME.rounds, GAME.label); }
@@ -13376,19 +13409,6 @@ const FINDER = [
     ['Copy a molecule', 'Click any atom to make another of its molecule.', 'copy duplicate clone another more same', 'Tool rail \u2192 Copy', ()=>findTool('copy')],
     ['Pin an atom in place', 'Holds an atom still while everything else moves.', 'pin hold fix anchor still freeze atom', 'Tool rail \u2192 Pin', ()=>findTool('pin')],
     ['Cool one spot', 'Take energy away from the atoms where you click.', 'cool cold chill slow energy remove', 'Tool rail \u2192 Cool', ()=>findTool('cool')],
-    ['Heat from below with a burner', 'A flame under the box: the bottom gets hot, and heat spreads upward.', 'burner bunsen flame heat boil equipment', 'Left panel \u2192 Equipment \u2192 Burner', ()=>{ if(find3D()){ l3AddGear('burner'); findFlash('#left3d details[data-sec="gear"] summary'); } }],
-    ['Condense vapour with a condenser', 'A cold plate across the top turns vapour back to liquid.', 'condenser cool condense distil distillation reflux equipment', 'Left panel \u2192 Equipment \u2192 Condenser', ()=>{ if(find3D()){ l3AddGear('condenser'); findFlash('#left3d details[data-sec="gear"] summary'); } }],
-    ['Read the temperature', 'A thermometer for the top, middle and bottom of the box.', 'thermometer temperature measure read kelvin equipment', 'Left panel \u2192 Equipment \u2192 Thermometer', ()=>{ if(find3D()){ l3AddGear('thermo'); findFlash('#left3d details[data-sec="gear"] summary'); } }],
-    ['Weigh what is on the bench', 'A balance: the total mass, which no reaction changes.', 'balance mass weigh weight conservation scale equipment', 'Left panel \u2192 Equipment \u2192 Balance', ()=>{ if(find3D()){ l3AddGear('balance'); findFlash('#left3d details[data-sec="gear"] summary'); } }],
-    ['Measure pH', 'A pH meter that counts hydronium and hydroxide in the water.', 'ph meter acid base acidic basic alkaline measure equipment', 'Left panel \u2192 Equipment \u2192 pH meter', ()=>{ if(find3D()){ l3AddGear('phmeter'); findFlash('#left3d details[data-sec="gear"] summary'); } }],
-    ['Focus on one molecule', 'Fade everything else so one molecule stands out.', 'focus isolate highlight one molecule hide others spotlight', 'Tool rail \u2192 Focus', ()=>findTool('focus')],
-    ['Label the functional groups', 'Alcohol, carboxylic acid, ester, amine and more, named on the molecules.', 'functional group alcohol acid ester ketone aldehyde amine amide ether organic label', 'Left panel \u2192 Show on the molecules', ()=>findShow('groups'), 'groups'],
-    ['Turn the view slowly', 'The bench rotates by itself: good on a projector.', 'spin rotate turn auto turntable present', '\u22ef menu \u2192 Turn the view slowly', ()=>{ if(find3D()){ L3.spin = true; l3Build(); } }],
-    ['Show oxidation numbers', 'The oxidation state of every atom, worked out from its bonds.', 'oxidation number state redox electron counting', 'Left panel \u2192 Show on the molecules', ()=>findShow('ox'), 'ox'],
-    ['Delete a whole molecule', 'With the Delete tool, double-click any atom of it.', 'delete remove whole molecule erase', 'Tool rail \u2192 Delete, double-click', ()=>findTool('remove')],
-    ['Show hybridisation', 'sp, sp\u00b2 or sp\u00b3 on every central atom.', 'hybridisation hybridization orbital sp sp2 sp3', 'Left panel \u2192 Show on the molecules', ()=>findShow('hyb'), 'hyb'],
-    ['Show bond lengths', 'Every bond labelled with its length in picometres.', 'bond length distance pm picometre label', 'Left panel \u2192 Show on the molecules', ()=>findShow('blen'), 'blen'],
-    ['Show a scale bar', 'How long 100 pm is at the current zoom.', 'scale bar size ruler picometre nanometre angstrom how big', 'Left panel \u2192 Show on the molecules', ()=>findShow('scale'), 'scale'],
     ['Fire a neutron', 'Nuclear reactions: hit a nucleus with a neutron.', 'neutron nuclear fission isotope radioactive', 'Tool rail → neutron', ()=>findTool('neutron')]
   ]],
   ['Measure and look', [
@@ -13400,8 +13420,9 @@ const FINDER = [
     ['Keyboard shortcuts', 'Every key the bench understands.', 'keyboard shortcut keys hotkey', '⋯ menu, or press ?', ()=>toggleKeys(true)]
   ]],
   ['Learn', [
-    ['Watch demonstrations', 'Thirty-three one-click demos with explanations.', 'showcase demo demonstration example watch', 'Top bar → Showcase', ()=>openShowcase()],
+    ['Watch demonstrations', 'One-click demonstrations with explanations.', 'showcase demo demonstration example watch', 'Top bar → Showcase', ()=>openShowcase()],
     ['Play Build it!', 'A game: build molecules from atoms against the clock, for stars. Three packs of ten.', 'game play challenge build fun score stars quiz', 'Top bar \u2192 Games', ()=>gameStart()],
+    ['Species of the day', 'One molecule a day to build from atoms, the same for everyone. Keep a streak going.', 'species of the day daily challenge streak molecule game', 'Top bar \u2192 Games', ()=>{ gameStart(); }],
     ['Play What happens?', 'Predict what a reaction will do, then watch it run. Twelve questions.', 'game quiz predict reaction what happens guess', 'Top bar \u2192 Games', ()=>quizStart()],
     ['Test what conducts electricity', 'Dissolve salt, sugar, acid or alcohol and see which light the bulb.', 'conduct conductivity electrolyte ions bulb salt sugar lab electricity solution', 'Top bar \u2192 Labs', ()=>labStart('cond')],
     ['Mix your own reaction', 'Choose molecules and how many of each, press React, and watch them react, with a tally.', 'mix react reaction choose amount molecules custom spawn combine reactants products stoichiometry limiting', 'Top bar \u2192 Labs \u2192 Mix and react, or Left panel \u2192 Reactions', ()=>mixOpen()],
@@ -13414,7 +13435,6 @@ const FINDER = [
     ['Quiet view of one reaction', 'Learn mode: one reaction at a time, with practice questions.', 'learn mode practice questions quiz quiet', 'Top bar → Learn mode', ()=>el('learnBtn').click()],
     ['Periodic trends and data', 'Charts of size, electronegativity, ionisation energy and more.', 'periodic table trend data electronegativity radius ionisation chart', 'Left panel (2D bench) → Trends & data', ()=>openBrowser()],
     ['Replay the guided tour', 'The one-minute walk round the controls.', 'tour guide walkthrough help intro tutorial start', 'Welcome card → Take the tour', ()=>walkOpen()],
-    ['Use the flat 2D bench', 'Lab equipment and diagram-style reactions.', '2d flat bench beaker burner equipment lab', 'Top bar → 2D', ()=>{ if(L3.on) set3D(false); findFlash('#mode2d'); }],
     ['What changed in each version', 'The full version history.', 'version history changelog new update', 'Under the title → version chip', ()=>el('verChip').click()]
   ]]
 ];
@@ -13462,9 +13482,8 @@ const WALK = { on:false, i:0, steps:[
   {q:()=>el('l3tools'), t:'Tools', d:'Each tool has its name under it: bond and break, delete, measure, shine light, apply an electric field. Hover over one for a fuller description and its key.'},
   {q:()=>document.querySelector('.panel.right'), t:'What you are looking at', d:'Click any atom and this panel names the molecule and gives its shape, bond angles, polarity and the forces holding it to its neighbours.'},
   {q:()=>el('helpBtn'), t:'How do I\u2026?', d:'Lost? Click here and type what you want, such as dipole, heat or measure an angle. It finds the feature, switches it on and shows you where it lives.'},
-  {q:()=>el('showBtn'), t:'Showcase', d:'Thirty-three one-click demonstrations with a short explanation each: molecule shapes, polarity, why water boils at 100 °C, golden rain, chain reactions.'},
+  {q:()=>el('showBtn'), t:'Showcase', d:'One-click demonstrations with a short explanation each: molecule shapes, polarity, why water boils at 100 °C, golden rain, chain reactions.'},
   {q:()=>[el('courseBtn'), el('anaBtn'), el('learnBtn')], t:'For lessons', d:'Course is thirteen units of chemistry with tasks on the bench and questions. Analyse compares up to four compounds in depth. Learn mode is a quiet view of one reaction at a time.'},
-  {q:()=>el('modeSeg'), t:'The flat bench', d:'The original 2D bench is still here, with beakers, burners and diagram-style reactions, if you want it.'},
   {t:'That is the tour', d:'Pick somewhere to start. You can replay this tour at any time from the welcome card, which opens from the Showcase.', last:true}
 ]};
 function walkRect(st){
@@ -13952,7 +13971,7 @@ function sampleConc(dt){
   conc.push({t:(performance.now()-T_ZERO)/1000, c:censusOf()});
   if(conc.length>160) conc.shift();
   fitRate();
-  updateEquilibrium();
+  if(!L3.on) updateEquilibrium();
 }
 /* first order fit: the slope of ln(concentration) against time */
 function fitRate(){
@@ -14041,8 +14060,9 @@ function drawRateCharts(){
   /* reaction coordinate */
   const P1 = fitCanvas(el('chartProfile')), c=P1.g, w=P1.w, h=P1.h;
   c.clearRect(0,0,w,h);
-  const dh = lastReaction ? lastReaction.dh : 0;
-  const cat = catalysts.length>0;
+  let dh = lastReaction ? lastReaction.dh : 0;
+  if(L3.on){ const e = LOG.find(x=>x.rx && x.bench === '3D' && (x.dH != null || x.dHs != null)); dh = e ? (e.dHs != null && e.n ? e.dHs/e.n : e.dH) || 0 : 0; }
+  const cat = !L3.on && catalysts.length>0;
   const ea = Math.max(10, 36 + Math.max(0,dh)*0.55)*(cat?0.38:1);
   const span = Math.max(60, Math.abs(dh)+ea+20);
   const yOf = e => h-14 - (e/span)*(h-26);
@@ -16865,7 +16885,7 @@ function renderCollectionIfChanged(){
 function renderCollection(){
   const total = CATALOGUE.length, n = Object.keys(found).length;
   const target = dailyTarget(), doneToday = dailyState.done === String(dailySeed());
-  el('dailyCard').innerHTML =
+  if(el('dailyCard')) el('dailyCard').innerHTML =
     '<div class="mol" style="animation:none"><div class="mol-top"><span class="formula" style="font-size:13px">'+
     (doneToday ? subHtml(target.f) : 'Species of the day')+'</span>'+
     '<span class="mol-name">'+(doneToday ? 'built · streak '+(dailyState.streak||1) : target.tier)+'</span></div>'+
@@ -17002,8 +17022,8 @@ let lesson = null, lessonsDone = {};
 function loadLessons(){ try{ lessonsDone = JSON.parse(localStorage.getItem('bondingbench.lessons')||'{}'); }catch(e){ lessonsDone={}; } }
 function saveLessons(){ try{ localStorage.setItem('bondingbench.lessons', JSON.stringify(lessonsDone)); }catch(e){} }
 function startLesson(key){
-  /* the lessons are written for the flat bench */
-  if(L3.on){ set3D(false); say('Lessons run on the flat bench, so you are on it now.','lesson', true); }
+  /* the old lessons were written for the flat bench, which is gone: the course replaces them */
+  if(L3.on){ say('That lesson is part of the course now: open Course in the top bar.','lesson', true); return; }
   endTour(); endMechanism();
   lesson = {key, i:0, passed:false};
   renderLesson();
@@ -17812,7 +17832,7 @@ function l3Preset(name){
   made.forEach(a=>{ a.cool = 1.2; });              /* folds without the strain turning into heat */
   say(name+' dropped in flat and loose — watch it fold into its real shape.','bench');
 }
-function l3Clear(){ L3.hist = []; L3.P = 0; L3.Z = 1; L3.fissions = 0; L3.fusions = 0; L3.decays = 0; L3.neutrons = []; L3.cats = []; L3.field = null; L3.electrons = 0; L3.rx = null; L3.stable = null; L3.lastSig = null; L3.atoms.length = 0; L3.bonds.length = 0; L3.sel = null; L3.flashes.length = 0; L3.ledger.length = 0; L3.solNoted = false; L3.solH = 0; L3.datCD = null; L3.flyRecent = null; L3.dirty = true; }
+function l3Clear(){ try{ conc.length = 0; rateK = 0; }catch(e){} L3.hist = []; L3.P = 0; L3.Z = 1; L3.fissions = 0; L3.fusions = 0; L3.decays = 0; L3.neutrons = []; L3.cats = []; L3.field = null; L3.electrons = 0; L3.rx = null; L3.stable = null; L3.lastSig = null; L3.atoms.length = 0; L3.bonds.length = 0; L3.sel = null; L3.flashes.length = 0; L3.ledger.length = 0; L3.solNoted = false; L3.solH = 0; L3.datCD = null; L3.flyRecent = null; L3.dirty = true; }
 /* ---------- energy ----------
    Forming a bond gives out its bond enthalpy and breaking one takes it in. The
    energy given out does not vanish: it goes into the two atoms as motion, so a
@@ -19298,7 +19318,7 @@ function l3Step(dt){
     }
     /* move, with a Langevin bath at the bench's temperature, inside the box */
     const B = L3.box;
-    const zHot = l3Has('burner') ? 22000*L3.burnK/298 : 0, zCold = l3Has('condenser') ? 22000*L3.condK/298 : 0;
+    const zHot = 0, zCold = 0;
     for(const a of A){
       if(L3.drag && L3.drag.atom === a) continue;
       /* a freshly built molecule is held tight to the bath for a moment while
@@ -19406,6 +19426,7 @@ function l3Step(dt){
    kJ/mol: one that meets a bond weaker than that breaks it (photodissociation),
    one that does not only warms the atom it hits. */
 const l3Has = k => L3.gear.some(g=>g.kind===k && g.on);
+function l3GearTidy(){ if(L3.gear && L3.gear.some(g=>!L3_GEAR.includes(g.kind))) L3.gear = L3.gear.filter(g=>L3_GEAR.includes(g.kind)); }
 function l3Field(a){
   /* the field at an atom, along x, in kinetic force per unit charge */
   const an = l3Has('anode'), ca = l3Has('cathode'), B = L3.box, E0 = L3.volts*260;
@@ -21170,8 +21191,11 @@ function l3GearStep(dt){
     for(const a of A){
       if(Math.abs(a.x-ph.x) > 70 || Math.abs(a.y-ph.y) > 70 || Math.abs(a.z-ph.z) > 70) continue;
       if(Math.hypot(a.x-ph.x, a.y-ph.y, a.z-ph.z) > 60) continue;
-      /* absorbed: the weakest bond on this atom that the photon can break goes */
-      const bs = l3Bonds(a).filter(b=>b.energy <= E).sort((p,q)=>p.energy-q.energy);
+      /* a molecule only takes in light it can absorb: anything else passes straight through it */
+      const abs = l3Bonds(a).filter(b=>l3Absorbs(b, L3.nm));
+      if(!abs.length || Math.random() > 0.6) continue;
+      /* absorbed: the weakest absorbing bond on this atom that the photon can break goes */
+      const bs = abs.filter(b=>b.energy <= E).sort((p,q)=>p.energy-q.energy);
       if(bs.length){
         const b = bs[0];
         if(b.order > 1){ const e0 = b.energy, p = l3Find(b.a), q = l3Find(b.b); b.order--; L3.bv = (L3.bv||0) + 1; b.energy = bondEnthalpy(EL[p.e].sym, EL[q.e].sym, b.order); l3Note(e0 - b.energy, 'light broke a pi bond', p, q); }
@@ -21187,7 +21211,7 @@ function l3GearStep(dt){
         L3.flashes.push({x:a.x, y:a.y, z:a.z, t:0, hot:false, light:true});
       } else {
         const m = EL[a.e].mass, v = Math.sqrt(2*E*L3_KJ*0.004/m);
-        a.vy += v;                                          /* too weak to break anything: it warms the atom */
+        a.vy += v;                                          /* absorbed but too weak to break the bond: it warms the molecule */
       }
       return false;
     }
@@ -21305,8 +21329,8 @@ function l3Nuclear(dt){
    A burner under the floor and a condenser across the top set up a hot bottom and a
    cold top, which is all a distillation is. The three meters only read: temperature at
    three heights, the mass of everything on the bench, and a rough pH. */
-const L3_GEAR = ['burner','condenser','thermo','balance','phmeter','anode','cathode','lamp'];
-const L3_GEAR_NOTE = {burner:'Heats whatever is near the floor of the box', condenser:'Chills whatever reaches the top of the box', thermo:'Reads the temperature at the top, middle and bottom',
+const L3_GEAR = ['anode','cathode','lamp'];
+const L3_GEAR_NOTE = {lamp:'Shines light of a wavelength you choose; only molecules that absorb that colour are affected', burner:'Heats whatever is near the floor of the box', condenser:'Chills whatever reaches the top of the box', thermo:'Reads the temperature at the top, middle and bottom',
   balance:'Weighs everything on the bench', phmeter:'Estimates pH from the hydronium and hydroxide ions in the water', anode:'The positive plate, on the left wall', cathode:'The negative plate, on the right wall', lamp:'Shines light of a wavelength you choose'};
 const L3_GEAR_SAY = {
   burner:'Burner lit under the box: atoms near the floor are heated to the flame temperature. Add a condenser to cool the top.',
@@ -21835,16 +21859,6 @@ function l3Draw(){
     const mid = P3({x, y:0, z:0});
     g.fillStyle = 'rgba('+rgb+',.9)'; g.font = '600 '+Math.round(22*mid.s*2.2)+'px "IBM Plex Mono", monospace'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText(sign, mid.x, mid.y);
-  });
-  [['burner', B, '232,120,40', 'burner'], ['condenser', -B, '70,140,225', 'condenser']].forEach(([k, yy, rgb, word])=>{
-    const g0 = L3.gear.find(gg=>gg.kind===k); if(!g0) return;
-    const pts = [[-B,yy,-B],[B,yy,-B],[B,yy,B],[-B,yy,B]].map(([px,py,pz])=>P3({x:px,y:py,z:pz}));
-    g.save(); g.fillStyle = 'rgba('+rgb+','+(g0.on ? 0.2 : 0.05)+')'; g.strokeStyle = 'rgba('+rgb+','+(g0.on ? 0.8 : 0.3)+')'; g.lineWidth = 1.8;
-    g.beginPath(); pts.forEach((pp,i)=>i?g.lineTo(pp.x,pp.y):g.moveTo(pp.x,pp.y)); g.closePath(); g.fill(); g.stroke();
-    const mid = P3({x:0, y:yy, z:0});
-    g.fillStyle = 'rgba('+rgb+','+(g0.on ? 0.95 : 0.45)+')'; g.font = '600 '+Math.max(10, Math.round(11*mid.s*2.2))+'px Archivo, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(word+(g0.on ? ' · '+(k === 'burner' ? L3.burnK : L3.condK)+' K' : ' · off'), mid.x, mid.y);
-    g.restore();
   });
   const lampG = L3.gear.find(gg=>gg.kind==='lamp');
   if(lampG){
@@ -22543,11 +22557,12 @@ function l3ShowSet(k, v){
   dirty = true;
 }
 const L3_SEC_HINT = {show:'arrows, charges, shapes and labels', rx:'ready-made reactions to watch', air:'a sample of real air', mol:'common molecules and the library',
-  vault:'compounds you have kept', crys:'salt crystals and metal lattices', box:'box size, piston and pressure', gear:'burner, condenser, meters, electrodes, lamp', nuc:'isotopes, decay and fission'};
+  vault:'compounds you have kept', crys:'salt crystals and metal lattices', box:'box size, piston and pressure', gear:'two electrodes and a lamp', nuc:'isotopes, decay and fission'};
 try{ const tm = localStorage.getItem('bondingbench.l3table'); if(tm === 'common' || tm === 'all') L3.tmode = tm; }catch(e){}
 /* dragging the panel narrower or wider swaps the table over, unless a view has been chosen */
 function l3TableAuto(){ try{ if(!L3.on || L3.tmode) return; const h = el('left3d'), w = h && h.clientWidth; if(w && (w < 300) !== !!L3._tnarrow) renderLeft3D(); }catch(e){} }
 function renderLeft3D(){
+  try{ l3GearTidy(); }catch(e){}
   const host = el('left3d'); if(!host) return;
   /* every element, laid out as the periodic table */
   const table = EL.map(e=>'<button type="button" data-l3add="'+e.sym+'" style="color:'+e.col+';grid-column:'+e.gcol+';grid-row:'+e.row+';--cc:'+(CAT_COL[e.cat]||'#9AA0A8')+'" aria-label="'+e.name+'">'+e.sym+'</button>').join('');
@@ -22565,7 +22580,7 @@ function renderLeft3D(){
       ? '<div class="l3-read" data-l3read="'+g.kind+'">'+l3GearRead(g.kind)+'</div>'
       : g.kind==='lamp'
       ? '<div class="slider"><label>Wavelength</label><span class="val">'+L3.nm+' nm</span><input type="range" data-l3v="nm" min="100" max="760" step="5" value="'+L3.nm+'">'+
-        '<span class="note">'+Math.round(photonEnergy(L3.nm))+' kJ/mol a photon \u2014 breaks any bond weaker than that</span></div>'
+        '<span class="note">'+Math.round(photonEnergy(L3.nm))+' kJ per mole of photons. Only molecules that absorb this colour are affected: '+lampWho(L3.nm)+'</span></div>'
       : '<div class="slider"><label>Voltage</label><span class="val">'+L3.volts+' V</span><input type="range" data-l3v="volts" min="0" max="200" step="5" value="'+L3.volts+'">'+
         '<span class="note">'+(l3Has('anode') && l3Has('cathode') ? 'an even field across the box' : 'one plate alone: strongest next to it')+'</span></div>';
     return '<div class="l3-gcard"><div class="top"><b>'+name+'</b><span>'+
@@ -22681,7 +22696,7 @@ function renderLeft3D(){
       inp.style.setProperty('--pct', ((inp.value-inp.min)/(inp.max-inp.min)*100)+'%');
       const card = inp.closest('.slider');
       card.querySelector('.val').textContent = inp.value+(inp.dataset.l3v==='nm'?' nm':/K$/.test(inp.dataset.l3v)?' K':' V');
-      if(inp.dataset.l3v==='nm') card.querySelector('.note').textContent = Math.round(photonEnergy(+inp.value))+' kJ/mol a photon \u2014 breaks any bond weaker than that';
+      if(inp.dataset.l3v==='nm') card.querySelector('.note').textContent = Math.round(photonEnergy(+inp.value))+' kJ per mole of photons. Only molecules that absorb this colour are affected: '+lampWho(+inp.value);
     };
     inp.onchange = ()=>renderLeft3D();
   });
@@ -22716,7 +22731,7 @@ const L3_TIPS = {focus:'Fade everything but one molecule: click it; click empty 
   copy:'Copy a whole molecule: click any atom in it', pin:'Pin an atom in place: click it, click again to free it', cool:'Take energy away where you click (click empty space to cool everything)',
   move:'Move atoms, turn the view', bond:'Force a bond: click two atoms', break:'Break a bond: click it',
   remove:'Remove an atom: click it; double-click to remove its whole molecule', spark:'Add energy where you click', measure:'Measure: two atoms for a distance, three for an angle',
-  photon:'Shine a light: one photon at the lamp\u2019s wavelength', field:'Electric field: drag its direction; click, or press 8 again, to switch it off',
+  photon:'Shine light at an atom, at the lamp\u2019s wavelength: it acts only if that molecule absorbs that colour', field:'Electric field: drag its direction; click, or press 8 again, to switch it off',
   neutron:'Fire a neutron at an atom', catalyst:'Catalyst patch: click to place, click it again to lift'};
 /* the rail in groups; the specialist tools fold away under More tools */
 const L3_TOOL_GROUPS = [['Build', ['move','bond','break','remove','addh','copy']], ['Charge', ['eplus','eminus']], ['Energy', ['spark','cool']], ['Look', ['measure','focus']],
@@ -22933,16 +22948,17 @@ function l3ToolClick(hit, sx, sy){
   } else if(k === 'field'){
     if(!a){ L3.field = null; say('Field off.','field'); }
   } else if(k === 'photon' && a){
-    const E = photonEnergy(L3.nm);
-    const bs = l3Bonds(a).filter(b=>b.energy <= E).sort((x,y)=>x.energy-y.energy);
+    const E = photonEnergy(L3.nm), abs = l3Bonds(a).filter(b=>l3Absorbs(b, L3.nm));
+    if(l3Bonds(a).length && !abs.length){ say(L3.nm+' nm light passes straight through: nothing on this atom absorbs that wavelength. Try a shorter wavelength.','photon'); L3.dirty = true; return; }
+    const bs = abs.filter(b=>b.energy <= E).sort((x,y)=>x.energy-y.energy);
     L3.flashes.push({x:a.x, y:a.y, z:a.z, t:0, hot:false});
     if(bs.length){
       const b = bs[0], p = l3Find(b.a), q = l3Find(b.b);
       if(b.type==='covalent' && b.order > 1){ const e0 = b.energy; b.order--; L3.bv = (L3.bv||0) + 1; b.energy = bondEnthalpy(EL[p.e].sym, EL[q.e].sym, b.order); l3Note(e0-b.energy, 'light broke a pi bond', p, q); }
       else l3Break(b, 'light broke it');
       if(p && q) l3Kick(p, q, E - b.energy);
-      say(L3.nm+' nm photon, '+Math.round(E)+' kJ/mol: enough to break the '+Math.round(b.energy)+' kJ/mol bond.','photon');
-    } else say(L3.nm+' nm photon, '+Math.round(E)+' kJ/mol: nothing on that atom is that weak, so it only warms it.','photon');
+      say(L3.nm+' nm light, '+Math.round(E)+' kJ per mole of photons: absorbed, and enough to break the '+Math.round(b.energy)+' kJ/mol bond.','photon');
+    } else say(L3.nm+' nm light, '+Math.round(E)+' kJ per mole of photons: absorbed, but every bond here is stronger than that, so it only warms the molecule.','photon');
   }
   L3.dirty = true;
 }
@@ -22973,7 +22989,6 @@ function l3Build(){
       '<button type="button" class="l3-item" data-l3="sound">'+(SFX.on ? 'Sounds: on' : 'Sounds: off')+'</button>'+
       '<button type="button" class="l3-item" data-l3="present">Present full screen</button>'+
       '<button type="button" class="l3-item" data-l3="spin">'+(L3.spin ? 'Stop turning' : 'Turn the view slowly')+'</button>'+
-      '<button type="button" class="l3-item" data-l3="send2d">Send this to the 2D bench</button>'+
       '<button type="button" class="l3-item danger" data-l3="clear">Clear the 3D bench</button>'+
     '</div>' : '';
   bar.innerHTML = 
@@ -23254,6 +23269,8 @@ function l3CrystalBuild(kind){
   L3.dirty = true;
 }
 function set3D(on){
+  /* there is one bench now, the 3D one: a call to leave it does nothing */
+  if(!on){ if(L3.on) return; on = true; }
   if(!!on !== L3.on && !on){ const b = el('bench'); if(b){ b.classList.remove('bench-in'); void b.offsetWidth; b.classList.add('bench-in'); } }
   L3.on = !!on;
   el('lab3d').hidden = !L3.on;
@@ -23608,6 +23625,59 @@ function drawGR(){
     : peak>1.6 ? 'first shell at '+Math.round(pxToPm(peakAt))+' pm, then it washes out — liquid-like'
     : 'flat — no structure, like a gas';
 }
+/* ---------- the same three charts, measured on the 3D bench ---------- */
+const L3_TO_MS = Math.sqrt(8.314*298*1000/22000);   /* bench speed units to m/s: matches kT/m */
+const GR3 = {bins:60, max:900, h:new Array(60).fill(0), frames:0, n:0, vol:0, t:0, sig:''};
+const MSD3 = {pts:[], t:0, o:new Map(), sig:''};
+function l3PhysSample(){
+  const A = L3.atoms.filter(a=>EL[a.e].sym !== 'H');
+  const sig = A.length+'|'+L3.box;
+  if(sig !== GR3.sig || GR3.tv !== L3.tv){ GR3.sig = sig; GR3.tv = L3.tv; GR3.h.fill(0); GR3.frames = 0; }
+  if(sig !== MSD3.sig){ MSD3.sig = sig; MSD3.pts = []; MSD3.o = new Map(A.map(a=>[a.id, [a.x, a.y, a.z]])); MSD3.t = 0; }
+  if(A.length < 4) return;
+  /* g(r): distances between the centres of different molecules, against a uniform gas filling the space they occupy */
+  let list = l3Molecules().filter(m=>m.length <= 60).map(m=>{ let M = 0, x = 0, y = 0, z = 0; for(const a of m){ const w = l3Mass(a); M += w; x += w*a.x; y += w*a.y; z += w*a.z; } return {x:x/M, y:y/M, z:z/M}; });
+  if(list.length > 360) list = list.filter((_, i)=>i % Math.ceil(list.length/360) === 0);
+  if(list.length < 4) return;
+  const dr = GR3.max/GR3.bins;
+  for(let i=0;i<list.length;i++) for(let j=i+1;j<list.length;j++){ const p = list[i], q = list[j], d = Math.hypot(p.x-q.x, p.y-q.y, p.z-q.z); if(d < GR3.max) GR3.h[Math.floor(d/dr)] += 2; }
+  let x0=1e9, y0=1e9, z0=1e9, x1=-1e9, y1=-1e9, z1=-1e9; for(const a of list){ x0=Math.min(x0,a.x); x1=Math.max(x1,a.x); y0=Math.min(y0,a.y); y1=Math.max(y1,a.y); z0=Math.min(z0,a.z); z1=Math.max(z1,a.z); }
+  GR3.vol = Math.max(1e7, (x1-x0+240)*(y1-y0+240)*(z1-z0+240)); GR3.n = list.length; GR3.frames++;
+  /* mean squared displacement since the molecules were first seen */
+  MSD3.t += 0.16; let sum = 0, n = 0; for(const a of A){ const o = MSD3.o.get(a.id); if(!o) continue; const dx = a.x-o[0], dy = a.y-o[1], dz = a.z-o[2]; sum += dx*dx + dy*dy + dz*dz; n++; }
+  if(n){ MSD3.pts.push({t:MSD3.t, v:sum/n}); if(MSD3.pts.length > 150){ MSD3.pts = []; MSD3.o = new Map(A.map(a=>[a.id, [a.x, a.y, a.z]])); MSD3.t = 0; } }
+}
+function drawGR3(){
+  const G = fitCanvas(el('chartGR')), c = G.g, w = G.w, h = G.h; c.clearRect(0,0,w,h);
+  if(GR3.frames < 3 || GR3.n < 4){ axisLabel(c, w/2, h/2, 'needs a few molecules and a moment'); el('grNote').textContent = ''; return; }
+  const dr = GR3.max/GR3.bins, rho = GR3.n/GR3.vol;
+  const vals = GR3.h.map((cnt, i)=>{ const r = (i+0.5)*dr, ideal = GR3.n*rho*4*Math.PI*r*r*dr*GR3.frames; return ideal > 0 ? cnt/ideal : 0; });
+  const top = Math.max(2.2, Math.max.apply(null, vals)*1.1), y1 = h-12-(1/top)*(h-20);
+  c.strokeStyle='#F0F0EC'; c.lineWidth=1; c.beginPath(); c.moveTo(0,y1); c.lineTo(w,y1); c.stroke(); axisLabel(c, 4, y1-3, 'g = 1', 'left');
+  c.strokeStyle='#2F5BEA'; c.lineWidth=1.6; c.beginPath(); vals.forEach((v,i)=>{ const x = (i/(GR3.bins-1))*w, y = h-12-clamp(v/top,0,1)*(h-20); i?c.lineTo(x,y):c.moveTo(x,y); }); c.stroke();
+  axisLabel(c, 3, h-2, '0', 'left'); axisLabel(c, w-3, h-2, GR3.max+' pm', 'right');
+  let peak = 0, at = 0; vals.forEach((v,i)=>{ if(i > 3 && v > peak){ peak = v; at = (i+0.5)*dr; } });
+  const tail = vals.slice(-12).reduce((t,v)=>t+v,0)/12;
+  const still = MSD3.pts.length > 5 && MSD3.pts[MSD3.pts.length-1].v < 3000;      /* nobody has moved more than about 55 pm: held in place */
+  el('grNote').textContent = (peak > 1.6 && still) || (peak > 2.4 && tail < 0.6) ? 'ordered and held in place: a solid, neighbours '+Math.round(at)+' pm apart' : peak > 1.6 ? 'neighbouring molecules '+Math.round(at)+' pm apart, then it washes out: liquid-like' : 'flat: no structure, like a gas';
+}
+function drawMSD3(){
+  const M = fitCanvas(el('chartMSD')), c = M.g, P = MSD3.pts; c.clearRect(0,0,M.w,M.h);
+  if(P.length < 5){ axisLabel(c, M.w/2, M.h/2, 'collecting displacements'); el('msdNote').textContent = ''; return; }
+  const top = Math.max.apply(null, P.map(p=>p.v))*1.1 || 1;
+  c.strokeStyle='#2F5BEA'; c.lineWidth=1.6; c.beginPath(); P.forEach((p,i)=>{ const x=(i/(P.length-1))*M.w, y=M.h-12-(p.v/top)*(M.h-20); i?c.lineTo(x,y):c.moveTo(x,y); }); c.stroke();
+  let n=0,sx=0,sy=0,sxx=0,sxy=0; P.forEach(p=>{ n++; sx+=p.t; sy+=p.v; sxx+=p.t*p.t; sxy+=p.t*p.v; });
+  const slope = (n*sxy-sx*sy)/Math.max(1e-9,(n*sxx-sx*sx)), D = slope/6;           /* three dimensions: MSD = 6Dt */
+  axisLabel(c, 3, M.h-2, '0 s', 'left'); axisLabel(c, M.w-3, M.h-2, P[P.length-1].t.toFixed(0)+' s', 'right');
+  el('msdNote').textContent = D < 50 ? 'barely moving: a solid' : 'D ≈ '+Math.round(D).toLocaleString()+' pm² per second of bench time';
+}
+function energyPanel3(){
+  const ke = L3.atoms.reduce((t, a)=>t + 0.5*l3Mass(a)*(a.vx*a.vx + a.vy*a.vy + a.vz*a.vz), 0)*298/22000*8.314/1000;
+  const bonds = L3.bonds.reduce((t, b)=>t + (b.energy||0), 0);
+  el('mdEnergy').innerHTML = '<div><b>'+Math.round(L3.Tkin||0)+'</b><span>kinetic K</span></div><div><b>'+kelvin()+'</b><span>set K</span></div>'+
+    '<div><b>'+ke.toFixed(1)+'</b><span>kinetic, kJ/mol</span></div><div><b>'+Math.round(bonds)+'</b><span>bond energy, kJ/mol</span></div>';
+  el('mdNote').textContent = 'coupled to a heat bath, so energy flows in and out to hold the temperature';
+}
 /* ---------- diffusion from mean squared displacement ---------- */
 let msd = [], msdClock = 0;
 function resetMSD(){
@@ -23666,8 +23736,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 169;
+const VERSION = 170;
 const CHANGELOG = [
+  [170, 'Finishing touches. The flat 2D bench is gone: there is one bench, the 3D one, and an old shared link to a flat bench opens on the 3D bench instead. Equipment is down to the two electrodes and the lamp. The lamp is realistic now: a molecule only takes in light it really absorbs, so visible light passes through water, methane and air untouched, iodine and bromine take in visible light, chlorine blue and violet, ozone ultraviolet (and a little visible), and oxygen only short-wave ultraviolet; the card says which molecules a wavelength reaches. The session report is gone, and Species of the day is now a game in Games, with its streak.'],
   [169, 'Mix and react. Choose molecules and how many of each (water, methane, oxygen, sodium hydroxide, a formula like HCl, or a metal by name), set the temperature, and press React: they appear spread through the box, stirred, and start reacting. A tally beside the bench counts every kind of molecule at the start and now, marks what is used up in red and what is made in green, so the products and the reactant that runs out first can be read straight off. Nine ready mixes to start from (acid and alkali, too little alkali, sodium in water, magnesium in acid, ethene and bromine\u2026) and a Spark button for a reaction that needs a push. Burning in oxygen is not simulated yet, and the card says so if you try it. It is in Labs and at the top of the Reactions section in the left panel.'],
   [168, 'A second game and another lab. What happens? names a reaction (sodium in water, copper in acid, silver nitrate and salt water, ethene and bromine: twelve in all) and offers three outcomes; you pick, and then the bench runs the reaction so you can see who was right, with the reason. The Build it! button is now Games and opens on both. In Labs, Does it conduct? dissolves table salt, hydrochloric acid, vinegar, sugar or alcohol in water and lights a bulb according to the free ions: salt and strong acid light it, sugar, alcohol and vinegar leave it dark or barely glowing.'],
   [167, 'A big one: Labs, more of Build it!, and sound. Labs (a new button in the top bar) are experiments you run yourself. In Titration you add sodium hydroxide to hydrochloric acid a drop at a time: the pH meter reads live, the curve draws against the drops, the equivalence point is marked, and phenolphthalein or universal indicator colours the whole bench as it turns. In Gas laws you squeeze or heat fifty helium atoms, read the pressure off the walls, record points, and the chart fits them: P \u00d7 V comes out constant (Boyle), and P \u00f7 T constant when you heat it. Build it! now opens on a choice of three packs of ten (Basics, Small molecules, Organic) with a best score for each, and a teacher can make a set: type molecule names, copy the link, and anyone who opens it plays that set. The game and the labs have a few short sounds, with a switch in the \u22ef menu.'],
@@ -23907,7 +23978,7 @@ function frameBody(now){
     if(dirty && now - lastPanel > 140){ dirty=false; lastPanel = now; renderPanel(); }
     /* the right panel's other tabs follow the 3D bench */
     if(now - lastChart > 160){
-      lastChart = now; l3SampleSeries();
+      lastChart = now; l3SampleSeries(); try{ l3PhysSample(); if(!paused) sampleConc(0.16); }catch(e){}
       if(activeTab !== 'bench' && activeTab !== 'forces' && activeTab !== 'log' && activeTab !== 'goals' && activeTab !== 'guide') drawCharts();
       if(activeTab === 'atom' && (L3.sel !== L3._atomSel || L3.dirty || now - (L3.atomT||0) > 800)){ L3._atomSel = L3.sel; L3.atomT = now; renderAtomPanel(); }
       if(activeTab === 'nuclear' && now - (L3.nucT||0) > 600){ L3.nucT = now; renderNuclear(); }
@@ -27981,27 +28052,20 @@ function start(data){
   el('mode3d').onclick = ()=>{ if(!L3.on) set3D(true); };
   setTimeout(()=>{ try{ el('mode2d').classList.toggle('on', !L3.on); el('mode3d').classList.toggle('on', L3.on); }catch(e){} }, 40);
   /* the 3D bench is the way in; the flat bench opens only where it was last left, or for a shared flat bench */
-  try{ const md = localStorage.getItem('bondingbench.mode'); if(md === '3d' || (!md && !/b=/.test(location.hash||'') && !localStorage.getItem('bondingbench.rescue'))) setTimeout(()=>{ if(!CRS.on && !LEARN.on && !ANA.on) set3D(true); }, 0); }catch(e){}
+  /* always the 3D bench */
+  setTimeout(()=>{ if(!L3.on && !CRS.on && !LEARN.on && !ANA.on) set3D(true); }, 0);
   cam.x = (WORLD.w - W)/2;
   cam.y = SURFACE_Y() - H*0.72;            /* the top sits low in the opening view */
   clampCam();
   renderQuiz();
-  el('reportMake').onclick=()=>{ renderReportCard(); say('Report written up below.','bench'); };
-  el('reportCopy').onclick=()=>{
-    const box=el('reportBox');
-    if(!box.value) renderReportCard();
-    box.select(); box.setSelectionRange(0,99999);
-    let ok=false;
-    try{ ok=document.execCommand('copy'); }catch(e){}
-    if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(box.value).then(()=>{},()=>{});
-    say(ok?'Report copied.':'Selected \u2014 press copy on your keyboard.','bench');
-  };
-  el('grReset').onclick = ()=>{ resetGR(); resetMSD(); energy0=null; say('Statistics cleared.','bench'); };
+  el('grReset').onclick = ()=>{ resetGR(); resetMSD(); GR3.sig = ''; MSD3.sig = ''; energy0=null; say('Statistics cleared.','bench'); };
 
   let fromHash=false;
   try{
     const m = (location.hash||'').match(/b=([A-Za-z0-9+/=]+)/);
     if(m) fromHash = applyCode(m[1]);
+    /* an old shared link holds a flat bench: carry it up to the 3D one */
+    if(fromHash) setTimeout(()=>{ try{ if(!L3.on) set3D(true); if(atoms.some(a=>!a.dying)) sendTo3D(); }catch(e){} }, 120);
   }catch(e){}
   let rescued=false;
   if(!fromHash){
