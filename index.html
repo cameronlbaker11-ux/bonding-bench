@@ -1,8 +1,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bonding Bench</title>
+<title>Bonding Sandbox</title>
 <meta name="description" content="A chemistry lab where you can see the atoms: build molecules, watch their real shapes and forces in 3D, and set reactions going. All 118 elements, 22,000 molecules, a full course.">
-<meta property="og:title" content="Bonding Bench">
+<meta property="og:title" content="Bonding Sandbox">
+<meta property="og:image" content="https://bondingsandbox.com/og-image.png">
+<meta property="og:url" content="https://bondingsandbox.com/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://bondingsandbox.com/">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta property="og:description" content="A chemistry lab where you can see the atoms: real molecular shapes, forces between molecules and reactions, in 3D.">
 <meta name="theme-color" content="#FAFAF8">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Cg fill='none' stroke='%23999' stroke-width='1.2'%3E%3Cellipse cx='13' cy='13' rx='11' ry='4.6'/%3E%3Cellipse cx='13' cy='13' rx='11' ry='4.6' transform='rotate(60 13 13)'/%3E%3Cellipse cx='13' cy='13' rx='11' ry='4.6' transform='rotate(120 13 13)'/%3E%3C/g%3E%3Ccircle cx='13' cy='13' r='2.8' fill='%2316181C'/%3E%3Ccircle cx='23.2' cy='15.6' r='2.2' fill='%232F5BEA'/%3E%3C/svg%3E">
@@ -747,6 +754,8 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border:1.5px solid va
 .lb-sl input{flex:1}
 /* the flat bench is gone: no switch for it */
 #modeSeg{display:none!important}
+.about-link{color:inherit;text-decoration:underline;text-underline-offset:2px}
+.about-link:hover{color:var(--accent)}
 /* presenting: the bench alone, for a projector */
 body.presenting .bar{display:none}
 body.presenting .workspace{grid-template-columns:minmax(0,1fr)}
@@ -1522,8 +1531,8 @@ abbr.gl{text-decoration:none;border-bottom:1px dotted currentColor;cursor:help}
         <circle cx="23.2" cy="15.6" r="1.9" fill="#2F5BEA"></circle>
       </svg>
       <div>
-        <h1>Bonding Bench</h1>
-        <span class="eyebrow tag">Valence sandbox &middot; all 118 elements</span>
+        <h1>Bonding Sandbox</h1>
+        <span class="eyebrow tag">Chemistry lab &middot; all 118 elements &middot; <a class="about-link" href="about.html">About &amp; privacy</a></span>
         <button class="vchip" id="verChip" type="button">v8 &middot; history</button>
       </div>
     </div>
@@ -2015,7 +2024,7 @@ abbr.gl{text-decoration:none;border-bottom:1px dotted currentColor;cursor:help}
 <div id="welcome" hidden role="dialog" aria-modal="true" aria-label="Welcome">
   <div class="sheet">
     <div class="sheet-head">
-      <h3>Welcome to Bonding Bench</h3>
+      <h3>Welcome to Bonding Sandbox</h3>
       <button class="close-x" id="closeWelcome" type="button" aria-label="Close">
         <svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M2 2l9 9M11 2l-9 9"/></svg>
       </button>
@@ -2087,7 +2096,7 @@ abbr.gl{text-decoration:none;border-bottom:1px dotted currentColor;cursor:help}
     <span class="eyebrow" id="rollbackLabel">Running the previous build</span>
     <button class="ghost-btn" id="backToLatest" type="button">Back to the current build</button>
   </div>
-  <iframe id="rollbackFrame" title="Previous build of Bonding Bench"></iframe>
+  <iframe id="rollbackFrame" title="Previous build of Bonding Sandbox"></iframe>
 </div>
 <div id="crash" hidden role="alertdialog" aria-modal="true" aria-label="Something broke">
   <div class="sheet">
@@ -10936,7 +10945,7 @@ function wireLog(){
 /* the notebook as plain text, to keep or hand in */
 async function saveLog(){
   if(!LOG.length){ say('The notebook is empty.','note'); return; }
-  const lines = ['Bonding Bench lab notebook', new Date().toLocaleString(), ''];
+  const lines = ['Bonding Sandbox lab notebook', new Date().toLocaleString(), ''];
   LOG.slice().reverse().forEach(e=>{
     const c = e.c && CONCEPTS[e.c];
     lines.push('['+fmtClock(e.t)+(e.bench ? ' '+e.bench : '')+'] '+(c ? c.name : e.kind)+(e.n > 1 ? ' (×'+e.n+')' : '')+': '+e.text);
@@ -10945,7 +10954,7 @@ async function saveLog(){
     if(e.steps) lines.push('    Steps: '+e.steps);
     if(e.why) lines.push('    Why: '+e.why);
   });
-  const blob = new Blob([lines.join('\n')+'\n'], {type:'text/plain'}), name = 'bonding-bench-notebook.txt';
+  const blob = new Blob([lines.join('\n')+'\n'], {type:'text/plain'}), name = 'bonding-sandbox-notebook.txt';
   const dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null;
   if(dl){
     try{ await dl.save({filename:name, data:blob}); say('Notebook saved as '+name+'.','bench'); }
@@ -12994,6 +13003,15 @@ function quizRender(end){
   }
   try{ const rc = l3Canvas().getBoundingClientRect(), rd = c.getBoundingClientRect(); const ov = Math.max(0, Math.min(rc.right, rd.right) - Math.max(rc.left, rd.left)); L3.shiftX = rc.width - ov < 280 ? 0 : Math.round(ov/2); l3FitView(true); }catch(e){}
 }
+/* ---------- installing as an app ---------- */
+let INSTALL_EV = null;
+window.addEventListener('beforeinstallprompt', e=>{ e.preventDefault(); INSTALL_EV = e; try{ l3Build(); }catch(err){} });
+function installApp(){
+  if(INSTALL_EV){ INSTALL_EV.prompt(); INSTALL_EV.userChoice.then(r=>{ if(r && r.outcome === 'accepted') say('Installed: Bonding Sandbox now opens from your apps, and works offline.', 'bench'); INSTALL_EV = null; try{ l3Build(); }catch(e){} }); return; }
+  if(window.matchMedia && matchMedia('(display-mode: standalone)').matches){ say('You are already using the installed app.', 'bench'); return; }
+  say(/iPhone|iPad/.test(navigator.userAgent) ? 'To install: tap Share, then Add to Home Screen.' : /Safari/.test(navigator.userAgent) && !/Chrome/.test(navigator.userAgent) ? 'To install in Safari: File, then Add to Dock.' : 'To install: open bondingsandbox.com in Chrome or Edge and use the install icon at the right of the address bar.', 'bench');
+}
+if('serviceWorker' in navigator && /(^|\.)bondingsandbox\.com$/.test(location.hostname)){ window.addEventListener('load', ()=>{ navigator.serviceWorker.register('/sw.js').catch(()=>{}); }); }
 function gameInit(){
   const b = el('playBtn'); if(b) b.onclick = gameStart;
   el('gameCard').addEventListener('keydown', ev=>ev.stopPropagation());
@@ -13435,6 +13453,8 @@ const FINDER = [
     ['Quiet view of one reaction', 'Learn mode: one reaction at a time, with practice questions.', 'learn mode practice questions quiz quiet', 'Top bar → Learn mode', ()=>el('learnBtn').click()],
     ['Periodic trends and data', 'Charts of size, electronegativity, ionisation energy and more.', 'periodic table trend data electronegativity radius ionisation chart', 'Left panel (2D bench) → Trends & data', ()=>openBrowser()],
     ['Replay the guided tour', 'The one-minute walk round the controls.', 'tour guide walkthrough help intro tutorial start', 'Welcome card → Take the tour', ()=>walkOpen()],
+    ['Install as an app', 'Put Bonding Sandbox on your computer or Chromebook, so it opens like an app and works offline.', 'install app offline download desktop chromebook home screen pwa', '\u22ef menu \u2192 Install as an app', ()=>installApp()],
+    ['About and privacy', 'Who made it, information for teachers, and the privacy policy (nothing is collected).', 'about privacy policy teacher data contact who made', 'Under the title \u2192 About & privacy', ()=>{ location.href = 'about.html'; }],
     ['What changed in each version', 'The full version history.', 'version history changelog new update', 'Under the title → version chip', ()=>el('verChip').click()]
   ]]
 ];
@@ -13472,7 +13492,7 @@ function finderInit(){
    A dozen short stops that point at the real controls. It can be left for now, or
    switched off for good; finishing it counts as switching it off. */
 const WALK = { on:false, i:0, steps:[
-  {t:'Welcome to Bonding Bench', d:'A chemistry lab where you can see the atoms. Molecules here have their measured shapes, attract each other the way real ones do, and react. This tour takes about a minute and shows where everything is.'},
+  {t:'Welcome to Bonding Sandbox', d:'A chemistry lab where you can see the atoms. Molecules here have their measured shapes, attract each other the way real ones do, and react. This tour takes about a minute and shows where everything is.'},
   {q:()=>el('c3d'), t:'The bench', d:'These are methane, water and ammonia, moving as they would at room temperature. Drag the background to turn the view, scroll to zoom, and drag an atom to pull it around.', pad:-14, big:true},
   {q:()=>document.querySelector('#left3d .l3-table'), t:'Every element', d:'Click an element, then click the bench to drop an atom. Put atoms near each other and they bond according to their valence: no rules to type in.'},
   {q:()=>document.querySelector('#left3d .l3-build'), t:'Build by name', d:'Type a name or formula, such as caffeine, aspirin or H2SO4, and press Build. More than 22,000 molecules are in the library behind this box.'},
@@ -22986,6 +23006,8 @@ function l3Build(){
       '<button type="button" class="l3-item" data-l3="fit">Fit everything in view <kbd>F</kbd></button>'+
       '<button type="button" class="l3-item" data-l3="keys">Keyboard shortcuts <kbd>?</kbd></button>'+
       '<button type="button" class="l3-item" data-l3="snap">Save a snapshot</button>'+
+      '<button type="button" class="l3-item" data-l3="install">Install as an app</button>'+
+      '<a class="l3-item" href="about.html" style="text-decoration:none;color:inherit;display:block">About &amp; privacy</a>'+
       '<button type="button" class="l3-item" data-l3="sound">'+(SFX.on ? 'Sounds: on' : 'Sounds: off')+'</button>'+
       '<button type="button" class="l3-item" data-l3="present">Present full screen</button>'+
       '<button type="button" class="l3-item" data-l3="spin">'+(L3.spin ? 'Stop turning' : 'Turn the view slowly')+'</button>'+
@@ -23025,6 +23047,7 @@ function l3Build(){
     else if(b.dataset.l3 === 'dip'){ l3ShowSet('dip'); if(L3.showDip) say('Each arrow points from the positive end of a molecule to its negative end, with its dipole moment in debye. No arrow means the pulls cancel: nonpolar.', 'bench'); }
     else if(b.dataset.l3 === 'hb'){ l3ShowSet('hb'); }
     else if(b.dataset.l3 === 'groups'){ l3ShowSet('groups'); }
+    else if(b.dataset.l3 === 'install'){ L3.menu = null; l3Build(); installApp(); }
     else if(b.dataset.l3 === 'sound'){ SFX.on = !SFX.on; try{ localStorage.setItem('bondingbench.sound', SFX.on ? '1' : '0'); }catch(e){} l3Build(); if(SFX.on) sfx('start'); }
     else if(b.dataset.l3 === 'ox'){ l3ShowSet('ox'); }
     else if(b.dataset.l3 === 'hyb'){ l3ShowSet('hyb'); }
@@ -23044,14 +23067,14 @@ function l3Build(){
            which asks the viewer first; opened as a plain file, an ordinary link does it */
         const dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null;
         if(dl){
-          try{ await dl.save({filename:'bonding-bench-3d.png', data:blob}); say('Snapshot saved as bonding-bench-3d.png.','bench'); }
+          try{ await dl.save({filename:'bonding-sandbox.png', data:blob}); say('Snapshot saved as bonding-sandbox.png.','bench'); }
           catch(e){ say(e && e.code === 'declined' ? 'Snapshot not saved.' : 'Snapshots cannot be saved from this view.','note'); }
         } else if(window.claude && window.claude.use){
           say('Snapshots cannot be saved from this view.','note');
         } else {
-          const link = document.createElement('a'); link.download = 'bonding-bench-3d.png'; link.href = URL.createObjectURL(blob); link.click();
+          const link = document.createElement('a'); link.download = 'bonding-sandbox.png'; link.href = URL.createObjectURL(blob); link.click();
           setTimeout(()=>URL.revokeObjectURL(link.href), 4000);
-          say('Snapshot saved as bonding-bench-3d.png.','bench');
+          say('Snapshot saved as bonding-sandbox.png.','bench');
         }
       }, 'image/png');
     }
@@ -23736,8 +23759,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 170;
+const VERSION = 171;
 const CHANGELOG = [
+  [171, 'Bonding Bench is now Bonding Sandbox, at bondingsandbox.com. There is an About page with a section for teachers and a privacy policy (nothing is collected: no accounts, no tracking, no advertising), linked under the title. The site can be installed as an app from the \u22ef menu, and once installed it opens without an internet connection. Links to it now show a proper preview picture.'],
   [170, 'Finishing touches. The flat 2D bench is gone: there is one bench, the 3D one, and an old shared link to a flat bench opens on the 3D bench instead. Equipment is down to the two electrodes and the lamp. The lamp is realistic now: a molecule only takes in light it really absorbs, so visible light passes through water, methane and air untouched, iodine and bromine take in visible light, chlorine blue and violet, ozone ultraviolet (and a little visible), and oxygen only short-wave ultraviolet; the card says which molecules a wavelength reaches. The session report is gone, and Species of the day is now a game in Games, with its streak.'],
   [169, 'Mix and react. Choose molecules and how many of each (water, methane, oxygen, sodium hydroxide, a formula like HCl, or a metal by name), set the temperature, and press React: they appear spread through the box, stirred, and start reacting. A tally beside the bench counts every kind of molecule at the start and now, marks what is used up in red and what is made in green, so the products and the reactant that runs out first can be read straight off. Nine ready mixes to start from (acid and alkali, too little alkali, sodium in water, magnesium in acid, ethene and bromine\u2026) and a Spark button for a reaction that needs a push. Burning in oxygen is not simulated yet, and the card says so if you try it. It is in Labs and at the top of the Reactions section in the left panel.'],
   [168, 'A second game and another lab. What happens? names a reaction (sodium in water, copper in acid, silver nitrate and salt water, ethene and bromine: twelve in all) and offers three outcomes; you pick, and then the bench runs the reaction so you can see who was right, with the reason. The Build it! button is now Games and opens on both. In Labs, Does it conduct? dissolves table salt, hydrochloric acid, vinegar, sugar or alcohol in water and lights a bulb according to the free ions: salt and strong acid light it, sugar, alcohol and vinegar leave it dark or barely glowing.'],
