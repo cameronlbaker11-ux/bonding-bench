@@ -1794,6 +1794,20 @@ abbr.gl{text-decoration:none;border-bottom:1px dotted currentColor;cursor:help}
 .side-back:hover{filter:saturate(1.8)}
 .ld-head,.ana-head{flex-wrap:wrap}
 .ana-acts{display:flex;gap:6px;align-items:center}
+
+/* Lewis structures */
+.ana-lewis{padding:14px 12px 10px;background:linear-gradient(180deg,var(--t6),var(--surface) 70%)}
+svg.lewis{display:block;margin:0 auto;width:100%;height:auto}
+svg.lewis .lw-b line{stroke:var(--ink);stroke-width:1.9;stroke-linecap:round}
+svg.lewis .lw-a text{font-family:var(--font-ui);font-weight:600;text-anchor:middle}
+svg.lewis .lw-d circle{fill:var(--ink-2)}
+svg.lewis .lw-d circle.lw-odd{fill:#C8402F}
+svg.lewis .lw-fc circle{fill:#fff;stroke:var(--ink-2);stroke-width:1}
+svg.lewis .lw-fc text{font-family:var(--font-ui);font-weight:600;text-anchor:middle;fill:var(--ink)}
+svg.lewis .lw-br{fill:none;stroke:var(--ink-2);stroke-width:1.6}
+svg.lewis .lw-q{font-family:var(--font-ui);font-weight:600;fill:var(--ink)}
+.lw-check{margin:8px 0 2px;text-align:center;font:12.5px var(--font-mono);color:var(--ink-2)}
+.lw-check b{font:600 10px var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--r4d);margin-right:6px}
 </style>
 
 <div class="app">
@@ -10343,13 +10357,14 @@ function anaCompoundHTML(i){
       ['Volume', anaRnd(R.size.vol*1000, 1)+' \u00c5\u00b3 ('+anaRnd(R.size.vol, 4)+' nm\u00b3), the room its van der Waals spheres fill'], ['Surface', anaRnd(R.size.area, 2)+' nm\u00b2 of outer surface, where other molecules touch it'],
       ['A mole of it', 'at least '+anaRnd(R.size.molar, 1)+' cm\u00b3 of molecules alone; packed as a liquid or solid (about two thirds full) roughly '+anaRnd(R.size.molar/0.66, 0)+' cm\u00b3, so a density near '+anaRnd(M.mass/(R.size.molar/0.66), 2)+' g/cm\u00b3']]) : ''), S.length ? S.reduce((t, r)=>t + r.n, 0)+' centres' : '');
   /* electrons */
-  const EE = R.el, lewisOK = M.atoms.length <= 26;
+  const EE = R.el, lewisOK = M.atoms.length <= 40;
   h += anaSec('elec', 'Electrons, Lewis structure and oxidation states', anaDL([
       ['Valence electrons', EE.val+(M.q ? ' (charge '+(M.q > 0 ? '+' : '−')+Math.abs(M.q)+' included)' : '')],
       ['In bonds', (EE.bp*2)+' ('+EE.bp+' pairs)'], ['As lone pairs', (EE.lp*2)+' ('+EE.lp+' pairs)'], EE.rad ? ['Unpaired', EE.rad+': a radical, reactive'] : null,
       ['Formal charges', EE.fq.length ? EE.fq.map(([l, q])=>l+' '+(q > 0 ? '+' : '−')+Math.abs(q)).join(', ') : 'none: every atom has its usual number of bonds'],
       ['Octets', EE.octet.length ? EE.octet.map(([l, n, want])=>l+' has '+n+' (not '+want+'): '+(n > want ? 'an expanded octet, possible from period 3 on' : 'electron-deficient, so it is a Lewis acid')).join('; ') : 'every atom has a full shell']])+
-    (lewisOK ? '<div class="ana-lewis">'+thumbSVG(R.g, {w:440, h:200, L:42, fs:15, sw:1.5, explicit:true, lone:R.lone})+'<span class="ana-note">Lewis structure: every atom, every bond, and the lone pairs as dots</span></div>' : '')+
+    (lewisOK ? '<div class="ana-lewis">'+lewisSVG(R.g, R.lone)+'<p class="lw-check"><b>Check</b> '+(EE.bp*2)+' in bonds + '+(EE.lp*2)+' as lone pairs'+(EE.rad ? ' + '+EE.rad+' unpaired' : '')+' = '+(EE.bp*2 + EE.lp*2 + EE.rad)+(Math.abs(EE.bp*2 + EE.lp*2 + EE.rad - EE.val) < 0.6 ? ' \u2713 matches the '+EE.val+' valence electrons' : ' (of '+EE.val+' valence electrons)')+'</p>'+
+      '<span class="ana-note">Each line is a shared pair of electrons (two lines, a double bond; three, a triple), each pair of dots a lone pair'+(EE.rad ? ', a single dot an unpaired electron' : '')+(EE.fq.length ? ', a circled sign a formal charge' : '')+(M.q ? ', and the brackets hold an ion with its overall charge' : '')+'.'+(M.arom && (M.arom.length || M.arom.size) ? ' The ring is drawn in one of its resonance forms: really its electrons are shared evenly all the way round.' : '')+'</span></div>' : '')+
     (R.mo ? '<div class="ana-mo">'+anaMOSvg(R.mo, M)+'<div><b>Molecular orbitals</b><p class="ana-note">'+R.mo.e+' '+(R.mo.levels[0].n.includes('1s') ? '' : 'valence ')+'electrons fill the orbitals from the bottom, one per orbital across a pair before any pair up (Hund). Bond order = (bonding − antibonding)/2 = <b>'+R.mo.bo+'</b>. It is <b>'+R.mo.mag+'</b>.'+(R.mo.unp && M.f === 'O₂' ? ' This is why liquid oxygen sticks between the poles of a magnet, something a Lewis structure with every electron paired cannot explain.' : '')+(R.mo.heavy === false && R.mo.levels.length > 2 ? ' For lighter atoms the σ2p orbital sits above the π2p pair, because 2s and 2p mix.' : '')+'</p></div></div>' : '')+
     '<b class="ana-sub">Oxidation states</b>'+anaTbl(['Element','State','Atoms'], R.ox.map(r=>'<tr><td><b>'+r.sym+'</b></td><td>'+(r.ox > 0 ? '+' : r.ox < 0 ? '−' : '')+Math.abs(r.ox)+'</td><td>'+r.n+' ('+r.labs.slice(0, 6).join(', ')+(r.labs.length > 6 ? '…' : '')+')</td></tr>'))+
     '<p class="ana-note">Each bond’s electrons are given to its more electronegative atom; the oxidation state is how many electrons an atom has then lost (+) or gained (−). They add up to the overall charge, '+M.q+'.</p>');
@@ -12731,6 +12746,152 @@ function thumbLayout(n, adj){
   if(n <= 3 || a1[1] < 0.02*n) return a1[0];
   const a2 = refine(ring0());
   return a2[1] < a1[1] ? a2[0] : a1[0];
+}
+/* ---------- the Lewis structure, drawn the way a textbook draws it ----------
+   Chains and branches sit on a square grid (bonds across, up and down; diagonals only
+   when an atom has more than four neighbours), so CO2 is straight, CH4 is a cross and
+   a chain runs left to right with its hydrogens above and below. Ring systems keep the
+   bench's own 2D layout. Lone pairs go as pairs of dots in the open directions, odd
+   electrons as single dots, formal charges circled beside the atom, and an ion goes in
+   square brackets with its overall charge. Aromatic rings are drawn with alternating
+   double bonds, one of their resonance forms. */
+const LEWIS_COL = {O:'#C8402F', N:'#2F5BEA', S:'#A57A00', P:'#C0641A', F:'#2E8B4F', Cl:'#2E8B4F', Br:'#9A4A26', I:'#7A48B8', B:'#B0603A', Si:'#7A6A55', Se:'#A57A00'};
+function lewisSVG(g, lone, o){
+  o = o || {};
+  const N = g.syms.length, adj = Array.from({length:N}, ()=>[]), ord = new Map();
+  const key = (a, b) => a < b ? a+','+b : b+','+a;
+  g.bl.forEach(b=>{ adj[b.a].push(b.b); adj[b.b].push(b.a); ord.set(key(b.a, b.b), b.o); });
+  /* aromatic bonds: pick one Kekulé form */
+  const aro = g.bl.filter(b=>b.o > 1.2 && b.o < 1.8);
+  if(aro.length){
+    const ids = [...new Set(aro.flatMap(b=>[b.a, b.b]))], used = new Set(), pick = new Set();
+    const nbr = i => aro.filter(b=>b.a === i || b.b === i).map(b=>b.a === i ? b.b : b.a);
+    const go = k => { if(k >= ids.length) return true; const i = ids[k]; if(used.has(i)) return go(k+1);
+      for(const j of nbr(i)) if(!used.has(j)){ used.add(i); used.add(j); pick.add(key(i, j)); if(go(k+1)) return true; used.delete(i); used.delete(j); pick.delete(key(i, j)); }
+      return go(k+1); };
+    go(0); aro.forEach(b=>ord.set(key(b.a, b.b), pick.has(key(b.a, b.b)) ? 2 : 1));
+  }
+  /* electrons on each atom */
+  const valOf = s => { try{ return l3Valence(BY_SYM[s]); }catch(e){ return 0; } };
+  const metal = s => { try{ return !!BY_SYM[s].metal || /^(Li|Na|K|Rb|Cs|Be|Mg|Ca|Sr|Ba|Al|Zn|Fe|Cu|Ag|Ni|Co|Mn|Cr|Ti|Pb|Sn|Hg|Au|Pt)$/.test(s); }catch(e){ return false; } };
+  const LP = new Array(N).fill(0), UP = new Array(N).fill(0);
+  for(let i=0;i<N;i++){
+    const s = g.syms[i], q = g.chg[i] || 0, bsum = adj[i].reduce((t, j)=>t + Math.round(ord.get(key(i, j))||1), 0);
+    if(!adj[i].length){ const e = Math.max(0, valOf(s) - q); if(metal(s) && q > 0){ LP[i] = 0; continue; } LP[i] = Math.floor(e/2); UP[i] = e % 2; if(s === 'H' || s === 'He') { LP[i] = e >= 2 ? 1 : 0; UP[i] = e === 1 ? 1 : 0; } continue; }
+    LP[i] = lone ? lone[i]||0 : 0;
+    const left = valOf(s) - q - bsum - 2*LP[i];
+    UP[i] = left > 0 && left < 3 ? left : 0;
+  }
+  /* components */
+  const comp = new Array(N).fill(-1); let nc = 0;
+  for(let s=0;s<N;s++){ if(comp[s] >= 0) continue; const q = [s]; comp[s] = nc; for(let k=0;k<q.length;k++) for(const v of adj[q[k]]) if(comp[v] < 0){ comp[v] = nc; q.push(v); } nc++; }
+  const P = new Array(N);
+  const DEG = [0, 180, -90, 90, -45, 135, -135, 45];
+  const rad = d => d*Math.PI/180, near = (a, b) => Math.abs(((a - b) % 360 + 540) % 360 - 180);
+  let x0 = 0;
+  const groups = [];
+  for(let c=0;c<nc;c++){
+    const ids = []; for(let i=0;i<N;i++) if(comp[i] === c) ids.push(i);
+    const nb = ids.reduce((t, i)=>t + adj[i].length, 0)/2;
+    let Q = null;
+    if(nb === ids.length - 1){
+      /* a tree: grid layout from the most connected atom */
+      const score = i => adj[i].length*10 + (g.syms[i] !== 'H' ? 5 : 0) - (/^(O|F|Cl|Br|I)$/.test(g.syms[i]) ? 3 : 0);
+      const root = ids.slice().sort((a, b)=>score(b) - score(a))[0];
+      const size = new Map(); const sz = (u, p) => { let t = 1; for(const v of adj[u]) if(v !== p) t += sz(v, u); size.set(u, t); return t; }; sz(root, -1);
+      const pos = new Map([[root, [0, 0]]]), q = [[root, null]]; let ok = true;
+      const free = (x, y) => { for(const [, p] of pos) if(Math.hypot(p[0]-x, p[1]-y) < 0.8) return false; return true; };
+      for(let k=0;k<q.length && ok;k++){
+        const [u, from] = q[k], [ux, uy] = pos.get(u);
+        const kids = adj[u].filter(v=>!pos.has(v)).sort((a, b)=>(size.get(b)||1) - (size.get(a)||1) || (g.syms[a] === 'H') - (g.syms[b] === 'H'));
+        const pref = from == null ? (kids.length === 2 && LP[u] === 0 ? [0, 180] : kids.length === 3 && LP[u] === 0 ? [0, 180, -90] : DEG)
+          : [from + 180, from + 90, from - 90, from + 135, from - 135, from + 45, from - 45].map(d=>((d % 360) + 540) % 360 - 180);
+        const big = kids.length + (from == null ? 0 : 1) > 4;
+        for(const v of kids){
+          let placed = false;
+          for(const L of [1, 1.6, 2.2]){
+            for(const d of (big ? DEG.map(x=>from == null ? x : x + from + 180) : pref)){
+              const dd = ((d % 360) + 540) % 360 - 180;
+              const x = ux + Math.cos(rad(dd))*L, y = uy + Math.sin(rad(dd))*L;
+              const takenDir = adj[u].some(w=>pos.has(w) && w !== v && near(Math.atan2(pos.get(w)[1]-uy, pos.get(w)[0]-ux)*180/Math.PI, dd) < 20);
+              if(takenDir || !free(x, y)) continue;
+              pos.set(v, [x, y]); q.push([v, dd + 180]); placed = true; break;
+            }
+            if(placed) break;
+          }
+          if(!placed){ ok = false; break; }
+        }
+      }
+      if(ok) Q = ids.map(i=>pos.get(i));
+    }
+    if(!Q){
+      const loc = new Map(ids.map((v, k)=>[v, k]));
+      Q = thumbLayout(ids.length, ids.map(i=>adj[i].map(j=>loc.get(j))));
+      /* bond length 1 */
+      let tot = 0, n = 0; ids.forEach((i, k)=>adj[i].forEach(j=>{ const m = loc.get(j); if(m > k){ tot += Math.hypot(Q[k][0]-Q[m][0], Q[k][1]-Q[m][1]); n++; } }));
+      const f = n ? n/tot : 1; Q = Q.map(p=>[p[0]*f, p[1]*f]);
+    }
+    const lo = Math.min(...Q.map(p=>p[0])), hi = Math.max(...Q.map(p=>p[0]));
+    ids.forEach((id, k)=>{ P[id] = [Q[k][0] - lo + x0, Q[k][1]]; });
+    groups.push(ids);
+    x0 += hi - lo + 1.9;
+  }
+  /* scale */
+  const B = o.bond || 54, fs = o.fs || 19, pad = 30;
+  const xs = P.map(p=>p[0]), ys = P.map(p=>p[1]);
+  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+  let S = B; const maxW = (o.w || 560) - 2*pad - 40; if((maxX - minX)*S > maxW) S = maxW/(maxX - minX);
+  const fsz = Math.max(11, Math.min(fs, S*0.36));
+  const W = Math.max(160, (maxX - minX)*S + 2*pad + 40), H = Math.max(110, (maxY - minY)*S + 2*pad + 30);
+  const X = i => pad + 20 + (P[i][0] - minX)*S, Y = i => pad + 12 + (P[i][1] - minY)*S;
+  const col = s => LEWIS_COL[s] || 'var(--ink)';
+  let bonds = '', atoms = '', dots = '', extra = '';
+  const rA = i => fsz*(g.syms[i].length > 1 ? 0.62 : 0.46);
+  /* bonds */
+  g.bl.forEach(b=>{
+    const a = b.a, c = b.b, o2 = ord.get(key(a, c)) || 1;
+    let x1 = X(a), y1 = Y(a), x2 = X(c), y2 = Y(c); const dx = x2-x1, dy = y2-y1, d = Math.hypot(dx, dy) || 1, ux = dx/d, uy = dy/d;
+    x1 += ux*(rA(a)+2); y1 += uy*(rA(a)+2); x2 -= ux*(rA(c)+2); y2 -= uy*(rA(c)+2);
+    const nx = -uy, ny = ux, off = Math.max(2.4, fsz*0.17);
+    const ln = k => '<line x1="'+(x1+nx*k).toFixed(1)+'" y1="'+(y1+ny*k).toFixed(1)+'" x2="'+(x2+nx*k).toFixed(1)+'" y2="'+(y2+ny*k).toFixed(1)+'"/>';
+    bonds += b.dative ? ln(0) : o2 >= 3 ? ln(-off*1.15) + ln(0) + ln(off*1.15) : o2 >= 2 ? ln(-off*0.6) + ln(off*0.6) : ln(0);
+  });
+  /* around each atom: the directions its bonds take, then lone pairs, odd electrons and the charge in the open ones */
+  for(let i=0;i<N;i++){
+    const s = g.syms[i], q = g.chg[i] || 0, x = X(i), y = Y(i);
+    atoms += '<text x="'+x.toFixed(1)+'" y="'+(y + fsz*0.36).toFixed(1)+'" fill="'+col(s)+'" font-size="'+fsz.toFixed(1)+'">'+s+'</text>';
+    const used = adj[i].map(j=>Math.atan2(Y(j)-y, X(j)-x)*180/Math.PI);
+    const want = LP[i] + UP[i];
+    const slots = [];
+    /* the four sides of the atom, square to its first bond (so a diagonal bond gets diagonal pairs) */
+    const base = used.length ? used[0] : 0, cand = [base + 180, base + 90, base - 90, base].map(d=>((d % 360) + 540) % 360 - 180);
+    /* the open sides first, the side opposite a lone bond first of all */
+    const order = cand.filter(d=>!used.some(u=>near(u, d) < 50)).sort((a, b)=>Math.min(...used.map(u=>near(u, b)), 999) - Math.min(...used.map(u=>near(u, a)), 999));
+    order.forEach(d=>{ if(slots.length < want) slots.push(d); });
+    while(slots.length < want){ let best = 0, bs = -1; for(let a=-180;a<180;a+=15){ const all = used.concat(slots); const sc = all.length ? Math.min(...all.map(u=>near(u, a))) : 0; if(sc > bs){ bs = sc; best = a; } } slots.push(best); }
+    const R = (s.length > 1 ? fsz*0.78 : fsz*0.62) + 1.5, sep = fsz*0.15, dr = Math.max(1.6, fsz*0.095);
+    slots.forEach((d, k)=>{
+      const RR = cand.some(c=>near(c, d) < 5) ? R : R*1.4, ux = Math.cos(rad(d)), uy = Math.sin(rad(d)), cx = x + ux*RR, cy = y + uy*RR*0.92;
+      if(k < LP[i]) dots += '<circle cx="'+(cx - uy*sep).toFixed(1)+'" cy="'+(cy + ux*sep).toFixed(1)+'" r="'+dr.toFixed(1)+'"/><circle cx="'+(cx + uy*sep).toFixed(1)+'" cy="'+(cy - ux*sep).toFixed(1)+'" r="'+dr.toFixed(1)+'"/>';
+      else dots += '<circle cx="'+cx.toFixed(1)+'" cy="'+cy.toFixed(1)+'" r="'+dr.toFixed(1)+'" class="lw-odd"/>';
+    });
+    if(q && !(groups.find(gr=>gr.includes(i)).length === 1)){
+      const taken = used.concat(slots); let best = -45, bs = -1;
+      for(const d of [-45, -135, 45, 135, -90, 0, 90, 180]){ const sc = taken.length ? Math.min(...taken.map(u=>near(u, d))) : 99; if(sc > bs + 10){ bs = sc; best = d; } }
+      const cx = x + Math.cos(rad(best))*fsz*0.95, cy = y + Math.sin(rad(best))*fsz*0.95, r = fsz*0.32;
+      extra += '<g class="lw-fc"><circle cx="'+cx.toFixed(1)+'" cy="'+cy.toFixed(1)+'" r="'+r.toFixed(1)+'"/><text x="'+cx.toFixed(1)+'" y="'+(cy + r*0.42).toFixed(1)+'" font-size="'+(r*1.45).toFixed(1)+'">'+(Math.abs(q) > 1 ? Math.abs(q) : '')+(q > 0 ? '+' : '−')+'</text></g>';
+    }
+  }
+  /* brackets round each charged piece */
+  groups.forEach(ids=>{
+    const net = ids.reduce((t, i)=>t + (g.chg[i]||0), 0); if(!net) return;
+    const gx = ids.map(X), gy = ids.map(Y), m = fsz*1.25;
+    const l = Math.min(...gx) - m, r = Math.max(...gx) + m, t = Math.min(...gy) - m, b = Math.max(...gy) + m, k = 6;
+    extra += '<path class="lw-br" d="M'+(l+k)+' '+t+'H'+l+'V'+b+'H'+(l+k)+'M'+(r-k)+' '+t+'H'+r+'V'+b+'H'+(r-k)+'"/>'+
+      '<text class="lw-q" x="'+(r + 3).toFixed(1)+'" y="'+(t + fsz*0.55).toFixed(1)+'" font-size="'+(fsz*0.72).toFixed(1)+'">'+(Math.abs(net) > 1 ? Math.abs(net) : '')+(net > 0 ? '+' : '−')+'</text>';
+  });
+  return '<svg class="lewis" viewBox="0 0 '+Math.round(W)+' '+Math.round(H)+'" style="max-width:'+Math.round(W*1.1)+'px" role="img" aria-label="Lewis structure">'+
+    '<g class="lw-b">'+bonds+'</g><g class="lw-d">'+dots+'</g><g class="lw-a">'+atoms+'</g>'+extra+'</svg>';
 }
 function thumbSVG(g, o){
   o = o || {};
@@ -25097,8 +25258,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 180;
+const VERSION = 181;
 const CHANGELOG = [
+  [181, 'Better Lewis structures in Analyse, drawn the way a textbook draws them. Chains and branches sit on a square grid, so CO\u2082 is straight, methane is a cross and a chain runs left to right with its hydrogens above and below. Lone pairs are pairs of dots in the open sides of each atom, unpaired electrons single dots, formal charges circled, and ions go in square brackets with their charge. Aromatic rings show alternating double bonds. A check line underneath adds up the electrons in bonds and lone pairs against the valence electrons.'],
   [180, 'Fewer doors. Labs now holds Analyse too (it starts with whatever is on your bench), and Course opens a choice between the course, Learn mode and practice questions. They work together: each lesson has a \u201cTry it another way\u201d row linking to the matching Learn-mode reaction, lab or compound to analyse, and those show a button back to the lesson you were on. Mix and react has an \u201cAnalyse these\u201d button, and Analyse opened from Labs has a way back to Labs.'],
   [179, 'Soft tints. The top bar runs through the rainbow from left to right, each button with its own light tint. Molecule cards, the Measurements line, open sections on the left, the tools, the bench\u2019s top row, the chosen tab, menus, teacher lists, and the game, lab and experiment cards all carry a slight tint of their own colour. The tick box on each molecule card (select all of this kind) now looks like a box.'],
   [178, 'The colour toned down. The top bar\u2019s buttons keep their colours in the text only, the tools show their colour when you hover or choose one, the bench\u2019s top row is plain again, molecule cards have just a thin coloured edge, and the welcome choices and section dots are fainter. The rainbow line under the top bar stays.'],
