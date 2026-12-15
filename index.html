@@ -20439,20 +20439,29 @@ function l3Pairs(A, reach, short){
 function l3MixFlow(dt){
   const A = L3.atoms, flow = new Map(); if(!A.length) return flow;
   L3.mixT = (L3.mixT || 0) + dt;
-  const B = L3.box || 540, R = B*1.05, W = 0.6;
+  const B = (L3.box || 540)*0.98, U = B*0.32, k = Math.PI/(2*B);
+  /* whole molecules move together: atoms joined by covalent bonds only, so ion pairs and
+     hydrogen-bonded neighbours are free to part instead of snowballing into one lump */
   const par = new Map(A.map(a=>[a.id, a.id])), find = x => { while(par.get(x) !== x){ par.set(x, par.get(par.get(x))); x = par.get(x); } return x; };
-  for(const b of L3.bonds){ if(!par.has(b.a) || !par.has(b.b)) continue; const ra = find(b.a), rb = find(b.b); if(ra !== rb) par.set(ra, rb); }
+  for(const b of L3.bonds){ if(b.type !== 'covalent' && b.type !== 'dative') continue; if(!par.has(b.a) || !par.has(b.b)) continue; const ra = find(b.a), rb = find(b.b); if(ra !== rb) par.set(ra, rb); }
   const groups = new Map(); for(const a of A){ const r = find(a.id); if(!groups.has(r)) groups.set(r, []); groups.get(r).push(a); }
-  const phase = Math.floor(L3.mixT/3) % 3;               /* stir about y, then x, then z */
+  /* a cellular stir (four counter-rotating rolls across the box, Taylor-Green style). It
+     moves nothing into or out of any region, so molecules stay spread through the box
+     instead of being swept to the middle, and it never pushes into the walls. The axis
+     it turns about changes every few seconds so everything ends up everywhere. */
+  const phase = Math.floor(L3.mixT/3.5) % 3;
   const ax = ['y','x','z'][phase], u = ax === 'y' ? ['x','z'] : ax === 'x' ? ['y','z'] : ['x','y'];
+  const flip = Math.floor(L3.mixT/10.5) % 2 ? -1 : 1;
   for(const g of groups.values()){
     let cx = 0, cy = 0, cz = 0; for(const a of g){ cx += a.x; cy += a.y; cz += a.z; }
     const c = {x:cx/g.length, y:cy/g.length, z:cz/g.length};
-    const p = c[u[0]], q = c[u[1]], h = c[ax], r = Math.hypot(p, q);
-    /* fastest near the axis, still at the walls, and turning the other way in the top and bottom layers */
-    const w = r < R ? W*(1 - (r/R)*(r/R))*Math.cos(Math.PI*h/R) : 0;
-    const v = {x:-c.x*0.05, y:-c.y*0.05, z:-c.z*0.05};
-    v[u[0]] += -w*q; v[u[1]] += w*p;
+    const p = clamp(c[u[0]], -B, B) + B, q = clamp(c[u[1]], -B, B) + B;
+    const v = {x:0, y:0, z:0};
+    v[u[0]] = flip*U*Math.sin(2*k*p)*Math.cos(2*k*q);
+    v[u[1]] = -flip*U*Math.cos(2*k*p)*Math.sin(2*k*q);
+    /* the rolls meet in the corners, where molecules can linger: a molecule right up against
+       a wall gets a small push back off it (nothing at all toward the middle otherwise) */
+    for(const d of ['x','y','z']){ const e = Math.abs(c[d])/B - 0.9; if(e > 0) v[d] -= Math.sign(c[d])*U*e*1.5; }
     for(const a of g){ flow.set(a.id, v); a.flow = v; }
   }
   return flow;
@@ -25418,8 +25427,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 183;
+const VERSION = 184;
 const CHANGELOG = [
+  [184, 'Stirring no longer clumps everything in the middle. It used to pull every molecule toward the centre as it swirled, and dragged ion pairs and their neighbours round as one lump. Now it turns four rolls across the box that move nothing in or out of any region, so molecules stay spread through the whole box while new partners keep meeting, and only molecules (atoms joined by covalent bonds) move as one.'],
   [183, 'Real amounts in Mix and react: choose molecules, moles or grams. Moles and grams are scaled down to fit the box, every amount divided by the same number so the ratio is kept (it says how many moles each molecule stands for), and the stoichiometry comes back in moles and grams. The tally is clearer too: it counts ions as ions, keeps each substance\u2019s name from the start (no more \u201cHCl\u207b\u201d or \u201chydroxyl radical\u201d), lists what was used up first and greys out what did not change.'],
   [182, 'Stoichiometry in Labs \u2192 Mix and react. Before you press React, guess which reactant runs out first. As it reacts, a Stoichiometry box works out the balanced (net) equation from the counts themselves, names the limiting reactant and what is left in excess, sets the theoretical yield of each product against what formed, checks that mass is conserved, and points out spectator ions. Also: skeletal drawings in Analyse draw a double bond the textbook way (the main line corner to corner, a shorter line beside it), so chains no longer look broken, and CO\u2082, HCN and the like are straight.'],
   [181, 'Better Lewis structures in Analyse, drawn the way a textbook draws them. Chains and branches sit on a square grid, so CO\u2082 is straight, methane is a cross and a chain runs left to right with its hydrogens above and below. Lone pairs are pairs of dots in the open sides of each atom, unpaired electrons single dots, formal charges circled, and ions go in square brackets with their charge. Aromatic rings show alternating double bonds. A check line underneath adds up the electrons in bonds and lone pairs against the valence electrons.'],
