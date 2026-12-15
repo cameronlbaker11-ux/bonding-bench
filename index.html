@@ -1921,7 +1921,11 @@ html:not(.boot) .workspace{animation:wsIn .25s ease-out}
 .mx-water i{font-style:normal;font-size:12px;color:var(--ink-2);padding:0 5px}
 .mx-water .gm-btn{min-width:30px;padding:4px 8px}
 #labCard .mx-water .gm-btn.mx-wwarn{background:#fde7c8;border-color:#e9b56b;color:#8a5212}
-#labCard .mx-flame{margin:6px 0;padding:6px 10px;border-radius:10px;background:linear-gradient(90deg,#ffe3c4,#ffd0d6);color:#8a3b12;font-size:12.5px}
+#labCard .mx-flame{margin:6px 0;padding:6px 6px 6px 10px;border-radius:10px;background:linear-gradient(90deg,#ffe3c4,#ffd0d6);color:#8a3b12;font-size:12.5px;display:flex;align-items:center;gap:8px}
+#labCard .mx-flame p{margin:0;flex:1}
+#labCard .mx-flame button{flex:none;border:0;border-radius:8px;padding:6px 10px;background:#fff;color:#a23b1c;font:600 12px var(--font-ui, inherit);cursor:pointer;box-shadow:0 1px 0 rgba(0,0,0,.06)}
+#labCard .mx-flame button:hover{background:#e8f1ff;color:#2a5bb8}
+#labCard .mx-out{margin:6px 0;padding:6px 10px;border-radius:10px;background:#e6f0fb;color:#2d4f7c;font-size:12.5px}
 #labCard .mx-flame b{margin-right:4px}
 </style>
 
@@ -14908,6 +14912,40 @@ function mixWater(dir){
   if(msg && !fromMade && dir < 0 && document.querySelector('#labCard .mx-wwarn') && !/Heads up/.test(msg.textContent)) msg.innerHTML += ' <b>Heads up:</b> the next \u2212 reaches water the reaction made.';
 }
 /* a spark in the middle of the box: a hot spot that splits a few molecules into radicals */
+/* Putting a fire out. A fire needs four things, the fire tetrahedron: fuel, oxygen, heat and
+   the radical chain. An extinguisher takes away the heat (water, CO2 snow) or breaks the
+   chain (dry powder and halons soak up the radicals). This does both: the gas is cooled to the
+   bench's temperature, and for a while the radicals left cannot branch, so they find each
+   other and pair off instead of lighting it again. */
+/* the fire's own line in Mix: redrawn only when it lights or goes out, so its button holds still */
+function mixFlameUI(){
+  const box = el('mxFlame'); if(!box) return;
+  const st = !MIX.started ? '' : (L3.flameK||0) > kelvin() + 150 ? 'on' : (L3.quenchT||0) > (L3.simT||0) ? 'out' : '';
+  if(box._st !== st){
+    box._st = st;
+    box.innerHTML = st === 'on' ? '<div class="mx-flame"><p><b>Burning</b> \u00b7 the gas is at about <span id="mxFlameT"></span> K. A radical chain is running through it.</p><button type="button" data-lb="mxout" title="Cool the gas and stop the chain">Extinguish</button></div>'
+      : st === 'out' ? '<p class="mx-out"><b>Put out.</b> A fire needs fuel, oxygen, heat and a chain of radicals (the fire tetrahedron): this took away the heat and broke the chain. Press <b>Spark</b> to light what is left.</p>' : '';
+  }
+  const tv = el('mxFlameT'); if(tv) tv.textContent = (Math.round(L3.Tkin/50)*50).toLocaleString();
+}
+function mixExtinguish(){
+  const K = kelvin();
+  L3.flameQ = 0; L3.flameK = 0; L3.flameLast = -99; L3.quenchT = (L3.simT||0) + 10;
+  let T = 0, n = 0; for(const a of L3.atoms){ if((a.nW||0) >= 0.5) continue; T += l3Temp(a); n++; }
+  T = n ? T/n : K;
+  const lam = T > K ? Math.sqrt(K/T) : 1;
+  for(const a of L3.atoms){
+    if((a.nW||0) >= 0.5) continue;
+    const f = a.flow || {x:0, y:0, z:0};
+    a.vx = f.x + (a.vx - f.x)*lam; a.vy = f.y + (a.vy - f.y)*lam; a.vz = f.z + (a.vz - f.z)*lam;
+    a.Ts = Math.min(a.Ts || K, K); a.cool = 0.6;
+    if(l3Free(a) > 0 && !a.ion && !l3Metal(a)) L3.flashes.push({x:a.x, y:a.y, z:a.z, t:0, hot:false});
+  }
+  L3.glowI = Math.min(L3.glowI||0, 0.3);
+  const m = el('mxMsg'); if(m) m.textContent = 'Fire out: the gas cooled from about '+(Math.round(T/50)*50).toLocaleString()+' K to '+K+' K, and the radicals were stopped from carrying the chain on.';
+  try{ sfx('drop'); }catch(e){}
+  const t = el('mxTally'); if(t) t._h = ''; labTick(); mixFlameUI();
+}
 function mixSpark(){
   if(!L3.atoms.length) return;
   const c = L3.atoms.reduce((m, a)=>Math.hypot(a.x, a.y, a.z) < Math.hypot(m.x, m.y, m.z) ? a : m);
@@ -14920,7 +14958,6 @@ function mixTallyHTML(){
   /* the bench was cleared mid-reaction: nothing was used up, it was taken away */
   if(!L3.atoms.length) return '<p class="gm-hint">The bench is empty: it was cleared. Press <b>React</b> to deal the mix out again, or Undo to bring it back.</p>';
   /* a lit flame says so, with how hot the gas is */
-  const flame = (L3.flameK||0) > kelvin() + 150 ? '<p class="mx-flame"><b>Burning</b> \u00b7 the gas is at about '+(Math.round(L3.Tkin/50)*50).toLocaleString()+' K. A radical chain is running through it.</p>' : '';
   /* counted by chemical unit (an ion stays an ion), with each name fixed when it was first seen */
   const S0 = MIX.ustart, now = mixUnitTally(), rows = [];
   MIX.seen = MIX.seen || new Map();
@@ -14935,7 +14972,7 @@ function mixTallyHTML(){
   { const t = (L3.simT || 0) - (MIX.histS || 0), H = MIX.hist || (MIX.hist = []);
     if(!H.length || t - H[H.length - 1].t >= 0.4){ const c = {}; rows.forEach(r=>c[r.k] = r.b); H.push({t, c}); if(H.length > 600) H.splice(1, 1); } }
   const perTxt = per ? +per.toPrecision(3) : 0;
-  return flame + (per ? '<p class="mx-unitnote"><b>mol</b>Amounts in moles. Each molecule on the bench stands for '+perTxt+' mol, so a count of molecules becomes a decimal number of moles.</p>' : '')+
+  return (per ? '<p class="mx-unitnote"><b>mol</b>Amounts in moles. Each molecule on the bench stands for '+perTxt+' mol, so a count of molecules becomes a decimal number of moles.</p>' : '')+
     '<table class="mx-tally"><tr><th>'+(per ? 'Substance <span class="mx-u">mol</span>' : 'Substance <span class="mx-u">molecules</span>')+'</th><th>Start</th><th>Now</th><th></th></tr>'+rows.slice(0, 14).map(r=>{
     const d = r.b - r.a, k = kind(r), tag = k === 0 ? 'used up' : k === 1 ? 'used' : k === 2 ? 'made' : k === 3 ? 'more' : 'unchanged';
     return '<tr class="mx-k'+k+'"><td><b>'+fm(r.L)+'</b> <i>'+nm(r.L)+'</i></td><td>'+amt(r.a)+'</td><td>'+amt(r.b)+'</td><td><em>'+(d ? (d > 0 ? '+' : '−')+amt(Math.abs(d))+' ' : '')+tag+'</em></td></tr>';
@@ -15309,7 +15346,7 @@ function labRecord(){
 }
 function labTick(){
   if(!LAB.on){ clearInterval(LAB.timer); return; }
-  if(LAB.kind === 'mix'){ const t = el('mxTally'); if(t && MIX.started){ const h = mixTallyHTML(); if(t._h !== h){ t.innerHTML = h; t._h = h; } mixWaterWarn(); } return; }
+  if(LAB.kind === 'mix'){ const t = el('mxTally'); if(t && MIX.started){ const h = mixTallyHTML(); if(t._h !== h){ t.innerHTML = h; t._h = h; } mixWaterWarn(); } mixFlameUI(); return; }
   if(LAB.kind === 'titr'){
     const r = labPH(), last = LAB.trace[LAB.trace.length-1]; last[1] = r.pH;        /* the newest drop is still reacting: its point moves */
     if(LAB.eq == null && LAB.drops > 0 && r.net <= 0) { LAB.eq = LAB.drops; }
@@ -15444,7 +15481,7 @@ function labRender(){
         (MIX.started ? '<span class="mx-water" title="Pour in more water, or take some out, while it reacts"><button type="button" class="gm-btn" data-lb="mxwater:-1" aria-label="Take out some water">\u2212</button><i>Water</i><button type="button" class="gm-btn" data-lb="mxwater:1" aria-label="Add some water">+</button></span>' : '')+
 
         '<button type="button" class="gm-btn" data-lb="mxana" title="Open these in Analyse: structure, polarity, spectra, and a prediction of what they do together">Analyse</button></div>'+
-      mixBuilderHTML()+'<p class="gm-hint" id="mxMsg"></p><div id="mxTally">'+mixTallyHTML()+'</div>';
+      mixBuilderHTML()+'<p class="gm-hint" id="mxMsg"></p><div id="mxFlame"></div><div id="mxTally">'+mixTallyHTML()+'</div>';
     c.querySelectorAll('[data-mxn]').forEach(inp=>{ inp.oninput = ()=>{ MIX.rows[+inp.dataset.mxn][0] = inp.value; }; inp.onkeydown = ev=>{ if(ev.key === 'Enter') mixReact(); }; });
     c.querySelectorAll('[data-mxk]').forEach(inp=>{ inp.oninput = ()=>{ MIX.rows[+inp.dataset.mxk][1] = +inp.value; const sc = el('mxScale'); if(sc) sc.innerHTML = mixScaleNote(); }; });
     c.querySelectorAll('[data-mxn]').forEach(inp=>{ inp.addEventListener('change', ()=>{ const sc = el('mxScale'); if(sc) sc.innerHTML = mixScaleNote(); }); });
@@ -15510,6 +15547,7 @@ function labInit(){
     else if(k === 'mix'){ mixOpen(); }
     else if(k === 'mxreact'){ mixReact(); }
     else if(k === 'mxspark'){ mixSpark(); }
+    else if(k === 'mxout'){ mixExtinguish(); }
     else if(k.indexOf('mxwater:') === 0){ mixWater(+k.slice(8)); }
     else if(k === 'mxbuild'){ MIX.build = !MIX.build; labRender(); }
     else if(k === 'mxglink'){ mixGoalLink(); }
@@ -20017,7 +20055,7 @@ function l3Preset(name){
   made.forEach(a=>{ a.cool = 1.2; });              /* folds without the strain turning into heat */
   say(name+' dropped in flat and loose — watch it fold into its real shape.','bench');
 }
-function l3Clear(){ L3.flameQ = 0; L3.flameK = 0; try{ conc.length = 0; rateK = 0; }catch(e){} L3.hist = []; L3.P = 0; L3.Z = 1; L3.fissions = 0; L3.fusions = 0; L3.decays = 0; L3.neutrons = []; L3.cats = []; L3.field = null; L3.electrons = 0; L3.rx = null; L3.stable = null; L3.lastSig = null; L3.atoms.length = 0; L3.bonds.length = 0; L3.sel = null; L3.flashes.length = 0; L3.ledger.length = 0; L3.solNoted = false; L3.solH = 0; L3.datCD = null; L3.flyRecent = null; L3.dirty = true; }
+function l3Clear(){ L3.flameQ = 0; L3.flameK = 0; L3.quenchT = 0; try{ conc.length = 0; rateK = 0; }catch(e){} L3.hist = []; L3.P = 0; L3.Z = 1; L3.fissions = 0; L3.fusions = 0; L3.decays = 0; L3.neutrons = []; L3.cats = []; L3.field = null; L3.electrons = 0; L3.rx = null; L3.stable = null; L3.lastSig = null; L3.atoms.length = 0; L3.bonds.length = 0; L3.sel = null; L3.flashes.length = 0; L3.ledger.length = 0; L3.solNoted = false; L3.solH = 0; L3.datCD = null; L3.flyRecent = null; L3.dirty = true; }
 /* ---------- energy ----------
    Forming a bond gives out its bond enthalpy and breaking one takes it in. The
    energy given out does not vanish: it goes into the two atoms as motion, so a
@@ -20341,11 +20379,12 @@ function l3FlameFinish(dt){
       if(k === 'OO' && l3Bonds(p).length === 1 && l3Bonds(q).length === 1) o2++;
       else if(k === 'HH' || k === 'CH' || k === 'HC') fuel++; }
     for(const a of L3.atoms){ if(!a.ion && !(a.fq||0) && !l3Metal(a) && l3Free(a) > 0 && !(a.nW >= 0.5)){ rad++; if(rad > 0) break; } }
-    if(rad && o2 && fuel && !L3.solvent && (L3.simT||0) - (L3.flameLast||-99) < 6) L3.flameQ = Math.max(L3.flameQ||0, 6);
+    const quenched = (L3.quenchT||0) > (L3.simT||0);
+    if(rad && o2 && fuel && !L3.solvent && !quenched && (L3.simT||0) - (L3.flameLast||-99) < 6) L3.flameQ = Math.max(L3.flameQ||0, 6);
     /* at flame heat, collisions keep making radicals: when the chain runs dry with fuel and
        oxygen still left, a hydrogen is knocked off a fuel molecule now and then (H2 -> 2 H,
        CH4 -> CH3 + H), so the last of the gas burns too instead of being stranded */
-    if(!rad && o2 && fuel && !L3.solvent && (L3.flameK||0) > kelvin() + 500 && Math.random() < 0.5){
+    if(!rad && o2 && fuel && !L3.solvent && !quenched && (L3.flameK||0) > kelvin() + 500 && Math.random() < 0.5){
       const fb = L3.bonds.filter(b=>{ if(b.type !== 'covalent') return false; const p = l3Find(b.a), q = l3Find(b.b);
         return p && q && !(p.nW >= 0.5) && ((EL[p.e].sym === 'H' && EL[q.e].sym === 'H') || ((EL[p.e].sym === 'H') !== (EL[q.e].sym === 'H') && [p, q].some(x=>EL[x.e].sym === 'C'))); });
       const b = fb[Math.floor(Math.random()*fb.length)];
@@ -20522,7 +20561,7 @@ function l3Ignite(c, r){
   }
   L3.flashes.push({x:c.x, y:c.y, z:c.z, t:0, hot:true});
   /* the discharge heats the gas round it: a flash that fades in a second or two unless a fire takes over */
-  if(!L3.solvent){ L3.flameQ = (L3.flameQ||0) + 4; L3.flameLast = L3.simT||0; }
+  if(!L3.solvent){ L3.flameQ = (L3.flameQ||0) + 4; L3.flameLast = L3.simT||0; L3.quenchT = 0; }
   return {heated:hot.length, split};
 }
 function l3RadOK(r){
@@ -21641,7 +21680,7 @@ function l3Step(dt){
         const tb = EL[tgt.e].sym === 'O' && !tgt.ion && !(tgt.fq||0) ? l3Bonds(tgt) : null;
         const oo = tb && tb.length === 1 && tb[0].type === 'covalent' && tb[0].order === 2 ? l3Find(l3Other(tb[0], tgt.id)) : null;
         const alkyl = rS === 'C' && !l3Bonds(rad).some(b=>{ const o = l3Find(l3Other(b, rad.id)); return o && EL[o.e].sym !== 'C' && EL[o.e].sym !== 'H'; });
-        if(oo && EL[oo.e].sym === 'O' && l3Bonds(oo).length === 1 && !oo.ion && (rS === 'H' || alkyl) && !rad.ion && l3RadOK(rad) && !l3InLiquidWater(rad)){
+        if(oo && EL[oo.e].sym === 'O' && l3Bonds(oo).length === 1 && !oo.ion && (rS === 'H' || alkyl) && !rad.ion && l3RadOK(rad) && !l3InLiquidWater(rad) && !((L3.quenchT||0) > (L3.simT||0))){
           const eNew = bondEnthalpy(rS, 'O', 1), dH = tb[0].energy - eNew;
           /* the bench's O=O to O-H swap is 35 kJ/mol less uphill than the real one: the barrier uses the real cost */
           const Ea = Math.min(90, Math.max(10, dH + 35))/2.5*(l3InCat(rad) ? 0.35 : 1);
@@ -26393,8 +26432,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 199;
+const VERSION = 200;
 const CHANGELOG = [
+  [200, 'Put a fire out. While something burns in Mix and react, the Burning bar has an Extinguish button. It does what a real extinguisher does to the fire tetrahedron: it takes away the heat (the gas drops back to the bench temperature) and breaks the radical chain, so for ten seconds the radicals left cannot branch, and they pair off instead of lighting it again. Whatever had not burnt stays on the bench, and Spark lights it again.'],
   [199, 'Fire you can see: while a flame burns, the box fills with a warm glow and every hot atom gets a flickering halo, dull red through orange to yellow-white as it heats, fading as the gas cools. A hydrogen flame now ends as water and nothing else. Hydrogen peroxide or HO\u2082 left next to hydrogen in the hot gas finishes as water (H\u2082O\u2082 + H\u2082 \u2192 2 H\u2082O), and a flame that runs out of radicals with fuel and oxygen still left makes new ones from the heat, so the last of the gas burns too. A flame no longer stays lit on a pointless back-and-forth hydrogen swap. And the reaction strip gives the right sign for radical steps: OH + H\u2082 \u2192 H\u2082O + H gives heat out, and had been shown as taking it in.'],
   [198, 'Combustion. Hydrogen, methane, ethane, propane and ethanol burn in oxygen. Mix them, press React, and nothing happens until you press Spark. The spark is a hot spot that splits a few molecules into radicals. A radical that meets O\u2082 takes one of its oxygens and leaves a bare O atom (H + O\u2082 \u2192 OH + O), so one radical becomes two: the chain branches and the gas heats up to a flame of about 1,800 K. Part-burnt carbon (formaldehyde, CO, carbonic acid) is finished to CO\u2082 in one step. The flame keeps itself going while it has fuel, oxygen and radicals, then cools back down. 2 H\u2082 + O\u2082 \u2192 2 H\u2082O and CH\u2084 + 2 O\u2082 \u2192 CO\u2082 + 2 H\u2082O come out as the equation, and two new ready mixes show them. Also fixed: a bond made by a radical step formed at up to two and a half times its length and snapped shut, turning the stretch into heat (radical chains ran away to thousands of kelvin); the pair is now moved in to the bond length. Uphill radical steps now take their energy from the pair. The Spark tool on the bench lights a fuel and oxygen too; anywhere else it only heats, as before. And typing O2 (or CO3, NO3) on the bench builds the neutral molecule: O2 had been building the peroxide ion.'],
   [197, 'Taking water out of Mix and react now comes from the water you put in first. The \u2212 button turns amber, with a heads-up, once the next press would reach water the reaction made. The click that empties your own water stops there. Taking out product water needs a second press, and the tally then shows that much less water made.'],
