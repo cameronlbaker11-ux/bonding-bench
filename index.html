@@ -1916,6 +1916,10 @@ html:not(.boot) .workspace{animation:wsIn .25s ease-out}
 .mx-savelink{display:block;margin:-2px 0 8px;border:0;background:none;padding:0;font:500 11.5px var(--font-ui);color:var(--muted);cursor:pointer;text-decoration:underline}
 .mx-saverow{display:flex;gap:6px;align-items:center;margin:-2px 0 8px}
 .mx-saverow input{flex:1;min-width:0;border:1px solid var(--line);border-radius:8px;padding:5px 8px;font:500 12.5px var(--font-ui)}
+
+.mx-water{display:inline-flex;align-items:center;gap:2px;margin-left:auto;background:var(--t5);border-radius:10px;padding:2px}
+.mx-water i{font-style:normal;font-size:12px;color:var(--ink-2);padding:0 5px}
+.mx-water .gm-btn{min-width:30px;padding:4px 8px}
 </style>
 
 <div class="app">
@@ -13322,9 +13326,9 @@ const SHOWCASE = [
   {g:'Matter and energy', t:'Melt ice', d:'Warm a cluster of frozen water and watch the hydrogen bonds let go.', go:()=>{ showEmpty3D(150); l3Crystal('ice'); showFit(); },
     watch:'At 150 K the waters sit locked in a hydrogen-bonded network (Weak-force lines show the bonds). Warm it past 273 K and they start to slide; past 373 K they fly apart as steam.',
     tries:[['Warm it to 290 K', ()=>showK(290)], ['Boil it at 420 K', ()=>showK(420)], ['Freeze it again', ()=>showK(150)]]},
-  {g:'Matter and energy', t:'A metal crystal', d:'Copper atoms in their real face-centred cubic packing, at the real spacing.', go:()=>{ showFresh3D(298); L3.metalSym = 'Cu'; l3Crystal('metal'); },
+  {g:'Matter and energy', t:'A metal crystal', d:'Copper atoms in their real face-centred cubic packing, at the real spacing.', go:()=>{ showEmpty3D(298); L3.metalSym = 'Cu'; l3Crystal('metal'); },
     watch:'Each copper atom has twelve neighbours, held by a sea of shared electrons rather than bonds to any one of them. Heat it far enough and the lattice melts.',
-    tries:[['Melt it at 1600 K', ()=>showK(1600)], ['Iron instead (body-centred)', ()=>{ showFresh3D(298); L3.metalSym = 'Fe'; l3Crystal('metal'); }]]},
+    tries:[['Melt it at 1600 K', ()=>showK(1600)], ['Iron instead (body-centred)', ()=>{ showEmpty3D(298); L3.metalSym = 'Fe'; l3Crystal('metal'); }]]},
   {g:'Matter and energy', t:'Salt dissolving', d:'Water pulls a sodium chloride crystal apart ion by ion.', go:()=>showScene('saltaq'),
     watch:'Water’s δ− oxygens turn towards Na⁺ and its δ+ hydrogens towards Cl⁻. Each ion that comes away is wrapped in a shell of water.',
     tries:[['Cool it right down', ()=>showK(200)]]},
@@ -14690,6 +14694,17 @@ function labOpen(){
 function labMenu(){ if(!labOpen()) return; labTint(null); LAB.on = true; LAB.kind = null; clearInterval(LAB.timer); labRender(); }
 function labStop(){ SIDE = null; LAB.on = false; LAB.kind = null; clearInterval(LAB.timer); labTint(null); el('labCard').hidden = true; L3.shiftX = 0; try{ if(L3.mix) l3MixToggle(false); l3FitView(true); }catch(e){} }
 function labTint(rgb){ const n = el('lab3d'); if(!n) return; n.style.background = rgb ? 'radial-gradient(ellipse at 50% 38%, rgba('+rgb.join(',')+',.10) 0%, rgba('+rgb.join(',')+',.26) 70%, rgba('+rgb.join(',')+',.34) 100%), #F6F6F4' : ''; }
+/* dealing molecules out leaves the box big enough for the widest of them with room to
+   spare, so the water started out as spread out as steam and a salt dropped into it
+   hardly ever met a water molecule: the walls then close in, as in Mix and react, until
+   the water is about as close as in a liquid (they stop as soon as it pushes back) */
+function labCloseIn(list, gap){
+  let nT = 0, dSum = 0;
+  list.forEach(([nm, n])=>{ try{ const t = l3Template(nm); dSum += n*2*Math.max(...t.P.map(p=>Math.hypot(p[0], p[1], p[2]))); nT += n; }catch(e){} });
+  if(!nT) return;
+  const target = Math.max(300, Math.round(Math.cbrt(nT*1.15)*(dSum/nT + gap)/2 + 60));
+  if(target < L3.box - 20){ L3.boxTo = target; MIX.closing = true; MIX.closeAt = (L3.simT||0) + 1; }
+}
 function labStart(kind){
   if(!labOpen()) return;
   LAB.on = true; LAB.kind = kind; LAB._in = true;
@@ -14697,6 +14712,7 @@ function labStart(kind){
     showEmpty3D(298, 400);
     l3Bulk([['water', 44]], true);
     for(let i=0;i<6;i++){ l3BuildAny('[OH3+]'); l3BuildAny('[Cl-]'); }
+    labCloseIn([['water', 56]], 80);
     labTint(null); LAB.drops = 0; LAB.trace = [[0, labPH().pH]]; LAB.ind = LAB.ind || 'phph'; LAB.eq = null; LAB.turned = false;
     try{ l3MixToggle(true); }catch(e){}
     say('Hydrochloric acid in water, standing for 0.1 mol/L: six H₃O⁺ and six Cl⁻ among the water molecules. Add sodium hydroxide a drop at a time.', 'bench');
@@ -14705,7 +14721,7 @@ function labStart(kind){
     LAB.T = 120; LAB.ramp = false; LAB.pts = []; LAB.hbE = null; LAB.mob = null; LAB.prev = null;
     say('A crystal of ice at 120 K. Every water molecule is held in place by hydrogen bonds to its neighbours.', 'bench');
   } else if(kind === 'cond'){
-    labTint(null); showEmpty3D(298, 430); l3Bulk([['water', 44]], true);
+    labTint(null); showEmpty3D(298, 430); l3Bulk([['water', 44]], true); labCloseIn([['water', 50]], 80);
     LAB.added = []; LAB.trace = []; LAB.t0 = performance.now();
     try{ l3MixToggle(true); }catch(e){}
     say('Pure water: almost no ions, so the bulb stays dark. Add something and see.', 'bench');
@@ -14804,6 +14820,7 @@ function mixReact(){
   }
   atoms.forEach(([sym, n])=>{ for(let i=0;i<n;i++) l3Add(sym); });
   if(MIX.stir){ try{ l3MixToggle(true, MIX.pow || 'gentle'); }catch(e){} }
+  MIX.water = 0;
   MIX.start = mixTally(); MIX.started = true; MIX.t0 = performance.now(); MIX.guess = null; MIX.seen = new Map(); MIX.ustart = mixUnitTally(); MIX.hist = []; MIX.histS = L3.simT || 0; MIX.goalDone = false;
   try{ renderLeft3D(); l3Build(); l3FitView(true); }catch(e){}
   const names = list.map(x=>String(x[2].n).toLowerCase());
@@ -14814,9 +14831,50 @@ function mixReact(){
   const capped = MIX.rows.filter(r=>String(r[0]).trim() && (SC ? 0 : +r[1]) > 80).map(r=>String(r[0]).trim());
   if(capped.length){ const m = el('mxMsg'); if(m) m.textContent = 'At most 80 of each go in, so '+capped.join(' and ')+' '+(capped.length > 1 ? 'were' : 'was')+' cut to 80. For bigger amounts switch to moles or grams: the mix is scaled to fit and keeps your ratio.'; }
 }
+/* Water in or out while it reacts. A splash is a tenth of the water there (at least 3
+   molecules). It counts as part of what went in, not as made or used: the start of the tally
+   moves with it, so the table and the equation stay about the reaction. Only free water comes
+   out, never a water bound to an ion or to a metal, and the walls follow so it stays a liquid. */
+function mixWater(dir){
+  const msg = el('mxMsg');
+  if(!MIX.started || !MIX.ustart){ return; }
+  if(!L3.atoms.length){ if(msg) msg.textContent = 'The bench is empty: press React first.'; return; }
+  const units = mixUnits();
+  const isW = m => m.length === 3 && m.filter(a=>EL[a.e].sym === 'O').length === 1 && m.filter(a=>EL[a.e].sym === 'H').length === 2 && !m.some(a=>a.ion || a.fq);
+  const free = units.filter(m=>isW(m) && m.every(a=>l3Bonds(a).every(b=>b.type === 'covalent')));
+  const nW = units.filter(isW).length, n = Math.max(3, Math.round(nW*0.1));
+  const per = MIX.per || 0, amt = k => per ? +(k*per).toPrecision(3)+' mol' : k+' molecule'+(k === 1 ? '' : 's');
+  let done = 0;
+  l3Push();
+  if(dir > 0){
+    if(L3.atoms.length + 3*n > 1500){ if(msg) msg.textContent = 'The box is full: take something out first.'; return; }
+    const N0 = units.length; L3.quiet = (L3.quiet||0) + 1;
+    try{ for(let i=0;i<n;i++){ const m = l3BuildSmiles('O', 'water'); if(m){ done++; (Array.isArray(m) ? m : []).forEach(a=>{ a.cool = 1; }); } } } finally { L3.quiet--; }
+    /* more liquid needs more room */
+    if(done){ const f = Math.cbrt((N0 + done)/Math.max(1, N0)); L3.boxTo = Math.min(3500, (L3.boxTo || L3.box)*f); if(L3.boxTo > L3.box) L3.box = L3.boxTo; }
+  } else {
+    if(!free.length){ if(msg) msg.textContent = nW ? 'No free water to take out: every water left is holding on to an ion.' : 'There is no water in the box to take out.'; return; }
+    const out = free.sort(()=>Math.random() - 0.5).slice(0, n), ids = new Set(out.flat().map(a=>a.id));
+    L3.bonds = L3.bonds.filter(b=>!ids.has(b.a) && !ids.has(b.b)); L3.atoms = L3.atoms.filter(a=>!ids.has(a.id)); L3.bv = (L3.bv||0) + 1;
+    done = out.length;
+    const N0 = units.length; if(N0 > done){ L3.boxTo = Math.max(300, L3.box*Math.cbrt((N0 - done)/N0)); MIX.closing = true; MIX.closeAt = L3.simT||0; }
+  }
+  if(!done) return;
+  /* the water is an input: move the start of the tally with it */
+  const k = 'H2O|0', e = MIX.ustart.get(k);
+  if(e) e.c = Math.max(0, e.c + dir*done); else if(dir > 0) MIX.ustart.set(k, {c:done, L:{f:'H2O', n:'water'}, mass:18.02});
+  if(MIX.start){ const e2 = MIX.start.get(k); if(e2) e2.c = Math.max(0, e2.c + dir*done); }
+  MIX.water = (MIX.water||0) + dir*done; MIX.sig = null;
+  try{ l3Build(); }catch(e){}
+  sfx(dir > 0 ? 'drop' : 'turn');
+  if(msg) msg.textContent = (dir > 0 ? 'Poured in ' : 'Took out ')+amt(done)+' of water'+(MIX.water ? ' ('+(MIX.water > 0 ? '+' : '\u2212')+amt(Math.abs(MIX.water))+' since React)' : '')+'. Water is counted with what went in, so the tally still shows only the reaction.';
+  labTick();
+}
 function mixSpark(){ try{ const keep = L3.tool; L3.tool = 'spark'; l3ToolClick(null, 0, 0); L3.tool = keep; }catch(e){} sfx('turn'); }
 function mixTallyHTML(){
   if(!MIX.started || !MIX.ustart) return '';
+  /* the bench was cleared mid-reaction: nothing was used up, it was taken away */
+  if(!L3.atoms.length) return '<p class="gm-hint">The bench is empty: it was cleared. Press <b>React</b> to deal the mix out again, or Undo to bring it back.</p>';
   /* counted by chemical unit (an ion stays an ion), with each name fixed when it was first seen */
   const S0 = MIX.ustart, now = mixUnitTally(), rows = [];
   MIX.seen = MIX.seen || new Map();
@@ -15188,7 +15246,7 @@ function mixStoichHTML(){
       ' The table counts the ions one by one, as a net ionic equation does.</p>';
   }
   MIX.lastMade = er.filter(r=>r.b > r.a).map(r=>({f:r.L.f.replace(/^HO(?=[^a-zA-Z0-9]|$)/, 'OH'), n:r.b - r.a}));
-  h += mixGoalHTML(er, shown);
+  h += mixGoalHTML(er, settled);   /* a challenge is judged on the finished reaction, never the starred one-minute result */
   if(same.length) h += '<p class="gm-hint">Unchanged: '+same.slice(0, 5).map(r=>fm(r.L)).join(', ')+(same.some(r=>/[+\u2212\u207a\u207b-]$/.test(r.L.f)) ? ' (spectator ions: there at the start and the end, so they are left out of the net equation)' : '')+'.</p>';
   if(late) h += '<p class="gm-hint st-starnote"><sup class="st-star">*</sup> Still reacting after a minute: this is the result so far, and it may still change.</p>';
   return h + '</div>';
@@ -15198,7 +15256,7 @@ function labDrop(n){
   sfx('drop'); labTick();
 }
 function labRecord(){
-  const V = Math.pow(2*L3.box/1000, 3), T = Math.round(L3.Tkin || kelvin());
+  const V = Math.pow(2*L3.box/1000, 3), T = Math.round(LAB.Te || L3.Tkin || kelvin());
   if(Math.abs(L3.box - L3.boxTo) > 12){ say('Wait for the box to finish moving, then record.', 'note'); return; }
   LAB.pts.push({V, T, P:LAB.Pe || L3.P || 0}); if(LAB.pts.length > 14) LAB.pts.shift();
   sfx('record'); labDraw(); labStats();
@@ -15239,8 +15297,15 @@ function labTick(){
     const b = el('lbV'); if(b) b.textContent = n === 0 ? 'dark' : n < 3 ? 'a faint glow' : n < 6 ? 'glowing' : 'bright';
     labDraw();
   } else if(LAB.kind === 'gas'){
-    LAB.Pe = LAB.Pe ? LAB.Pe + ((L3.P||0) - LAB.Pe)*0.25 : (L3.P||0);
-    const V = Math.pow(2*L3.box/1000, 3), T = Math.round(L3.Tkin || 0);
+    /* fifty atoms hit the walls in bursts, so one reading swings by a fifth either way: the
+       pressure and temperature shown (and recorded) are averaged over about three seconds of
+       simulated time, and start afresh whenever the box or the temperature is changed */
+    const sN = L3.simT || 0, dS = Math.max(0, sN - (LAB.sT || sN)); LAB.sT = sN;
+    if(Math.abs(L3.box - L3.boxTo) > 12){ LAB.Pe = 0; LAB.Te = 0; }
+    const wA = LAB.Pe ? 1 - Math.exp(-dS/3) : 1;
+    LAB.Pe = LAB.Pe ? LAB.Pe + ((L3.P||0) - LAB.Pe)*wA : (L3.P||0);
+    LAB.Te = LAB.Te ? LAB.Te + ((L3.Tkin||0) - LAB.Te)*wA : (L3.Tkin||0);
+    const V = Math.pow(2*L3.box/1000, 3), T = Math.round(LAB.Te || L3.Tkin || 0);
     const a = el('lbP'); if(a) a.textContent = LAB.Pe.toFixed(0)+' atm';
     const b = el('lbV'); if(b) b.textContent = V.toFixed(2)+' nm³';
     const c2 = el('lbT'); if(c2) c2.textContent = T+' K';
@@ -15330,6 +15395,7 @@ function labRender(){
       '<label class="lb-sl">Temperature<input type="range" id="mxK" min="100" max="2000" step="10" value="'+MIX.K+'"><b id="mxKv" style="font-family:var(--font-mono);font-size:12px;min-width:56px;text-align:right">'+MIX.K+' K</b></label>'+
       '<div class="gm-row"><button type="button" class="gm-btn gm-go mx-go" data-lb="mxreact">'+(MIX.started ? 'React again' : 'React')+'</button>'+
         '<button type="button" class="gm-btn" data-lb="mxspark" title="A burst of energy through the box, to get a slow reaction going">Spark</button>'+
+        (MIX.started ? '<span class="mx-water" title="Pour in more water, or take some out, while it reacts"><button type="button" class="gm-btn" data-lb="mxwater:-1" aria-label="Take out some water">\u2212</button><i>Water</i><button type="button" class="gm-btn" data-lb="mxwater:1" aria-label="Add some water">+</button></span>' : '')+
 
         '<button type="button" class="gm-btn" data-lb="mxana" title="Open these in Analyse: structure, polarity, spectra, and a prediction of what they do together">Analyse</button></div>'+
       mixBuilderHTML()+'<p class="gm-hint" id="mxMsg"></p><div id="mxTally">'+mixTallyHTML()+'</div>';
@@ -15374,8 +15440,8 @@ function labRender(){
       '<canvas id="lbChart" class="lb-chart"></canvas>'+
       '<div class="gm-row"><button type="button" class="gm-btn gm-go" data-lb="rec">Record this point</button><button type="button" class="gm-btn" data-lb="clr">Clear points</button></div>'+
       '<p class="gm-hint" id="lbMsg"></p>';
-    const v = el('lbVol'); if(v) v.oninput = ()=>{ L3.boxTo = +v.value; if(L3.boxTo > L3.box) L3.box = L3.boxTo; LAB.Pe = 0; };
-    const t = el('lbTemp'); if(t) t.oninput = ()=>{ showK(+t.value); LAB.Pe = 0; };
+    const v = el('lbVol'); if(v) v.oninput = ()=>{ L3.boxTo = +v.value; if(L3.boxTo > L3.box) L3.box = L3.boxTo; LAB.Pe = 0; LAB.Te = 0; };
+    const t = el('lbTemp'); if(t) t.oninput = ()=>{ showK(+t.value); LAB.Pe = 0; LAB.Te = 0; };
     labStats();
   }
   labDraw(); labTick();
@@ -15398,6 +15464,7 @@ function labInit(){
     else if(k === 'mix'){ mixOpen(); }
     else if(k === 'mxreact'){ mixReact(); }
     else if(k === 'mxspark'){ mixSpark(); }
+    else if(k.indexOf('mxwater:') === 0){ mixWater(+k.slice(8)); }
     else if(k === 'mxbuild'){ MIX.build = !MIX.build; labRender(); }
     else if(k === 'mxglink'){ mixGoalLink(); }
     else if(k === 'mxgquit'){ MIX.goal = null; labRender(); }
@@ -21664,7 +21731,10 @@ function l3Gauge(dt){
     }
     if(typeof MIX !== 'undefined' && MIX.closing && Math.abs(L3.boxTo - L3.box - d) < 1) MIX.closing = false;
     const stalled = !L3.freePress && d < 0 && (L3.Pwall||0) > PISTON_MAX;   /* the switch in Box and pressure turns this off */
-    if(stalled && typeof MIX !== 'undefined' && MIX.closing){ L3.boxTo = L3.box; MIX.closing = false; d = 0; }   /* mix and react: the walls just stop where the liquid begins */
+    /* ...but only when it keeps pushing back for a moment: one hard collision with a wall
+       spikes the reading, and used to stop the walls while the box was still half empty */
+    L3.stallT = stalled ? (L3.stallT||0) + dt : 0;
+    if(stalled && typeof MIX !== 'undefined' && MIX.closing){ d = 0; if(L3.stallT > 0.4){ L3.boxTo = L3.box; MIX.closing = false; } }   /* mix and react: the walls just stop where the liquid begins */
     else if(stalled){ d = (L3.Pwall||0) > 2*PISTON_MAX ? 20*dt : 0;
       if(!L3.stall) say('The piston has stalled: what is in the box pushes back with about '+(Math.round(L3.Pwall/1000)*1000).toLocaleString()+' atm, as hard as a strong press can push. Solids and liquids hardly compress.','bench'); }
     L3.stall = stalled;
@@ -25970,8 +26040,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 195;
+const VERSION = 196;
 const CHANGELOG = [
+  [196, 'Water in or out while it reacts: in Mix and react, once you press React, a \u2212 Water + control pours in or takes out a tenth of the water. It counts as part of what went in, so the tally and the equation stay about the reaction. Bug sweep: in the titration and conductivity labs the walls close in round the water, so a salt dissolves at once and lights the bulb (it had sat as a solid for half a minute in a box so big the water was a vapour); the walls stop only if the contents push back for a while, not at one bump; the gas lab averages pressure and temperature over a few seconds, so P \u00d7 V holds steady; after Clear the tally says the bench was cleared instead of everything being used up; a class challenge is judged only on a finished reaction; the metal crystal demo starts from an empty bench (iron and copper had been built on top of what was there, and ran at thousands of kelvin).'],
   [195, 'Ethene reacts with HBr and bromine in seconds instead of minutes. Every C=C in the box now gets its chance each moment (before, only one addition could happen anywhere in the box at a time), and while stirring each alkene drifts toward the nearest HBr or Br\u2082, as acids and bases already do. Stirring a mixture with little or no water no longer heats it: the stir and the drift go no faster than about twice each molecule\u2019s own thermal speed (pushed faster, heavy Br\u2082 molecules collided hard enough to heat the box past 1000 K, split the bromine and start side reactions). The heat of an addition goes into the molecules round it.'],
   [194, 'A bug sweep of Mix and react. Excess acid is the excess: with 6 g NaOH and 6 g HCl (0.150 and 0.165 mol), the leftover HCl gives its proton to water, and that is no longer folded into the equation (it read 21 HCl + 20 OH\u207b \u2192 \u2026 + H\u2083O\u207a), so it is NaOH + HCl \u2192 NaCl + H\u2082O with 0.015 mol HCl in excess. Fixed a fault that heated single water molecules to thousands of kelvin and broke them: an Na\u207a kept its ionic bond to an OH\u207b after the OH\u207b had become water, and was dragged into it. Any acid now finds any base that can take its proton (nitric, sulfuric and ethanoic acid with NaOH or KOH, ammonia with HCl or ethanoic acid), so these run to completion instead of stalling half done, and a mix is not called finished while an acid and OH\u207b are both still there. Magnesium in acid goes all the way to Mg\u00b2\u207a, written Mg(s) + 2 HCl(aq) \u2192 MgCl\u2082(aq) + H\u2082(g); salts of any charge are written whole (ZnSO\u2084, Al\u2082(SO\u2084)\u2083). Formulas and ions can be typed (NaOH, HNO\u2083, CH\u2083COOH, NH\u2084\u207a, OH\u207b), a count over 80 says it was cut to 80, and the heat of a neutralisation goes into the water round it.'],
   [193, 'Your own reactants in Mix and react: Custom, at the end of the presets, starts from empty rows for any substances you like, and \u2605 Save this mix keeps a mix as a preset of your own on this device (\u00d7 removes it). The limiting reactant is named by the compound you put in, \u201cNaOH (its OH\u207b) ran out first\u201d, since only the OH\u207b part reacts.'],
