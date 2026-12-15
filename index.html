@@ -22199,6 +22199,18 @@ function oxoNegK(x, self){
 }
 /* how firmly a base holds a proton, as the pKa of the acid it becomes */
 /* six or more water molecules on the bench: an aqueous reaction (counted once a simulated second) */
+/* enthalpies of ionisation in water at 25 C, kJ/mol (HA(aq) -> H+(aq) + A-(aq)); H3O+ is the zero */
+const L3_HION = {'H3O|1':0, 'H2O|0':55.8, 'NH4|1':52.2, 'C2H4O2|0':-0.1, 'HF|0':-13, 'CH2O3|0':7.7, 'CHO3|-1':14.7, 'HSO4|-1':-22.2, 'H2PO4|-1':3.6, 'H3PO4|0':-8,
+  'CHN|0':43.5, 'HNO2|0':11, 'H2S|0':22, 'HS|-1':50, 'C6H6O|0':23.6, 'CH2O2|0':-0.2, 'CH6N|1':55.3, 'C2H8N|1':49.6,
+  /* strong acids are all but fully ionised in water already: handing the proton on gives out almost nothing,
+     so HCl + NaOH comes to the data book's -57.1 kJ/mol, as in the calorimetry lab */
+  'HCl|0':-1.3, 'HBr|0':-1.3, 'HI|0':-1.3, 'HNO3|0':-1.3, 'HClO4|0':-1.3, 'H2SO4|0':-1.3};
+/* looked up whatever order the formula's elements came in (NH4 or H4N): C, then H, then the rest A-Z */
+const l3FCanon = k => { const [f, q] = String(k).split('|'), c = {}; f.replace(/([A-Z][a-z]?)(\d*)/g, (m, e, d)=>{ c[e] = (c[e]||0) + (+d || 1); return m; });
+  const els = Object.keys(c).sort((a, b)=>(c.C ? (a === 'C' ? -1 : b === 'C' ? 1 : a === 'H' ? -1 : b === 'H' ? 1 : 0) : 0) || (a < b ? -1 : a > b ? 1 : 0));
+  return els.map(e=>e+(c[e] > 1 ? c[e] : '')).join('')+'|'+(q || 0); };
+let L3_HIONC = null;
+function l3HIon(k){ if(!L3_HIONC){ L3_HIONC = {}; for(const x in L3_HION) L3_HIONC[l3FCanon(x)] = L3_HION[x]; } return L3_HIONC[l3FCanon(k)]; }
 function l3BenchWet(){
   const t = Math.floor(L3.simT||0); if(L3._wbT === t && L3._wbN === L3.atoms.length) return L3._wb;
   L3._wbT = t; L3._wbN = L3.atoms.length; let n = 0;
@@ -22350,7 +22362,12 @@ function l3AcidBase(dt){
       /* the proton sits at bond length on its new partner, on the side it came from */
       const L0 = l3Len(h, b, 1), ux = (h.x-b.x)/d, uy = (h.y-b.y)/d, uz = (h.z-b.z)/d;
       h.x = b.x + ux*L0; h.y = b.y + uy*L0; h.z = b.z + uz*L0; h.vx = b.vx; h.vy = b.vy; h.vz = b.vz;
-      const dH = -5.7*gap;                                   /* about 5.7 kJ/mol per pKa unit */
+      /* The heat: from each acid's enthalpy of ionisation in water (HA -> H+ + A-), so that
+         HA + B -> A- + HB+ gives dH = dH_ion(HA) - dH_ion(HB+). H3O+ + OH- -> 2H2O is then the
+         measured -55.8 kJ/mol. 5.7 kJ/mol per pKa unit is the free energy (dG), not the heat: it
+         made neutralisation -99, so it is only the fallback for an acid not in the table. */
+      let dH = -5.7*gap;
+      if(sA0){ const hA = l3HIon(sA0.k), hB = l3HIon(species3D(b).k); if(hA != null && hB != null) dH = hA - hB; }
       /* in solution the heat a neutralisation gives out goes straight into the surrounding
          water: shared among the nearby atoms, not dumped on the proton and its new partner
          (which for an instant would be thousands of kelvin, hot enough to break a bond) */
@@ -26432,7 +26449,9 @@ function l3Census(dt){
   if(!left.length || !right.length) return;
   const g = left.concat(right).map(x=>x[1]).reduce((m,n)=>gcd(m,n));
   const side = list => list.map(([f,n])=>(n/g>1 ? n/g : '')+f.replace(/^HO(?=[^a-zA-Z0-9]|$)/, 'OH'));
-  const dh = L3.ledger.filter(e=>e.t > prev.t && e.t <= performance.now()).reduce((t,e)=>t+e.dE, 0);
+  /* the heat for the equation as written: when several of the same reaction happened at once
+     (six H3O+ meeting six OH-, written once as H3O+ + OH- -> 2H2O), it is shared out between them */
+  const dh = L3.ledger.filter(e=>e.t > prev.t && e.t <= performance.now()).reduce((t,e)=>t+e.dE, 0)/g;
   L3.rx = {left:side(left), right:side(right), dh};
   say(L3.rx.left.map(subCoef).join(' + ')+' \u2192 '+L3.rx.right.map(subCoef).join(' + ')+
       (Math.abs(dh)>1 ? '  \u0394H '+(dh<0?'\u2212':'+')+Math.round(Math.abs(dh))+' kJ/mol' : ''), 'reaction');
@@ -27971,8 +27990,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 208;
+const VERSION = 209;
 const CHANGELOG = [
+  [209, 'Acid\u2013base heats are right. Neutralisation (H3O+ + OH-, or hydrochloric acid with sodium hydroxide) now reads about \u221257 kJ/mol, as measured, where it had shown \u2212734. Two things were wrong: the heat of several reactions at once was given for an equation written once, and each proton hop was charged 5.7 kJ/mol per pKa unit, which is the free energy, not the heat. Proton transfers now use real enthalpies of ionisation (water +55.8, ammonium +52.2, acetic acid about 0, strong acids about 0), so acetic acid + ammonia gives \u221252 and HCl ionising in water about \u22121.'],
   [208, 'Better on a phone. The top bar fits on two rows. The bench bar is one row that scrolls sideways, and the tools sit in a strip along the bottom of the bench instead of over the molecules. Lab, game and demo cards come up as a sheet along the bottom, so you can watch the reaction above it: tap the sheet\u2019s top bar to fold it down and again to open it, and after React it scrolls to the results. Typed fields no longer make an iPhone zoom in. In plans, x is found more forgivingly: copper counts the copper(II) ions as well as the metal, Cu2+, chloride or sulfate find their ions, and an element name counts that element wherever it now is. Each step says what x came to.'],
   [207, 'In a plan, each added amount is now fixed, a\u00b7x (a multiple of a product now), a\u00b7x step (a multiple of how much a product an earlier step made, so step 3 can use what step 1 made) or \u21a9 back (put back what an earlier step took out). Anything taken out is set aside rather than thrown away: after a single reaction it shows as Set aside chips you can tap to put back. The Copper + nitric acid scene is now real concentrated nitric acid (about 70%, so with water) and is stirred: both coppers dissolve to Cu2+ with nitrate and brown NO2, with no odd copper clusters.'],
   [206, 'Multi-step plans can heat or cool between steps (Heat it to / Cool it to, in kelvin), and after a single reaction there are Heat and Cool buttons beside the take-out chips. Plans take amounts in molecules, moles or grams, and any added amount can be a \u00d7 x: a multiple of how much of a product there is at that step, like 0.5 \u00d7 the H2 for just enough oxygen. Copper in nitric acid now gives clean Cu2+, nitrate, NO2 and water: in water a copper ion no longer holds on to nitric acid, NO2 or nitrite, a water bound to a metal ion no longer takes a proton, and copper or iron metal in water loses electrons instead of bonding to NO2. Lone metal atoms and ions are named in the tally (copper metal, copper(II) ion).'],
