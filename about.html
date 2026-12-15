@@ -62,6 +62,30 @@ pre{background:var(--sunk);border-radius:12px;padding:14px 16px;overflow:auto;fo
 .policy p{margin:0 0 8px;color:var(--ink-2);max-width:44em}
 .updated{font-family:var(--font-mono);font-size:12px;color:var(--muted)}
 footer{border-top:1px solid var(--line);padding:28px 0 48px;color:var(--muted);font-size:14px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+/* a soft rainbow, light on saturation, matching the lab */
+:root{
+  --r1:#FBE3E1;--r1d:#C0503A; --r2:#FCEBD9;--r2d:#B5651D; --r3:#FBF3D3;--r3d:#9A7A10; --r4:#E2F3E4;--r4d:#2E7D4F;
+  --r5:#DDF0F1;--r5d:#2A7A78; --r6:#E2EAFC;--r6d:#2F5BEA; --r7:#EDE4F8;--r7d:#7A48B8;
+  --rainbow:linear-gradient(90deg,#F2A7A0,#F6C08E,#F2DC8A,#A9DDB2,#9FD5D6,#A8BEF5,#C9AEEE);
+}
+body::before{content:'';position:fixed;left:0;right:0;top:0;height:4px;background:var(--rainbow);z-index:10}
+nav a:last-child{padding:6px 12px;border-radius:999px;background:var(--r6);color:var(--r6d);font-weight:600}
+.hero-art{background:radial-gradient(circle at 25% 20%,#FDF1F0,transparent 55%),radial-gradient(circle at 80% 25%,#F0F4FE,transparent 55%),radial-gradient(circle at 70% 85%,#F1F9F2,transparent 55%),#F4F4F6}
+section h2::after{content:'';display:block;width:64px;height:4px;border-radius:4px;margin-top:10px;background:var(--rainbow)}
+.card{border-top:3px solid color-mix(in srgb,var(--cd,#ccc) 50%,#fff);transition:transform .15s}
+.card:hover{transform:translateY(-2px)}
+.grid .card:nth-child(6n+1){--cd:var(--r1d)}
+.grid .card:nth-child(6n+2){--cd:var(--r2d)}
+.grid .card:nth-child(6n+3){--cd:var(--r3d)}
+.grid .card:nth-child(6n+4){--cd:var(--r4d)}
+.grid .card:nth-child(6n+5){--cd:var(--r6d)}
+.grid .card:nth-child(6n+6){--cd:var(--r7d)}
+.grid .card i{color:var(--cd)}
+ul.ticks li:nth-child(7n+1)::before{border-color:var(--r1d)}ul.ticks li:nth-child(7n+2)::before{border-color:var(--r2d)}
+ul.ticks li:nth-child(7n+3)::before{border-color:var(--r3d)}ul.ticks li:nth-child(7n+4)::before{border-color:var(--r4d)}
+ul.ticks li:nth-child(7n+5)::before{border-color:var(--r5d)}ul.ticks li:nth-child(7n+6)::before{border-color:var(--r6d)}ul.ticks li:nth-child(7n+7)::before{border-color:var(--r7d)}
+footer{border-top:0;position:relative}
+footer::before{content:'';position:absolute;left:0;right:0;top:0;height:3px;border-radius:3px;background:var(--rainbow)}
 @media (max-width:760px){
   .hero{grid-template-columns:1fr;padding-top:24px}
   .hero-art{max-width:320px}
@@ -83,10 +107,10 @@ footer{border-top:1px solid var(--line);padding:28px 0 48px;color:var(--muted);f
       <h1>A chemistry lab where you can see the atoms.</h1>
       <p class="lede">Build any molecule, watch it take its real shape, and set reactions going in 3D. Bonding Sandbox runs in the browser, is free, and needs no account.</p>
       <a class="btn" href="/">Open the lab</a><a class="btn ghost" href="#teachers">For teachers</a>
-      <div class="facts"><span>All 118 elements</span><span>22,000 molecules</span><span>No sign-up</span><span>Works on Chromebooks</span></div>
+      <div class="facts"><span>All 118 elements</span><span>22,000 molecules</span><span>No sign-up needed</span><span>Works on Chromebooks</span></div>
     </div>
     <div class="hero-art" aria-hidden="true">
-      <svg viewBox="0 0 26 26" aria-hidden="true" fill="none" stroke="#16181C" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round"><path d="M9.83 13.39V3.9"/><polygon points="9.83,18.85 9.83,13.39 14.56,10.66 19.29,13.39 19.29,18.85 14.56,21.58"/><circle cx="9.83" cy="3.9" r="1.95" fill="#2F5BEA" stroke="none"/></svg>
+      <svg viewBox="0 0 26 26" aria-hidden="true" fill="none" stroke="#16181C" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round"><path d="M9.83 13.39V3.9"/><defs><linearGradient id="abRainbow" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E77F74"/><stop offset=".35" stop-color="#E9B04F"/><stop offset=".65" stop-color="#5DB37A"/><stop offset="1" stop-color="#7E62D6"/></linearGradient></defs><polygon points="9.83,18.85 9.83,13.39 14.56,10.66 19.29,13.39 19.29,18.85 14.56,21.58" stroke="url(#abRainbow)"/><circle cx="9.83" cy="3.9" r="1.95" fill="#2F5BEA" stroke="none"/></svg>
     </div>
   </div>
 
