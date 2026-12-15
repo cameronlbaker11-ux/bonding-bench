@@ -1808,6 +1808,19 @@ svg.lewis .lw-br{fill:none;stroke:var(--ink-2);stroke-width:1.6}
 svg.lewis .lw-q{font-family:var(--font-ui);font-weight:600;fill:var(--ink)}
 .lw-check{margin:8px 0 2px;text-align:center;font:12.5px var(--font-mono);color:var(--ink-2)}
 .lw-check b{font:600 10px var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--r4d);margin-right:6px}
+
+/* stoichiometry in Mix and react */
+.mx-st{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--t3)}
+.mx-st .st-h{display:block;font:600 10px var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--r3d);margin-bottom:4px}
+.st-eq{margin:4px 0 6px;font:600 15px var(--font-ui);color:var(--ink)}
+.st-eq span,.st-row b{display:inline-block;min-width:74px;font:600 10px var(--font-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2);vertical-align:1px}
+.st-row{margin:3px 0;font-size:12.5px;color:var(--ink-2);line-height:1.45}
+.st-ok{color:#2E7D4F}.st-no{color:#C0503A}
+.st-guess{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:4px 0 6px;font-size:12.5px;color:var(--ink-2)}
+.st-guess span{margin-right:4px}
+.st-guess button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:2px 9px;font:600 12px var(--font-ui);cursor:pointer}
+.st-guess button.on{background:var(--r3d);border-color:var(--r3d);color:#fff}
+.st-yield{margin-top:6px}
 </style>
 
 <div class="app">
@@ -12912,6 +12925,10 @@ function thumbSVG(g, o){
     const ids = []; for(let i=0;i<n;i++) if(comp[i] === c) ids.push(i);
     const loc = new Map(ids.map((v, k)=>[v, k])), sub = ids.map(i=>adj[i].map(j=>loc.get(j)));
     let Q = thumbLayout(ids.length, sub);
+    /* three atoms round an sp centre (O=C=O, H-C#N, N=N=O) lie in a straight line */
+    if(ids.length === 3){ const mid = ids.findIndex(i=>adj[i].length === 2);
+      if(mid >= 0){ const os = bonds.filter(b=>b[0] === ids[mid] || b[1] === ids[mid]).map(b=>b[2]);
+        if(os.some(x=>x >= 3) || os.every(x=>x >= 2)){ const ends = [0, 1, 2].filter(k=>k !== mid); Q = []; Q[ends[0]] = [-1, 0]; Q[mid] = [0, 0]; Q[ends[1]] = [1, 0]; } } }
     /* turn the long axis level */
     const mx = Q.reduce((t, p)=>t + p[0], 0)/Q.length, my = Q.reduce((t, p)=>t + p[1], 0)/Q.length;
     let sxx = 0, syy = 0, sxy = 0; Q.forEach(([x, y])=>{ sxx += (x-mx)*(x-mx); syy += (y-my)*(y-my); sxy += (x-mx)*(y-my); });
@@ -12955,8 +12972,20 @@ function thumbSVG(g, o){
     x1 += ux*ta; y1 += uy*ta; x2 -= ux*tb; y2 -= uy*tb;
     const nx = -uy, ny = ux, off = Math.max(1.3, L*0.11);
     const line = k => '<line x1="'+(x1+nx*k).toFixed(1)+'" y1="'+(y1+ny*k).toFixed(1)+'" x2="'+(x2+nx*k).toFixed(1)+'" y2="'+(y2+ny*k).toFixed(1)+'"/>';
-    /* an aromatic bond (1.5) is drawn single; its ring gets a circle below */
-    out += ord >= 3 ? line(-off*1.3) + line(0) + line(off*1.3) : ord >= 2 ? line(-off) + line(off) : line(0);
+    /* an aromatic bond (1.5) is drawn single; its ring gets a circle below. A double or
+       triple bond in a chain keeps its main line corner to corner, as skeletal formulas
+       do, with the extra line beside it and a little shorter, on the side the chain
+       turns towards; between two labelled atoms (O=C=O) the pair is centred */
+    const la = !!box[a], lb = !!box[b], nbA = adj[a].filter(j=>j !== b), nbB = adj[b].filter(j=>j !== a);
+    const centred = (la && lb) || (!nbA.length && !nbB.length) || (la && !nbB.length) || (lb && !nbA.length);
+    if(ord >= 2 && !centred){
+      const mx = (x1 + x2)/2, my = (y1 + y2)/2; let side = 0;
+      nbA.concat(nbB).forEach(j=>{ side += (X(j) - mx)*nx + (Y(j) - my)*ny; });
+      const sg = side < 0 ? -1 : 1, g2 = off*2.1, sh = d*0.16;
+      const part = (k, s1, s2) => '<line x1="'+(x1+ux*s1+nx*k).toFixed(1)+'" y1="'+(y1+uy*s1+ny*k).toFixed(1)+'" x2="'+(x2-ux*s2+nx*k).toFixed(1)+'" y2="'+(y2-uy*s2+ny*k).toFixed(1)+'"/>';
+      const s1 = la ? 0 : sh, s2 = lb ? 0 : sh;
+      out += line(0) + (ord >= 3 ? part(g2, s1, s2) + part(-g2, s1, s2) : part(sg*g2, nbA.length || la ? s1 : 0, nbB.length || lb ? s2 : 0));
+    } else out += ord >= 3 ? line(-off*1.3) + line(0) + line(off*1.3) : ord >= 2 ? line(-off) + line(off) : line(0);
   });
   /* aromatic rings, as a circle inside the ring */
   const ar = new Map(); bonds.forEach(([a, b, ord])=>{ if(ord === 1.5){ (ar.get(a) || ar.set(a, []).get(a)).push(b); (ar.get(b) || ar.set(b, []).get(b)).push(a); } });
@@ -14645,7 +14674,7 @@ function mixReact(){
   if(mols.length) l3Bulk(mols.map(x=>[x[0], x[1]]), true, 260);
   atoms.forEach(([sym, n])=>{ for(let i=0;i<n;i++) l3Add(sym); });
   if(MIX.stir){ try{ l3MixToggle(true); }catch(e){} }
-  MIX.start = mixTally(); MIX.started = true; MIX.t0 = performance.now();
+  MIX.start = mixTally(); MIX.started = true; MIX.t0 = performance.now(); MIX.guess = null; MIX.ustart = mixUnitTally();
   try{ renderLeft3D(); l3Build(); l3FitView(true); }catch(e){}
   const names = list.map(x=>String(x[2].n).toLowerCase());
   if(names.includes('oxygen') && names.some(n=>/methane|ethane|propane|butane|hydrogen$|ethanol|glucose|carbon monoxide|octane/.test(n))) setTimeout(()=>{ const m = el('mxMsg'); if(m) m.innerHTML = '<b>A heads-up:</b> the bench does not simulate burning in oxygen yet, so this mix will not catch fire. Try one of the ready mixes above.'; }, 50);
@@ -14662,7 +14691,68 @@ function mixTallyHTML(){
   return '<table class="mx-tally"><tr><th>Molecule</th><th>At the start</th><th>Now</th></tr>'+rows.slice(0, 14).map(r=>{
     const cls = r.a === 0 ? 'new' : r.b < r.a ? 'used' : r.b > r.a ? 'more' : '';
     return '<tr class="'+cls+'"><td><b>'+r.L.f.replace(/(\d+)/g, '<sub>$1</sub>').replace(/<sub>(\d+)<\/sub>([+\u2212-])/, '<sup>$1$2</sup>')+'</b> '+(r.L.n ? '<i>'+r.L.n+'</i>' : '')+'</td><td>'+(r.a || '\u2013')+'</td><td>'+(r.b || '\u2013')+(cls === 'new' ? ' <em>made</em>' : cls === 'used' && !r.b ? ' <em>used up</em>' : '')+'</td></tr>'; }).join('')+'</table>'+
-    '<p class="gm-hint">'+sec+' s since you pressed React.'+(rows.some(r=>r.a === 0) ? '' : ' Nothing new yet: try warmer, or add a spark.')+'</p>';
+    '<p class="gm-hint">'+sec+' s since you pressed React.'+(rows.some(r=>r.a === 0) ? '' : ' Nothing new yet: try warmer, or add a spark.')+'</p>'+mixStoichHTML();
+}
+/* ---------- stoichiometry, read off what happened in the box ----------
+   The change in each count is the reaction's own recipe: divided by their common
+   factor they are the coefficients of the balanced (net) equation. The reactant that
+   reaches zero is the limiting one; its start count over its coefficient sets the
+   theoretical yield of each product. Each molecule stands for one mole, so masses come
+   from molar masses, and the mass used equals the mass made. */
+/* chemical units for counting: joined by covalent bonds only, so an ion stays itself
+   however many waters or counter-ions crowd round it */
+function mixUnits(){
+  const seen = new Set(), out = [];
+  const join = (b, x, o) => b.type === 'covalent' || (b.type === 'dative' && !l3Metal(x) && !l3Metal(o));
+  for(const a of L3.atoms){ if(seen.has(a.id)) continue; const list = [a], q = [a]; seen.add(a.id);
+    while(q.length){ const x = q.pop(); l3Bonds(x).forEach(b=>{ const o = l3Find(l3Other(b, x.id)); if(o && !seen.has(o.id) && join(b, x, o)){ seen.add(o.id); list.push(o); q.push(o); } }); }
+    out.push(list); }
+  return out;
+}
+function mixUnitTally(){ const t = new Map(); for(const m of mixUnits()){ const k = mixKey(m); const e = t.get(k); if(e) e.c++; else { let L = mixName(m), mass = 0; try{ mass = anaMassOf(countsOf(m)); }catch(err){} t.set(k, {c:1, L:{f:L.f, n:L.n}, mass}); } } return t; }
+function mixStoichHTML(){
+  const S0 = MIX.ustart, now = mixUnitTally(); if(!S0) return '';
+  const rows = []; new Set([...S0.keys(), ...now.keys()]).forEach(k=>{ const a = S0.get(k), b = now.get(k); rows.push({k, a:a ? a.c : 0, b:b ? b.c : 0, L:(a || b).L, mass:(a || b).mass}); });
+  const sig = rows.map(r=>r.k+'='+r.b).join(';'), tNow = performance.now();
+  /* settled: no change for a while of simulated time (so a hidden, throttled tab does not call it early) */
+  const simT = L3.simT || 0;
+  if(sig !== MIX.sig){ MIX.sig = sig; MIX.sigT = tNow; MIX.sigS = simT; }
+  /* H3O+ and OH- react on contact, so while both are about it is not finished, only slow to meet */
+  const both = rows.some(r=>r.b > 0 && /^H3O/.test(r.L.f)) && rows.some(r=>r.b > 0 && /^(HO|OH)[^a-z0-9]/.test(r.L.f));
+  const settled = !both && tNow - MIX.sigT > 2500 && simT - MIX.sigS > 6;
+  const fm = L => L.f.replace(/^HO(?=[^a-z0-9]|$)/, 'OH').replace(/(\d+)/g, '<sub>$1</sub>').replace(/<sub>(\d+)<\/sub>([+\u2212-])/, '<sup>$1$2</sup>');
+  const gcd = (a, b) => b ? gcd(b, a % b) : a;
+  const used = rows.filter(r=>r.a > r.b), made = rows.filter(r=>r.b > r.a), same = rows.filter(r=>r.a && r.a === r.b);
+  const massOf = r => r.mass || 0;
+  const starters = rows.filter(r=>r.a > 0);
+  /* the guess, before anything has run out */
+  const guessHTML = starters.length > 1 ? '<div class="st-guess"><span>Predict: which runs out first?</span>'+starters.map(r=>
+    '<button type="button" data-lb="mxguess" data-k="'+r.k.replace(/"/g, '&quot;')+'" class="'+(MIX.guess === r.k ? 'on' : '')+'">'+fm(r.L)+'</button>').join('')+'</div>' : '';
+  let h = '<div class="mx-st"><b class="st-h">Stoichiometry</b>';
+  if(!used.length || !made.length) return h + guessHTML + '<p class="gm-hint">The equation appears here once something has reacted.</p></div>';
+  const all = used.map(r=>r.a - r.b).concat(made.map(r=>r.b - r.a)), g = all.reduce(gcd);
+  const gone = used.filter(r=>r.b === 0), lim0 = settled && gone.length;
+  const co = r => Math.abs(r.b - r.a)/g, big = Math.max(...all)/g > 12;
+  const side = L => L.map(r=>(co(r) > 1 ? co(r)+' ' : '')+fm(r.L)).join(' + ');
+  h += big ? '<p class="st-eq"><span>So far</span>'+used.map(r=>(r.a - r.b)+' '+fm(r.L)).join(' + ')+' \u2192 '+made.map(r=>(r.b - r.a)+' '+fm(r.L)).join(' + ')+'</p><p class="gm-hint">Still reacting: the ratio settles into small whole numbers as it goes.</p>'
+    : '<p class="st-eq"><span>'+(lim0 ? 'Equation' : 'So far')+'</span>'+side(used)+' \u2192 '+side(made)+'</p>';
+  /* limiting and excess */
+  const lim = lim0 ? gone.slice().sort((p, q)=>p.a/co(p) - q.a/co(q))[0] : null;
+  if(lim){
+    const ext = lim.a/co(lim);
+    h += '<p class="st-row"><b>Limiting</b> '+(gone.length > 1 ? gone.map(r=>fm(r.L)).join(' and ')+' both ran out. ' : fm(lim.L)+' ran out: ')+lim.a+' '+fm(lim.L)+' at the start \u00f7 '+co(lim)+' = '+anaRnd(ext, 2)+' rounds of the reaction.</p>';
+    if(gone.some(r=>/^HCl$|^HBr$|^HI$|^HNO3$/.test(r.L.f)) && made.some(r=>/^H3O/.test(r.L.f))) h += '<p class="gm-hint">A strong acid in water gives every proton to a water molecule first (that is what makes it strong), so it always runs out: what matters is the H\u2083O\u207a it makes, which then meets the base.</p>';
+    const left = used.filter(r=>r !== lim && r.b > 0);
+    if(left.length) h += '<p class="st-row"><b>In excess</b> '+left.map(r=>r.b+' '+fm(r.L)+' left over').join(', ')+'</p>';
+    if(!big) h += '<table class="mx-tally st-yield"><tr><th>Product</th><th>Theoretical</th><th>Made</th><th>Yield</th></tr>'+made.map(r=>{ const th = ext*co(r), got = r.b - r.a;
+      return '<tr><td><b>'+fm(r.L)+'</b></td><td>'+anaRnd(th, 1)+'</td><td>'+got+'</td><td>'+Math.round(100*got/th)+'%</td></tr>'; }).join('')+'</table>';
+    if(MIX.guess) h += '<p class="st-row '+(gone.some(r=>r.k === MIX.guess) ? 'st-ok' : 'st-no')+'">'+(gone.some(r=>r.k === MIX.guess) ? '\u2713 You predicted it.' : '\u2717 You guessed '+fm((rows.find(r=>r.k === MIX.guess) || {L:{f:'?'}}).L)+'. Divide each start count by its coefficient: the smallest runs out first.')+'</p>';
+  } else h += guessHTML + '<p class="st-row"><b>Limiting</b> '+(gone.length ? 'still reacting: the answer shows once the counts settle.' : 'nothing has run out yet.')+'</p>'+(both ? '<p class="gm-hint">H\u2083O\u207a and OH\u207b are both still here: each time they meet they make two waters. Stir, or warm it, to help them find each other.</p>' : '');
+  /* mass is conserved */
+  const mu = used.reduce((t, r)=>t + (r.a - r.b)*massOf(r), 0), mm = made.reduce((t, r)=>t + (r.b - r.a)*massOf(r), 0);
+  if(mu && mm) h += '<p class="st-row"><b>Mass</b> taking each molecule as a mole: '+anaRnd(mu, 1)+' g reacted \u2192 '+anaRnd(mm, 1)+' g made'+(Math.abs(mu - mm) < 0.6 ? ' \u2713 conserved' : '')+'.</p>';
+  if(same.length) h += '<p class="gm-hint">Unchanged: '+same.slice(0, 5).map(r=>fm(r.L)).join(', ')+(same.some(r=>/[+\u2212\u207a\u207b-]$/.test(r.L.f)) ? ' (spectator ions: there at the start and the end, so they are left out of the net equation)' : '')+'.</p>';
+  return h + '</div>';
 }
 function labDrop(n){
   for(let i=0;i<n;i++){ l3BuildAny('[Na+].[OH-]'); LAB.drops++; LAB.trace.push([LAB.drops, labPH().pH]); }
@@ -14855,6 +14945,7 @@ function labInit(){
     else if(k === 'mix'){ mixOpen(); }
     else if(k === 'mxreact'){ mixReact(); }
     else if(k === 'mxspark'){ mixSpark(); }
+    else if(k === 'mxguess'){ MIX.guess = t.dataset.k; const tl = el('mxTally'); if(tl){ tl._h = ''; labTick(); } }
     else if(k === 'mxadd'){ MIX.rows.push(['', 4]); labRender(); }
     else if(k === 'mxstir'){ MIX.stir = !MIX.stir; try{ l3MixToggle(MIX.stir); }catch(e){} labRender(); }
     else if(k.indexOf('mxrm:') === 0){ MIX.rows.splice(+k.slice(5), 1); if(!MIX.rows.length) MIX.rows.push(['', 4]); labRender(); }
@@ -25258,8 +25349,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 181;
+const VERSION = 182;
 const CHANGELOG = [
+  [182, 'Stoichiometry in Labs \u2192 Mix and react. Before you press React, guess which reactant runs out first. As it reacts, a Stoichiometry box works out the balanced (net) equation from the counts themselves, names the limiting reactant and what is left in excess, sets the theoretical yield of each product against what formed, checks that mass is conserved, and points out spectator ions. Also: skeletal drawings in Analyse draw a double bond the textbook way (the main line corner to corner, a shorter line beside it), so chains no longer look broken, and CO\u2082, HCN and the like are straight.'],
   [181, 'Better Lewis structures in Analyse, drawn the way a textbook draws them. Chains and branches sit on a square grid, so CO\u2082 is straight, methane is a cross and a chain runs left to right with its hydrogens above and below. Lone pairs are pairs of dots in the open sides of each atom, unpaired electrons single dots, formal charges circled, and ions go in square brackets with their charge. Aromatic rings show alternating double bonds. A check line underneath adds up the electrons in bonds and lone pairs against the valence electrons.'],
   [180, 'Fewer doors. Labs now holds Analyse too (it starts with whatever is on your bench), and Course opens a choice between the course, Learn mode and practice questions. They work together: each lesson has a \u201cTry it another way\u201d row linking to the matching Learn-mode reaction, lab or compound to analyse, and those show a button back to the lesson you were on. Mix and react has an \u201cAnalyse these\u201d button, and Analyse opened from Labs has a way back to Labs.'],
   [179, 'Soft tints. The top bar runs through the rainbow from left to right, each button with its own light tint. Molecule cards, the Measurements line, open sections on the left, the tools, the bench\u2019s top row, the chosen tab, menus, teacher lists, and the game, lab and experiment cards all carry a slight tint of their own colour. The tick box on each molecule card (select all of this kind) now looks like a box.'],
