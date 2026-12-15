@@ -881,8 +881,9 @@ body.exp-lock:not(.exp-temp) #left3d .slider:has(#l3Temp){opacity:.5}
 .lb-seg button{flex:1;border:0;background:none;border-radius:7px;padding:5px 4px;font:500 11px var(--font-ui);color:var(--ink-2);cursor:pointer}
 .lb-seg button.on{background:var(--surface);color:var(--ink);box-shadow:var(--shadow-s);font-weight:600}
 .lb-read{display:flex;gap:6px;margin-top:9px}
-.lb-read span{flex:1;background:var(--sunk);border-radius:9px;padding:6px 8px}
-.lb-read i{display:block;font-style:normal;font-family:var(--font-mono);font-size:8.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.lb-read span{flex:1;min-width:0;background:var(--sunk);border-radius:9px;padding:6px 8px}
+.lb-read b small{display:block;font-size:10.5px;color:var(--muted);margin-top:1px}
+.lb-read i{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-style:normal;font-family:var(--font-mono);font-size:8.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .lb-read b{font-family:var(--font-mono);font-size:14px;font-weight:500}
 .lb-sl{display:flex;align-items:center;gap:10px;margin-top:9px;font-size:12px;color:var(--ink-2)}
 .lb-sl input{flex:1}
@@ -1000,7 +1001,7 @@ body.analysing #demoCard{right:auto;left:18px}
 .lib-cat{margin:16px 0 8px;display:block}
 .lib-cat:first-child{margin-top:0}
 .lib-cat i{font-style:normal;color:var(--faint);margin-left:4px}
-.lib-top{position:sticky;top:-1px;z-index:2;background:var(--surface,#fff);padding:0 0 8px}
+.lib-top{position:sticky;top:calc(var(--headh,21px) - 21px);z-index:2;background:var(--surface,#fff);padding:8px 0 0;margin-top:-8px}
 .lib-chips{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 6px}
 .lib-chips button{padding:4px 9px;border-radius:999px;border:1px solid var(--hair);background:var(--surface);font:inherit;font-size:11px;cursor:pointer;color:var(--ink-2)}
 .lib-chips button i{font-style:normal;color:var(--faint);margin-left:2px}
@@ -1777,6 +1778,64 @@ abbr.gl{text-decoration:none;border-bottom:1px dotted currentColor;cursor:help}
 /* the "select this kind" box looks like a box until it is ticked */
 .mol-acts .mol-pick:not(.on)::before{content:'';width:9px;height:9px;border:1.4px solid currentColor;border-radius:3px}
 .mol-acts .mol-pick:not(.on):hover{color:var(--accent);border-color:var(--accent)}
+
+/* ---------- pop-ups ----------
+   Each takes the colour of the button that opens it: a tinted header band that stays
+   in view while the rest scrolls, a thin scrollbar in its colour, and a grip in the
+   corner. Every pop-up can be resized by its sides, bottom or corners. */
+#finder{--pu:var(--r1);--pud:var(--r1d);--put:var(--t1)}
+#showcase,#demoCard{--pu:var(--r2);--pud:var(--r2d);--put:var(--t2)}
+#gameCard{--pu:var(--r3);--pud:var(--r3d);--put:var(--t3)}
+#labCard,#library{--pu:var(--r4);--pud:var(--r4d);--put:var(--t4)}
+#browser{--pu:var(--r5);--pud:var(--r5d);--put:var(--t5)}
+#teach,#expCard,#welcome{--pu:var(--r6);--pud:var(--r6d);--put:var(--t6)}
+#share{--pu:var(--r7);--pud:var(--r7d);--put:var(--t7)}
+#acct,#versions,#crash{--pu:var(--r8);--pud:var(--r8d);--put:var(--t8)}
+#gameCard,#labCard,#expCard,#demoCard,.sheet{
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M9 2.5L2.5 9M9 6L6 9' stroke='%23A9AFB8' stroke-width='1.3' stroke-linecap='round'/%3E%3C/svg%3E"),linear-gradient(var(--surface),var(--surface)),var(--rainbow);
+  background-origin:border-box;background-clip:padding-box,padding-box,border-box;background-repeat:no-repeat;
+  background-position:right calc(5px + var(--sbw,0px)) bottom 5px,0 0,0 0;background-size:10px 10px,auto,auto;
+  scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--pud,#8E949C) 30%,#fff) transparent}
+#finderList,#labCard *,#expCard *{scrollbar-width:thin}
+/* the header band: the sheet's title and close button, the card's label and close */
+.sheet > .sheet-head{position:sticky;top:-20px;z-index:4;margin:-20px -20px 15px;padding:17px 20px 13px;
+  background:linear-gradient(180deg,var(--put,#fff),color-mix(in srgb,var(--put,#fff) 45%,#fff));
+  border-bottom:1px solid color-mix(in srgb,var(--pu,var(--line)) 55%,#fff);transition:box-shadow .2s}
+.sheet.scrolled > .sheet-head{box-shadow:0 8px 14px -12px rgba(20,22,26,.28)}
+.sheet-head h3{color:var(--ink)}
+.sheet-head h3::before{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 10px 2px 0;background:var(--pud,var(--accent));opacity:.75;vertical-align:middle}
+.sheet .close-x:hover,#demoCard .close-x:hover{background:var(--pu,var(--sunk));color:var(--pud,var(--ink))}
+#finder .sheet{padding-bottom:10px}
+#gameCard > .gm-top,#labCard > .gm-top,#expCard > .gm-top,#demoCard > .dc-top{position:sticky;top:-13px;z-index:4;margin:-13px -15px 8px;padding:15px 15px 8px;
+  background:linear-gradient(180deg,var(--put),color-mix(in srgb,var(--put) 40%,#fff));border-bottom:1px solid color-mix(in srgb,var(--pu) 55%,#fff);transition:box-shadow .2s}
+#demoCard > .dc-top{top:-12px;margin:-12px -14px 6px;padding:14px 14px 7px}
+#gameCard.scrolled > .gm-top,#labCard.scrolled > .gm-top,#expCard.scrolled > .gm-top,#demoCard.scrolled > .dc-top{box-shadow:0 8px 14px -12px rgba(20,22,26,.28)}
+#gameCard .gm-top > span,#labCard .gm-top > span,#expCard .gm-top > span,#demoCard .dc-top .eyebrow{color:var(--pud);opacity:.8}
+#gameCard .gm-top button,#labCard .gm-top button,#expCard .gm-top button{border-radius:7px;padding:3px 7px;margin:-3px -7px -3px 0;transition:background .15s,color .15s}
+#gameCard .gm-top button:hover,#labCard .gm-top button:hover,#expCard .gm-top button:hover{background:var(--pu);color:var(--pud)}
+/* the drag handle rides on the header band */
+#gameCard.movable::before,#labCard.movable::before,#expCard.movable::before,#demoCard.movable::before{display:none}
+#gameCard.movable > .gm-top::before,#labCard.movable > .gm-top::before,#expCard.movable > .gm-top::before,#demoCard.movable > .dc-top::before{content:'';position:absolute;left:50%;top:5px;width:30px;height:4px;margin-left:-15px;border-radius:2px;background:color-mix(in srgb,var(--pud) 28%,#fff);pointer-events:none;transition:background .15s,width .15s,margin .15s}
+#gameCard.movable:hover > .gm-top::before,#labCard.movable:hover > .gm-top::before,#expCard.movable:hover > .gm-top::before,#demoCard.movable:hover > .dc-top::before{background:color-mix(in srgb,var(--pud) 55%,#fff);width:38px;margin-left:-19px}
+.rz-on{transition:none!important;animation:none!important;box-shadow:0 0 0 2px color-mix(in srgb,var(--pud,var(--accent)) 45%,transparent),0 18px 50px rgba(0,0,0,.18)!important}
+body.popsizing,body.popsizing *{user-select:none!important}
+/* inside the sheets: thin scrollbars, buttons that warm to the sheet's colour, and room to grow */
+.sheet *{scrollbar-width:thin}
+.sheet .ghost-btn:hover{background:var(--put,var(--sunk));border-color:color-mix(in srgb,var(--pud,var(--ink)) 35%,#fff)}
+#copyCode{background:var(--pud);border-color:var(--pud);color:#fff}
+#copyCode:hover{background:color-mix(in srgb,var(--pud) 85%,#000);color:#fff}
+#share .sheet{display:flex;flex-direction:column}
+#share #shareBox{flex:1 1 110px;min-height:90px;resize:none}
+#shareBox:focus,#reportBox:focus{outline:none;border-color:color-mix(in srgb,var(--pud,var(--accent)) 50%,#fff);box-shadow:0 0 0 3px var(--put,var(--sunk))}
+/* the cards lay themselves out for the width they are given: readouts two by two when narrow */
+#gameCard,#labCard,#expCard,#demoCard{container-type:inline-size}
+.lb-read b{white-space:nowrap}
+@container (max-width: 400px){ .lb-read{display:grid;grid-template-columns:1fr 1fr} }
+@container (min-width: 520px){ .lb-read b{font-size:15px} #labCard h3,#gameCard h3,#expCard h3{font-size:28px} }
+html.rz-e,html.rz-e *,html.rz-w,html.rz-w *{cursor:ew-resize!important}
+html.rz-s,html.rz-s *{cursor:ns-resize!important}
+html.rz-se,html.rz-se *{cursor:nwse-resize!important}
+html.rz-sw,html.rz-sw *{cursor:nesw-resize!important}
 
 /* Course fork, side trips */
 .fork-menu{position:fixed;z-index:95;width:320px;background:var(--surface);border-radius:14px;box-shadow:var(--shadow-l);padding:10px;border:1px solid var(--line);
@@ -4559,9 +4618,26 @@ function say(text, kind, nolog){
   if(lb) lb.hidden = true;
   /* over the 3D bench too, which sits above the flat one */
   h.style.zIndex = L3.on ? 9 : '';
-  h.classList.remove('learn'); h.classList.add('show');
+  h.classList.remove('learn'); hudDodge(h); h.classList.add('show');
   clearTimeout(say._t); say._t = setTimeout(()=>h.classList.remove('show'), 3800);
   if(!nolog && LOGGABLE[kind||'bench']) logEvent(kind, text);
+}
+/* the message bar keeps clear of a card floating over the bench: it centres itself in the room beside it */
+function hudRedodge(){ const h = el('hud'); if(h && h.classList.contains('show')) hudDodge(h); }
+function hudDodge(h){
+  h.style.left = ''; h.style.maxWidth = '';
+  const p = h.offsetParent; if(!p) return;
+  const pr = p.getBoundingClientRect(), hr = h.getBoundingClientRect();
+  let left = pr.left, right = pr.right;
+  for(const id of ['labCard','gameCard','expCard','demoCard']){
+    const c = el(id); if(!c || c.hidden || !c.getClientRects().length) continue;
+    const r = c.getBoundingClientRect();
+    if(r.bottom < hr.top - 4 || r.top > hr.bottom + 4 || r.right < left || r.left > right) continue;
+    if(r.left - pr.left > pr.right - r.right) right = Math.min(right, r.left - 12); else left = Math.max(left, r.right + 12);
+  }
+  if(left === pr.left && right === pr.right) return;
+  if(right - left < 220) return;                   /* no room beside it: leave the bar where it was */
+  h.style.left = ((left + right)/2 - pr.left)+'px'; h.style.maxWidth = (right - left - 16)+'px';
 }
 /* a reaction step: said on the HUD, and written up in full in the notebook */
 function sayRx(text, m){ say(text, 'reaction', true); logRx(Object.assign({title:text, bench:'2D'}, m)); }
@@ -11624,7 +11700,16 @@ const subHtml  = t => t.replace(/([0-9]+)/g, '<sub>$1</sub>');
 let stableCensus=null, lastCensus=null, settleTicks=0, dhWindow=0, lastReaction=null;
 function censusOf(){
   const c={};
-  if(L3.on){ for(const m of l3Molecules()){ const q = m.reduce((t, a)=>t + (a.ion||0) + (a.fq||0), 0); const k = benchFormula(countsOf(m))+(q ? chargeSup(q) : ''); c[k] = (c[k]||0) + 1; } return c; }
+  /* which bench, and how many atoms: a census from the other bench, or after atoms came or went, is not comparable */
+  Object.defineProperty(c, '__n', {value:L3.on ? '3d'+(L3.gen||0)+':'+L3.atoms.length : '2d'+atoms.length});
+  if(L3.on){
+    /* and the molecules counted by covalent bonds alone, to tell a reaction from neutral units clumping */
+    const par = new Map(), f = a => { let r = a; while(par.get(r) !== r) r = par.get(r); return r; };
+    L3.atoms.forEach(a=>par.set(a, a));
+    for(const b of L3.bonds){ if(b.type !== 'covalent') continue; const p = l3Find(b.a), q = l3Find(b.b); if(p && q) par.set(f(p), f(q)); }
+    const fr = new Map(); L3.atoms.forEach(a=>{ const r = f(a); if(!fr.has(r)) fr.set(r, []); fr.get(r).push(a); });
+    Object.defineProperty(c, '__cov', {value:[...fr.values()].map(m=>{ const q = m.reduce((t, a)=>t + (a.ion||0) + (a.fq||0), 0); return benchFormula(countsOf(m))+(q ? chargeSup(q) : ''); }).sort().join(',')});
+    for(const m of l3Molecules()){ const q = m.reduce((t, a)=>t + (a.ion||0) + (a.fq||0), 0); const k = benchFormula(countsOf(m))+(q ? chargeSup(q) : ''); c[k] = (c[k]||0) + 1; } return c; }
   groupsCache.forEach(g=>{ c[g.text] = (c[g.text]||0) + (g.units||1); });
   return c;
 }
@@ -11641,12 +11726,21 @@ function resetReactions(){
 function checkReaction(){
   /* a preset putting itself together is not a reaction either */
   if(presetBuilding){ stableCensus = null; return; }
+  /* nor a fresh 3D bench settling in its first moment (its ions take their charges as it starts) */
+  if(L3.on && performance.now() < (L3.rxQuiet||0)){ stableCensus = null; return; }
   const cur = censusOf();
   if(!stableCensus){ stableCensus=cur; lastCensus=cur; return; }
+  /* the bench was switched, or atoms were added or taken away: a new starting point, not a reaction
+     (switching from a titration to a showcase demo announced 22 H2O + 3 H3O+ + 3 Cl- -> NaHO + HCl) */
+  if(stableCensus.__n !== cur.__n){ stableCensus=cur; lastCensus=cur; settleTicks=0; dhWindow=0; return; }
   if(!sameCensus(cur,lastCensus)){ lastCensus=cur; settleTicks=0; return; }
   settleTicks++;
   if(settleTicks===2){
-    if(!sameCensus(cur,stableCensus)) emitReaction(stableCensus, cur, dhWindow);
+    /* two NaOH units touching and parting again is not a reaction ("2NaHO -> Na2H2O2" flickered on the HUD):
+       nothing covalent changed and every species is neutral. Ions coming together (a precipitate) still count. */
+    const clump = cur.__cov != null && cur.__cov === stableCensus.__cov &&
+      Object.keys(Object.assign({}, cur, stableCensus)).every(k=>(cur[k]||0) === (stableCensus[k]||0) || !/[\u207a\u207b+\-]/.test(k));
+    if(!sameCensus(cur,stableCensus) && !clump) emitReaction(stableCensus, cur, dhWindow);
     stableCensus=cur; dhWindow=0;
   }
 }
@@ -13440,7 +13534,7 @@ function welcomeInit(){
   let seen = false; try{ seen = !!localStorage.getItem('bondingbench.welcomed') || !!localStorage.getItem('bondingbench.showseen'); }catch(e){ seen = true; }
   /* a shared link or a lesson in progress is not a first visit */
   let toured = false; try{ toured = !!localStorage.getItem('bondingbench.tour'); }catch(e){ toured = true; }
-  walkInit(); finderInit(); gameInit(); labInit(); expInit(); moreInit(); moveCardsInit(); accInit();
+  walkInit(); finderInit(); gameInit(); labInit(); expInit(); moreInit(); moveCardsInit(); popSizeInit(); accInit();
   if(location.hash || (typeof CRS !== 'undefined' && CRS.on) || (typeof LEARN !== 'undefined' && LEARN.on)) return;
   if(!seen) setTimeout(openWelcome, 350);
 }
@@ -14267,7 +14361,7 @@ function expInit(){
    The lesson, experiment, game and lab cards can be dragged by their top edge to
    wherever they are out of the way. They stay there; a double-click on the top edge
    puts one back. */
-const MOVE_CARDS = ['expCard','gameCard','labCard','courseDock','learnDock'];
+const MOVE_CARDS = ['expCard','gameCard','labCard','demoCard','courseDock','learnDock'];
 function moveCardsInit(){
   let saved = {}; try{ saved = JSON.parse(localStorage.getItem('bondingbench.cardpos')||'{}') || {}; }catch(e){}
   const save = () => { try{ localStorage.setItem('bondingbench.cardpos', JSON.stringify(saved)); }catch(e){} };
@@ -14281,6 +14375,7 @@ function moveCardsInit(){
     else if(p.h) c.style.height = Math.max(160, Math.min(p.h, pr.height - t - 8))+'px';
     c._moved = true;
   };
+  cardPosNote = id => { const c = el(id); if(!c) return; const r2 = c.getBoundingClientRect(), p2 = prect(c); c._moved = true; saved[id] = {l:Math.round(r2.left - p2.left), t:Math.round(r2.top - p2.top), h:0}; save(); };
   const inTop = (c, ev) => { const r = c.getBoundingClientRect(); return ev.clientY - r.top < 30 && !ev.target.closest('button,input,select,textarea,a,summary,label,pre,[data-c],[data-ld]'); };
   MOVE_CARDS.forEach(id=>{
     const c = el(id); if(!c) return;
@@ -14296,12 +14391,110 @@ function moveCardsInit(){
         if(!moved){ moved = true; c.classList.add('moving'); c.style.cursor = 'grabbing'; }
         place(c, {l:l0 + dx, t:t0 + dy, h:dock ? r.height : 0}); };
       const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); c.classList.remove('moving'); c.style.cursor = '';
+        if(moved) hudRedodge();
         if(moved){ const r2 = c.getBoundingClientRect(), p2 = prect(c); saved[id] = {l:Math.round(r2.left - p2.left), t:Math.round(r2.top - p2.top), h:dock ? Math.round(r2.height) : 0}; save(); if(id === 'expCard' && EXP.on) expRender(); } };
       addEventListener('pointermove', mv); addEventListener('pointerup', up); ev.preventDefault();
     });
-    c.addEventListener('dblclick', ev=>{ if(!inTop(c, ev)) return; ['left','top','right','bottom','height','maxHeight'].forEach(k=>c.style[k] = ''); c._moved = false; delete saved[id]; save(); if(id === 'expCard' && EXP.on) expRender(); });
+    c.addEventListener('dblclick', ev=>{ if(!inTop(c, ev)) return; ['left','top','right','bottom','height','maxHeight'].forEach(k=>c.style[k] = ''); c._moved = false; delete saved[id]; save(); if(popSizeReset && RESIZE_CARDS.includes(id)) popSizeReset(id); if(id === 'expCard' && EXP.on) expRender(); });
   });
   addEventListener('resize', ()=>MOVE_CARDS.forEach(id=>{ const c = el(id); if(c && c._moved && saved[id] && !c.hidden){ c._moved = false; place(c, saved[id]); } }));
+}
+/* ---------- pop-ups you can resize ----------
+   The floating cards and the pop-up sheets can be resized by their sides, bottom or
+   bottom corners (a grip marks the corner). The size is remembered; a double-click on
+   an edge puts it back. Sheets sit in the middle of the screen, so they grow both ways. */
+const RESIZE_CARDS = ['labCard','gameCard','expCard','demoCard'];
+const RESIZE_SHEETS = ['finder','showcase','library','browser','teach','acct','share','versions','welcome'];
+let cardPosNote = null, popSizeReset = null;
+function popSizeInit(){
+  let saved = {}; try{ saved = JSON.parse(localStorage.getItem('bondingbench.popsize')||'{}') || {}; }catch(e){}
+  const save = () => { try{ localStorage.setItem('bondingbench.popsize', JSON.stringify(saved)); }catch(e){} };
+  const CUR = {e:'ew-resize', w:'ew-resize', s:'ns-resize', se:'nwse-resize', sw:'nesw-resize'};
+  const isSheet = id => RESIZE_SHEETS.includes(id);
+  const box = id => { const h = el(id); return !h ? null : isSheet(id) ? h.querySelector('.sheet') : h; };
+  const small = () => innerWidth < 700;           /* phones keep the layout the page gives them */
+  /* the edges: a band just outside the box (so a scrollbar on the right is never in the way)
+     and a little way inside it; the corners are a larger square */
+  const sbw = b => Math.max(0, b.offsetWidth - b.clientWidth - b.clientLeft*2);
+  const zone = (b, ev) => {
+    if(small()) return '';
+    const r = b.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top, W = r.width, H = r.height, O = 9, sb = sbw(b);
+    if(x < -O || y < 30 || x > W + O || y > H + O) return '';
+    const inBar = sb && x > W - sb - 2 && x < W && y < H - 1;     /* the scrollbar itself */
+    if(y > H - 18 && x > W - sb - 20 && !(inBar && y < H - 1 && x > W - sb - 2)) return 'se';
+    if(x > W - 1 && y > H - 18) return 'se';
+    if(y > H - 18 && x < 18) return 'sw';
+    if(inBar) return '';
+    if(y > H - 5) return 's';
+    if(x < 5) return 'w';
+    if(x > W - (sb ? 1 : 5)) return 'e';
+    return '';
+  };
+  const cardMaxH = b => Math.max(160, innerHeight - Math.max(0, b.getBoundingClientRect().top) - 8);
+  const apply = id => {
+    const b = box(id), s = saved[id]; if(!b || !s || small()) return;
+    b.style.maxWidth = 'calc(100vw - 16px)'; if(s.w) b.style.width = Math.min(s.w, innerWidth - 16)+'px';
+    if(s.h){ b.style.maxHeight = isSheet(id) ? 'calc(100vh - 24px)' : cardMaxH(b)+'px'; b.style.height = s.h+'px'; }
+  };
+  const redraw = id => { try{ if(id === 'labCard' && LAB.on) labDraw(); if(id === 'expCard' && EXP.on) expRender(); }catch(e){} };
+  popSizeReset = id => {
+    const b = box(id); delete saved[id]; save(); if(!b) return;
+    ['width','height','maxWidth'].forEach(k=>b.style[k] = '');
+    b.style.maxHeight = !isSheet(id) && b._moved ? Math.max(160, innerHeight - b.getBoundingClientRect().top - 12)+'px' : '';
+    redraw(id);
+  };
+  const start = (id, b, z, ev) => {
+    const r = b.getBoundingClientRect(), sx = ev.clientX, sy = ev.clientY, sh = isSheet(id);
+    const kx = sh ? 2 : 1, ky = sh && getComputedStyle(el(id)).alignItems === 'center' ? 2 : 1;
+    if(!sh) Object.assign(b.style, {left:r.left+'px', top:r.top+'px', right:'auto', bottom:'auto'});
+    b.classList.add('rz-on'); document.body.classList.add('popsizing'); root.classList.add('rz-'+z);
+    const mv = e => {
+      const dx = e.clientX - sx, dy = e.clientY - sy;
+      let w = r.width;
+      if(z.includes('e')) w = r.width + dx*kx; else if(z.includes('w')) w = r.width - dx*kx;
+      w = clamp(w, 270, z.includes('w') && !sh ? r.right - 4 : innerWidth - (sh ? 36 : 16));
+      b.style.maxWidth = 'calc(100vw - 16px)'; b.style.width = w+'px';
+      if(z.includes('w') && !sh) b.style.left = (r.right - w)+'px';
+      if(z.includes('s')){
+        const hMax = sh ? innerHeight - 24 : innerHeight - r.top - 8;
+        b.style.maxHeight = hMax+'px'; b.style.height = clamp(r.height + dy*ky, 150, hMax)+'px';
+      }
+      if(id === 'labCard') redraw(id);
+    };
+    const up = () => {
+      removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+      b.classList.remove('rz-on'); document.body.classList.remove('popsizing'); root.classList.remove('rz-'+z); b.style.setProperty('--sbw', sbw(b)+'px');
+      const r2 = b.getBoundingClientRect(), o = saved[id] || {};
+      saved[id] = {w:Math.round(r2.width), h:z.includes('s') ? Math.round(r2.height) : (o.h||0)}; save();
+      if(!sh && cardPosNote) cardPosNote(id);
+      redraw(id); hudRedodge();
+    };
+    addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  };
+  /* which pop-ups are open: a sheet covers everything, so only it can be resized then */
+  const open = () => { const sh = RESIZE_SHEETS.filter(id=>{ const h = el(id); return h && !h.hidden; });
+    return sh.length ? sh : RESIZE_CARDS.filter(id=>{ const h = el(id); return h && !h.hidden && h.getClientRects().length; }); };
+  const hit = ev => { for(const id of open()){ const b = box(id); if(!b) continue; const z = zone(b, ev); if(z) return {id, b, z}; } return null; };
+  const root = document.documentElement; let hov = '';
+  const setHov = z => { if(z === hov) return; if(hov) root.classList.remove('rz-'+hov); hov = z; if(z) root.classList.add('rz-'+z); };
+  addEventListener('pointermove', ev=>{
+    if(ev.buttons || ev.pointerType === 'touch'){ return; }
+    const h = hit(ev); setHov(h ? h.z : '');
+    if(h) h.b.style.setProperty('--sbw', sbw(h.b)+'px');
+  }, true);
+  addEventListener('pointerdown', ev=>{ if(ev.button !== 0 || ev.pointerType === 'touch') return; const h = hit(ev); if(!h) return;
+    ev.preventDefault(); ev.stopImmediatePropagation(); setHov(''); start(h.id, h.b, h.z, ev); }, true);
+  addEventListener('dblclick', ev=>{ const h = hit(ev); if(h){ ev.preventDefault(); ev.stopImmediatePropagation(); popSizeReset(h.id); } }, true);
+  [...RESIZE_CARDS, ...RESIZE_SHEETS].forEach(id=>{
+    const host = el(id); if(!host) return;
+    const show = () => { if(!isSheet(id)) requestAnimationFrame(hudRedodge); if(host.hidden) return; apply(id); const b = box(id);
+      if(b) requestAnimationFrame(()=>{ b.style.setProperty('--sbw', sbw(b)+'px'); const hd = b.querySelector(':scope > .sheet-head'); if(hd) b.style.setProperty('--headh', hd.offsetHeight+'px'); }); };
+    new MutationObserver(show).observe(host, isSheet(id) ? {attributes:true, attributeFilter:['hidden'], childList:true} : {attributes:true, attributeFilter:['hidden']});
+    show();
+  });
+  /* the header band gets a soft shadow once there is something scrolled under it */
+  document.addEventListener('scroll', ev=>{ const t = ev.target; if(t && t.classList && (t.classList.contains('sheet') || RESIZE_CARDS.includes(t.id))) t.classList.toggle('scrolled', t.scrollTop > 4); }, true);
+  addEventListener('resize', ()=>Object.keys(saved).forEach(id=>{ const h = el(id); if(h && !h.hidden) apply(id); }));
 }
 /* ---------- Classes: optional accounts for teachers and students ----------
    Everything else is free and needs no account. An account is only for classes: a
@@ -15582,7 +15775,7 @@ function labTick(){
     const last = LAB.pts[LAB.pts.length-1]; if(!last || LAB.Q - last[0] > 0.15) LAB.pts.push([LAB.Q, c.T]);
     const waters = (LAB.ice||[]).length || 1, hb = (L3.hb||[]).length/waters;
     LAB.hbE = LAB.hbE == null ? hb : LAB.hbE + (hb - LAB.hbE)*0.4;
-    const a = el('lbT'); if(a) a.textContent = Math.round(c.T)+' K \u00b7 '+Math.round(c.T - 273)+' \u00b0C';
+    const a = el('lbT'); if(a) a.innerHTML = Math.round(c.T)+' K<small>'+String(Math.round(c.T - 273)).replace('-', '\u2212')+' \u00b0C</small>';
     const b = el('lbP'); if(b) b.textContent = LAB.hbE.toFixed(1);
     const sv = el('lbS'); if(sv) sv.textContent = c.st === 'melting' ? 'melting \u00b7 '+Math.round(c.fm*100)+'%' : c.st === 'boiling' ? 'boiling \u00b7 '+Math.round(c.fb*100)+'%' : c.st === 'solid' ? 'ice' : c.st === 'liquid' ? 'water' : 'steam';
     const qv = el('lbQ'); if(qv) qv.textContent = LAB.Q.toFixed(1)+' kJ';
@@ -15656,7 +15849,7 @@ function labDraw(){
     [[MELT.Tm, 'melts'], [MELT.Tb, 'boils']].forEach(([v, t])=>{ g.strokeStyle = '#E3E6EA'; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(L + pw, Y(v)); g.stroke(); g.setLineDash([]); });
     g.fillStyle = '#8E949C'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillText('heat put in, kJ per mole', L + pw/2, H - 5);
     g.textAlign = 'right'; g.fillText(Math.round(MELT.Qmax), L + pw, H - 5);
-    g.save(); g.translate(9, T + ph/2); g.rotate(-Math.PI/2); g.textAlign = 'center'; g.fillText('temperature, K', 0, 0); g.restore();
+    g.textAlign = 'left'; g.textBaseline = 'top'; g.fillText('temperature, K', L + 6, T + 5);
     /* the flat parts, named once they are reached */
     const e1 = MELT.ci*(MELT.Tm - MELT.T0), e3 = e1 + MELT.Hf + MELT.cl*(MELT.Tb - MELT.Tm);
     g.font = '600 9px "IBM Plex Sans", system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'bottom';
@@ -15748,7 +15941,7 @@ function labRender(){
   } else if(LAB.kind === 'melt'){
     const done = LAB.Q >= MELT.Qmax;
     c.innerHTML = '<div class="gm-top"><span>Lab \u00b7 heating curve</span><button type="button" data-lb="menu">Labs \u2039</button></div>'+sideBackHTML('data-lb="side"')+
-      '<div class="lb-read"><span><i>Temperature</i><b id="lbT">\u2013</b></span><span><i>Now</i><b id="lbS">ice</b></span><span><i>Heat in</i><b id="lbQ">0 kJ</b></span><span><i>H-bonds each</i><b id="lbP">\u2013</b></span></div>'+
+      '<div class="lb-read"><span><i>Temperature</i><b id="lbT">\u2013</b></span><span><i>Now</i><b id="lbS">ice</b></span><span><i>Heat in</i><b id="lbQ">0 kJ</b></span><span title="Hydrogen bonds per molecule"><i>H-bonds</i><b id="lbP">\u2013</b></span></div>'+
       '<canvas id="lbChart" class="lb-chart" style="height:170px"></canvas>'+
       '<div class="gm-row"><button type="button" class="gm-btn gm-go" data-lb="heat">'+(LAB.ramp ? 'Pause' : !LAB.ice ? 'Start again' : done ? 'Finished' : LAB.Q > 0 ? 'Carry on heating' : 'Start heating')+'</button><button type="button" class="gm-btn" data-lb="again" style="margin-left:auto">Freeze it again</button></div>'+
       '<div class="lb-seg"><button type="button" data-lb="mpow:low"'+((LAB.pow||'low') === 'low' ? ' class="on"' : '')+' title="0.8 kJ a second">Low flame</button><button type="button" data-lb="mpow:high"'+(LAB.pow === 'high' ? ' class="on"' : '')+' title="2 kJ a second">High flame</button></div>'+
@@ -20327,7 +20520,7 @@ function l3Preset(name){
   made.forEach(a=>{ a.cool = 1.2; });              /* folds without the strain turning into heat */
   say(name+' dropped in flat and loose — watch it fold into its real shape.','bench');
 }
-function l3Clear(){ L3.flameQ = 0; L3.flameK = 0; L3.quenchT = 0; L3.cat = null; L3.glowI = 0; L3.tintNow = null; try{ conc.length = 0; rateK = 0; }catch(e){} L3.hist = []; L3.P = 0; L3.Z = 1; L3.fissions = 0; L3.fusions = 0; L3.decays = 0; L3.neutrons = []; L3.cats = []; L3.field = null; L3.electrons = 0; L3.rx = null; L3.stable = null; L3.lastSig = null; L3.atoms.length = 0; L3.bonds.length = 0; L3.sel = null; L3.flashes.length = 0; L3.ledger.length = 0; L3.solNoted = false; L3.solH = 0; L3.datCD = null; L3.flyRecent = null; L3.dirty = true; }
+function l3Clear(){ L3.gen = (L3.gen||0) + 1; L3.rxQuiet = performance.now() + 1200; L3.flameQ = 0; L3.flameK = 0; L3.quenchT = 0; L3.cat = null; L3.glowI = 0; L3.tintNow = null; try{ conc.length = 0; rateK = 0; }catch(e){} L3.hist = []; L3.P = 0; L3.Z = 1; L3.fissions = 0; L3.fusions = 0; L3.decays = 0; L3.neutrons = []; L3.cats = []; L3.field = null; L3.electrons = 0; L3.rx = null; L3.stable = null; L3.lastSig = null; L3.atoms.length = 0; L3.bonds.length = 0; L3.sel = null; L3.flashes.length = 0; L3.ledger.length = 0; L3.solNoted = false; L3.solH = 0; L3.datCD = null; L3.flyRecent = null; L3.dirty = true; }
 /* ---------- energy ----------
    Forming a bond gives out its bond enthalpy and breaking one takes it in. The
    energy given out does not vanish: it goes into the two atoms as motion, so a
@@ -23915,7 +24108,8 @@ function l3Polymerise(){
 const SCENES = [
   {k:'nh3hcl',  label:'NH₃ + HCl',          note:'ammonium chloride smoke',          mols:[['ammonia',3],['HCl',3]]},
   {k:'hclaq',   label:'HCl in water',             note:'hydronium and chloride',           mols:[['HCl',3],['water',8]]},
-  {k:'neutral', label:'NaOH + HCl',               note:'neutralisation to salt and water', mols:[['[Na+].[OH-]',2],['HCl',2]], box:540},
+  /* in water, as the ions they are: dry NaOH and HCl gas reacted once and then clumped (Na2HO+) */
+  {k:'neutral', label:'NaOH + HCl',               note:'neutralisation to salt and water', ions:[['Na',1,3],['Cl',-1,3]], mols:[['[OH3+]',3],['[OH-]',3],['water',12]], box:480, flat:{mols:[['[Na+].[OH-]',2],['HCl',2]]}},
   {k:'acetam',  label:'Acetic acid + NH₃',   note:'a weak acid meets a base',         mols:[['acetic acid',2],['ammonia',3]]},
   {k:'acetaq',  label:'Acetic acid in water',     note:'a weak acid barely ionises',       mols:[['acetic acid',2],['water',8]]},
   {k:'bf3',     label:'BF₃ + NH₃',       note:'a Lewis adduct',                   mols:[['FB(F)F',2],['ammonia',2]], box:400},
@@ -23966,7 +24160,9 @@ function l3Scene(k){
 }
 /* the flat bench's version: reagents set out round the middle of the view */
 function scene2D(k){
-  const sc = typeof k === 'object' ? k : SCENES.find(x=>x.k === k); if(!sc) return;
+  let sc = typeof k === 'object' ? k : SCENES.find(x=>x.k === k); if(!sc) return;
+  /* a scene can set out a different recipe for the flat bench */
+  if(sc.flat) sc = Object.assign({}, sc, {ions:null, cluster:null, bath:0, crystal:null}, sc.flat);
   pushUndo();
   atoms.forEach(a=>{ if(!a.dying) a.dying = 0.0001; }); bonds = []; flyers = []; hbonds = []; vflyers.length = 0;
   /* a new scene is a fresh start, not a reaction of whatever was on the bench before */
@@ -26867,8 +27063,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 202;
+const VERSION = 203;
 const CHANGELOG = [
+  [203, 'Pop-ups you can resize. Every floating card (labs, games, experiments, showcase) and every pop-up sheet (How do I, Showcase, the library, the periodic table, Share, Teach, version history) can be resized by its sides, bottom or corners, with a grip in the bottom corner; the size is remembered, and a double-click on an edge puts it back. Sheets grow both ways from the middle. The cards lay themselves out for their width: lab readouts sit two by two when narrow and in a row when wide, and charts redraw to fill. Each pop-up now takes the colour of the button that opens it, with a tinted header that stays in view while the rest scrolls (so Close never scrolls away), a thin scrollbar in its colour, and the library\u2019s search held under the header. The message bar moves aside to the free space beside a card instead of hiding under it. Fixes: the Mix lab\u2019s temperature slider had lost its track; the heating curve\u2019s readouts no longer wrap and its axis label no longer covers the numbers; switching benches (say, from a titration to a showcase demo) no longer announces a made-up reaction such as 22 H\u2082O + 3 H\u2083O\u207a + 3 Cl\u207b \u2192 NaHO + HCl; neutral units touching and parting (2 NaOH \u2194 Na\u2082H\u2082O\u2082) are not called reactions; and the Acid meets base demo now runs in water, as its card describes: H\u2083O\u207a + OH\u207b \u2192 2 H\u2082O, with Na\u207a and Cl\u207b left over.'],
   [202, 'Bug fixes. Sodium in water sometimes left a sodium ion holding a hydrogen atom (\u201cNaH\u207a\u201d): a metal no longer forms a covalent bond with hydrogen or carbon by itself. Magnesium in acid made H\u2082O\u207a: a hydrogen atom no longer pulls a hydrogen off H\u2083O\u207a or NH\u2084\u207a, which give up protons, not atoms. Hydrogen atoms loose in water now find each other and pair up as H\u2082, as they do in a real liquid, instead of lingering: sodium and water now finishes as 2 Na + 2 H\u2082O \u2192 2 NaOH + H\u2082 within seconds. Extinguish now cools a red-hot platinum catalyst too, which had warmed the gas straight back up. Clearing the bench during the heating curve stops it and offers a fresh block of ice; the flame test no longer shows the last colour on an empty bench; Undo drops a stale flame or catalyst. And in grams or moles, a platinum catalyst is one particle whatever amount you type, so 1 g of platinum with 2 g of hydrogen is no longer refused as too different in size.'],
   [201, 'Three new things in Labs. Flame tests: hold a pinch of a metal salt (lithium, sodium, potassium, rubidium, calcium, strontium, barium or copper chloride) in a hydrogen flame and the whole flame takes its colour, crimson, intense yellow, lilac, apple green and the rest, with the lines of its spectrum drawn underneath and why that metal gives that light. Mystery salt hands you an unknown to name from its colour and lines. The colour works in Mix and react too: put a salt in anything that burns. Platinum catalyst: two new Mix presets add a 38-atom platinum particle to hydrogen and oxygen, with no spark. The gases land on the metal and split into atoms, an O and an H on neighbouring atoms join as OH and then water, which leaves, and the platinum comes out unchanged; the panel shows what is sitting on the metal and how warm it is. Every step gives out heat, and with enough gas (D\u00f6bereiner\u2019s lamp) the particle glows and sets the gas alight by itself, as the real 1823 lighter did. Heating curve: the melting lab is back, rebuilt. Heat a mole of ice at a steady rate from \u221250 \u00b0C and plot temperature against heat put in, from measured heat capacities and latent heats: it climbs, sits flat at 273 K while the ice melts (6.0 kJ), climbs, then sits at 373 K far longer while it boils (40.7 kJ). The bench follows with a real ice lattice, every molecule hydrogen-bonded to its neighbours, that melts from the surface in, then a droplet whose molecules leave as steam while the box grows. A high flame shortens the flat parts but does not raise them.'],
   [200, 'Put a fire out. While something burns in Mix and react, the Burning bar has an Extinguish button. It does what a real extinguisher does to the fire tetrahedron: it takes away the heat (the gas drops back to the bench temperature) and breaks the radical chain, so for ten seconds the radicals left cannot branch, and they pair off instead of lighting it again. Whatever had not burnt stays on the bench, and Spark lights it again.'],
