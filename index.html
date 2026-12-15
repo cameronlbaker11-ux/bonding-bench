@@ -1823,7 +1823,7 @@ svg.lewis .lw-q{font-family:var(--font-ui);font-weight:600;fill:var(--ink)}
 .st-yield{margin-top:6px}
 
 .mx-unit{display:flex;gap:4px;align-items:center;margin:2px 0 8px;font-size:12.5px;color:var(--ink-2)}
-.mx-unit span{margin-right:4px}
+.mx-unit span{margin-right:4px;min-width:78px}
 .mx-unit button{border:0;border-radius:999px;padding:3px 10px;background:var(--sunk);font:600 12px var(--font-ui);color:var(--ink-2);cursor:pointer}
 .mx-unit button.on{background:var(--r6);color:var(--r6d)}
 .mx-amt{display:flex;align-items:center;gap:3px}
@@ -14817,7 +14817,7 @@ function mixFullEq(R, Pr, same, rows){
   if(Ls.concat(Rs).some(([f])=>chg(f))) return '';
   const gcd = (a, b) => b ? gcd(b, a % b) : a, g = Ls.concat(Rs).map(x=>x[1]).reduce(gcd);
   const isSalt = f => M && f.startsWith(M) && f !== M;
-  const st = f => f === 'H2O' ? '(l)' : !water ? (isSalt(f) ? '(s)' : '') : '(aq)';
+  const st = f => !water ? '' : f === 'H2O' ? '(l)' : '(aq)';   /* without water the states depend on the temperature: left off */
   const sub = f => f.replace(/(\d+)/g, '<sub>$1</sub>');
   const sideF = list => list.map(([f, n])=>(n/g > 1 ? n/g+' ' : '')+sub(f)+'<small class="st-st">'+st(f)+'</small>').join(' + ');
   return sideF(Ls)+' → '+sideF(Rs);
@@ -14852,7 +14852,14 @@ function mixStoichHTML(){
   const fm = L => L.f.replace(/^HO(?=[^a-z0-9]|$)/, 'OH').replace(/(\d+)/g, '<sub>$1</sub>').replace(/<sub>(\d+)<\/sub>([+\u2212-])/, '<sup>$1$2</sup>');
   const gcd = (a, b) => b ? gcd(b, a % b) : a;
   const per = MIX.per || 0, ms = v => per ? (v*per >= 100 ? Math.round(v*per) : +(v*per).toPrecision(3))+' mol' : v;
-  const used = rows.filter(r=>r.a > r.b), made = rows.filter(r=>r.b > r.a), same = rows.filter(r=>r.a && r.a === r.b);
+  /* a water split by heat into H and OH is a side reaction, not part of this one: for the
+     equation the pieces are counted back as the water they came from */
+  const er = rows.map(r=>Object.assign({}, r));
+  const fH = er.find(r=>!r.a && r.L.f === 'H'), fOH = er.find(r=>!r.a && /^(HO|OH)$/.test(r.L.f));
+  let nSplit = 0;
+  if(fH && fOH){ nSplit = Math.min(fH.b, fOH.b); fH.b -= nSplit; fOH.b -= nSplit;
+    let w = er.find(r=>r.L.f === 'H2O'); if(!w){ w = {k:'H2O|0', a:0, b:0, L:{f:'H2O', n:'water'}, mass:18.02}; er.push(w); } w.b += nSplit; }
+  const used = er.filter(r=>r.a > r.b), made = er.filter(r=>r.b > r.a), same = er.filter(r=>r.a && r.a === r.b);
   const massOf = r => r.mass || 0;
   const starters = rows.filter(r=>r.a > 0);
   /* the guess, before anything has run out */
@@ -14872,6 +14879,7 @@ function mixStoichHTML(){
   } else h += big ? '<p class="st-eq"><span>Overall</span>'+used.map(r=>(r.a - r.b)+' '+fm(r.L)).join(' + ')+' → '+made.map(r=>(r.b - r.a)+' '+fm(r.L)).join(' + ')+'</p><p class="gm-hint">No small whole-number ratio: more than one reaction has happened here, added together.</p>'
     : (()=>{ const full = settled ? mixFullEq(used.map(r=>[r, co(r)]), made.map(r=>[r, co(r)]), same, rows) : '';
         return (full ? '<p class="st-eq"><span>Equation</span>'+full+'</p><p class="st-eq st-net"><span>Net ionic</span>' : '<p class="st-eq"><span>Equation</span>')+side(used)+' → '+side(made)+'</p>'; })();
+  if(settled && nSplit) h += '<p class="gm-hint">'+nSplit+' water molecule'+(nSplit > 1 ? 's were' : ' was')+' split by heat into H and OH (the energy the reaction gives out arrives in one spot). That is a side reaction, so '+(nSplit > 1 ? 'they are' : 'it is')+' counted back as water in the equation.</p>';
   if(settled && sideP.length) h += '<p class="gm-hint">'+sideP.map(r=>fm(r.L)).join(' and ')+(sideP.length > 1 ? ' are' : ' is a')+' fragment'+(sideP.length > 1 ? 's' : '')+' of a molecule broken apart by heat or a spark: a side reaction, mixed into the equation. Cooler, it would not happen.</p>';
   /* limiting and excess */
   const lim = lim0 ? gone.slice().sort((p, q)=>p.a/co(p) - q.a/co(q))[0] : null;
@@ -15031,7 +15039,7 @@ function labRender(){
       '<label class="lb-sl">Temperature<input type="range" id="mxK" min="100" max="2000" step="10" value="'+MIX.K+'"><b id="mxKv" style="font-family:var(--font-mono);font-size:12px;min-width:56px;text-align:right">'+MIX.K+' K</b></label>'+
       '<div class="gm-row"><button type="button" class="gm-btn gm-go mx-go" data-lb="mxreact">'+(MIX.started ? 'React again' : 'React')+'</button>'+
         '<button type="button" class="gm-btn" data-lb="mxspark" title="A burst of energy through the box, to get a slow reaction going">Spark</button>'+
-        '<button type="button" class="gm-btn'+(MIX.stir ? ' on' : '')+'" data-lb="mxstir">Stir: '+(MIX.stir ? 'on' : 'off')+'</button>'+
+        '<button type="button" class="gm-btn'+(MIX.stir ? ' on' : '')+'" data-lb="mxstir" title="Stir the box: whole molecules are carried round so new partners keep meeting. Adds no heat." style="white-space:nowrap">'+(MIX.stir ? 'Stirring \u2713' : 'Stir')+'</button>'+
         '<button type="button" class="gm-btn" data-lb="mxana" title="Open these in Analyse: structure, polarity, spectra, and a prediction of what they do together">Analyse these</button></div>'+
       '<p class="gm-hint" id="mxMsg"></p><div id="mxTally">'+mixTallyHTML()+'</div>';
     c.querySelectorAll('[data-mxn]').forEach(inp=>{ inp.oninput = ()=>{ MIX.rows[+inp.dataset.mxn][0] = inp.value; }; inp.onkeydown = ev=>{ if(ev.key === 'Enter') mixReact(); }; });
@@ -15096,8 +15104,8 @@ function labInit(){
     else if(k === 'mix'){ mixOpen(); }
     else if(k === 'mxreact'){ mixReact(); }
     else if(k === 'mxspark'){ mixSpark(); }
-    else if(k.startsWith('mxc:')){ MIX.crowd = k.slice(4); labRender(); }
-    else if(k.startsWith('mxs:')){ MIX.size = k.slice(4); labRender(); }
+    else if(k.startsWith('mxc:') || k.startsWith('mxs:')){ if(k[2] === 'c') MIX.crowd = k.slice(4); else MIX.size = k.slice(4); labRender();
+      if(MIX.started){ const m = el('mxMsg'); if(m) m.textContent = 'Press React again to start over with this.'; } }
     else if(k.startsWith('mxu:')){ const u = k.slice(4); if(u !== (MIX.unit||'n')){ MIX.unit = u; if(u === 'n') MIX.rows.forEach(r=>{ r[1] = Math.max(1, Math.min(80, Math.round(+r[1] || 1))); }); } labRender(); }
     else if(k === 'mxguess'){ MIX.guess = t.dataset.k; const tl = el('mxTally'); if(tl){ tl._h = ''; labTick(); } }
     else if(k === 'mxadd'){ MIX.rows.push(['', 4]); labRender(); }
@@ -20547,16 +20555,16 @@ function l3MixFlow(dt){
   if(hyd.length && oh.length) for(const [A1, A2] of [[hyd, oh], [oh, hyd]]) for(const p of A1){
     let best = null, bd = Infinity; for(const q of A2){ const d = Math.hypot(q.c.x - p.c.x, q.c.y - p.c.y, q.c.z - p.c.z); if(d < bd){ bd = d; best = q; } }
     if(best && bd > 1){ const sp = Math.min(160, bd*0.6); hop.set(p.g, {x:(best.c.x - p.c.x)/bd*sp, y:(best.c.y - p.c.y)/bd*sp, z:(best.c.z - p.c.z)/bd*sp}); } }
-  const phase = Math.floor(L3.mixT/3.5) % 3;
-  const ax = ['y','x','z'][phase], u = ax === 'y' ? ['x','z'] : ax === 'x' ? ['y','z'] : ['x','y'];
-  const flip = Math.floor(L3.mixT/10.5) % 2 ? -1 : 1;
+  /* each stir lasts 3.5 s, and the last second blends into the next, so nothing has to
+     turn round all at once (a sudden switch jolts every molecule, which is real heating) */
+  const PER = 3.5, n0 = Math.floor(L3.mixT/PER), tIn = L3.mixT - n0*PER, wNext = tIn > PER - 1 ? (t=>t*t*(3 - 2*t))((tIn - (PER - 1))/1) : 0;
+  const roll = (n, p3) => { const ax2 = ['y','x','z'][n % 3], uu = ax2 === 'y' ? ['x','z'] : ax2 === 'x' ? ['y','z'] : ['x','y'], fl = Math.floor(n/3) % 2 ? -1 : 1;
+    const p = clamp(p3[uu[0]], -B, B) + B, q = clamp(p3[uu[1]], -B, B) + B, o = {x:0, y:0, z:0};
+    o[uu[0]] = fl*U*Math.sin(2*k*p)*Math.cos(2*k*q); o[uu[1]] = -fl*U*Math.cos(2*k*p)*Math.sin(2*k*q); return o; };
   for(const g of groups.values()){
     let cx = 0, cy = 0, cz = 0; for(const a of g){ cx += a.x; cy += a.y; cz += a.z; }
     const c = {x:cx/g.length, y:cy/g.length, z:cz/g.length};
-    const p = clamp(c[u[0]], -B, B) + B, q = clamp(c[u[1]], -B, B) + B;
-    const v = {x:0, y:0, z:0};
-    v[u[0]] = flip*U*Math.sin(2*k*p)*Math.cos(2*k*q);
-    v[u[1]] = -flip*U*Math.cos(2*k*p)*Math.sin(2*k*q);
+    const v0 = roll(n0, c), v = wNext ? (v1=>({x:v0.x + (v1.x - v0.x)*wNext, y:v0.y + (v1.y - v0.y)*wNext, z:v0.z + (v1.z - v0.z)*wNext}))(roll(n0 + 1, c)) : v0;
     /* the rolls meet in the corners, where molecules can linger: a molecule right up against
        a wall gets a small push back off it (nothing at all toward the middle otherwise) */
     for(const d of ['x','y','z']){ const e = Math.abs(c[d])/B - 0.9; if(e > 0) v[d] -= Math.sign(c[d])*U*e*1.5; }
@@ -20626,7 +20634,9 @@ function l3Step(dt){
     for(const a of A) if(a.fq || a.ion) sg = (sg*31 + a.id + (a.fq||0)*17 + (a.ion||0)*29) | 0;
     if(sg !== L3.tsig){ L3.tsig = sg; L3.tv = (L3.tv||0) + 1; } }
   const mixFlow = L3.mix ? l3MixFlow(dt) : null;
-  if(!mixFlow && L3.mixed){ for(const a of A) a.flow = null; } L3.mixed = !!mixFlow;
+  /* when the stir stops, its swirl stops with it (as if the stirrer were lifted out and the
+     liquid settled at once): the swirl is taken off each molecule, so it never turns into heat */
+  if(!mixFlow && L3.mixed){ for(const a of A){ const f = a.flow; if(f){ a.vx -= f.x; a.vy -= f.y; a.vz -= f.z; } a.flow = null; } } L3.mixed = !!mixFlow;
   L3.bv = (L3.bv||0) + 1; L3.idx = null;
   /* the Forces tab: friction and heat flow set the bath's grip, bond stiffness
      the springs, and the three interaction sliders scale their forces */
@@ -21180,6 +21190,17 @@ function l3Step(dt){
   /* each atom's own temperature, smoothed over a few tenths of a second so one
      fast moment in the Maxwell tail does not count as the atom being hot */
   A.forEach(a=>{ if(a.cool > 0) a.cool -= dt; });
+  /* Stirring: the stir's own motion is not heat, so temperature is read against the flow
+     (see l3Temp). Molecules pushed along at slightly different speeds still jostle, and
+     in this small box that warms it far more than a real stirred beaker, where stirring
+     adds almost no heat. So while stirring, the bath takes that extra jostling away
+     (gently, and only ever cooling down to the set temperature). */
+  if(L3.mix && MD.thermostat !== false && A.length){
+    let T = 0; A.forEach(a=>T += l3Temp(a)); T /= A.length;
+    const Tset = Math.max(5, kelvin());
+    if(T > Tset){ const lam = Math.sqrt(1 + Math.min(1, dt/0.4)*(Tset/T - 1));
+      for(const a of A){ const f = a.flow || {x:0, y:0, z:0}; a.vx = f.x + (a.vx - f.x)*lam; a.vy = f.y + (a.vy - f.y)*lam; a.vz = f.z + (a.vz - f.z)*lam; } }
+  }
   A.forEach(a=>{ const t = l3Temp(a); a.Ts = a.Ts == null ? t : a.Ts + (t - a.Ts)*Math.min(1, dt*1.2); });
   if(A.length){ let T = 0; A.forEach(a=>T += l3Temp(a)); L3.Tkin += (T/A.length - L3.Tkin)*Math.min(1, dt*2); }
   /* spare capacity on both ends turns a single bond double, then triple */
@@ -25526,8 +25547,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 185;
+const VERSION = 186;
 const CHANGELOG = [
+  [186, 'Stirring no longer warms the box: the temperature reads about the same stirred or not, and stopping the stir no longer spikes it, because the swirl stops with the stirrer. The stir also changes direction smoothly. If a water molecule is split by heat during a reaction, the equation counts it back as water and says so, instead of showing stray H and OH. Small tidy-ups in Mix and react: a clearer Stir button, lined-up option rows, a reminder to press React again after changing Crowding or Molecules, and no state symbols when there is no water.'],
   [185, 'Mix and react is denser and clearer. A Crowding choice (spread out, normal, crowded) sets how close the molecules start, and normal is now several times denser than before, so reactions get going; with moles or grams, a Molecules choice sets how far the amounts are scaled down. The equation waits until the reaction has settled instead of changing as you watch, and is written in full with state symbols (HCl(aq) + NaOH(aq) \u2192 NaCl(aq) + H\u2082O(l)) above the net ionic equation. A note explains that dissolved Na\u207a and Cl\u207b stay apart in water and lock into solid salt without it. While stirring, H\u2083O\u207a and OH\u207b drift toward each other, standing in for protons hopping between waters, so neutralisation finishes. The stir is gentler, so it no longer heats the box enough to split water.'],
   [184, 'Stirring no longer clumps everything in the middle. It used to pull every molecule toward the centre as it swirled, and dragged ion pairs and their neighbours round as one lump. Now it turns four rolls across the box that move nothing in or out of any region, so molecules stay spread through the whole box while new partners keep meeting, and only molecules (atoms joined by covalent bonds) move as one.'],
   [183, 'Real amounts in Mix and react: choose molecules, moles or grams. Moles and grams are scaled down to fit the box, every amount divided by the same number so the ratio is kept (it says how many moles each molecule stands for), and the stoichiometry comes back in moles and grams. The tally is clearer too: it counts ions as ions, keeps each substance\u2019s name from the start (no more \u201cHCl\u207b\u201d or \u201chydroxyl radical\u201d), lists what was used up first and greys out what did not change.'],
