@@ -20252,9 +20252,11 @@ function l3Organic(dt){
     x.x = c.x + ux/u*L; x.y = c.y + uy/u*L; x.z = c.z + uz/u*L; x.vx = c.vx; x.vy = c.vy; x.vz = c.vz;
   };
   const rate = Ea => 20*Math.exp(-(Ea/3.4)/(R*T));
-  /* addition to alkenes */
-  for(const bd of L3.bonds){
-    if(bd.type !== 'covalent' || bd.order !== 2 || bd.arom) continue;
+  /* addition to alkenes: every C=C in the box gets its chance each tick (it used to stop
+     after the first one anywhere, so a boxful of ethene reacted one molecule at a time) */
+  let added = 0;
+  for(const bd of L3.bonds.filter(b=>b.type === 'covalent' && b.order === 2 && !b.arom)){
+    if(bd.order !== 2 || !L3.bonds.includes(bd)) continue;
     const c1 = l3Find(bd.a), c2 = l3Find(bd.b);
     if(!c1 || !c2 || sym(c1) !== 'C' || sym(c2) !== 'C') continue;
     for(const x of A){
@@ -20279,11 +20281,17 @@ function l3Organic(dt){
       placeOpen(x, cH, l3Len(x, cH, 1)); placeOpen(y, cX, l3Len(y, cX, 1));
       const n1 = l3Bond(cH, x, 1, 'covalent'), n2 = l3Bond(cX, y, 1, 'covalent');
       const dE = n1.energy + n2.energy - e0;
-      if(dE > 0) l3Kick(cH, cX, dE*0.5);
+      /* the heat goes into the molecules round about, and the newly made one is cooled
+         by its surroundings for a moment, as a solvent would: dumped on the two carbons it
+         made them hot enough to shed an H or a Br and start side reactions */
+      if(dE > 0) l3KickSpread(cH, cX, dE*0.5);
+      for(const z of [cH, cX, x, y]) z.cool = Math.max(z.cool||0, 0.5);
       l3Note(-dE, (xs === 'H' ? 'H'+ys : xs+'₂')+' added across C=C', cH, cX, rxAdd(sC0, sX0, species3D(c1), xs, ys, hH0, hX0, Ea, T, '3D'));
-      return;
+      added++;
+      break;
     }
   }
+  if(added) return;
   /* Amide (peptide) bonds: an acid's C(=O)-OH and an amine's N-H lose a water
      between them. It needs heat (about 62 kJ/mol here), and an amine and an
      acid usually swap a proton first, which stops it: that is why amides are
@@ -20876,12 +20884,17 @@ function l3StirCycle(){
 function l3MixFlow(dt){
   const A = L3.atoms, flow = new Map(); if(!A.length) return flow;
   L3.mixT = (L3.mixT || 0) + dt;
-  const S = l3StirS(), vig = S > 1.4, B = (L3.box || 540)*0.98, U = Math.min(B*0.16, 150)*S, k = Math.PI/(2*B);   /* gentle: fast enough to bring partners together, not so fast that neighbours collide hard */
+  const S = l3StirS(), vig = S > 1.4, B = (L3.box || 540)*0.98, k = Math.PI/(2*B); let U = Math.min(B*0.16, 150)*S;   /* gentle: fast enough to bring partners together, not so fast that neighbours collide hard */
   /* whole molecules move together: atoms joined by covalent bonds only, so ion pairs and
      hydrogen-bonded neighbours are free to part instead of snowballing into one lump */
   const par = new Map(A.map(a=>[a.id, a.id])), find = x => { while(par.get(x) !== x){ par.set(x, par.get(par.get(x))); x = par.get(x); } return x; };
   for(const b of L3.bonds){ if(b.type !== 'covalent' && b.type !== 'dative') continue; if(!par.has(b.a) || !par.has(b.b)) continue; const ra = find(b.a), rb = find(b.b); if(ra !== rb) par.set(ra, rb); }
   const groups = new Map(); for(const a of A){ const r = find(a.id); if(!groups.has(r)) groups.set(r, []); groups.get(r).push(a); }
+  /* a gas has no liquid round each molecule to carry it smoothly: stirred at liquid speed, the
+     molecules hit each other hard and the box heats up (100 K or more in a few seconds). With
+     little water the stir goes no faster than about 1.5 times a molecule's own thermal speed */
+  { let nW = 0, M = 0, n = 0; for(const g of groups.values()){ n++; M += g.reduce((t, a)=>t + l3Mass(a), 0); if(g.length === 3 && g.filter(a=>EL[a.e].sym === 'O').length === 1 && g.filter(a=>EL[a.e].sym === 'H').length === 2) nW++; }
+    if(n && nW < Math.max(6, n*0.3)) U = Math.min(U, 1.5*S*Math.sqrt(3*Math.max(kelvin(), 200)/((M/n)*0.01355))); }
   /* a cellular stir (four counter-rotating rolls across the box, Taylor-Green style). It
      moves nothing into or out of any region, so molecules stay spread through the box
      instead of being swept to the middle, and it never pushes into the walls. The axis
@@ -20902,10 +20915,26 @@ function l3MixFlow(dt){
   const hyd = [], oh = [];
   for(const g of groups.values()){ const ap = acidK(g); if(ap < 10) hyd.push({g, c:cen(g), k:ap}); }
   if(hyd.length) for(const g of groups.values()){ const bp = baseK(g); if(bp >= 7) oh.push({g, c:cen(g), k:bp}); }
+  /* the same for an addition: each C=C and each H-X or X-X (HBr, Br2...) drifts toward its
+     nearest partner while stirring, standing in for the many collisions a real stirred
+     solution gives in the time the bench shows */
+  /* no faster than twice a molecule's own thermal speed: a heavy Br2 pushed at 160 pm/ps hits
+     with fifty times its thermal energy, and in a gas with no water to soak that up the box
+     heated to over 1000 K, hot enough to split the Br2 and start side reactions */
+  const vMax = g => { const M = g.reduce((t, a)=>t + l3Mass(a), 0); return 2*Math.sqrt(3*Math.max(kelvin(), 200)/(M*0.01355)); };
+  const isX = g => g.length === 2 && g.every(a=>/^(H|Cl|Br|I)$/.test(EL[a.e].sym) && !a.ion && !a.fq) && g.some(a=>/^(Cl|Br|I)$/.test(EL[a.e].sym)) && (g[0].e === g[1].e || g.some(a=>EL[a.e].sym === 'H'));
+  const ene = [], hx = [];
+  for(const g of groups.values()){ if(isX(g)) hx.push({g, c:cen(g)}); }
+  if(hx.length){ const ids = new Map(); for(const g of groups.values()) for(const a of g) ids.set(a.id, g);
+    const seen = new Set(); for(const b of L3.bonds){ if(b.type !== 'covalent' || b.order !== 2 || b.arom) continue; const p = l3Find(b.a), q = l3Find(b.b); if(!p || !q || EL[p.e].sym !== 'C' || EL[q.e].sym !== 'C') continue;
+      const g = ids.get(p.id); if(g && !seen.has(g)){ seen.add(g); ene.push({g, c:{x:(p.x + q.x)/2, y:(p.y + q.y)/2, z:(p.z + q.z)/2}}); } } }
   const hop = new Map();
+  if(ene.length && hx.length) for(const [A1, A2] of [[ene, hx], [hx, ene]]) for(const p of A1){
+    let best = null, bd = Infinity; for(const q of A2){ const d = Math.hypot(q.c.x - p.c.x, q.c.y - p.c.y, q.c.z - p.c.z); if(d < bd){ bd = d; best = q; } }
+    if(best && bd > 1){ const sp = Math.min(160, bd*0.6, vMax(p.g)); hop.set(p.g, {x:(best.c.x - p.c.x)/bd*sp, y:(best.c.y - p.c.y)/bd*sp, z:(best.c.z - p.c.z)/bd*sp}); } }
   if(hyd.length && oh.length) for(const [A1, A2, sg] of [[hyd, oh, 1], [oh, hyd, -1]]) for(const p of A1){
     let best = null, bd = Infinity; for(const q of A2){ if(q.g === p.g || sg*(q.k - p.k) < 2) continue; const d = Math.hypot(q.c.x - p.c.x, q.c.y - p.c.y, q.c.z - p.c.z); if(d < bd){ bd = d; best = q; } }
-    if(best && bd > 1){ const sp = Math.min(160, bd*0.6); hop.set(p.g, {x:(best.c.x - p.c.x)/bd*sp, y:(best.c.y - p.c.y)/bd*sp, z:(best.c.z - p.c.z)/bd*sp}); } }
+    if(best && bd > 1){ const sp = Math.min(160, bd*0.6, vMax(p.g)); hop.set(p.g, {x:(best.c.x - p.c.x)/bd*sp, y:(best.c.y - p.c.y)/bd*sp, z:(best.c.z - p.c.z)/bd*sp}); } }
   /* each stir lasts 3.5 s, and the last second blends into the next, so nothing has to
      turn round all at once (a sudden switch jolts every molecule, which is real heating) */
   const PER = 3.5/Math.pow(S, 0.75), BL = Math.min(1, PER*0.3), n0 = Math.floor(L3.mixT/PER), tIn = L3.mixT - n0*PER, wNext = tIn > PER - BL ? (t=>t*t*(3 - 2*t))((tIn - (PER - BL))/BL) : 0;
@@ -25941,8 +25970,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 194;
+const VERSION = 195;
 const CHANGELOG = [
+  [195, 'Ethene reacts with HBr and bromine in seconds instead of minutes. Every C=C in the box now gets its chance each moment (before, only one addition could happen anywhere in the box at a time), and while stirring each alkene drifts toward the nearest HBr or Br\u2082, as acids and bases already do. Stirring a mixture with little or no water no longer heats it: the stir and the drift go no faster than about twice each molecule\u2019s own thermal speed (pushed faster, heavy Br\u2082 molecules collided hard enough to heat the box past 1000 K, split the bromine and start side reactions). The heat of an addition goes into the molecules round it.'],
   [194, 'A bug sweep of Mix and react. Excess acid is the excess: with 6 g NaOH and 6 g HCl (0.150 and 0.165 mol), the leftover HCl gives its proton to water, and that is no longer folded into the equation (it read 21 HCl + 20 OH\u207b \u2192 \u2026 + H\u2083O\u207a), so it is NaOH + HCl \u2192 NaCl + H\u2082O with 0.015 mol HCl in excess. Fixed a fault that heated single water molecules to thousands of kelvin and broke them: an Na\u207a kept its ionic bond to an OH\u207b after the OH\u207b had become water, and was dragged into it. Any acid now finds any base that can take its proton (nitric, sulfuric and ethanoic acid with NaOH or KOH, ammonia with HCl or ethanoic acid), so these run to completion instead of stalling half done, and a mix is not called finished while an acid and OH\u207b are both still there. Magnesium in acid goes all the way to Mg\u00b2\u207a, written Mg(s) + 2 HCl(aq) \u2192 MgCl\u2082(aq) + H\u2082(g); salts of any charge are written whole (ZnSO\u2084, Al\u2082(SO\u2084)\u2083). Formulas and ions can be typed (NaOH, HNO\u2083, CH\u2083COOH, NH\u2084\u207a, OH\u207b), a count over 80 says it was cut to 80, and the heat of a neutralisation goes into the water round it.'],
   [193, 'Your own reactants in Mix and react: Custom, at the end of the presets, starts from empty rows for any substances you like, and \u2605 Save this mix keeps a mix as a preset of your own on this device (\u00d7 removes it). The limiting reactant is named by the compound you put in, \u201cNaOH (its OH\u207b) ran out first\u201d, since only the OH\u207b part reacts.'],
   [192, 'Mix and react has a Custom choice for Crowding and Molecules: a slider for how far apart the molecules start (30 to 400 pm) and how many molecules your amounts are scaled to (\u00d70.25 to \u00d74).'],
