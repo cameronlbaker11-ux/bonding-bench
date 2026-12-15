@@ -1894,6 +1894,11 @@ html:not(.boot) .workspace{animation:wsIn .25s ease-out}
 .mx-unitnote{display:flex;gap:7px;align-items:baseline;margin:6px 0 4px;padding:6px 9px;border-radius:9px;background:var(--t3);font-size:12px;line-height:1.4;color:var(--ink-2)}
 .mx-unitnote b{flex:none;padding:1px 7px;border-radius:999px;background:var(--r3d);color:#fff;font:700 11px var(--font-mono)}
 .mx-tally .mx-u{display:inline-block;margin-left:4px;padding:0 6px;border-radius:999px;background:var(--r3);color:var(--r3d);font-weight:700;letter-spacing:.04em}
+
+.mx-conv{display:block;margin-bottom:5px;padding-bottom:5px;border-bottom:1px dashed var(--line);font-family:var(--font-mono);font-size:11.5px}
+
+.st-star{color:var(--r1d);font-weight:700;margin-left:1px}
+.st-starnote{font-style:italic}
 </style>
 
 <div class="app">
@@ -14928,9 +14933,12 @@ function mixScale(){
 function mixScaleNote(){
   const S = mixScale(); if(S.err) return S.err;
   const f = v => v >= 100 ? Math.round(v) : v >= 1 ? +v.toFixed(2) : +v.toPrecision(2);
-  return '<b>Scaled to fit the box:</b> one molecule stands for <b>'+f(S.per)+' mol</b>, so it holds '+
+  /* in grams, show the moles first: equal masses are not equal amounts, which is often the whole point */
+  const conv = (MIX.unit === 'g') ? MIX.rows.map(r=>{ const M = mixMolar(r[0]), v = +r[1]; return M && v > 0 && !/^water$/i.test(String(r[0]).trim()) ? v+' g '+String(r[0]).replace(/[<&]/g, '')+' \u00f7 '+(+M.toFixed(1))+' g/mol = <b>'+(+(v/M).toPrecision(3))+' mol</b>' : ''; }).filter(Boolean) : [];
+  return (conv.length ? '<span class="mx-conv">'+conv.join('<br>')+'</span>' : '')+
+    '<b>Scaled to fit the box:</b> one molecule stands for <b>'+f(S.per)+' mol</b>, so it holds '+
     MIX.rows.map((r, i)=>S.n[i] ? S.n[i]+' '+String(r[0]).replace(/[<&]/g, '') : '').filter(Boolean).join(', ')+
-    '. '+(S.off < 0.005 ? 'Same ratio exactly.' : 'Same ratio to within '+Math.max(1, Math.round(S.off*100))+'%.');
+    '. '+(S.off < 1e-6 ? 'Same ratio exactly.' : 'Same ratio to within '+(S.off < 0.01 ? (+(S.off*100).toFixed(1) || 0.1) : Math.round(S.off*100))+'%.');
 }
 
 /* ---------- the full (molecular) equation, salts written whole ----------
@@ -15018,6 +15026,8 @@ function mixStoichHTML(){
   /* H3O+ and OH- react on contact, so while both are about it is not finished, only slow to meet */
   const both = rows.some(r=>r.b > 0 && /^(H3O|HCl$|HBr$|HI$)/.test(r.L.f)) && rows.some(r=>r.b > 0 && /^(HO|OH)[^a-z0-9]/.test(r.L.f));
   const settled = !both && tNow - MIX.sigT > 2500 && simT - MIX.sigS > 6;
+  /* after a minute, show the result so far anyway, starred: some mixtures take a long time to finish */
+  const late = !settled && MIX.t0 && tNow - MIX.t0 > 60000, shown = settled || late, star = late ? '<sup class="st-star">*</sup>' : '';
   const fm = L => L.f.replace(/^HO(?=[^a-z0-9]|$)/, 'OH').replace(/(\d+)/g, '<sub>$1</sub>').replace(/<sub>(\d+)<\/sub>([+\u2212-])/, '<sup>$1$2</sup>');
   const gcd = (a, b) => b ? gcd(b, a % b) : a;
   const per = MIX.per || 0, ms = v => per ? (v*per >= 100 ? Math.round(v*per) : +(v*per).toPrecision(3))+' mol' : v;
@@ -15040,21 +15050,21 @@ function mixStoichHTML(){
   let h = '<div class="mx-st"><b class="st-h">Stoichiometry</b>';
   if(!used.length || !made.length) return h + guessHTML + '<p class="gm-hint">The equation appears here once something has reacted.</p></div>';
   const all = used.map(r=>r.a - r.b).concat(made.map(r=>r.b - r.a)), g = all.reduce(gcd);
-  const gone = used.filter(r=>r.b === 0), lim0 = settled && gone.length;
+  const gone = used.filter(r=>r.b === 0), lim0 = shown && gone.length;
   const co = r => Math.abs(r.b - r.a)/g, big = Math.max(...all)/g > 12;
   const rk = r => r.L.f === 'H2O' ? 2 : /^(H2|O2|N2|Cl2|CO2)$/.test(r.L.f) ? 1 : 0;
   const side = L => L.slice().sort((p, q)=>rk(p) - rk(q)).map(r=>(co(r) > 1 ? co(r)+' ' : '')+fm(r.L)).join(' + ');
   /* a neutral fragment (OH, H, Cl, O...) is a molecule broken by heat or a spark: a side reaction */
   const frag = r => !r.a && /^(H|O|OH|HO|Cl|Br|I|F|N|C|CH3|H2N|NH2)$/.test(r.L.f);
   const sideP = made.filter(frag);
-  if(!settled){
-    h += '<p class="st-row"><b>Equation</b> still reacting: it appears once nothing has changed for a few seconds. The table above shows what is changing.</p>';
-  } else h += big ? '<p class="st-eq"><span>Overall</span>'+used.map(r=>(r.a - r.b)+' '+fm(r.L)).join(' + ')+' → '+made.map(r=>(r.b - r.a)+' '+fm(r.L)).join(' + ')+'</p><p class="gm-hint">No small whole-number ratio: more than one reaction has happened here, added together.</p>'
-    : (()=>{ const full = settled ? mixFullEq(used.map(r=>[r, co(r)]), made.map(r=>[r, co(r)]), same, rows) : '';
-        return (full ? '<p class="st-eq"><span>Equation</span>'+full+'</p><p class="st-eq st-net"><span>Net ionic</span>' : '<p class="st-eq"><span>Equation</span>')+side(used)+' → '+side(made)+'</p>'; })();
-  if(settled && nH2) h += '<p class="gm-hint">'+(2*nH2)+' hydrogen atoms had not yet paired up; the equation counts them as '+nH2+' H\u2082, which is what they become.</p>';
-  if(settled && nSplit) h += '<p class="gm-hint">'+nSplit+' water molecule'+(nSplit > 1 ? 's were' : ' was')+' split by heat into H and OH (the energy the reaction gives out arrives in one spot). That is a side reaction, so '+(nSplit > 1 ? 'they are' : 'it is')+' counted back as water in the equation.</p>';
-  if(settled && sideP.length) h += '<p class="gm-hint">'+sideP.map(r=>fm(r.L)).join(' and ')+(sideP.length > 1 ? ' are' : ' is a')+' fragment'+(sideP.length > 1 ? 's' : '')+' of a molecule broken apart by heat or a spark: a side reaction, mixed into the equation. Cooler, it would not happen.</p>';
+  if(!shown){
+    h += '<p class="st-row"><b>Equation</b> still reacting: it appears once nothing has changed for a few seconds, or after a minute (marked * if it is still going). The table above shows what is changing.</p>';
+  } else h += big ? '<p class="st-eq"><span>Overall'+star+'</span>'+used.map(r=>(r.a - r.b)+' '+fm(r.L)).join(' + ')+' → '+made.map(r=>(r.b - r.a)+' '+fm(r.L)).join(' + ')+'</p><p class="gm-hint">No small whole-number ratio: more than one reaction has happened here, added together.</p>'
+    : (()=>{ const full = shown ? mixFullEq(used.map(r=>[r, co(r)]), made.map(r=>[r, co(r)]), same, rows) : '';
+        return (full ? '<p class="st-eq"><span>Equation'+star+'</span>'+full+'</p><p class="st-eq st-net"><span>Net ionic'+star+'</span>' : '<p class="st-eq"><span>Equation'+star+'</span>')+side(used)+' → '+side(made)+'</p>'; })();
+  if(shown && nH2) h += '<p class="gm-hint">'+(2*nH2)+' hydrogen atoms had not yet paired up; the equation counts them as '+nH2+' H\u2082, which is what they become.</p>';
+  if(shown && nSplit) h += '<p class="gm-hint">'+nSplit+' water molecule'+(nSplit > 1 ? 's were' : ' was')+' split by heat into H and OH (the energy the reaction gives out arrives in one spot). That is a side reaction, so '+(nSplit > 1 ? 'they are' : 'it is')+' counted back as water in the equation.</p>';
+  if(shown && sideP.length) h += '<p class="gm-hint">'+sideP.map(r=>fm(r.L)).join(' and ')+(sideP.length > 1 ? ' are' : ' is a')+' fragment'+(sideP.length > 1 ? 's' : '')+' of a molecule broken apart by heat or a spark: a side reaction, mixed into the equation. Cooler, it would not happen.</p>';
   /* limiting and excess */
   /* A strong acid gives its proton to water first, so on the bench it always runs out,
      even when it is the one in excess. What it really has left is the H3O+ it made
@@ -15072,7 +15082,7 @@ function mixStoichHTML(){
   if(lim){
     const ties = goneE.filter(e=>Math.abs(e.a/coE(e) - lim.a/coE(lim)) < 1e-9), ext = lim.a/coE(lim);
     const nm = e => fm(e.r.L);
-    h += '<p class="st-row"><b>Limiting</b> '+(ties.length > 1 ? ties.map(nm).join(' and ')+' ran out together: they were in exactly the right ratio. ' : nm(lim)+' ran out first: ')+
+    h += '<p class="st-row"><b>Limiting'+star+'</b> '+(ties.length > 1 ? ties.map(nm).join(' and ')+' ran out together: they were in exactly the right ratio. ' : nm(lim)+' ran out first: ')+
       ms(lim.a)+' '+nm(lim)+' at the start ÷ '+coE(lim)+' = '+(per ? ms(ext)+' of reaction' : anaRnd(ext, 2)+' rounds of the reaction')+'.</p>';
     const left = eff.filter(e=>!ties.includes(e) && e.left > 0);
     if(left.length) h += '<p class="st-row"><b>In excess</b> '+left.map(e=>ms(e.left)+' '+nm(e)+' left over'+(e.asH3O ? (e.left > e.asH3O ? ' (mostly as' : ' (as')+' H₃O⁺: a strong acid gives its proton to water)' : '')).join(', ')+'</p>';
@@ -15103,8 +15113,9 @@ function mixStoichHTML(){
       ' The table counts the ions one by one, as a net ionic equation does.</p>';
   }
   MIX.lastMade = er.filter(r=>r.b > r.a).map(r=>({f:r.L.f.replace(/^HO(?=[^a-zA-Z0-9]|$)/, 'OH'), n:r.b - r.a}));
-  h += mixGoalHTML(er, settled);
+  h += mixGoalHTML(er, shown);
   if(same.length) h += '<p class="gm-hint">Unchanged: '+same.slice(0, 5).map(r=>fm(r.L)).join(', ')+(same.some(r=>/[+\u2212\u207a\u207b-]$/.test(r.L.f)) ? ' (spectator ions: there at the start and the end, so they are left out of the net equation)' : '')+'.</p>';
+  if(late) h += '<p class="gm-hint st-starnote"><sup class="st-star">*</sup> Still reacting after a minute: this is the result so far, and it may still change.</p>';
   return h + '</div>';
 }
 function labDrop(n){
@@ -20366,6 +20377,12 @@ function l3AcidBase(dt){
   }
   /* proton transfer */
   const bases = A.filter(b=>L3_DONOR[EL[b.e].sym] && l3BasePKa(b) != null);
+  /* where the hydronium and hydroxide oxygens are, for the proton relay below */
+  const hydO = [], ohO = [];
+  for(const o of A){ if(EL[o.e].sym !== 'O') continue; const q = (o.fq||0) + (o.ion||0); if(!q) continue;
+    const nH = l3Bonds(o).filter(b=>b.type === 'covalent' && EL[(l3Find(l3Other(b, o.id))||{e:0}).e].sym === 'H').length, nC = l3Bonds(o).filter(b=>b.type === 'covalent').length;
+    if(q > 0 && nH === 3 && nC === 3) hydO.push(o); else if(q < 0 && nH === 1 && nC === 1) ohO.push(o); }
+  const relay = hydO.length && ohO.length, nearest = (p, list) => { let m = Infinity; for(const o of list){ const d = Math.hypot(o.x-p.x, o.y-p.y, o.z-p.z); if(d < m) m = d; } return m; };
   if(bases.length) for(const h of A){
     if(EL[h.e].sym !== 'H' || h.ion) continue;
     const hb = l3Bonds(h).filter(b=>b.type === 'covalent'); if(hb.length !== 1) continue;
@@ -20393,7 +20410,18 @@ function l3AcidBase(dt){
          so the proton being watched stays put. */
       const same = Math.abs(gap) < 0.5;
       if(same && STEP.on) continue;
-      if(same) rate *= 0.005;
+      /* ...except when it carries the charge toward its partner: with both H3O+ and OH-
+         in the water, a hop from an H3O+ to a water nearer the OH- (or from a water to an
+         OH- that brings the OH- nearer an H3O+) goes at full speed. That is the relay
+         that makes neutralisation in water so fast: the charges travel along chains of
+         hydrogen-bonded waters, far faster than whole ions could swim. */
+      let toward = false;
+      if(same && relay){
+        const qa = (a.fq||0) + (a.ion||0), qb = (b.fq||0) + (b.ion||0);
+        if(qa > 0 && hydO.includes(a)) toward = nearest(b, ohO) < nearest(a, ohO) - 30;
+        else if(qb < 0 && ohO.includes(b)) toward = nearest(a, hydO) < nearest(b, hydO) - 30;
+      }
+      if(same && !toward) rate *= 0.005;
       /* near equilibrium (H2SO4 and water, 1.3 pKa apart) the proton goes back
          and forth; both ways are slowed alike, so where the balance sits is
          unchanged, but it does not flicker to and fro several times a second */
@@ -25796,8 +25824,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 190;
+const VERSION = 191;
 const CHANGELOG = [
+  [191, 'Neutralisation finishes: in water an H\u2083O\u207a passes its proton to the next water, and that one to the next (the Grotthuss relay), so the charge travels far faster than the ion could. The bench now runs that relay at full speed whenever it carries an H\u2083O\u207a toward an OH\u207b, so the last few no longer wander apart for minutes. In grams, Mix and react shows each mass turned into moles first (6 g NaOH is 0.15 mol, 6 g HCl is 0.165 mol), which is why equal masses leave some acid over. After a minute of reacting, the equation and limiting reactant show anyway, marked * as still reacting.'],
   [190, 'Stoichiometry challenges for a class: in Teach (or at the bottom of Mix and react), run a reaction once, choose a product and how much of it, and copy a link. Students who open it choose the amounts themselves and are told, when the reaction settles, whether they made the right amount with nothing left over, and what was off if not. Mix and react has a chart of the amounts over time, and in moles a highlighted note says how many moles each molecule stands for, which is why the numbers can be decimals. When the box is squeezed, the walls push whole molecules, so no bond is pulled apart. The page no longer flashes the old flat bench while it starts. The limiting reactant is right with a strong acid: HCl always gives its proton to water, so it used to look used up even in excess; now 3 mol HCl with 2 mol NaOH says NaOH ran out and 1 mol of acid is left over, as H\u2083O\u207a.'],
   [189, 'Equation fixes from a sweep of every Mix and react preset. Sodium + water now reads 2 Na(s) + 2 H\u2082O(l) \u2192 2 NaOH(aq) + H\u2082(g): hydrogen atoms that have not yet paired are counted as H\u2082, and a metal ion made with an anion is written as the salt. Gases get (g) and metals (s), and water and gases go last on each side, as in a textbook.'],
   [188, 'Stir has a Vigorous setting: faster, smaller swirls that change direction more often, for slow reactions. The Stir button goes off, gentle, vigorous, off (or press M), and Mix and react has Off, Gentle and Vigorous. A Clear button sits on the bench bar, one click with Undo to bring it back. Games has moved into More. Mix and react: the walls close in without a false “piston stalled” warning, option chips and buttons no longer wrap, and the reaction banner no longer announces dissolved ions brushing past each other as reactions. A dissolved ion’s card says dissolved (aq) instead of solid.'],
