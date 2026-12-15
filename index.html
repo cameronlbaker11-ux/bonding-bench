@@ -1660,12 +1660,93 @@ abbr.gl{text-decoration:none;border-bottom:1px dotted currentColor;cursor:help}
 .slider .note{line-height:1.35}
 .l3-charts{padding:6px 7px 3px;margin-bottom:8px}.l3-charts canvas{height:118px}
 @media (max-width:1180px){ .bar{gap:7px;padding-left:12px;padding-right:12px} .brand .tag{letter-spacing:.05em} .bar .ghost-btn{padding:5px 8px} .stats{gap:8px} }
+/* ---------- a little colour: a soft rainbow, light on saturation ----------
+   Seven pastel hues, each with a deeper partner for text, used to tell things apart
+   at a glance: the top bar's buttons, the left panel's sections, the tool rail's
+   groups, the right panel's tabs and molecule cards. */
+:root{
+  --r1:#FBE3E1;--r1d:#C0503A;   /* rose */
+  --r2:#FCEBD9;--r2d:#B5651D;   /* peach */
+  --r3:#FBF3D3;--r3d:#9A7A10;   /* butter */
+  --r4:#E2F3E4;--r4d:#2E7D4F;   /* mint */
+  --r5:#DDF0F1;--r5d:#2A7A78;   /* sea */
+  --r6:#E2EAFC;--r6d:#2F5BEA;   /* sky */
+  --r7:#EDE4F8;--r7d:#7A48B8;   /* lilac */
+  --rainbow:linear-gradient(90deg,#F2A7A0,#F6C08E,#F2DC8A,#A9DDB2,#9FD5D6,#A8BEF5,#C9AEEE);
+}
+.bar{position:relative;border-bottom-color:transparent}
+.bar::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:3px;background:var(--rainbow);pointer-events:none}
+/* top bar: each button its own colour */
+.bar .ghost-btn{border-color:transparent;font-weight:600}
+.help-btn{background:var(--r6)!important;border-color:transparent!important;color:var(--r6d)!important}
+.show-btn{background:var(--r1);color:var(--r1d)}
+.play-btn{background:var(--r2)}
+.lab-btn{background:var(--r5)}
+.course-btn{background:var(--r3);color:var(--r3d)}
+.teach-btn{background:var(--r7)}
+#shareBtn{background:var(--r4);color:var(--r4d)}
+#acctBtn{background:var(--r7);color:var(--r7d)}
+#moreBtn{background:var(--sunk);color:var(--ink-2)}
+.bar .ghost-btn:hover{filter:saturate(1.5) brightness(.98);border-color:transparent;transform:translateY(-1px)}
+.course-btn.on{background:var(--r5d)!important;color:#fff!important}
+/* the brand: the hexagon picks up the rainbow */
+.brand svg polygon{stroke:url(#bsRainbow)}
+/* left panel: a coloured dot for each section, and its colour when open */
+#left3d .l3-sec > summary .sec-t{display:flex;align-items:center;gap:9px}
+#left3d .l3-sec > summary .sec-t::before{content:'';flex:none;width:10px;height:10px;border-radius:50%;background:var(--sc,#C9CDD2);box-shadow:0 0 0 3px var(--sct,#F0F0EB)}
+#left3d .l3-sec[data-sec=show]{--sc:#7FA0F2;--sct:var(--r6);--scd:var(--r6d)}
+#left3d .l3-sec[data-sec=mol]{--sc:#7CC792;--sct:var(--r4);--scd:var(--r4d)}
+#left3d .l3-sec[data-sec=rx]{--sc:#EE8E84;--sct:var(--r1);--scd:var(--r1d)}
+#left3d .l3-sec[data-sec=gear]{--sc:#F0B060;--sct:var(--r2);--scd:var(--r2d)}
+#left3d .l3-sec[data-sec=more]{--sc:#B597E6;--sct:var(--r7);--scd:var(--r7d)}
+#left3d .l3-sec[data-sec=vault]{--sc:#E6C84E;--sct:var(--r3);--scd:var(--r3d)}
+#left3d .l3-sec[open] > summary{color:var(--scd,var(--accent))}
+#left3d .l3-sec > summary:hover{background:var(--sct,var(--sunk))}
+#left3d .l3-pres button:hover{background:var(--sct,var(--sunk));border-color:var(--sc,var(--line))}
+/* the temperature slider gets a warmer, wider bar */
+#left3d .temp-range{height:6px}
+/* tool rail: building tools sky, heat rose, cool sea, the rest lilac */
+.l3-tools .tool[data-l3tool=bond],.l3-tools .tool[data-l3tool=break],.l3-tools .tool[data-l3tool=remove],.l3-tools .tool[data-l3tool=addh]{color:var(--r6d)}
+.l3-tools .tool[data-l3tool=spark]{color:var(--r1d)}
+.l3-tools .tool[data-l3tool=cool]{color:var(--r5d)}
+.l3-tools .tool[data-l3tool=copy],.l3-tools .tool[data-l3tool=eplus],.l3-tools .tool[data-l3tool=eminus],.l3-tools .tool[data-l3tool=measure],.l3-tools .tool[data-l3tool=focus],.l3-tools .tool[data-l3tool=pin],.l3-tools .tool[data-l3tool=photon],.l3-tools .tool[data-l3tool=field],.l3-tools .tool[data-l3tool=neutron]{color:var(--r7d)}
+.l3-tools .tool[data-l3tool=bond]:hover,.l3-tools .tool[data-l3tool=break]:hover,.l3-tools .tool[data-l3tool=remove]:hover,.l3-tools .tool[data-l3tool=addh]:hover{background:var(--r6)}
+.l3-tools .tool[data-l3tool=spark]:hover{background:var(--r1)}
+.l3-tools .tool[data-l3tool=cool]:hover{background:var(--r5)}
+.l3-tools .tool.on{color:#fff!important;background:var(--ink)}
+.l3-tools .tool[data-l3tool=spark].on{background:var(--r1d)}
+.l3-tools .tool[data-l3tool=cool].on{background:var(--r5d)}
+.l3-tools .tool[data-l3tool=bond].on,.l3-tools .tool[data-l3tool=break].on,.l3-tools .tool[data-l3tool=remove].on,.l3-tools .tool[data-l3tool=addh].on{background:var(--r6d)}
+/* the bench's top row */
+.l3-bar [data-l3="menu-disp"]{background:var(--r6)!important;color:var(--r6d)}
+.l3-bar .l3-step{background:var(--r3)!important;color:var(--r3d)}
+.l3-bar .l3-mix{background:var(--r5)!important;color:var(--r5d)}
+.l3-bar .l3-mix.on{background:var(--r5d)!important;color:#fff}
+.l3-bar .l3-step.on{background:var(--r3d)!important;color:#fff}
+/* right panel: each tab its colour, and the molecule cards in turn */
+.tabs button:nth-child(7n+1){--tc:var(--r6d)}.tabs button:nth-child(7n+2){--tc:var(--r4d)}.tabs button:nth-child(7n+3){--tc:var(--r2d)}
+.tabs button:nth-child(7n+4){--tc:var(--r7d)}.tabs button:nth-child(7n+5){--tc:var(--r1d)}.tabs button:nth-child(7n+6){--tc:var(--r5d)}.tabs button:nth-child(7n+7){--tc:var(--r3d)}
+.tabs button.on{color:var(--tc,var(--ink))}
+.tabs button::after{background:var(--tc,var(--ink));height:3px}
+.panel.right .readout > .mol{border-left:4px solid var(--mc);background:var(--mt)!important}
+.panel.right .readout > .mol:nth-child(6n+1){--mc:#A8BEF5;--mt:#F4F7FE}
+.panel.right .readout > .mol:nth-child(6n+2){--mc:#A9DDB2;--mt:#F3FAF4}
+.panel.right .readout > .mol:nth-child(6n+3){--mc:#F6C08E;--mt:#FEF7F0}
+.panel.right .readout > .mol:nth-child(6n+4){--mc:#C9AEEE;--mt:#F8F4FD}
+.panel.right .readout > .mol:nth-child(6n+5){--mc:#F2A7A0;--mt:#FEF4F3}
+.panel.right .readout > .mol:nth-child(6n+6){--mc:#9FD5D6;--mt:#F2FAFA}
+/* welcome tiles: a wash of their own colour */
+.wel-tile{background:linear-gradient(180deg,color-mix(in srgb,var(--wc) 9%,#fff),#fff 70%)}
+.wel-tile:hover{background:linear-gradient(180deg,color-mix(in srgb,var(--wc) 15%,#fff),#fff 80%)}
+/* cards that float over the bench pick up the rainbow along their top */
+#gameCard,#labCard,#expCard,#demoCard{border-top:0;background-image:linear-gradient(var(--surface),var(--surface)),var(--rainbow);background-origin:border-box;background-clip:padding-box,border-box;border-top:3px solid transparent}
+.sheet{border-top:3px solid transparent;background-image:linear-gradient(var(--surface),var(--surface)),var(--rainbow);background-origin:border-box;background-clip:padding-box,border-box}
 </style>
 
 <div class="app">
   <header class="bar">
     <div class="brand">
-      <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true" fill="none" stroke="#16181C" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round"><path d="M9.83 13.39V3.9"/><polygon points="9.83,18.85 9.83,13.39 14.56,10.66 19.29,13.39 19.29,18.85 14.56,21.58"/><circle cx="9.83" cy="3.9" r="1.95" fill="#2F5BEA" stroke="none"/></svg>
+      <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true" fill="none" stroke="#16181C" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round"><path d="M9.83 13.39V3.9"/><defs><linearGradient id="bsRainbow" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E77F74"/><stop offset=".35" stop-color="#E9B04F"/><stop offset=".65" stop-color="#5DB37A"/><stop offset="1" stop-color="#7E62D6"/></linearGradient></defs><polygon points="9.83,18.85 9.83,13.39 14.56,10.66 19.29,13.39 19.29,18.85 14.56,21.58"/><circle cx="9.83" cy="3.9" r="1.95" fill="#2F5BEA" stroke="none"/></svg>
       <div>
         <h1>Bonding Sandbox</h1>
         <span class="eyebrow tag">Chemistry lab &middot; all 118 elements &middot; <a class="about-link" href="about.html">About &amp; privacy</a></span>
@@ -24868,8 +24949,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 176;
+const VERSION = 177;
 const CHANGELOG = [
+  [177, 'More colour: a soft rainbow, light on saturation. A rainbow line runs under the top bar, and each button there has its own pastel. The left panel\u2019s sections each have a coloured dot (and take its colour when open), the tools are coloured by kind (building blue, heat rose, cool sea, the rest lilac), the right panel\u2019s tabs and molecule cards take turns through the rainbow, the welcome choices are washed in their own colours, and windows and cards have a rainbow edge along the top. The logo\u2019s hexagon picks up the rainbow too.'],
   [176, 'Friendlier for a first visit. It opens on six plain choices (watch a reaction, play a game, run an experiment, build your own, take the course, see everything), with the one-minute tour as a link rather than the first thing you meet. The tool rail shows the seven everyday tools (move, bond, break, delete, add H, heat, cool); the rest are under More tools. The left panel has four sections: Molecules, Reactions, Equipment and More to try (box and pressure, air, crystals and metals, nuclear), plus your saved compounds once you have some. The periodic table opens on the larger common elements, with All 118 one click away. Challenges are only earned by what you do, not by the molecules already on the bench, and the "new idea" pop-ups wait until you have had a moment to look round. Mix is now called Stir.'],
   [175, 'Classes, with an optional account. Everything stays free with no account; signing in is only for classes. A teacher makes a class and gets a six-letter code (with a join link, a full-screen code for the board, and Google Classroom and email buttons), assigns experiments from Teacher tools, and sees a live table of every student: which step they are on, how many questions they got right, when they last worked, and their answers. Students join with the code, see what is assigned, and can stop and carry on later; their progress saves as they go. Sharing an experiment link is easier too: Google Classroom and email buttons next to the link.'],
   [174, 'Teacher experiments ask for more. A step can now list several things to do before a student can go on: build a molecule (or several, from atoms only), wait for a product to form or a substance to be used up, reach or hold a temperature, click on a molecule or element, switch on a label, watch for a while, answer a question right (with another try) or write an answer of a set length, all at once or one at a time in order. While a student works, the bench gives them only what the step needs, or what the teacher chose: just the elements for the molecule, no menus, no other modes. The lesson, experiment, game and lab cards can be dragged by their top edge, and stay where you put them (double-click the edge to put one back). Quieter still: the labels and sections on the left keep their descriptions as tooltips.'],
