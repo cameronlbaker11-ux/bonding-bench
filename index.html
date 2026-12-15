@@ -1920,6 +1920,7 @@ html:not(.boot) .workspace{animation:wsIn .25s ease-out}
 .mx-water{display:inline-flex;align-items:center;gap:2px;margin-left:auto;background:var(--t5);border-radius:10px;padding:2px}
 .mx-water i{font-style:normal;font-size:12px;color:var(--ink-2);padding:0 5px}
 .mx-water .gm-btn{min-width:30px;padding:4px 8px}
+#labCard .mx-water .gm-btn.mx-wwarn{background:#fde7c8;border-color:#e9b56b;color:#8a5212}
 </style>
 
 <div class="app">
@@ -14820,7 +14821,7 @@ function mixReact(){
   }
   atoms.forEach(([sym, n])=>{ for(let i=0;i<n;i++) l3Add(sym); });
   if(MIX.stir){ try{ l3MixToggle(true, MIX.pow || 'gentle'); }catch(e){} }
-  MIX.water = 0;
+  MIX.water = 0; MIX.wMade = 0; MIX.wArm = 0;
   MIX.start = mixTally(); MIX.started = true; MIX.t0 = performance.now(); MIX.guess = null; MIX.seen = new Map(); MIX.ustart = mixUnitTally(); MIX.hist = []; MIX.histS = L3.simT || 0; MIX.goalDone = false;
   try{ renderLeft3D(); l3Build(); l3FitView(true); }catch(e){}
   const names = list.map(x=>String(x[2].n).toLowerCase());
@@ -14835,6 +14836,21 @@ function mixReact(){
    molecules). It counts as part of what went in, not as made or used: the start of the tally
    moves with it, so the table and the equation stay about the reaction. Only free water comes
    out, never a water bound to an ion or to a metal, and the walls follow so it stays a liquid. */
+/* How the water in the box splits: what you put in (and poured since) against what the
+   reaction made. Taking water out comes from your own water first; once the next splash
+   would reach the reaction's water, the − button turns amber and the click stops short. */
+function mixWaterSplit(){
+  const now = mixUnitTally(), w = now.get('H2O|0'), s0 = MIX.ustart && MIX.ustart.get('H2O|0');
+  const nW = w ? w.c : 0, inW = s0 ? s0.c : 0, made = Math.max(0, nW - inW);
+  return {nW, inW, made, inLeft:nW - made, n:Math.max(3, Math.round(nW*0.1))};
+}
+function mixWaterWarn(){
+  const b = document.querySelector('#labCard [data-lb="mxwater:-1"]'); if(!b || !MIX.started || !L3.atoms.length) return;
+  const W = mixWaterSplit(), hot = W.made > 0 && W.n > W.inLeft;
+  const per = MIX.per || 0, amt = k => per ? +(k*per).toPrecision(3)+' mol' : k+' molecule'+(k === 1 ? '' : 's');
+  b.classList.toggle('mx-wwarn', hot);
+  b.title = hot ? (W.inLeft > 0 ? 'Only '+amt(W.inLeft)+' of your own water is left: after that, this takes out water the reaction made ('+amt(W.made)+')' : 'All the water left that is not yours was made by the reaction ('+amt(W.made)+'): taking it out removes product') : 'Take out some water';
+}
 function mixWater(dir){
   const msg = el('mxMsg');
   if(!MIX.started || !MIX.ustart){ return; }
@@ -14854,21 +14870,38 @@ function mixWater(dir){
     if(done){ const f = Math.cbrt((N0 + done)/Math.max(1, N0)); L3.boxTo = Math.min(3500, (L3.boxTo || L3.box)*f); if(L3.boxTo > L3.box) L3.box = L3.boxTo; }
   } else {
     if(!free.length){ if(msg) msg.textContent = nW ? 'No free water to take out: every water left is holding on to an ion.' : 'There is no water in the box to take out.'; return; }
-    const out = free.sort(()=>Math.random() - 0.5).slice(0, n), ids = new Set(out.flat().map(a=>a.id));
+    /* your own water goes first; the reaction's water only after a warning and a second click */
+    const W = mixWaterSplit(); let take = n;
+    if(W.made > 0 && n > W.inLeft){
+      const armed = MIX.wArm && performance.now() - MIX.wArm < 8000;
+      if(!armed && W.inLeft > 0){ take = W.inLeft; MIX.wArm = performance.now(); MIX.wWarn = 'That was the last of your own water. The rest ('+amt(W.made)+') was made by the reaction: press \u2212 again to take product out.'; }
+      else if(!armed){ MIX.wArm = performance.now(); if(msg) msg.innerHTML = '<b>Heads up:</b> '+(W.inLeft > 0 ? 'most of' : 'all')+' the water left ('+amt(W.made)+') was made by the reaction. Press \u2212 again within a few seconds to take it out anyway: it comes off the water made.'; sfx('turn'); mixWaterWarn(); return; }
+      else { MIX.wArm = 0; }
+    }
+    MIX.wFromMade = Math.max(0, Math.min(take, free.length) - Math.max(0, W.inLeft));
+    const out = free.sort(()=>Math.random() - 0.5).slice(0, take), ids = new Set(out.flat().map(a=>a.id));
     L3.bonds = L3.bonds.filter(b=>!ids.has(b.a) && !ids.has(b.b)); L3.atoms = L3.atoms.filter(a=>!ids.has(a.id)); L3.bv = (L3.bv||0) + 1;
     done = out.length;
     const N0 = units.length; if(N0 > done){ L3.boxTo = Math.max(300, L3.box*Math.cbrt((N0 - done)/N0)); MIX.closing = true; MIX.closeAt = L3.simT||0; }
   }
   if(!done) return;
   /* the water is an input: move the start of the tally with it */
+  const fromMade = dir < 0 ? Math.min(done, MIX.wFromMade || 0) : 0, inPart = done - fromMade;
   const k = 'H2O|0', e = MIX.ustart.get(k);
-  if(e) e.c = Math.max(0, e.c + dir*done); else if(dir > 0) MIX.ustart.set(k, {c:done, L:{f:'H2O', n:'water'}, mass:18.02});
-  if(MIX.start){ const e2 = MIX.start.get(k); if(e2) e2.c = Math.max(0, e2.c + dir*done); }
-  MIX.water = (MIX.water||0) + dir*done; MIX.sig = null;
+  if(e) e.c = Math.max(0, e.c + dir*inPart); else if(dir > 0) MIX.ustart.set(k, {c:done, L:{f:'H2O', n:'water'}, mass:18.02});
+  if(MIX.start){ const e2 = MIX.start.get(k); if(e2) e2.c = Math.max(0, e2.c + dir*inPart); }
+  MIX.water = (MIX.water||0) + dir*inPart; MIX.wMade = (MIX.wMade||0) + fromMade; MIX.sig = null; MIX.wFromMade = 0;
   try{ l3Build(); }catch(e){}
   sfx(dir > 0 ? 'drop' : 'turn');
-  if(msg) msg.textContent = (dir > 0 ? 'Poured in ' : 'Took out ')+amt(done)+' of water'+(MIX.water ? ' ('+(MIX.water > 0 ? '+' : '\u2212')+amt(Math.abs(MIX.water))+' since React)' : '')+'. Water is counted with what went in, so the tally still shows only the reaction.';
+  if(msg){
+    if(fromMade) msg.innerHTML = 'Took out '+amt(done)+' of water, '+amt(fromMade)+' of it made by the reaction: the tally now shows that much less water made ('+amt(MIX.wMade)+' of product removed so far).';
+    else if(MIX.wWarn) msg.innerHTML = 'Took out '+amt(done)+' of water. <b>Heads up:</b> '+MIX.wWarn;
+    else msg.textContent = (dir > 0 ? 'Poured in ' : 'Took out ')+amt(done)+' of water'+(MIX.water ? ' ('+(MIX.water > 0 ? '+' : '\u2212')+amt(Math.abs(MIX.water))+' since React)' : '')+'. Water is counted with what went in, so the tally still shows only the reaction.';
+  }
+  MIX.wWarn = '';
   labTick();
+  /* say so as soon as the next splash would reach the reaction's water */
+  if(msg && !fromMade && dir < 0 && document.querySelector('#labCard .mx-wwarn') && !/Heads up/.test(msg.textContent)) msg.innerHTML += ' <b>Heads up:</b> the next \u2212 reaches water the reaction made.';
 }
 function mixSpark(){ try{ const keep = L3.tool; L3.tool = 'spark'; l3ToolClick(null, 0, 0); L3.tool = keep; }catch(e){} sfx('turn'); }
 function mixTallyHTML(){
@@ -15263,7 +15296,7 @@ function labRecord(){
 }
 function labTick(){
   if(!LAB.on){ clearInterval(LAB.timer); return; }
-  if(LAB.kind === 'mix'){ const t = el('mxTally'); if(t && MIX.started){ const h = mixTallyHTML(); if(t._h !== h){ t.innerHTML = h; t._h = h; } } return; }
+  if(LAB.kind === 'mix'){ const t = el('mxTally'); if(t && MIX.started){ const h = mixTallyHTML(); if(t._h !== h){ t.innerHTML = h; t._h = h; } mixWaterWarn(); } return; }
   if(LAB.kind === 'titr'){
     const r = labPH(), last = LAB.trace[LAB.trace.length-1]; last[1] = r.pH;        /* the newest drop is still reacting: its point moves */
     if(LAB.eq == null && LAB.drops > 0 && r.net <= 0) { LAB.eq = LAB.drops; }
@@ -26040,8 +26073,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 196;
+const VERSION = 197;
 const CHANGELOG = [
+  [197, 'Taking water out of Mix and react now comes from the water you put in first. The \u2212 button turns amber, with a heads-up, once the next press would reach water the reaction made. The click that empties your own water stops there. Taking out product water needs a second press, and the tally then shows that much less water made.'],
   [196, 'Water in or out while it reacts: in Mix and react, once you press React, a \u2212 Water + control pours in or takes out a tenth of the water. It counts as part of what went in, so the tally and the equation stay about the reaction. Bug sweep: in the titration and conductivity labs the walls close in round the water, so a salt dissolves at once and lights the bulb (it had sat as a solid for half a minute in a box so big the water was a vapour); the walls stop only if the contents push back for a while, not at one bump; the gas lab averages pressure and temperature over a few seconds, so P \u00d7 V holds steady; after Clear the tally says the bench was cleared instead of everything being used up; a class challenge is judged only on a finished reaction; the metal crystal demo starts from an empty bench (iron and copper had been built on top of what was there, and ran at thousands of kelvin).'],
   [195, 'Ethene reacts with HBr and bromine in seconds instead of minutes. Every C=C in the box now gets its chance each moment (before, only one addition could happen anywhere in the box at a time), and while stirring each alkene drifts toward the nearest HBr or Br\u2082, as acids and bases already do. Stirring a mixture with little or no water no longer heats it: the stir and the drift go no faster than about twice each molecule\u2019s own thermal speed (pushed faster, heavy Br\u2082 molecules collided hard enough to heat the box past 1000 K, split the bromine and start side reactions). The heat of an addition goes into the molecules round it.'],
   [194, 'A bug sweep of Mix and react. Excess acid is the excess: with 6 g NaOH and 6 g HCl (0.150 and 0.165 mol), the leftover HCl gives its proton to water, and that is no longer folded into the equation (it read 21 HCl + 20 OH\u207b \u2192 \u2026 + H\u2083O\u207a), so it is NaOH + HCl \u2192 NaCl + H\u2082O with 0.015 mol HCl in excess. Fixed a fault that heated single water molecules to thousands of kelvin and broke them: an Na\u207a kept its ionic bond to an OH\u207b after the OH\u207b had become water, and was dragged into it. Any acid now finds any base that can take its proton (nitric, sulfuric and ethanoic acid with NaOH or KOH, ammonia with HCl or ethanoic acid), so these run to completion instead of stalling half done, and a mix is not called finished while an acid and OH\u207b are both still there. Magnesium in acid goes all the way to Mg\u00b2\u207a, written Mg(s) + 2 HCl(aq) \u2192 MgCl\u2082(aq) + H\u2082(g); salts of any charge are written whole (ZnSO\u2084, Al\u2082(SO\u2084)\u2083). Formulas and ions can be typed (NaOH, HNO\u2083, CH\u2083COOH, NH\u2084\u207a, OH\u207b), a count over 80 says it was cut to 80, and the heat of a neutralisation goes into the water round it.'],
