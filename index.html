@@ -1771,6 +1771,29 @@ abbr.gl{text-decoration:none;border-bottom:1px dotted currentColor;cursor:help}
 /* the "select this kind" box looks like a box until it is ticked */
 .mol-acts .mol-pick:not(.on)::before{content:'';width:9px;height:9px;border:1.4px solid currentColor;border-radius:3px}
 .mol-acts .mol-pick:not(.on):hover{color:var(--accent);border-color:var(--accent)}
+
+/* Course fork, side trips */
+.fork-menu{position:fixed;z-index:95;width:320px;background:var(--surface);border-radius:14px;box-shadow:var(--shadow-l);padding:10px;border:1px solid var(--line);
+  background-image:linear-gradient(var(--surface),var(--surface)),var(--rainbow);background-origin:border-box;background-clip:padding-box,border-box;border-top:3px solid transparent}
+.fork-menu .eyebrow{display:block;margin:2px 6px 6px}
+.fork-menu button{display:block;width:100%;text-align:left;border:0;border-radius:10px;padding:9px 11px;margin:0 0 5px;cursor:pointer;font:inherit}
+.fork-menu button b{display:block;font:600 14px var(--font-ui);color:var(--ink)}
+.fork-menu button span{display:block;font-size:12px;color:var(--ink-2);line-height:1.35;margin-top:2px}
+.fork-menu .fk-course{background:var(--t5)}.fork-menu .fk-learn{background:var(--t6)}.fork-menu .fk-prac{background:var(--t7)}
+.fork-menu button:hover{filter:saturate(1.8) brightness(.98)}
+.fork-menu .fk-note{margin:4px 6px 0;font-size:11.5px;color:var(--muted)}
+.crs-also{margin:12px 0 4px}
+.crs-also > div{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.crs-also button{border:0;border-radius:10px;padding:6px 10px;text-align:left;cursor:pointer;font:12.5px var(--font-ui);color:var(--ink);flex:1 1 140px}
+.crs-also button b{display:block;font:600 10px var(--font-mono);letter-spacing:.06em;text-transform:uppercase;margin-bottom:1px}
+.crs-also .ca-learn{background:var(--t6)}.crs-also .ca-learn b{color:var(--r6d)}
+.crs-also .ca-lab{background:var(--t4)}.crs-also .ca-lab b{color:var(--r4d)}
+.crs-also .ca-ana{background:var(--t2)}.crs-also .ca-ana b{color:var(--r2d)}
+.crs-also button:hover{filter:saturate(1.8) brightness(.98)}
+.side-back{display:block;width:100%;text-align:left;margin:6px 0 4px;padding:7px 10px;border:0;border-radius:9px;background:var(--t5);color:var(--r5d);font:600 12.5px var(--font-ui);cursor:pointer;flex-basis:100%;order:5}
+.side-back:hover{filter:saturate(1.8)}
+.ld-head,.ana-head{flex-wrap:wrap}
+.ana-acts{display:flex;gap:6px;align-items:center}
 </style>
 
 <div class="app">
@@ -1792,8 +1815,8 @@ abbr.gl{text-decoration:none;border-bottom:1px dotted currentColor;cursor:help}
     <button class="ghost-btn help-btn" id="helpBtn" type="button" title="Find any feature: type what you want to do (press /)">How do I&hellip;?</button>
     <button class="ghost-btn show-btn" id="showBtn" type="button" title="One-click demonstrations of everything the bench can do">Showcase</button>
     <button class="ghost-btn play-btn" id="playBtn" type="button" title="Games: predict what a reaction does, or build molecules from atoms against the clock">Games</button>
-    <button class="ghost-btn lab-btn" id="labBtn" type="button" title="Experiments to run yourself: a titration and the gas laws, with live charts">Labs</button>
-    <button class="ghost-btn course-btn" id="courseBtn" type="button" title="A whole chemistry course taught on the bench: lessons, guided bench time and free bench time">Course</button>
+    <button class="ghost-btn lab-btn" id="labBtn" type="button" title="Experiments to run yourself (mix and react, a titration, the gas laws, conductivity) and Analyse, for looking at compounds in depth">Labs</button>
+    <button class="ghost-btn course-btn" id="courseBtn" type="button" aria-haspopup="true" aria-expanded="false" title="The chemistry course, Learn mode (one reaction at a time) and practice questions">Course ▾</button>
     <button class="ghost-btn ana-btn" id="anaBtn" type="button" title="Look at one to four compounds in depth: structure, bonds, shape, electrons, polarity, acids and bases, spectra, and how they react together">Analyse</button>
     <button class="ghost-btn learn-btn" id="learnBtn" type="button" title="A quieter view for watching one reaction at a time">Learn</button>
     <button class="ghost-btn teach-btn" id="teachBtn" type="button" title="Teacher tools: experiments in steps for a class, links that open a bench as you set it up">Teach</button>
@@ -8595,6 +8618,7 @@ const crsIsCheck = L => L.steps.length === 1 && L.steps[0].t === 'check';
 COURSE.forEach(L=>(L.terms||[]).forEach(([w, d])=>{ if(!GLOSSARY.some(g=>g[0].toLowerCase() === w.toLowerCase())) GLOSSARY.push([w, d]); }));
 GLOSSARY.sort((a, b)=>b[0].length - a[0].length);              /* longer terms first, so "mass number" wins over "mass" */
 function courseStart(li){
+  SIDE = null; forkToggle(false);
   if(ANA.on) anaExit();
   if(LEARN.on) learnMode(false);
   if(!CRS.on){
@@ -8772,6 +8796,7 @@ function courseHTML(){
     h += Q.qs.map((q, qi)=>crsQHTML(q, qi, Q.ans[qi], 'ans')).join('');
     if(n >= Q.qs.length && Q.qs.length){ const r = Q.qs.filter((q, i)=>Q.ans[i] === q.a).length; h += '<p class="ld-score">'+r+' of '+Q.qs.length+' right</p>'; }
   }
+  h += crsAlsoHTML(L);
   const done = crsStepDone(), last = CRS.si === L.steps.length - 1;
   const waiting = st.t === 'quiz' || st.t === 'check' ? 'Answer them all to go on' : st.t === 'example' ? (CRS.ex.shown < st.steps.length ? 'Read the example first' : 'Try yours to go on') : null;
   const nextLbl = st.t === 'free' ? (last ? 'Finish the lesson ▶' : 'Carry on with the lesson ▶') : done ? (last ? (crsIsCheck(L) ? 'Finish the unit ▶' : 'Finish the lesson ▶') : 'Next ▶') : (waiting || 'Skip this ▶');
@@ -8901,6 +8926,7 @@ function wireCourse(){
   host.addEventListener('click', ev=>{
     const b = ev.target.closest('[data-c]'); if(!b) return;
     const k = b.dataset.c;
+    if(k === 'also'){ crsAlsoGo(+b.dataset.i); return; }
     if(k === 'exit') courseExit();
     else if(k === 'hide'){ CRS.hidden = true; renderCourse(true); }
     else if(k === 'show'){ CRS.hidden = false; renderCourse(true); }
@@ -8938,8 +8964,91 @@ function wireCourse(){
     if(ev.target.id === 'crsGlossQ'){ CRS.glossQ = ev.target.value; renderCourse(true); }
   });
   const btn = el('courseBtn');
-  if(btn) btn.onclick = ()=>{ if(!CRS.on) courseStart(); else { CRS.hidden = !CRS.hidden; renderCourse(true); } };
+  if(btn) btn.onclick = ev=>{ ev.stopPropagation(); if(CRS.on){ CRS.hidden = !CRS.hidden; renderCourse(true); } else forkToggle(); };
   setInterval(crsTick, 600);
+}
+
+
+/* ============ one door each: Labs takes in Analyse, Course takes in Learn mode ============
+   They hand over to each other: a lesson offers the matching Learn-mode reaction, lab or
+   compound to analyse, and each of those offers the way back to the lesson you were on. */
+let SIDE = null;
+function benchNames(){
+  const out = [];
+  try{ document.querySelectorAll('.panel.right .readout > .mol').forEach(m=>{
+    const n = m.querySelector('.mol-name'), pk = m.querySelector('.mol-pick');
+    let t = n ? n.textContent.replace(/[\u203a\u2039]/g, '').trim() : '';
+    if(!t && pk) t = (pk.dataset.pick.split(':')[1]||'').split('|')[0];
+    if(t && !/metal$/.test(t) && !out.includes(t) && out.length < 4) out.push(t);
+  }); }catch(e){}
+  return out;
+}
+const CRS_ALSO = {
+  states:[['lab','gas']], changes:[['lab','mix']],
+  ionicbond:[['learn','salt']], crystals:[['learn','salt']], lewis:[['learn','lewis'],['learn','coord']], metallic:[['learn','melt']],
+  shapes:[['ana','ammonia'],['ana','methane']], polarmol:[['ana','water'],['ana','carbon dioxide']], isomers:[['ana','ethanol']],
+  imf:[['learn','hbond']], hbonds:[['learn','hbond'],['ana','water']],
+  equations:[['lab','mix']], reacting:[['lab','mix']], limiting:[['lab','mix']], concentration:[['lab','titr']],
+  pressure:[['lab','gas']], gaslaws:[['lab','gas']], kelvin:[['lab','gas']],
+  dissolving:[['learn','salt'],['lab','cond']], precipitation:[['learn','precip']],
+  acids:[['learn','acid'],['learn','smoke'],['lab','cond']], ph:[['learn','proton'],['lab','titr']], weakacids:[['lab','cond'],['ana','acetic acid']],
+  neutralisation:[['learn','neut'],['lab','titr']], titration:[['lab','titr']],
+  redox:[['learn','agcu'],['learn','zncu']], oxstates:[['learn','agcu']], series:[['learn','zncu'],['learn','mgacid'],['learn','naw']], cells:[['learn','zncu']], electrolysis:[['learn','elec']],
+  carbon:[['ana','ethanol']], organicrx:[['learn','br2'],['learn','markov'],['learn','ester'],['learn','hydro']],
+  idintro:[['ana','caffeine']], massspec:[['ana','ethanol']], infrared:[['ana','acetic acid']], nmr:[['ana','ethanol']], unknown:[['ana','']], lab:[['lab','mix'],['ana','']]
+};
+const ALSO_LAB = {titr:'Lab: Titration', gas:'Lab: Gas laws', cond:'Lab: Does it conduct?', mix:'Lab: Mix and react'};
+function alsoLabel(x){
+  if(x[0] === 'learn'){ const t = LEARN_TOPICS.find(t=>t.k === x[1]); return '<b>Watch it slowly</b>'+(t ? t.title : ''); }
+  if(x[0] === 'lab') return '<b>Do it yourself</b>'+ALSO_LAB[x[1]].replace('Lab: ', '');
+  return '<b>Look closely</b>'+(x[1] ? 'Analyse '+x[1] : 'Analyse any compound');
+}
+function crsAlsoHTML(L){
+  const a = CRS_ALSO[L.k]; if(!a) return '';
+  return '<div class="crs-also"><span class="eyebrow">Try it another way</span><div>'+a.map((x, i)=>
+    '<button type="button" data-c="also" data-i="'+i+'" class="ca-'+x[0]+'">'+alsoLabel(x)+'</button>').join('')+'</div></div>';
+}
+function crsAlsoGo(i){
+  const L = crsLesson(), x = (CRS_ALSO[L.k]||[])[i]; if(!x) return;
+  const side = {li:CRS.li, title:L.title};
+  courseExit();
+  if(x[0] === 'learn'){ learnMode(true); SIDE = side; learnStart(x[1]); }
+  else if(x[0] === 'lab'){ if(x[1] === 'mix') mixOpen(); else labStart(x[1]); SIDE = side; labRender(); }
+  else { anaStart(x[1] ? [x[1]] : null); SIDE = side; renderAna(true); }
+  renderLearnDock();
+}
+/* every lab screen gets the way back to the lesson, whichever experiment it is */
+const labRenderOwn = labRender;
+labRender = function(){ labRenderOwn(); const c = el('labCard'); if(SIDE && c && !c.hidden && !c.querySelector('.side-back')){ const top = c.querySelector('.gm-top'); if(top) top.insertAdjacentHTML('afterend', sideBackHTML('data-lb="side"')); } };
+function sideBackHTML(attr){ return SIDE ? '<button type="button" class="side-back" '+attr+'>\u2039 Back to the course: '+SIDE.title+'</button>' : ''; }
+function sideBack(){
+  if(!SIDE) return; SIDE = null;
+  if(LEARN.on) learnMode(false); if(ANA.on) anaExit(); if(LAB.on) labStop();
+  courseStart();
+}
+/* the Course button's fork: the course itself, or Learn mode */
+function forkToggle(open){
+  let m = el('courseFork');
+  if(!m){ m = document.createElement('div'); m.id = 'courseFork'; m.className = 'fork-menu'; m.hidden = true; m.setAttribute('role', 'menu'); document.body.appendChild(m);
+    m.addEventListener('click', ev=>{ const b = ev.target.closest('[data-f]'); if(!b) return; forkToggle(false);
+      if(b.dataset.f === 'course') courseStart(); else if(b.dataset.f === 'learn'){ if(!LEARN.on) learnMode(true); } else if(b.dataset.f === 'prac'){ if(!LEARN.on) learnMode(true); practiceStart(Object.keys(SKILLS), 'Mixed practice'); } });
+    document.addEventListener('pointerdown', ev=>{ if(!m.hidden && !ev.target.closest('#courseFork,#courseBtn')) forkToggle(false); });
+    document.addEventListener('keydown', ev=>{ if(ev.key === 'Escape' && !m.hidden) forkToggle(false); });
+  }
+  const on = open == null ? m.hidden : open;
+  if(!on){ m.hidden = true; el('courseBtn') && el('courseBtn').setAttribute('aria-expanded', 'false'); return; }
+  const lessons = COURSE.filter(x=>!crsIsCheck(x)), doneN = lessons.filter(x=>CRS.done[x.k]).length, started = CRS.li || CRS.si || doneN;
+  const watched = LEARN_TOPICS.filter(x=>learnDone[x.k]).length;
+  m.innerHTML = '<span class="eyebrow">Learn chemistry</span>'+
+    '<button type="button" data-f="course" class="fk-course"><b>'+(started ? 'Continue the course' : 'The course')+'</b><span>'+(started ? crsLesson().title+' \u00b7 '+doneN+' of '+lessons.length+' lessons done' : 'Thirteen units, from atoms to identifying compounds, with tasks on the bench and questions')+'</span></button>'+
+    '<button type="button" data-f="learn" class="fk-learn"><b>Learn mode'+(LEARN.on ? ' (open)' : '')+'</b><span>Watch one reaction at a time, slowly, with every step explained \u00b7 '+watched+' of '+LEARN_TOPICS.length+' watched</span></button>'+
+    '<button type="button" data-f="prac" class="fk-prac"><b>Practice questions</b><span>Endless new questions, aimed at what you find hardest</span></button>'+
+    '<p class="fk-note">They work together: lessons link to the matching reaction or lab, and each links back.</p>';
+  m.hidden = false;
+  const r = el('courseBtn').getBoundingClientRect();
+  m.style.top = Math.round(r.bottom + 8)+'px';
+  m.style.left = Math.round(Math.max(8, Math.min(window.innerWidth - 330, r.left + r.width/2 - 160)))+'px';
+  el('courseBtn').setAttribute('aria-expanded', 'true');
 }
 
 /* ============================== analysis mode ==============================
@@ -10387,7 +10496,7 @@ function anaHomeHTML(){
 }
 function anaHTML(){
   const L = ANA.list;
-  let h = '<div class="ana-head"><div><span class="eyebrow">Analysis</span><b class="ana-title">'+(L.length ? L.map(e=>anaEsc(e.label)).join(ANA.tab === 'rx' ? ' + ' : ', ') : 'Look closely')+'</b></div><button type="button" class="ld-exit" data-a="exit">Exit ✕</button></div>'+
+  let h = '<div class="ana-head"><div><span class="eyebrow">Analysis</span><b class="ana-title">'+(L.length ? L.map(e=>anaEsc(e.label)).join(ANA.tab === 'rx' ? ' + ' : ', ') : 'Look closely')+'</b></div><span class="ana-acts">'+(ANA.fromLab && !SIDE ? '<button type="button" class="ld-exit" data-a="labs">Labs \u2039</button>' : '')+'<button type="button" class="ld-exit" data-a="exit">Exit ✕</button></span>'+sideBackHTML('data-a="side"')+'</div>'+
     '<div class="ana-pick"><div class="ana-tabs">'+L.map((e, i)=>'<span class="ana-chip'+(ANA.tab === i ? ' on' : '')+'"><button type="button" data-a="tab" data-i="'+i+'">'+anaEsc(e.label)+'</button><button type="button" class="x" data-a="rm" data-i="'+i+'" aria-label="Remove">×</button></span>').join('')+
     (L.length >= 2 ? '<button type="button" class="ana-chip t'+(ANA.tab === 'cmp' ? ' on' : '')+'" data-a="tab" data-i="cmp">Compare</button>' : '')+
     (L.length >= 1 ? '<button type="button" class="ana-chip t'+(ANA.tab === 'rx' ? ' on' : '')+'" data-a="tab" data-i="rx">'+(L.length >= 2 ? 'React' : 'Heat it alone')+'</button>' : '')+'</div>'+
@@ -10463,6 +10572,7 @@ function anaStart(list, tab){
 }
 function anaExit(){
   if(!ANA.on) return;
+  SIDE = null; ANA.fromLab = false;
   ANA.on = false; ANA.held = false; ANA.hl = null; document.body.classList.remove('analysing');
   if(ANA.keep){
     try{ L3.gear = JSON.parse(ANA.keep.gear||'[]'); }catch(e){ L3.gear = []; }
@@ -10492,6 +10602,8 @@ function wireAna(){
     const b = ev.target.closest('[data-a]'); if(!b) return;
     const k = b.dataset.a, i = b.dataset.i;
     if(k === 'exit') anaExit();
+    else if(k === 'side') sideBack();
+    else if(k === 'labs'){ anaExit(); labMenu(); }
     else if(k === 'add'){ const v = el('anaIn').value; if(anaAdd(v)){ ANA.tab = ANA.list.length - 1; ANA.shown = ''; } renderAna(true); }
     else if(k === 'acpick' || k === 'addq'){ if(anaAdd(b.dataset.q)){ ANA.tab = k === 'addq' ? 'cmp' : ANA.list.length - 1; } const inp = el('anaIn'); if(inp) inp.value = ''; renderAna(true); }
     else if(k === 'tab'){ ANA.tab = i === 'cmp' || i === 'rx' ? i : +i; ANA.err = ''; if(ANA.tab !== 'rx'){ ANA.run = null; } ANA.shown = ANA.tab === 'rx' ? '' : ANA.shown; anaSave(); renderAna(true); host.scrollTop = 0; }
@@ -10934,6 +11046,7 @@ function learnMode(on){
     document.body.classList.add('learning');
     stepMode(true, true);
   } else {
+    SIDE = null;
     LEARN.on = false;
     document.body.classList.remove('learning');
     if(LEARN.keep){ if(!LEARN.keep.step) stepMode(false, true);
@@ -10949,6 +11062,7 @@ function learnMode(on){
   setTimeout(()=>{ try{ resize(); }catch(e){} try{ pistonInit(); }catch(e){} L3.dirty = true; }, 30);
   renderLearnDock(); renderStepCard();
   const b = el('learnBtn'); if(b){ b.classList.toggle('on', LEARN.on); b.textContent = LEARN.on ? 'Exit Learn mode' : 'Learn mode'; }
+  const cb = el('courseBtn'); if(cb) cb.classList.toggle('on', LEARN.on || CRS.on);
 }
 /* the order a question's options are shown in: shuffled once per run of a
    topic (every answer was written first, so unshuffled the first was always
@@ -11024,7 +11138,7 @@ function renderLearnDock(){
   /* the molecules sit left of the panel, not behind it */
   L3.shiftX = L3.on ? Math.round((host.offsetWidth || 340)/2 + 8) : 0;
   const t = LEARN.topic, c = t && CONCEPTS[t.c], cat = c && CONCEPT_CATS[c.cat];
-  const exit = '<button type="button" class="ld-exit" data-ld="exit">Exit Learn mode</button>';
+  const exit = '<button type="button" class="ld-exit" data-ld="exit">Exit Learn mode</button>'+sideBackHTML('data-ld="side"');
   let h = '';
   if(LEARN.phase === 'exam' && LEARN.exam){
     h = examHTML();
@@ -11115,6 +11229,7 @@ function wireLearnDock(){
     const b = ev.target.closest('[data-ld]'); if(!b) return;
     const k = b.dataset.ld;
     if(k === 'exit') learnMode(false);
+    else if(k === 'side') sideBack();
     else if(k === 'topic') learnStart(b.dataset.k);
     else if(k === 'pick'){ if(LEARN.phase === 'exam' && LEARN.exam && LEARN.exam.stage === 'build') stepMode(true, true); LEARN.phase = 'pick'; LEARN.topic = null; LEARN.exam = null; LEARN.prac = null; stepNext(); renderLearnDock(); }
     else if(k === 'course'){ learnMode(false); courseStart(); }
@@ -14207,9 +14322,7 @@ function accInit(){
 /* ---------- More, in the header ---------- */
 function moreRender(){
   const m = el('moreMenu'); if(!m) return;
-  m.innerHTML = '<button type="button" data-mo="ana">Analyse<small>One to four compounds in depth</small></button>'+
-    '<button type="button" data-mo="learn">Learn mode<small>One reaction at a time, quietly</small></button>'+
-    '<button type="button" data-mo="clear">Clear the bench<small>Undo brings it back</small></button><hr>'+
+  m.innerHTML = '<button type="button" data-mo="clear">Clear the bench<small>Undo brings it back</small></button><hr>'+
     '<button type="button" data-mo="install">Install as an app</button>'+
     '<button type="button" data-mo="sound">Sounds: '+(SFX.on ? 'on' : 'off')+'</button>'+
     '<button type="button" data-mo="versions">What\u2019s new</button>'+
@@ -14285,7 +14398,7 @@ function labOpen(){
   return true;
 }
 function labMenu(){ if(!labOpen()) return; labTint(null); LAB.on = true; LAB.kind = null; clearInterval(LAB.timer); labRender(); }
-function labStop(){ LAB.on = false; LAB.kind = null; clearInterval(LAB.timer); labTint(null); el('labCard').hidden = true; L3.shiftX = 0; try{ if(L3.mix) l3MixToggle(false); l3FitView(true); }catch(e){} }
+function labStop(){ SIDE = null; LAB.on = false; LAB.kind = null; clearInterval(LAB.timer); labTint(null); el('labCard').hidden = true; L3.shiftX = 0; try{ if(L3.mix) l3MixToggle(false); l3FitView(true); }catch(e){} }
 function labTint(rgb){ const n = el('lab3d'); if(!n) return; n.style.background = rgb ? 'radial-gradient(ellipse at 50% 38%, rgba('+rgb.join(',')+',.10) 0%, rgba('+rgb.join(',')+',.26) 70%, rgba('+rgb.join(',')+',.34) 100%), #F6F6F4' : ''; }
 function labStart(kind){
   if(!labOpen()) return;
@@ -14497,7 +14610,8 @@ function labRender(){
   const c = el('labCard'); if(!c) return; c.hidden = false;
   if(!LAB.kind){
     c.innerHTML = '<div class="gm-top"><span>Labs</span><button type="button" data-lb="close">Close ✕</button></div><h3>Choose an experiment</h3>'+
-      '<p class="gm-hint">Experiments you run yourself, with a chart that draws as you go.</p>'+
+      '<p class="gm-hint">Experiments you run yourself, with a chart that draws as you go.</p>'+sideBackHTML('data-lb="side"')+
+      '<button type="button" class="gm-pack" data-lb="ana"><b>Analyse compounds</b><span>One to four compounds in depth: structure, shape, polarity, acids and bases, spectra, and what happens when you react them.'+(benchNames().length ? ' Starts with what is on your bench: '+benchNames().join(', ')+'.' : '')+'</span><em>look closely</em></button>'+
       '<button type="button" class="gm-pack" data-lb="mix"><b>Mix and react</b><span>Choose the molecules and how many of each, press React, and watch them spread out and react, with a tally of what is used up and what is made.</span><em>any reaction</em></button>'+
       '<button type="button" class="gm-pack" data-lb="titr"><b>Titration</b><span>Add sodium hydroxide to hydrochloric acid a drop at a time. Watch the pH curve and catch the end point with an indicator.</span><em>acids and bases</em></button>'+
       '<button type="button" class="gm-pack" data-lb="cond"><b>Does it conduct?</b><span>Dissolve salt, sugar, acid or alcohol in water and see which light the bulb. Only free ions carry a current.</span><em>solutions and ions</em></button>'+
@@ -14506,7 +14620,7 @@ function labRender(){
   }
   if(LAB.kind === 'mix'){
     const esc = t => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
-    c.innerHTML = '<div class="gm-top"><span>Lab \u00b7 mix and react</span><button type="button" data-lb="menu">Labs \u2039</button></div>'+
+    c.innerHTML = '<div class="gm-top"><span>Lab \u00b7 mix and react</span><button type="button" data-lb="menu">Labs \u2039</button></div>'+sideBackHTML('data-lb="side"')+
       '<h3 style="font-size:22px">What goes in?</h3>'+
       '<div class="mx-pre">'+MIX_PRESETS.map((p, i)=>'<button type="button" data-lb="mxpre:'+i+'">'+p[0]+'</button>').join('')+'</div>'+
       (MIX.note ? '<p class="gm-hint" style="margin-top:6px">'+MIX.note+'</p>' : '')+
@@ -14516,7 +14630,8 @@ function labRender(){
       '<label class="lb-sl">Temperature<input type="range" id="mxK" min="100" max="2000" step="10" value="'+MIX.K+'"><b id="mxKv" style="font-family:var(--font-mono);font-size:12px;min-width:56px;text-align:right">'+MIX.K+' K</b></label>'+
       '<div class="gm-row"><button type="button" class="gm-btn gm-go mx-go" data-lb="mxreact">'+(MIX.started ? 'React again' : 'React')+'</button>'+
         '<button type="button" class="gm-btn" data-lb="mxspark" title="A burst of energy through the box, to get a slow reaction going">Spark</button>'+
-        '<button type="button" class="gm-btn'+(MIX.stir ? ' on' : '')+'" data-lb="mxstir">Stir: '+(MIX.stir ? 'on' : 'off')+'</button></div>'+
+        '<button type="button" class="gm-btn'+(MIX.stir ? ' on' : '')+'" data-lb="mxstir">Stir: '+(MIX.stir ? 'on' : 'off')+'</button>'+
+        '<button type="button" class="gm-btn" data-lb="mxana" title="Open these in Analyse: structure, polarity, spectra, and a prediction of what they do together">Analyse these</button></div>'+
       '<p class="gm-hint" id="mxMsg"></p><div id="mxTally">'+mixTallyHTML()+'</div>';
     c.querySelectorAll('[data-mxn]').forEach(inp=>{ inp.oninput = ()=>{ MIX.rows[+inp.dataset.mxn][0] = inp.value; }; inp.onkeydown = ev=>{ if(ev.key === 'Enter') mixReact(); }; });
     c.querySelectorAll('[data-mxk]').forEach(inp=>{ inp.oninput = ()=>{ MIX.rows[+inp.dataset.mxk][1] = +inp.value; }; });
@@ -14571,6 +14686,9 @@ function labInit(){
     const md = ev.target.closest('[data-lbmode]'); if(md){ LAB.mode = md.dataset.lbmode; LAB.pts = []; labRender(); return; }
     const t = ev.target.closest('[data-lb]'); if(!t) return; const k = t.dataset.lb;
     if(k === 'close') labStop();
+    else if(k === 'side') sideBack();
+    else if(k === 'ana'){ const names = benchNames(), side = SIDE; labStop(); SIDE = side; anaStart(names.length ? names : null); ANA.fromLab = true; renderAna(true); }
+    else if(k === 'mxana'){ const names = MIX.rows.map(r=>String(r[0]).trim()).filter(Boolean).slice(0, 4), side = SIDE; labStop(); SIDE = side; anaStart(names); ANA.fromLab = true; renderAna(true); }
     else if(k === 'menu') labMenu();
     else if(k === 'titr' || k === 'gas' || k === 'cond') labStart(k);
     else if(k === 'mix'){ mixOpen(); }
@@ -14662,9 +14780,9 @@ const FINDER = [
     ['Test the gas laws', 'Squeeze or heat a gas, record the pressure and find Boyle\u2019s law.', 'gas law boyle charles pressure volume temperature lab experiment piston', 'Top bar \u2192 Labs', ()=>labStart('gas')],
     ['Make a Build it! set for a class', 'Pick the molecules and share a link your students open.', 'teacher class custom set assignment link share game build', 'Top bar \u2192 Games \u2192 Make your own set', ()=>gameStart()],
     ['Turn the sounds on or off', 'The game and the labs make a few short sounds.', 'sound mute audio volume quiet noise', '\u22ef menu \u2192 Sounds', ()=>{ SFX.on = !SFX.on; try{ localStorage.setItem('bondingbench.sound', SFX.on ? '1' : '0'); l3Build(); }catch(e){} say(SFX.on ? 'Sounds on.' : 'Sounds off.', 'bench'); }],
-    ['Take the course', 'Thirteen units with tasks and questions.', 'course lesson unit teach class curriculum quiz', 'Top bar → Course', ()=>el('courseBtn').click()],
-    ['Compare compounds in depth', 'Analyse up to four compounds: structure, polarity, spectra, reactions.', 'analyse analyze compare spectra ir nmr acid base pka', 'Top bar → More → Analyse', ()=>el('anaBtn').click()],
-    ['Quiet view of one reaction', 'Learn mode: one reaction at a time, with practice questions.', 'learn mode practice questions quiz quiet', 'Top bar → More → Learn mode', ()=>el('learnBtn').click()],
+    ['Take the course', 'Thirteen units with tasks and questions.', 'course lesson unit teach class curriculum quiz', 'Top bar → Course → the course', ()=>courseStart()],
+    ['Compare compounds in depth', 'Analyse up to four compounds: structure, polarity, spectra, reactions.', 'analyse analyze compare spectra ir nmr acid base pka', 'Top bar → Labs → Analyse compounds', ()=>el('anaBtn').click()],
+    ['Quiet view of one reaction', 'Learn mode: one reaction at a time, with practice questions.', 'learn mode practice questions quiz quiet', 'Top bar → Course → Learn mode', ()=>el('learnBtn').click()],
     ['Periodic trends and data', 'Charts of size, electronegativity, ionisation energy and more.', 'periodic table trend data electronegativity radius ionisation chart', 'Left panel (2D bench) → Trends & data', ()=>openBrowser()],
     ['Replay the guided tour', 'The one-minute walk round the controls.', 'tour guide walkthrough help intro tutorial start', 'Welcome card → Take the tour', ()=>walkOpen()],
     ['Make an experiment for a class', 'Write steps for students: set up the bench, ask them to build or watch for something, ask questions, then send one link.', 'teacher teach class experiment worksheet assignment steps lesson plan students homework', 'Top bar \u2192 Teach', ()=>openTeach()],
@@ -24979,8 +25097,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 179;
+const VERSION = 180;
 const CHANGELOG = [
+  [180, 'Fewer doors. Labs now holds Analyse too (it starts with whatever is on your bench), and Course opens a choice between the course, Learn mode and practice questions. They work together: each lesson has a \u201cTry it another way\u201d row linking to the matching Learn-mode reaction, lab or compound to analyse, and those show a button back to the lesson you were on. Mix and react has an \u201cAnalyse these\u201d button, and Analyse opened from Labs has a way back to Labs.'],
   [179, 'Soft tints. The top bar runs through the rainbow from left to right, each button with its own light tint. Molecule cards, the Measurements line, open sections on the left, the tools, the bench\u2019s top row, the chosen tab, menus, teacher lists, and the game, lab and experiment cards all carry a slight tint of their own colour. The tick box on each molecule card (select all of this kind) now looks like a box.'],
   [178, 'The colour toned down. The top bar\u2019s buttons keep their colours in the text only, the tools show their colour when you hover or choose one, the bench\u2019s top row is plain again, molecule cards have just a thin coloured edge, and the welcome choices and section dots are fainter. The rainbow line under the top bar stays.'],
   [177, 'More colour: a soft rainbow, light on saturation. A rainbow line runs under the top bar, and each button there has its own pastel. The left panel\u2019s sections each have a coloured dot (and take its colour when open), the tools are coloured by kind (building blue, heat rose, cool sea, the rest lilac), the right panel\u2019s tabs and molecule cards take turns through the rainbow, the welcome choices are washed in their own colours, and windows and cards have a rainbow edge along the top. The logo\u2019s hexagon picks up the rainbow too.'],
