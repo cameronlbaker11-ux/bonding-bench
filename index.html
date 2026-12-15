@@ -881,6 +881,7 @@ body.exp-lock:not(.exp-temp) #left3d .slider:has(#l3Temp){opacity:.5}
 .mx-mode-sel{flex:none;width:60px;padding:4px 2px !important;appearance:none;-webkit-appearance:none;border:1px solid #E3DCF2;background:#fff;border-radius:7px;padding:4px 6px;font:500 11px var(--font-mono);color:#7A5BB5;cursor:pointer;text-align:center}.mx-mode-sel.on{background:#E7DEF7;border-color:#A88BDB;color:#4A3080}
 .mx-ratio select{flex:none;border:1px solid #E3DCF2;border-radius:8px;padding:3px 6px;font:12px var(--font-ui);background:#fff;color:var(--ink)}
 .mx-shelf{align-items:center}.mx-shelf>span{font:600 10px var(--font-mono);letter-spacing:.05em;text-transform:uppercase;color:var(--ink-3);margin-right:2px}.mx-back{background:#F6F2FC;border-color:#E3DCF2;color:#5B3F94}
+.mx-xnote{font-family:var(--font-mono);font-size:11.5px;color:#7A5BB5}
 .mx-ax{flex:none;border:1px solid #E3DCF2;background:#fff;border-radius:7px;padding:3px 6px;font:500 11.5px var(--font-mono);color:#7A5BB5;cursor:pointer}.mx-ax:hover{background:#F6F2FC}.mx-ax.on{background:#E7DEF7;border-color:#A88BDB;color:#4A3080}
 .mx-ratio{display:flex;align-items:center;gap:6px;margin:-2px 0 6px 6px;font-size:12px;color:#7A5BB5;white-space:nowrap}.mx-ratio input{flex:1;min-width:0;border:1px solid #E3DCF2;border-radius:8px;padding:4px 8px;font:13px var(--font-ui);background:#fff}
 .mx-a small{font-family:var(--font-mono)}
@@ -1209,6 +1210,32 @@ body.analysing #demoCard{right:auto;left:18px}
   .hud{left:58px;right:10px;bottom:12px;width:auto;max-width:none;transform:translateY(10px)}
   .hud.show{transform:none}
   .l3-tip{display:none}
+  /* the top bar: brand and How do I on one row, the rest on one tight row under it, no dividers */
+  .bar{gap:5px 4px;padding:7px 8px}
+  .bar .ghost-btn{padding:6px 7px;font-size:12px}
+  #showBtn,#teachBtn{margin-left:0!important}
+  #showBtn::before,#teachBtn::before{display:none!important}
+  /* the bench's own bar: one row that scrolls sideways */
+  .l3-bar{left:8px!important;right:8px!important;top:8px!important;flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+  .l3-bar::-webkit-scrollbar{display:none}
+  .l3-bar > *{flex:none}
+  /* the tools: a strip along the bottom of the bench, not a column over the molecules */
+  .l3-tools{top:auto!important;bottom:8px!important;left:8px!important;right:8px!important;max-height:none!important;flex-direction:row!important;flex-wrap:nowrap!important;
+    overflow-x:auto;overflow-y:hidden;scrollbar-width:none;align-items:center}
+  .l3-tools::-webkit-scrollbar{display:none}
+  .l3-tools > *{flex:none}
+  .l3-tools .rule{display:none}
+  .l3-tools .tool{width:40px;height:40px}
+  .l3-tools .tg-more{margin:0 2px;white-space:nowrap}
+  .hud{bottom:64px}
+  /* the lab, game and experiment cards: a sheet along the bottom, so the bench stays in sight above it.
+     Tap its top bar to fold it down to that bar, and again to open it. */
+  #labCard,#gameCard,#expCard,#demoCard{position:fixed!important;left:0!important;right:0!important;top:auto!important;bottom:0!important;width:auto!important;height:auto!important;
+    max-height:50vh!important;border-radius:16px 16px 0 0!important;z-index:60;box-shadow:0 -10px 40px rgba(20,22,26,.16)!important;transition:max-height .25s var(--ease)}
+  #labCard.mini,#gameCard.mini,#expCard.mini,#demoCard.mini{max-height:44px!important;overflow:hidden!important}
+  #labCard > .gm-top,#gameCard > .gm-top,#expCard > .gm-top,#demoCard > .dc-top{cursor:pointer}
+  .mx-row input,.mx-pick select,.mx-ptake select,.mx-ratio input,.mx-addnext input{font-size:16px!important}   /* 16px stops iOS zooming in on a focused field */
+  .lb-seg button,.mx-unit button,.mx-chip,.mx-quick{min-height:34px}
 }
 @media (prefers-reduced-motion:reduce){
   *{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}
@@ -14468,15 +14495,18 @@ function moveCardsInit(){
     c._moved = true;
   };
   cardPosNote = id => { const c = el(id); if(!c) return; const r2 = c.getBoundingClientRect(), p2 = prect(c); c._moved = true; saved[id] = {l:Math.round(r2.left - p2.left), t:Math.round(r2.top - p2.top), h:0}; save(); };
+  const phone = () => matchMedia('(max-width:760px)').matches;
   const inTop = (c, ev) => { const r = c.getBoundingClientRect(); return ev.clientY - r.top < 30 && !ev.target.closest('button,input,select,textarea,a,summary,label,pre,[data-c],[data-ld]'); };
   MOVE_CARDS.forEach(id=>{
     const c = el(id); if(!c) return;
     c.classList.add('movable');
-    const restore = () => { if(!c.hidden && saved[id] && !c._moved && c.offsetParent) place(c, saved[id]); };
+    const restore = () => { if(phone()){ c.classList.remove('mini'); return; } if(!c.hidden && saved[id] && !c._moved && c.offsetParent) place(c, saved[id]); };
     new MutationObserver(restore).observe(c, {attributes:true, attributeFilter:['hidden']}); restore();
     c.addEventListener('pointermove', ev=>{ if(!ev.buttons) c.style.cursor = inTop(c, ev) ? 'grab' : ''; });
     c.addEventListener('pointerdown', ev=>{
       if(ev.button !== 0 || !inTop(c, ev)) return;
+      /* on a phone the card is a sheet: a tap on its top folds it down or opens it */
+      if(phone()){ if(/^(labCard|gameCard|expCard|demoCard)$/.test(id)){ c.classList.toggle('mini'); if(!c.classList.contains('mini')) c.scrollTop = 0; } return; }
       const r = c.getBoundingClientRect(), pr = prect(c), sx = ev.clientX, sy = ev.clientY, l0 = r.left - pr.left, t0 = r.top - pr.top, dock = !fixed(c);
       let moved = false;
       const mv = e => { const dx = e.clientX - sx, dy = e.clientY - sy; if(!moved && Math.hypot(dx, dy) < 4) return;
@@ -14489,7 +14519,7 @@ function moveCardsInit(){
     });
     c.addEventListener('dblclick', ev=>{ if(!inTop(c, ev)) return; ['left','top','right','bottom','height','maxHeight'].forEach(k=>c.style[k] = ''); c._moved = false; delete saved[id]; save(); if(popSizeReset && RESIZE_CARDS.includes(id)) popSizeReset(id); if(id === 'expCard' && EXP.on) expRender(); });
   });
-  addEventListener('resize', ()=>MOVE_CARDS.forEach(id=>{ const c = el(id); if(c && c._moved && saved[id] && !c.hidden){ c._moved = false; place(c, saved[id]); } }));
+  addEventListener('resize', ()=>MOVE_CARDS.forEach(id=>{ const c = el(id); if(phone()){ if(c) ['left','top','right','bottom','height','maxHeight'].forEach(k=>c.style[k] = ''); return; } if(c && c._moved && saved[id] && !c.hidden){ c._moved = false; place(c, saved[id]); } }));
 }
 /* ---------- pop-ups you can resize ----------
    The floating cards and the pop-up sheets can be resized by their sides, bottom or
@@ -15842,20 +15872,45 @@ function mixRefMatch(ref){
   const qs = q => q ? (Math.abs(q) > 1 ? Math.abs(q) : '')+(q > 0 ? '+' : '-') : '';
   const want = new Set([norm(ref)]);
   try{ const t = l3Template(ref); if(t){ const c = {}; t.syms.forEach(x=>{ c[x] = (c[x]||0) + 1; }); want.add(norm(benchFormula(c))+qs(t.chg.reduce((a, b)=>a + b, 0))); want.add(norm(t.label)); } }catch(e){}
-  return (k, L) => { const [f, q] = k.split('|'); L = L || {}; return want.has(norm(f)+qs(+q)) || want.has(norm(L.f)) || !!(L.n && want.has(norm(L.n))); };
+  const t1 = (k, L) => { const [f, q] = k.split('|'); L = L || {}; return want.has(norm(f)+qs(+q)) || want.has(norm(L.f)) || !!(L.n && want.has(norm(L.n))); };
+  /* close: the same thing whatever its charge, or a name that starts with what was typed (copper -> copper(II) ion, chloride -> chloride ion) */
+  const loose = t => norm(t).replace(/\d*[+-]$/, '').replace(/\s*\(aq\)$/, '');
+  const wantL = new Set([...want].map(loose).filter(Boolean));
+  const t2 = (k, L) => { L = L || {}; if(wantL.has(loose(k.split('|')[0])) || wantL.has(loose(L.f))) return true;
+    const n = norm(L.n); return !!n && [...wantL].some(w=>w.length > 2 && (n === w || n.startsWith(w+' ') || n.startsWith(w+'('))); };
+  /* an element: every atom of it, in whatever it is now part of */
+  const r = String(ref||'').trim(), es = BY_SYM[r] || EL.find(e=>e.name.toLowerCase() === r.toLowerCase()) || (r.length <= 2 && BY_SYM[capFirst(r.toLowerCase())]) || null;
+  const el = es ? es.sym : null;
+  const atoms = k => { if(!el) return 0; let n = 0; k.split('|')[0].replace(/([A-Z][a-z]?)(\d*)/g, (m, sy, d)=>{ if(sy === el) n += +(d || 1); return m; }); return n; };
+  return {t1, t2, atoms, el};
+}
+/* how much of what was named is in a list of {k, L, c}: exact first, then close, then counted by element */
+function mixRefSum(list, ref){
+  const M = mixRefMatch(ref);
+  for(const [tier, f] of [['exact', M.t1], ['close', M.t2]]){ let n = 0; const who = []; list.forEach(e=>{ if(f(e.k, e.L)){ n += e.c; who.push(e); } }); if(n > 0) return {n, tier, who}; }
+  if(M.el){ let n = 0; const who = []; list.forEach(e=>{ const a = M.atoms(e.k); if(a){ n += a*e.c; who.push(e); } }); if(n > 0) return {n, tier:'element', who, el:M.el}; }
+  return {n:0, tier:null, who:[]};
+}
+/* what x came to, for the step's message: x = 3 (2 Cu2+, 1 Cu) */
+function mixRefNote(ref, S){
+  if(!S.n) return 'x = 0: no '+escH(ref);
+  const parts = S.who.map(e=>{ const f = subCoef(String((e.L && e.L.f) || e.k.split('|')[0]).replace(/ \(s\)$/, '')); return (S.tier === 'element' ? e.c*mixRefMatch(ref).atoms(e.k) : e.c)+' '+f; });
+  return 'x = '+S.n+(S.tier === 'element' ? ' '+S.el+' atoms' : '')+(parts.length > 1 || S.tier !== 'exact' ? ' ('+parts.join(', ')+')' : '');
 }
 /* x from an earlier step: how much of a product that step's reaction made */
 function mixMadeIn(N, ref){
-  const hit = mixRefMatch(ref); let D = null;
+  let D = null;
   const e = (MIX.steps || []).find(x=>x.ps === N); if(e) D = e.delta;
   else if(MIX.route && N === MIX.rstep){ mixStepEq(); D = MIX._delta; MIX._delta = null; }   /* the reaction just finished, not logged yet */
-  let n = 0; if(D) D.forEach((v, k)=>{ if(v.d > 0 && hit(k, v.L)) n += v.d; });
-  return n;
+  const list = []; if(D) D.forEach((v, k)=>{ if(v.d > 0) list.push({k, L:v.L, c:v.d}); });
+  const S = mixRefSum(list, ref); (MIX._xs = MIX._xs || []).push(mixRefNote(ref, S)+' made in step '+N); return S.n;
 }
 /* put back what an earlier step took out: everything from step N, or only one product, or only so many */
 function mixPutBack(N, ref, count){
   const msg = el('mxMsg'); if(!MIX.started){ if(msg) msg.textContent = 'Press React first.'; return false; }
-  const hit = ref && String(ref).trim() ? (/\|/.test(ref) ? (k=>k === ref) : mixRefMatch(ref)) : null;
+  let hit = null;
+  if(ref && String(ref).trim()){ if(/\|/.test(ref)) hit = k=>k === ref;
+    else { const all = []; (MIX.shelf || []).forEach(sh=>{ if(N == null || sh.ps === N) sh.units.forEach(u=>all.push({k:u.k, L:u.L, c:1})); }); const keys = new Set(mixRefSum(all, ref).who.map(e=>e.k)); hit = k=>keys.has(k); } }
   const pick = []; (MIX.shelf || []).forEach(sh=>{ if(N != null && sh.ps !== N) return; sh.units = sh.units.filter(u=>{ if((count > 0 && pick.length >= count) || (hit && !hit(u.k, u.L))) return true; pick.push(u); return false; }); });
   MIX.shelf = (MIX.shelf || []).filter(sh=>sh.units.length);
   if(!pick.length){ if(msg) msg.innerHTML = 'Nothing like that was taken out'+(N != null ? ' in step '+N : '')+'.'; return false; }
@@ -15875,7 +15930,8 @@ function mixPutBack(N, ref, count){
   return true;
 }
 function mixCountOf(ref){
-  const hit = mixRefMatch(ref); let n = 0; mixUnitTally().forEach((e, k)=>{ if(hit(k, e.L)) n += e.c; }); return n;
+  const list = []; mixUnitTally().forEach((e, k)=>list.push({k, L:e.L, c:e.c}));
+  const S = mixRefSum(list, ref); (MIX._xs = MIX._xs || []).push(mixRefNote(ref, S)); return S.n;
 }
 /* an amount typed in moles or grams, as molecules at the scale the first step was dealt out at */
 function mixAmtN(name, v){
@@ -15945,6 +16001,11 @@ function mixPlanRun(){
   labRender(); const m = el('mxMsg'); if(m) m.innerHTML = '<b>Step 1:</b> '+MIX.route.steps[0].say+'.'+(MIX.route.steps.length > 1 ? ' Press <b>Step 2</b> when it has settled.' : '');
 }
 function mixRoute(i){ MIX.mode = 'multi'; mixRoutePick(i); mixPlanRun(); }
+/* on a phone the card is a sheet under the bench: once it is reacting, show the buttons and the tally, not the inputs */
+function mixPhoneScroll(){
+  if(!matchMedia('(max-width:760px)').matches || !MIX.started) return;
+  const c = el('labCard'), row = c && c.querySelector('.gm-row'); if(row){ const head = c.querySelector('.gm-top'); c.scrollTo({top:Math.max(0, row.offsetTop - (head ? head.offsetHeight : 0) - 8), behavior:'smooth'}); }
+}
 function mixPick(v){
   MIX.pick = v; MIX.started = false;
   if(v === 'c'){ MIX.rows = [['', ''], ['', '']]; MIX.note = 'Your own mix: type any substances (names, formulas or ions, like ethanol, copper nitrate or NH4+) and how much of each.'; MIX.custom = true; labRender(); const f = document.querySelector('#labCard [data-mxn="0"]'); if(f) f.focus(); return; }
@@ -15955,7 +16016,7 @@ function mixPick(v){
 function mixRouteNext(){
   const R = MIX.route; if(!R || MIX.rstep >= R.steps.length - 1) return;
   const st = R.steps[++MIX.rstep];
-  MIX.chain = false; const none = [];
+  MIX.chain = false; const none = []; MIX._xs = [];
   try{ if(st.take){ if(mixTake(st.take) === false){ MIX.rstep--; return; } MIX.chain = true; }
     const now = mixUnitTally(), cnt = f => { let c = 0; now.forEach((e, k)=>{ if(k.split('|')[0] === f) c += e.c; }); return c; };
     (st.add || []).forEach(([n, k, ref, md, sN])=>{
@@ -15964,7 +16025,7 @@ function mixRouteNext(){
       if(N > 0){ if(mixAddNext(n, N) !== false) MIX.chain = true; } else none.push(ref != null ? 'no '+ref+(md === 'made' ? ' made in step '+sN : '')+' to multiply, so no '+n : 'no '+n); }); } finally { MIX.chain = false; }
   if(st.temp && st.K){ MIX.chain = !!(st.take || (st.add || []).length); try{ mixSetTemp(st.K); } finally { MIX.chain = false; } }
   if(st.spark) setTimeout(()=>{ if(LAB.kind === 'mix') mixSpark(); }, 1200);
-  labRender(); const m = el('mxMsg'); if(m) m.innerHTML = '<b>Step '+(MIX.rstep + 1)+':</b> '+st.say+'.'+(none.length ? ' ('+escH(none.join('; '))+' added.)' : '');
+  labRender(); const m = el('mxMsg'); if(m) m.innerHTML = '<b>Step '+(MIX.rstep + 1)+':</b> '+st.say+'.'+(MIX._xs.length ? ' <span class="mx-xnote">'+MIX._xs.join('; ')+'</span>' : '')+(none.length ? ' ('+escH(none.join('; '))+' added.)' : '');
 }
 /* a spark in the middle of the box: a hot spot that splits a few molecules into radicals */
 /* Putting a fire out. A fire needs four things, the fire tetrahedron: fuel, oxygen, heat and
@@ -16736,14 +16797,14 @@ function labInit(){
     else if(k === 'el:test:c' || k === 'el:test:a') elTest(k.slice(-1));
     else if(k === 'el:taps'){ const E = LAB.el; E.vH = 0; E.vA = 0; E.Q = 0; E.t = 0; sfx('turn'); const m = el('lbMsg'); if(m) m.innerHTML = 'Taps open: the gas is let out and the tubes refill with solution. The volumes and charge start again from zero.'; elTick(); }
     else if(k === 'mix'){ mixOpen(); }
-    else if(k === 'mxreact'){ mixReact(); }
+    else if(k === 'mxreact'){ mixReact(); mixPhoneScroll(); }
     else if(k === 'mxspark'){ mixSpark(); }
     else if(k.indexOf('mxtake:') === 0){ mixTake(k.slice(7)); }
     else if(k === 'mxaddnext'){ const nm = el('mxNextName'), nn = el('mxNextN'); if(nm && nm.value.trim()) mixAddNext(nm.value, mixAmtN(nm.value, nn ? nn.value : 4)); }
     else if(k === 'mxroute:next'){ mixRouteNext(); }
     else if(k.indexOf('mxroute:') === 0){ mixRoute(+k.slice(8)); }
     else if(k === 'mxmode:one' || k === 'mxmode:multi'){ MIX.mode = k.slice(7); if(MIX.mode === 'multi' && !MIX.plan) MIX.plan = mixPlanBlank(); labRender(); }
-    else if(k === 'mxplanrun'){ mixPlanRun(); }
+    else if(k === 'mxplanrun'){ mixPlanRun(); mixPhoneScroll(); }
     else if(k.indexOf('mxback:') === 0){ mixPutBack(null, k.slice(7), 0); }
     else if(k.indexOf('mxtemp:') === 0){ mixSetTemp(MIX.K + +k.slice(7)); }
     else if(k === 'pl:addstep'){ if(MIX.plan.steps.length < 5){ MIX.plan.steps.push({take:'', add:[['', 4]], spark:false}); labRender(); } }
@@ -27910,8 +27971,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 207;
+const VERSION = 208;
 const CHANGELOG = [
+  [208, 'Better on a phone. The top bar fits on two rows. The bench bar is one row that scrolls sideways, and the tools sit in a strip along the bottom of the bench instead of over the molecules. Lab, game and demo cards come up as a sheet along the bottom, so you can watch the reaction above it: tap the sheet\u2019s top bar to fold it down and again to open it, and after React it scrolls to the results. Typed fields no longer make an iPhone zoom in. In plans, x is found more forgivingly: copper counts the copper(II) ions as well as the metal, Cu2+, chloride or sulfate find their ions, and an element name counts that element wherever it now is. Each step says what x came to.'],
   [207, 'In a plan, each added amount is now fixed, a\u00b7x (a multiple of a product now), a\u00b7x step (a multiple of how much a product an earlier step made, so step 3 can use what step 1 made) or \u21a9 back (put back what an earlier step took out). Anything taken out is set aside rather than thrown away: after a single reaction it shows as Set aside chips you can tap to put back. The Copper + nitric acid scene is now real concentrated nitric acid (about 70%, so with water) and is stirred: both coppers dissolve to Cu2+ with nitrate and brown NO2, with no odd copper clusters.'],
   [206, 'Multi-step plans can heat or cool between steps (Heat it to / Cool it to, in kelvin), and after a single reaction there are Heat and Cool buttons beside the take-out chips. Plans take amounts in molecules, moles or grams, and any added amount can be a \u00d7 x: a multiple of how much of a product there is at that step, like 0.5 \u00d7 the H2 for just enough oxygen. Copper in nitric acid now gives clean Cu2+, nitrate, NO2 and water: in water a copper ion no longer holds on to nitric acid, NO2 or nitrite, a water bound to a metal ion no longer takes a proton, and copper or iron metal in water loses electrons instead of bonding to NO2. Lone metal atoms and ions are named in the tally (copper metal, copper(II) ion).'],
   [205, 'Mix and react, tidied: choose One reaction or Several steps at the top. Presets now sit in one Start from menu, and crowding and stirring fold away under Conditions. Several steps lets you plan your own run of up to five steps: what goes in first, then for each step what to take out (a gas, the solid, the solution), what to add and whether to spark it. The three routes load as plans you can change. After any single reaction you can still carry on by hand.'],
