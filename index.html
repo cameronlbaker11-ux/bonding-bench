@@ -13461,7 +13461,7 @@ function gameRound(){
   gameRender();
 }
 function gameOpen(){
-  if(CRS.on || LEARN.on || ANA.on){ say('Leave '+(CRS.on ? 'the course' : ANA.on ? 'Analyse' : 'Learn mode')+' first, then press Games again.', 'bench'); return false; }
+  if(CRS.on || LEARN.on || ANA.on){ say('Leave '+(CRS.on ? 'the course' : ANA.on ? 'Analyse' : 'Learn mode')+' first, then open Games again (More → Games).', 'bench'); return false; }
   try{ closeShowcase(); closeWelcome(true); closeFinder(); }catch(e){}
   try{ SHOWC.i = -1; renderDemoCard(); }catch(e){}
   try{ if(LAB.on) labStop(); }catch(e){}
@@ -14807,6 +14807,13 @@ function mixFullEq(R, Pr, same, rows){
   const spect = same.filter(r=>chg(r.L.f) > 0 && !/^H3O/.test(r.L.f));
   if(!spect.length && !R.concat(Pr).some(([r])=>chg(r.L.f))) return '';
   const M = spect[0] ? base(spect[0].L.f) : null;
+  /* no spectator, but a metal ion and an anion both made (2 Na + 2 H2O -> 2 Na+ + 2 OH- + H2): written as the salt */
+  if(!M){ const pc = Pr.find(([r])=>chg(r.L.f) > 0 && !/^H3O/.test(r.L.f)), pa = Pr.find(([r])=>chg(r.L.f) < 0);
+    if(pc && pa && pc[1] === pa[1] && !R.some(([r])=>chg(r.L.f))){
+      const salt = base(pc[0].L.f)+base(pa[0].L.f), Ls = R.map(([r, n])=>[base(r.L.f), n]), Rs = Pr.filter(x=>x !== pc && x !== pa).map(([r, n])=>[base(r.L.f), n]).concat([[salt, pc[1]]]);
+      if(Ls.concat(Rs).some(([f])=>chg(f))) return '';
+      return mixEqSide(Ls, Rs, rows);
+    } }
   const L = new Map(), Rt = new Map();
   const add = (m, f, n) => m.set(f, (m.get(f) || 0) + n);
   /* reactants: anions get the spectator cation; cations would want a spectator anion (rare: leave them) */
@@ -14829,12 +14836,19 @@ function mixFullEq(R, Pr, same, rows){
   const nz = m => [...m].filter(([, n])=>n > 0);
   const Ls = nz(L), Rs = nz(Rt).sort((p, q)=>(p[0] === 'H2O') - (q[0] === 'H2O')); if(!Ls.length || !Rs.length) return '';
   if(Ls.concat(Rs).some(([f])=>chg(f))) return '';
+  return mixEqSide(Ls, Rs, rows);
+}
+function mixEqSide(Ls, Rs, rows){
+  const water = rows.some(r=>(r.a > 0 || r.b > 0) && r.L.f === 'H2O');
   const gcd = (a, b) => b ? gcd(b, a % b) : a, g = Ls.concat(Rs).map(x=>x[1]).reduce(gcd);
-  const isSalt = f => M && f.startsWith(M) && f !== M;
-  const st = f => !water ? '' : f === 'H2O' ? '(l)' : '(aq)';   /* without water the states depend on the temperature: left off */
+  const metal = f => !!(BY_SYM[f] && isMetal(BY_SYM[f]));
+  /* without water the states depend on the temperature: left off */
+  const st = f => !water ? '' : f === 'H2O' ? '(l)' : /^(H2|O2|N2|Cl2|CO2)$/.test(f) ? '(g)' : metal(f) ? '(s)' : '(aq)';
   const sub = f => f.replace(/(\d+)/g, '<sub>$1</sub>');
-  const sideF = list => list.map(([f, n])=>(n/g > 1 ? n/g+' ' : '')+sub(f)+'<small class="st-st">'+st(f)+'</small>').join(' + ');
-  return sideF(Ls)+' → '+sideF(Rs);
+  /* the usual textbook order: water and gases last on each side */
+  const rank = f => f === 'H2O' ? 2 : /^(H2|O2|N2|Cl2|CO2)$/.test(f) ? 1 : 0, ord = list => list.slice().sort((p, q)=>rank(p[0]) - rank(q[0]));
+  const sideF = list => ord(list).map(([f, n])=>(n/g > 1 ? n/g+' ' : '')+sub(f)+'<small class="st-st">'+st(f)+'</small>').join(' + ');
+  return sideF(Ls)+' \u2192 '+sideF(Rs);
 }
 /* ---------- stoichiometry, read off what happened in the box ----------
    The change in each count is the reaction's own recipe: divided by their common
@@ -14873,6 +14887,9 @@ function mixStoichHTML(){
   let nSplit = 0;
   if(fH && fOH){ nSplit = Math.min(fH.b, fOH.b); fH.b -= nSplit; fOH.b -= nSplit;
     let w = er.find(r=>r.L.f === 'H2O'); if(!w){ w = {k:'H2O|0', a:0, b:0, L:{f:'H2O', n:'water'}, mass:18.02}; er.push(w); } w.b += nSplit; }
+  /* lone H atoms are hydrogen on its way to H2: in pairs they are counted as H2 */
+  let nH2 = 0; { const fh = er.find(r=>!r.a && r.L.f === 'H'); if(fh && fh.b >= 2){ nH2 = Math.floor(fh.b/2); fh.b -= 2*nH2;
+    let h2 = er.find(r=>r.L.f === 'H2'); if(!h2){ h2 = {k:'H2|0', a:0, b:0, L:{f:'H2', n:'hydrogen'}, mass:2.016}; er.push(h2); } h2.b += nH2; } }
   const used = er.filter(r=>r.a > r.b), made = er.filter(r=>r.b > r.a), same = er.filter(r=>r.a && r.a === r.b);
   const massOf = r => r.mass || 0;
   const starters = rows.filter(r=>r.a > 0);
@@ -14884,7 +14901,8 @@ function mixStoichHTML(){
   const all = used.map(r=>r.a - r.b).concat(made.map(r=>r.b - r.a)), g = all.reduce(gcd);
   const gone = used.filter(r=>r.b === 0), lim0 = settled && gone.length;
   const co = r => Math.abs(r.b - r.a)/g, big = Math.max(...all)/g > 12;
-  const side = L => L.map(r=>(co(r) > 1 ? co(r)+' ' : '')+fm(r.L)).join(' + ');
+  const rk = r => r.L.f === 'H2O' ? 2 : /^(H2|O2|N2|Cl2|CO2)$/.test(r.L.f) ? 1 : 0;
+  const side = L => L.slice().sort((p, q)=>rk(p) - rk(q)).map(r=>(co(r) > 1 ? co(r)+' ' : '')+fm(r.L)).join(' + ');
   /* a neutral fragment (OH, H, Cl, O...) is a molecule broken by heat or a spark: a side reaction */
   const frag = r => !r.a && /^(H|O|OH|HO|Cl|Br|I|F|N|C|CH3|H2N|NH2)$/.test(r.L.f);
   const sideP = made.filter(frag);
@@ -14893,6 +14911,7 @@ function mixStoichHTML(){
   } else h += big ? '<p class="st-eq"><span>Overall</span>'+used.map(r=>(r.a - r.b)+' '+fm(r.L)).join(' + ')+' → '+made.map(r=>(r.b - r.a)+' '+fm(r.L)).join(' + ')+'</p><p class="gm-hint">No small whole-number ratio: more than one reaction has happened here, added together.</p>'
     : (()=>{ const full = settled ? mixFullEq(used.map(r=>[r, co(r)]), made.map(r=>[r, co(r)]), same, rows) : '';
         return (full ? '<p class="st-eq"><span>Equation</span>'+full+'</p><p class="st-eq st-net"><span>Net ionic</span>' : '<p class="st-eq"><span>Equation</span>')+side(used)+' → '+side(made)+'</p>'; })();
+  if(settled && nH2) h += '<p class="gm-hint">'+(2*nH2)+' hydrogen atoms had not yet paired up; the equation counts them as '+nH2+' H\u2082, which is what they become.</p>';
   if(settled && nSplit) h += '<p class="gm-hint">'+nSplit+' water molecule'+(nSplit > 1 ? 's were' : ' was')+' split by heat into H and OH (the energy the reaction gives out arrives in one spot). That is a side reaction, so '+(nSplit > 1 ? 'they are' : 'it is')+' counted back as water in the equation.</p>';
   if(settled && sideP.length) h += '<p class="gm-hint">'+sideP.map(r=>fm(r.L)).join(' and ')+(sideP.length > 1 ? ' are' : ' is a')+' fragment'+(sideP.length > 1 ? 's' : '')+' of a molecule broken apart by heat or a spark: a side reaction, mixed into the equation. Cooler, it would not happen.</p>';
   /* limiting and excess */
@@ -25594,8 +25613,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 188;
+const VERSION = 189;
 const CHANGELOG = [
+  [189, 'Equation fixes from a sweep of every Mix and react preset. Sodium + water now reads 2 Na(s) + 2 H\u2082O(l) \u2192 2 NaOH(aq) + H\u2082(g): hydrogen atoms that have not yet paired are counted as H\u2082, and a metal ion made with an anion is written as the salt. Gases get (g) and metals (s), and water and gases go last on each side, as in a textbook.'],
   [188, 'Stir has a Vigorous setting: faster, smaller swirls that change direction more often, for slow reactions. The Stir button goes off, gentle, vigorous, off (or press M), and Mix and react has Off, Gentle and Vigorous. A Clear button sits on the bench bar, one click with Undo to bring it back. Games has moved into More. Mix and react: the walls close in without a false “piston stalled” warning, option chips and buttons no longer wrap, and the reaction banner no longer announces dissolved ions brushing past each other as reactions. A dissolved ion’s card says dissolved (aq) instead of solid.'],
   [187, 'The tab icon is the rainbow hexagon from the About page, so it shows up on dark tab bars.'],
   [186, 'Stirring no longer warms the box: the temperature reads about the same stirred or not, and stopping the stir no longer spikes it, because the swirl stops with the stirrer. The stir also changes direction smoothly. If a water molecule is split by heat during a reaction, the equation counts it back as water and says so, instead of showing stray H and OH. Small tidy-ups in Mix and react: a clearer Stir button, lined-up option rows, a reminder to press React again after changing Crowding or Molecules, and no state symbols when there is no water.'],
