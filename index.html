@@ -15136,6 +15136,7 @@ function mixExtinguish(){
     if(l3Free(a) > 0 && !a.ion && !l3Metal(a)) L3.flashes.push({x:a.x, y:a.y, z:a.z, t:0, hot:false});
   }
   L3.glowI = Math.min(L3.glowI||0, 0.3);
+  if(L3.cat) L3.cat.T = K;
   const m = el('mxMsg'); if(m) m.textContent = 'Fire out: the gas cooled from about '+(Math.round(T/50)*50).toLocaleString()+' K to '+K+' K, and the radicals were stopped from carrying the chain on.';
   try{ sfx('drop'); }catch(e){}
   const t = el('mxTally'); if(t) t._h = ''; labTick(); mixFlameUI();
@@ -15293,7 +15294,9 @@ function mixMolar(name){
 }
 function mixScale(){
   const u = MIX.unit || 'n', SZ = MIX.size === 'custom' ? (MIX.sizeC || 1) : MIX_SIZE[MIX.size || 'normal'][1], CAP = Math.min(400, Math.round(240*SZ)), mol = [], bad = [];
-  MIX.rows.forEach(([nm, v], i)=>{ v = +v; if(!String(nm).trim() || !(v > 0)){ mol[i] = 0; return; }
+  /* a catalyst is one particle however much is asked for: it takes no part in the scaling */
+  const cat = MIX.rows.map(([nm, v])=>{ if(!String(nm).trim() || !(+v > 0)) return false; let T = null; try{ T = mixTemplate(nm); }catch(e){} return !!(T && T.atom && CAT_METALS[T.name]); });
+  MIX.rows.forEach(([nm, v], i)=>{ v = +v; if(!String(nm).trim() || !(v > 0) || cat[i]){ mol[i] = 0; return; }
     const M = mixMolar(nm); if(!M){ bad.push(nm); mol[i] = 0; return; }
     mol[i] = u === 'g' ? v/M : v; });
   if(bad.length) return {err:'<b>Not found:</b> '+bad.join(', ').replace(/[<&]/g, '')+'.'};
@@ -15311,7 +15314,7 @@ function mixScale(){
   /* a small whole-number ratio is multiplied up, so there is enough to watch */
   const minN = Math.min(...best.n.filter(x=>x > 0)), maxN = Math.max(...best.n);
   const up = Math.max(1, Math.min(Math.max(Math.ceil(8*SZ/minN), Math.floor(60*SZ/best.tot)), Math.floor(CAP/best.tot), Math.floor(160*SZ/maxN)));
-  const n = best.n.map(x=>x*up), c = best.c*up;
+  const n = best.n.map((x, i)=>cat[i] ? 1 : x*up), c = best.c*up;
   return {n, mol, per:1/c, err:null, off:best.err, tot:n.reduce((t, x)=>t + x, 0)};
 }
 function mixScaleNote(){
@@ -15564,6 +15567,13 @@ function labTick(){
     labDraw();
   } else if(LAB.kind === 'melt'){
     /* heat goes in at the burner's rate, counted in simulated seconds so a paused bench waits */
+    /* the ice was cleared away (or undone): stop, and say how to start again */
+    if(LAB.ice && !LAB.ice.some(m=>L3.atoms.includes(m.o))){
+      LAB.ramp = false; LAB.ice = null; labRender();
+      const m0 = el('lbMsg'); if(m0) m0.innerHTML = 'The ice has gone from the bench. Press <b>Freeze it again</b> for a fresh block.';
+      return;
+    }
+    if(!LAB.ice) return;
     const sN = L3.simT || 0, dS = LAB.sT == null ? 0 : Math.max(0, Math.min(1, sN - LAB.sT)); LAB.sT = sN;
     if(LAB.ramp && LAB.Q < MELT.Qmax){ LAB.Q = Math.min(MELT.Qmax, LAB.Q + MELT.pow[LAB.pow||'low']*dS); if(LAB.Q >= MELT.Qmax){ LAB.ramp = false; labRender(); return; } }
     const c = meltCurve(LAB.Q);
@@ -15586,13 +15596,15 @@ function labTick(){
     labDraw();
   } else if(LAB.kind === 'flame'){
     if(LAB.igAt != null && (L3.simT||0) >= LAB.igAt){ LAB.igAt = null; mixSpark(); }
+    if(!L3.atoms.length){ L3.glowI = 0; L3.tintNow = null; }
     const t = L3.tintNow || ((L3.glowI||0) > 0.02 ? l3FlameTint() : null), k = clamp((L3.glowI||0)*1.3, 0, 1);
     if(k > 0.3) LAB.seen = true;
     const sw = el('lbFlame'); if(sw){ const c = t ? t.col : [255, 190, 120]; sw.style.background = k > 0.03 ? 'radial-gradient(ellipse at 50% 72%, rgba('+c.map(v=>Math.round(v + (255 - v)*0.55)).join(',')+','+k.toFixed(2)+') 0%, rgba('+c.map(Math.round).join(',')+','+k.toFixed(2)+') 34%, rgba('+c.map(Math.round).join(',')+','+(0.25*k).toFixed(2)+') 75%, rgba(255,255,255,0) 100%), #EDEEEA' : '';
       sw.style.boxShadow = k > 0.03 ? '0 0 '+Math.round(26*k)+'px rgba('+c.map(Math.round).join(',')+','+(0.7*k).toFixed(2)+')' : ''; }
     const hide = LAB.myst && !LAB.solved, F = LAB.sym && FLAME_EMIT[LAB.sym];
-    const v = el('lbV'); if(v) v.textContent = !F ? 'No flame' : k > 0.05 ? (hide ? 'Which metal?' : F.word) : LAB.igAt != null ? 'Lighting\u2026' : LAB.seen ? 'Gone out' : 'Lighting\u2026';
-    const p = el('lbP'); if(p) p.textContent = !F ? 'pick a salt below' : hide ? 'a mystery salt' : F.salt+' \u00b7 '+F.f;
+    const empty = !L3.atoms.length && LAB.igAt == null;
+    const v = el('lbV'); if(v) v.textContent = !F || empty ? 'No flame' : k > 0.05 ? (hide ? 'Which metal?' : F.word) : LAB.igAt != null ? 'Lighting\u2026' : LAB.seen ? 'Gone out' : 'Lighting\u2026';
+    const p = el('lbP'); if(p) p.textContent = !F ? 'pick a salt below' : empty ? 'the bench is empty: light it again' : hide ? 'a mystery salt' : F.salt+' \u00b7 '+F.f;
     const m = el('lbMsg'); if(m && F && !hide && LAB.shown !== LAB.sym){ LAB.shown = LAB.sym; m.innerHTML = '<b>'+EL.find(e=>e.sym === LAB.sym).name+', '+F.word+'.</b> '+F.why; }
     LAB.k = k; labDraw();
   } else if(LAB.kind === 'cond'){
@@ -15738,7 +15750,7 @@ function labRender(){
     c.innerHTML = '<div class="gm-top"><span>Lab \u00b7 heating curve</span><button type="button" data-lb="menu">Labs \u2039</button></div>'+sideBackHTML('data-lb="side"')+
       '<div class="lb-read"><span><i>Temperature</i><b id="lbT">\u2013</b></span><span><i>Now</i><b id="lbS">ice</b></span><span><i>Heat in</i><b id="lbQ">0 kJ</b></span><span><i>H-bonds each</i><b id="lbP">\u2013</b></span></div>'+
       '<canvas id="lbChart" class="lb-chart" style="height:170px"></canvas>'+
-      '<div class="gm-row"><button type="button" class="gm-btn gm-go" data-lb="heat">'+(LAB.ramp ? 'Pause' : done ? 'Finished' : LAB.Q > 0 ? 'Carry on heating' : 'Start heating')+'</button><button type="button" class="gm-btn" data-lb="again" style="margin-left:auto">Freeze it again</button></div>'+
+      '<div class="gm-row"><button type="button" class="gm-btn gm-go" data-lb="heat">'+(LAB.ramp ? 'Pause' : !LAB.ice ? 'Start again' : done ? 'Finished' : LAB.Q > 0 ? 'Carry on heating' : 'Start heating')+'</button><button type="button" class="gm-btn" data-lb="again" style="margin-left:auto">Freeze it again</button></div>'+
       '<div class="lb-seg"><button type="button" data-lb="mpow:low"'+((LAB.pow||'low') === 'low' ? ' class="on"' : '')+' title="0.8 kJ a second">Low flame</button><button type="button" data-lb="mpow:high"'+(LAB.pow === 'high' ? ' class="on"' : '')+' title="2 kJ a second">High flame</button></div>'+
       '<p class="gm-hint" id="lbMsg">One mole of ice (18 g) at '+(MELT.T0 - 273)+' \u00b0C, heated at a steady rate. Watch where the temperature stops climbing, and for how long.</p>'+
       '<p class="gm-hint">A hotter flame shortens the flat parts but does not raise them: water melts at 273 K and boils at 373 K however fast you heat it.</p>';
@@ -15817,7 +15829,7 @@ function labInit(){
     else if(k.indexOf('mxmine:') === 0){ const p = mixMine()[+k.slice(7)]; if(p){ MIX.rows = p.rows.map(r=>r.slice()); MIX.unit = p.unit || 'n'; if(p.K) MIX.K = p.K; MIX.note = ''; MIX.custom = false; MIX.started = false; labRender(); } }
     else if(k.indexOf('mxdel:') === 0){ const list = mixMine(); list.splice(+k.slice(6), 1); mixMineSave(list); labRender(); }
     else if(k.indexOf('mxpre:') === 0){ MIX.custom = false; const p = MIX_PRESETS[+k.slice(6)]; MIX.rows = p[1].map(r=>r.slice()); MIX.K = p[2]; MIX.note = p[3]; MIX.started = false; labRender(); }
-    else if(k === 'heat'){ if(LAB.Q < MELT.Qmax){ LAB.ramp = !LAB.ramp; LAB.sT = L3.simT||0; } labRender(); }
+    else if(k === 'heat'){ if(!LAB.ice){ labStart('melt'); return; } if(LAB.Q < MELT.Qmax){ LAB.ramp = !LAB.ramp; LAB.sT = L3.simT||0; } labRender(); }
     else if(k.indexOf('mpow:') === 0){ LAB.pow = k.slice(5); labRender(); }
     else if(k.indexOf('ft:') === 0){ const sy = k.slice(3); if(LAB.myst && !LAB.solved) flameGuess(sy); else { LAB.myst = null; flameLight(sy); labRender(); } }
     else if(k === 'ftmyst') flameMystery();
@@ -20315,7 +20327,7 @@ function l3Preset(name){
   made.forEach(a=>{ a.cool = 1.2; });              /* folds without the strain turning into heat */
   say(name+' dropped in flat and loose — watch it fold into its real shape.','bench');
 }
-function l3Clear(){ L3.flameQ = 0; L3.flameK = 0; L3.quenchT = 0; L3.cat = null; try{ conc.length = 0; rateK = 0; }catch(e){} L3.hist = []; L3.P = 0; L3.Z = 1; L3.fissions = 0; L3.fusions = 0; L3.decays = 0; L3.neutrons = []; L3.cats = []; L3.field = null; L3.electrons = 0; L3.rx = null; L3.stable = null; L3.lastSig = null; L3.atoms.length = 0; L3.bonds.length = 0; L3.sel = null; L3.flashes.length = 0; L3.ledger.length = 0; L3.solNoted = false; L3.solH = 0; L3.datCD = null; L3.flyRecent = null; L3.dirty = true; }
+function l3Clear(){ L3.flameQ = 0; L3.flameK = 0; L3.quenchT = 0; L3.cat = null; L3.glowI = 0; L3.tintNow = null; try{ conc.length = 0; rateK = 0; }catch(e){} L3.hist = []; L3.P = 0; L3.Z = 1; L3.fissions = 0; L3.fusions = 0; L3.decays = 0; L3.neutrons = []; L3.cats = []; L3.field = null; L3.electrons = 0; L3.rx = null; L3.stable = null; L3.lastSig = null; L3.atoms.length = 0; L3.bonds.length = 0; L3.sel = null; L3.flashes.length = 0; L3.ledger.length = 0; L3.solNoted = false; L3.solH = 0; L3.datCD = null; L3.flyRecent = null; L3.dirty = true; }
 /* ---------- energy ----------
    Forming a bond gives out its bond enthalpy and breaking one takes it in. The
    energy given out does not vanish: it goes into the two atoms as motion, so a
@@ -20948,6 +20960,22 @@ function l3Catalyse(dt){
     const m = el('mxMsg'); if(m) m.innerHTML = '<b>Lit by the catalyst:</b> the platinum grew red-hot from its own reactions and set the hydrogen alight, with no spark.';
   }
   if(L3.flameK && C.lit === false) C.lit = true;
+}
+/* Hydrogen atoms loose in water (from a metal and water, or a metal in acid) find one another
+   and pair up as H2 within microseconds in a real liquid: they are tiny and diffuse fast. On the
+   bench two of them could sit a nanometre apart behind water molecules for a minute, far past
+   the reach of the radical pull, so a lone H in water drifts toward the nearest other one. */
+function l3LoneH(dt){
+  L3.lhT = (L3.lhT||0) + dt; if(L3.lhT < 0.1) return; L3.lhT = 0;
+  if(L3.flameK) return;
+  const H = []; for(const a of L3.atoms){ if(EL[a.e].sym === 'H' && !a.ion && !(a.fq||0) && !a.ads && !l3Bonds(a).length) H.push(a); }
+  if(H.length < 2) return;
+  for(const a of H){
+    if(!l3InLiquidWater(a)) continue;
+    let b = null, bd = 2400; for(const x of H){ if(x === a) continue; const d = Math.hypot(x.x - a.x, x.y - a.y, x.z - a.z); if(d < bd){ bd = d; b = x; } }
+    if(!b || bd < 200) continue;
+    const k = 90/bd; a.vx += (b.x - a.x)*k; a.vy += (b.y - a.y)*k; a.vz += (b.z - a.z)*k;
+  }
 }
 function l3RadOK(r){
   const sy = EL[r.e].sym, bs = l3Bonds(r).filter(b=>b.type === 'covalent');
@@ -21958,7 +21986,9 @@ function l3Step(dt){
       /* a metal gives its electron away or does not bond: to something electronegative
          enough to take it (ionic), never a shared covalent bond with carbon or hydrogen */
       /* a metal bonds to something clearly more electronegative (ionic past 1.7, polar below), never to another like carbon */
-      const metalOK = !(l3Metal(p) || l3Metal(q)) || Math.abs((EL[p.e].en||1.5) - (EL[q.e].en||1.5)) >= 1.0;
+      /* (hydrogen and carbon are not enough, whatever the numbers say: Na and H differ by 1.27, and a sodium
+         that had picked up a stray H atom kept it as a covalent bond after it gave its electron to water: NaH+) */
+      const metalOK = !(l3Metal(p) || l3Metal(q)) || (Math.abs((EL[p.e].en||1.5) - (EL[q.e].en||1.5)) >= 1.0 && !/^(H|C)$/.test(EL[(l3Metal(p) ? q : p).e].sym));
       const canB = (p._may && q._may && !p.cat && !q.cat && l3Free(p, q) > 0 && l3Free(q, p) > 0 && !p.ion && !q.ion && !(l3Metal(p) && l3Metal(q)) && metalOK && !l3OOO(p, q)) ||
         (pairIons && (l3Ppt(p, q) || (!(wet(p) && wet(q)) && !shelled(p) && !shelled(q)))) ||
         /* Mg+ still has an electron to give: a neutral chlorine that touches it takes the second */
@@ -22033,7 +22063,8 @@ function l3Step(dt){
           const z = l3Find(l3Other(yb[0], tgt.id));
           /* hydroxyl in water still takes a hydrogen off H2 or a fuel (it does in real water too) */
           const wetOK = !l3InLiquidWater(rad) || (EL[rad.e].sym === 'O' && z && /^(H|C)$/.test(EL[z.e].sym));
-          if(z && wetOK && z !== rad && EL[z.e].sym !== EL[rad.e].sym && !z.ion){
+          /* nor from a charged centre: H3O+ and NH4+ give up a proton, never a hydrogen atom (H + H3O+ made H2O+) */
+          if(z && wetOK && z !== rad && EL[z.e].sym !== EL[rad.e].sym && !z.ion && !(z.fq||0)){
             const eNew = bondEnthalpy(EL[rad.e].sym, ySym, 1), dH = yb[0].energy - eNew;
             /* the bench runs chemistry fast: barriers count at 1/2.5, as bond energies do (at 1/3.4) when bonds shake apart */
             /* HO2 + H2 -> H2O2 + H is uphill in truth (HOO-H is far weaker than HO-H): a stiff barrier, so it goes only in a flame */
@@ -22412,6 +22443,7 @@ function l3Step(dt){
   if(A.length){ let T = 0; A.forEach(a=>T += l3Temp(a)); L3.Tkin += (T/A.length - L3.Tkin)*Math.min(1, dt*2); }
   if(L3.flameK) l3FlameFinish(dt);
   if(L3.cat) l3Catalyse(dt);
+  l3LoneH(dt);
   /* spare capacity on both ends turns a single bond double, then triple */
   L3.upg += dt;
   if(L3.upg > 0.3){
@@ -26258,6 +26290,7 @@ function l3Restore(s){
   if(s.box){ L3.box = s.box; L3.boxTo = s.box; L3.dist = Math.max(s.box, 540)*3.8; }
   if(s.nm) L3.nm = s.nm; if(s.volts != null) L3.volts = s.volts;
   L3.cats = s.cats || [];
+  L3.cat = null; L3.flameQ = 0; L3.flameK = 0; L3.glowI = 0;
   L3.stable = null; L3.lastSig = null; L3.dirty = true;
 }
 const L3_UNDO = [];
@@ -26834,8 +26867,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 201;
+const VERSION = 202;
 const CHANGELOG = [
+  [202, 'Bug fixes. Sodium in water sometimes left a sodium ion holding a hydrogen atom (\u201cNaH\u207a\u201d): a metal no longer forms a covalent bond with hydrogen or carbon by itself. Magnesium in acid made H\u2082O\u207a: a hydrogen atom no longer pulls a hydrogen off H\u2083O\u207a or NH\u2084\u207a, which give up protons, not atoms. Hydrogen atoms loose in water now find each other and pair up as H\u2082, as they do in a real liquid, instead of lingering: sodium and water now finishes as 2 Na + 2 H\u2082O \u2192 2 NaOH + H\u2082 within seconds. Extinguish now cools a red-hot platinum catalyst too, which had warmed the gas straight back up. Clearing the bench during the heating curve stops it and offers a fresh block of ice; the flame test no longer shows the last colour on an empty bench; Undo drops a stale flame or catalyst. And in grams or moles, a platinum catalyst is one particle whatever amount you type, so 1 g of platinum with 2 g of hydrogen is no longer refused as too different in size.'],
   [201, 'Three new things in Labs. Flame tests: hold a pinch of a metal salt (lithium, sodium, potassium, rubidium, calcium, strontium, barium or copper chloride) in a hydrogen flame and the whole flame takes its colour, crimson, intense yellow, lilac, apple green and the rest, with the lines of its spectrum drawn underneath and why that metal gives that light. Mystery salt hands you an unknown to name from its colour and lines. The colour works in Mix and react too: put a salt in anything that burns. Platinum catalyst: two new Mix presets add a 38-atom platinum particle to hydrogen and oxygen, with no spark. The gases land on the metal and split into atoms, an O and an H on neighbouring atoms join as OH and then water, which leaves, and the platinum comes out unchanged; the panel shows what is sitting on the metal and how warm it is. Every step gives out heat, and with enough gas (D\u00f6bereiner\u2019s lamp) the particle glows and sets the gas alight by itself, as the real 1823 lighter did. Heating curve: the melting lab is back, rebuilt. Heat a mole of ice at a steady rate from \u221250 \u00b0C and plot temperature against heat put in, from measured heat capacities and latent heats: it climbs, sits flat at 273 K while the ice melts (6.0 kJ), climbs, then sits at 373 K far longer while it boils (40.7 kJ). The bench follows with a real ice lattice, every molecule hydrogen-bonded to its neighbours, that melts from the surface in, then a droplet whose molecules leave as steam while the box grows. A high flame shortens the flat parts but does not raise them.'],
   [200, 'Put a fire out. While something burns in Mix and react, the Burning bar has an Extinguish button. It does what a real extinguisher does to the fire tetrahedron: it takes away the heat (the gas drops back to the bench temperature) and breaks the radical chain, so for ten seconds the radicals left cannot branch, and they pair off instead of lighting it again. Whatever had not burnt stays on the bench, and Spark lights it again.'],
   [199, 'Fire you can see: while a flame burns, the box fills with a warm glow and every hot atom gets a flickering halo, dull red through orange to yellow-white as it heats, fading as the gas cools. A hydrogen flame now ends as water and nothing else. Hydrogen peroxide or HO\u2082 left next to hydrogen in the hot gas finishes as water (H\u2082O\u2082 + H\u2082 \u2192 2 H\u2082O), and a flame that runs out of radicals with fuel and oxygen still left makes new ones from the heat, so the last of the gas burns too. A flame no longer stays lit on a pointless back-and-forth hydrogen swap. And the reaction strip gives the right sign for radical steps: OH + H\u2082 \u2192 H\u2082O + H gives heat out, and had been shown as taking it in.'],
