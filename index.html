@@ -885,7 +885,7 @@ body.exp-lock:not(.exp-temp) #left3d .slider:has(#l3Temp){opacity:.5}
 .about-link{color:inherit;text-decoration:underline;text-underline-offset:2px}
 .about-link:hover{color:var(--accent)}
 /* a quieter header: one row, the occasional things under More */
-#benchTemp,#benchRT,.brand .tag,.brand .vchip,#anaBtn,#learnBtn,#clearBtn{display:none!important}
+#benchTemp,#benchRT,.brand .tag,.brand .vchip,#anaBtn,#learnBtn,#clearBtn,#playBtn{display:none!important}
 #teachBtn::before{display:none}
 .more-wrap{position:relative}
 #moreMenu{position:absolute;right:0;top:calc(100% + 6px);z-index:90;min-width:220px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow-l);padding:6px}
@@ -1824,7 +1824,7 @@ svg.lewis .lw-q{font-family:var(--font-ui);font-weight:600;fill:var(--ink)}
 
 .mx-unit{display:flex;gap:4px;align-items:center;margin:2px 0 8px;font-size:12.5px;color:var(--ink-2)}
 .mx-unit span{margin-right:4px;min-width:78px}
-.mx-unit button{border:0;border-radius:999px;padding:3px 10px;background:var(--sunk);font:600 12px var(--font-ui);color:var(--ink-2);cursor:pointer}
+.mx-unit button{white-space:nowrap;border:0;border-radius:999px;padding:3px 10px;background:var(--sunk);font:600 12px var(--font-ui);color:var(--ink-2);cursor:pointer}
 .mx-unit button.on{background:var(--r6);color:var(--r6d)}
 .mx-amt{display:flex;align-items:center;gap:3px}
 .mx-amt input{width:64px}
@@ -1843,6 +1843,19 @@ svg.lewis .lw-q{font-family:var(--font-ui);font-weight:600;fill:var(--ink)}
 
 .st-eq .st-st{font:500 11px var(--font-ui);color:var(--muted);margin-left:1px}
 .st-eq.st-net{font-size:13px;font-weight:500;color:var(--ink-2)}
+
+.l3-bar .l3-mix.on.vig{background:var(--r1d)!important;color:#fff}
+.l3-mix.vig .l3-mix-spin{animation-duration:.45s}
+
+.l3-bar .l3-clear{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.l3-bar .l3-clear:hover{background:var(--r1)!important;color:var(--r1d)}
+body.exp-lock #l3bar .l3-clear{display:none}
+
+.cam-btn.cam-clear:hover{background:var(--r1);color:var(--r1d)}
+body.learning .cam-clear,body.coursing .cam-clear,body.analysing .cam-clear,body.learning .l3-clear,body.coursing .l3-clear,body.analysing .l3-clear{display:none!important}
+
+#labCard .gm-row .gm-btn{white-space:nowrap}
+#labCard .gm-row{flex-wrap:wrap}
 </style>
 
 <div class="app">
@@ -5169,7 +5182,7 @@ function buildControls(){
     atoms.forEach(a=>{ if(!a.dying) a.dying=0.0001; });
     bonds=[]; flyers=[]; hbonds=[]; selectedId=null; dirty=true;
     measures.length=0; measureFrom=null; enthalpy=0; lastDH=0;
-    say('Bench cleared.','bench');
+    say('Bench cleared. Undo (\u2318Z / Ctrl+Z) brings it back.','bench');
   };
 }
 function setSlider(k,v){
@@ -14534,7 +14547,8 @@ function accInit(){
 /* ---------- More, in the header ---------- */
 function moreRender(){
   const m = el('moreMenu'); if(!m) return;
-  m.innerHTML = '<button type="button" data-mo="clear">Clear the bench<small>Undo brings it back</small></button><hr>'+
+  m.innerHTML = '<button type="button" data-mo="games">Games<small>Predict a reaction, build against the clock</small></button>'+
+    '<button type="button" data-mo="clear">Clear the bench<small>Undo brings it back</small></button><hr>'+
     '<button type="button" data-mo="install">Install as an app</button>'+
     '<button type="button" data-mo="sound">Sounds: '+(SFX.on ? 'on' : 'off')+'</button>'+
     '<button type="button" data-mo="versions">What\u2019s new</button>'+
@@ -14544,7 +14558,7 @@ function moreToggle(open){ const m = el('moreMenu'); if(!m) return; const on = o
 function moreInit(){
   const b = el('moreBtn'); if(!b) return;
   b.onclick = ev=>{ ev.stopPropagation(); moreToggle(); };
-  el('moreMenu').addEventListener('click', ev=>{ const t = ev.target.closest('[data-mo]'); if(!t) return; const k = t.dataset.mo; if(k === 'about') return; moreToggle(false);
+  el('moreMenu').addEventListener('click', ev=>{ const t = ev.target.closest('[data-mo]'); if(!t) return; const k = t.dataset.mo; if(k === 'about') return; moreToggle(false); if(k === 'games'){ gameStart(); return; }
     if(k === 'ana') el('anaBtn').click(); else if(k === 'learn') el('learnBtn').click(); else if(k === 'clear') el('clearBtn').click();
     else if(k === 'install') installApp(); else if(k === 'versions') el('versions').hidden = false;
     else if(k === 'sound'){ SFX.on = !SFX.on; try{ localStorage.setItem('bondingbench.sound', SFX.on ? '1' : '0'); }catch(e){} say(SFX.on ? 'Sounds on.' : 'Sounds off.', 'bench'); } });
@@ -14667,9 +14681,9 @@ const MIX_PRESETS = [
   ['Ethene + bromine', [['ethene', 5], ['bromine', 5]], 330, 'The bromine test: Br₂ adds across C=C.']
 ];
 /* how closely the molecules are dealt out: the gap (pm) left round each one */
-const MIX_CROWD = {spread:['Spread out', 300, 'like a gas: few meetings'], normal:['Normal', 150, 'close enough for most reactions'], crowd:['Crowded', 70, 'packed like a liquid: the most meetings']};
+const MIX_CROWD = {spread:['Spread', 300, 'like a gas: few meetings'], normal:['Normal', 150, 'close enough for most reactions'], crowd:['Crowded', 70, 'packed like a liquid: the most meetings']};
 const MIX_SIZE = {few:['Fewer', 0.5], normal:['Normal', 1], more:['More', 2]};
-const MIX = {crowd:'normal', size:'normal', rows:[['hydrochloric acid', 6], ['sodium hydroxide', 6], ['water', 30]], K:298, stir:true, start:null, names:new Map(), started:false};
+const MIX = {crowd:'normal', size:'normal', rows:[['hydrochloric acid', 6], ['sodium hydroxide', 6], ['water', 30]], K:298, stir:true, pow:'gentle', start:null, names:new Map(), started:false};
 function mixTemplate(name){
   let t = null; try{ t = l3Template(name); }catch(e){}
   if(t) return {name, n:t.label};
@@ -14709,10 +14723,10 @@ function mixReact(){
     let nT = 0, dSum = 0;
     mols.forEach(([nm, n])=>{ try{ const t = l3Template(nm); const r = Math.max(...t.P.map(p=>Math.hypot(p[0], p[1], p[2]))); dSum += n*2*r; nT += n; }catch(e){} });
     if(nT){ const N = nT + atoms.reduce((t, x)=>t + x[1], 0), target = Math.max(300, Math.round(Math.cbrt(N*1.15)*(dSum/nT + gap)/2 + 60));
-      if(target < L3.box - 20){ L3.boxTo = target; MIX.closing = true; } }
+      if(target < L3.box - 20){ L3.boxTo = target; MIX.closing = true; MIX.closeAt = (L3.simT||0) + 1.5; } }
   }
   atoms.forEach(([sym, n])=>{ for(let i=0;i<n;i++) l3Add(sym); });
-  if(MIX.stir){ try{ l3MixToggle(true); }catch(e){} }
+  if(MIX.stir){ try{ l3MixToggle(true, MIX.pow || 'gentle'); }catch(e){} }
   MIX.start = mixTally(); MIX.started = true; MIX.t0 = performance.now(); MIX.guess = null; MIX.seen = new Map(); MIX.ustart = mixUnitTally();
   try{ renderLeft3D(); l3Build(); l3FitView(true); }catch(e){}
   const names = list.map(x=>String(x[2].n).toLowerCase());
@@ -15036,11 +15050,12 @@ function labRender(){
       '<button type="button" class="mx-addrow" data-lb="mxadd">+ Add another</button>'+
       '<div class="mx-unit"><span title="How close together the molecules start: closer means more meetings, so faster reactions">Crowding</span>'+Object.entries(MIX_CROWD).map(([k2, v])=>'<button type="button" data-lb="mxc:'+k2+'" title="'+v[2]+'" class="'+((MIX.crowd||'normal') === k2 ? 'on' : '')+'">'+v[0]+'</button>').join('')+'</div>'+
       ((MIX.unit||'n') !== 'n' ? '<div class="mx-unit"><span title="How far real amounts are scaled down: more molecules, steadier numbers, slower to run">Molecules</span>'+Object.entries(MIX_SIZE).map(([k2, v])=>'<button type="button" data-lb="mxs:'+k2+'" class="'+((MIX.size||'normal') === k2 ? 'on' : '')+'">'+v[0]+'</button>').join('')+'</div>' : '')+
+      '<div class="mx-unit"><span title="Stirring carries whole molecules round so they meet new partners. It adds no heat.">Stir</span>'+[['off','Off'],['gentle','Gentle'],['vigorous','Vigorous']].map(([k2, l])=>'<button type="button" data-lb="mxst:'+k2+'" class="'+((k2 === 'off' ? !MIX.stir : MIX.stir && (MIX.pow||'gentle') === k2) ? 'on' : '')+'">'+l+'</button>').join('')+'</div>'+
       '<label class="lb-sl">Temperature<input type="range" id="mxK" min="100" max="2000" step="10" value="'+MIX.K+'"><b id="mxKv" style="font-family:var(--font-mono);font-size:12px;min-width:56px;text-align:right">'+MIX.K+' K</b></label>'+
       '<div class="gm-row"><button type="button" class="gm-btn gm-go mx-go" data-lb="mxreact">'+(MIX.started ? 'React again' : 'React')+'</button>'+
         '<button type="button" class="gm-btn" data-lb="mxspark" title="A burst of energy through the box, to get a slow reaction going">Spark</button>'+
-        '<button type="button" class="gm-btn'+(MIX.stir ? ' on' : '')+'" data-lb="mxstir" title="Stir the box: whole molecules are carried round so new partners keep meeting. Adds no heat." style="white-space:nowrap">'+(MIX.stir ? 'Stirring \u2713' : 'Stir')+'</button>'+
-        '<button type="button" class="gm-btn" data-lb="mxana" title="Open these in Analyse: structure, polarity, spectra, and a prediction of what they do together">Analyse these</button></div>'+
+
+        '<button type="button" class="gm-btn" data-lb="mxana" title="Open these in Analyse: structure, polarity, spectra, and a prediction of what they do together">Analyse</button></div>'+
       '<p class="gm-hint" id="mxMsg"></p><div id="mxTally">'+mixTallyHTML()+'</div>';
     c.querySelectorAll('[data-mxn]').forEach(inp=>{ inp.oninput = ()=>{ MIX.rows[+inp.dataset.mxn][0] = inp.value; }; inp.onkeydown = ev=>{ if(ev.key === 'Enter') mixReact(); }; });
     c.querySelectorAll('[data-mxk]').forEach(inp=>{ inp.oninput = ()=>{ MIX.rows[+inp.dataset.mxk][1] = +inp.value; const sc = el('mxScale'); if(sc) sc.innerHTML = mixScaleNote(); }; });
@@ -15109,7 +15124,7 @@ function labInit(){
     else if(k.startsWith('mxu:')){ const u = k.slice(4); if(u !== (MIX.unit||'n')){ MIX.unit = u; if(u === 'n') MIX.rows.forEach(r=>{ r[1] = Math.max(1, Math.min(80, Math.round(+r[1] || 1))); }); } labRender(); }
     else if(k === 'mxguess'){ MIX.guess = t.dataset.k; const tl = el('mxTally'); if(tl){ tl._h = ''; labTick(); } }
     else if(k === 'mxadd'){ MIX.rows.push(['', 4]); labRender(); }
-    else if(k === 'mxstir'){ MIX.stir = !MIX.stir; try{ l3MixToggle(MIX.stir); }catch(e){} labRender(); }
+    else if(k.startsWith('mxst:')){ const v = k.slice(5); MIX.stir = v !== 'off'; if(MIX.stir) MIX.pow = v; if(MIX.started || L3.mix) try{ l3MixToggle(MIX.stir, MIX.stir ? v : null); }catch(e){} labRender(); }
     else if(k.indexOf('mxrm:') === 0){ MIX.rows.splice(+k.slice(5), 1); if(!MIX.rows.length) MIX.rows.push(['', 4]); labRender(); }
     else if(k.indexOf('mxpre:') === 0){ const p = MIX_PRESETS[+k.slice(6)]; MIX.rows = p[1].map(r=>r.slice()); MIX.K = p[2]; MIX.note = p[3]; MIX.started = false; labRender(); }
     else if(k === 'heat'){ LAB.ramp = !LAB.ramp; labRender(); }
@@ -15156,7 +15171,7 @@ const FINDER = [
     ['Add water', 'Twelve water molecules at once, to dissolve things in.', 'water solvent dissolve aqueous solution', '⋯ menu → Add 12 waters', ()=>findMore('water')],
     ['Make a sample of air', 'Nitrogen, oxygen, argon and CO₂ in their real proportions.', 'air atmosphere gas nitrogen oxygen mixture', 'Left panel → More to try → Air', ()=>{ if(find3D()){ l3Push(); l3Air(250, L3.airHumid); findFlash('#left3d details[data-sec="air"] summary'); } }],
     ['Undo', 'Step back one change.', 'undo back mistake revert', 'Left panel → Undo, or Ctrl/Cmd + Z', ()=>{ const b = document.querySelector('[data-l3undo]'); if(L3.on && b) b.click(); else undo(); }],
-    ['Clear the bench', 'Remove everything (Undo brings it back).', 'clear empty reset wipe start over', 'Top bar → More → Clear the bench', ()=>el('clearBtn').click()]
+    ['Clear the bench', 'Remove everything (Undo brings it back).', 'clear empty reset wipe start over', 'Clear, at the top of the bench (Undo brings it back)', ()=>el('clearBtn').click()]
   ]],
   ['Make things happen', [
     ['Run a ready-made reaction', 'Acid + base, metals in water or acid, precipitation, organic reactions.', 'reaction react acid base neutralisation metal precipitate combustion redox', 'Left panel → Reactions', ()=>{ if(find3D()) findFlash('#left3d details[data-sec="rx"] summary'); }],
@@ -15185,14 +15200,14 @@ const FINDER = [
   ]],
   ['Learn', [
     ['Watch demonstrations', 'One-click demonstrations with explanations.', 'showcase demo demonstration example watch', 'Top bar → Showcase', ()=>openShowcase()],
-    ['Play Build it!', 'A game: build molecules from atoms against the clock, for stars. Three packs of ten.', 'game play challenge build fun score stars quiz', 'Top bar \u2192 Games', ()=>gameStart()],
-    ['Species of the day', 'One molecule a day to build from atoms, the same for everyone. Keep a streak going.', 'species of the day daily challenge streak molecule game', 'Top bar \u2192 Games', ()=>{ gameStart(); }],
-    ['Play What happens?', 'Predict what a reaction will do, then watch it run. Twelve questions.', 'game quiz predict reaction what happens guess', 'Top bar \u2192 Games', ()=>quizStart()],
+    ['Play Build it!', 'A game: build molecules from atoms against the clock, for stars. Three packs of ten.', 'game play challenge build fun score stars quiz', 'More \u2192 Games', ()=>gameStart()],
+    ['Species of the day', 'One molecule a day to build from atoms, the same for everyone. Keep a streak going.', 'species of the day daily challenge streak molecule game', 'More \u2192 Games', ()=>{ gameStart(); }],
+    ['Play What happens?', 'Predict what a reaction will do, then watch it run. Twelve questions.', 'game quiz predict reaction what happens guess', 'More \u2192 Games', ()=>quizStart()],
     ['Test what conducts electricity', 'Dissolve salt, sugar, acid or alcohol and see which light the bulb.', 'conduct conductivity electrolyte ions bulb salt sugar lab electricity solution', 'Top bar \u2192 Labs', ()=>labStart('cond')],
     ['Mix your own reaction', 'Choose molecules and how many of each, press React, and watch them react, with a tally.', 'mix react reaction choose amount molecules custom spawn combine reactants products stoichiometry limiting', 'Top bar \u2192 Labs \u2192 Mix and react, or Left panel \u2192 Reactions', ()=>mixOpen()],
     ['Run a titration', 'Add base to acid a drop at a time, with a live pH curve and an indicator.', 'titration lab experiment ph curve indicator acid base neutralise end point equivalence burette', 'Top bar \u2192 Labs', ()=>labStart('titr')],
     ['Test the gas laws', 'Squeeze or heat a gas, record the pressure and find Boyle\u2019s law.', 'gas law boyle charles pressure volume temperature lab experiment piston', 'Top bar \u2192 Labs', ()=>labStart('gas')],
-    ['Make a Build it! set for a class', 'Pick the molecules and share a link your students open.', 'teacher class custom set assignment link share game build', 'Top bar \u2192 Games \u2192 Make your own set', ()=>gameStart()],
+    ['Make a Build it! set for a class', 'Pick the molecules and share a link your students open.', 'teacher class custom set assignment link share game build', 'More \u2192 Games \u2192 Make your own set', ()=>gameStart()],
     ['Turn the sounds on or off', 'The game and the labs make a few short sounds.', 'sound mute audio volume quiet noise', '\u22ef menu \u2192 Sounds', ()=>{ SFX.on = !SFX.on; try{ localStorage.setItem('bondingbench.sound', SFX.on ? '1' : '0'); l3Build(); }catch(e){} say(SFX.on ? 'Sounds on.' : 'Sounds off.', 'bench'); }],
     ['Take the course', 'Thirteen units with tasks and questions.', 'course lesson unit teach class curriculum quiz', 'Top bar → Course → the course', ()=>courseStart()],
     ['Compare compounds in depth', 'Analyse up to four compounds: structure, polarity, spectra, reactions.', 'analyse analyze compare spectra ir nmr acid base pka', 'Top bar → Labs → Analyse compounds', ()=>el('anaBtn').click()],
@@ -20529,10 +20544,17 @@ function l3Pairs(A, reach, short){
    still sets the temperature, relative to the moving liquid: stirring adds no
    heat, so a reaction still needs the energy the temperature gives it. It just
    brings partners together. */
+/* Stir button and M: off, then gentle, then vigorous, then off */
+function l3StirCycle(){
+  if(!L3.mix) l3MixToggle(true, 'gentle');
+  else if(L3.mixPow !== 'vigorous') l3MixToggle(true, 'vigorous');
+  else l3MixToggle(false);
+  if(typeof LAB !== 'undefined' && LAB.on && LAB.kind === 'mix') try{ labRender(); }catch(e){}
+}
 function l3MixFlow(dt){
   const A = L3.atoms, flow = new Map(); if(!A.length) return flow;
   L3.mixT = (L3.mixT || 0) + dt;
-  const B = (L3.box || 540)*0.98, U = Math.min(B*0.16, 150), k = Math.PI/(2*B);   /* gentle: fast enough to bring partners together, not so fast that neighbours collide hard */
+  const vig = L3.mixPow === 'vigorous', B = (L3.box || 540)*0.98, U = vig ? Math.min(B*0.3, 280) : Math.min(B*0.16, 150), k = Math.PI/(2*B);   /* gentle: fast enough to bring partners together, not so fast that neighbours collide hard */
   /* whole molecules move together: atoms joined by covalent bonds only, so ion pairs and
      hydrogen-bonded neighbours are free to part instead of snowballing into one lump */
   const par = new Map(A.map(a=>[a.id, a.id])), find = x => { while(par.get(x) !== x){ par.set(x, par.get(par.get(x))); x = par.get(x); } return x; };
@@ -20557,7 +20579,7 @@ function l3MixFlow(dt){
     if(best && bd > 1){ const sp = Math.min(160, bd*0.6); hop.set(p.g, {x:(best.c.x - p.c.x)/bd*sp, y:(best.c.y - p.c.y)/bd*sp, z:(best.c.z - p.c.z)/bd*sp}); } }
   /* each stir lasts 3.5 s, and the last second blends into the next, so nothing has to
      turn round all at once (a sudden switch jolts every molecule, which is real heating) */
-  const PER = 3.5, n0 = Math.floor(L3.mixT/PER), tIn = L3.mixT - n0*PER, wNext = tIn > PER - 1 ? (t=>t*t*(3 - 2*t))((tIn - (PER - 1))/1) : 0;
+  const PER = vig ? 2.2 : 3.5, BL = vig ? 0.7 : 1, n0 = Math.floor(L3.mixT/PER), tIn = L3.mixT - n0*PER, wNext = tIn > PER - BL ? (t=>t*t*(3 - 2*t))((tIn - (PER - BL))/BL) : 0;
   const roll = (n, p3) => { const ax2 = ['y','x','z'][n % 3], uu = ax2 === 'y' ? ['x','z'] : ax2 === 'x' ? ['y','z'] : ['x','y'], fl = Math.floor(n/3) % 2 ? -1 : 1;
     const p = clamp(p3[uu[0]], -B, B) + B, q = clamp(p3[uu[1]], -B, B) + B, o = {x:0, y:0, z:0};
     o[uu[0]] = fl*U*Math.sin(2*k*p)*Math.cos(2*k*q); o[uu[1]] = -fl*U*Math.cos(2*k*p)*Math.sin(2*k*q); return o; };
@@ -20573,9 +20595,13 @@ function l3MixFlow(dt){
   }
   return flow;
 }
-function l3MixToggle(on){
+function l3MixToggle(on, pow){
   L3.mix = on == null ? !L3.mix : !!on;
-  say(L3.mix ? 'Mixing: the molecules are stirred round the box whole, so new partners keep meeting. Nothing is broken and no heat is added. Press Mix or M again to stop.' : 'Mixing stopped.', 'bench');
+  if(pow) L3.mixPow = pow; else if(!L3.mixPow) L3.mixPow = 'gentle';
+  if(typeof MIX !== 'undefined'){ MIX.stir = L3.mix; if(L3.mix) MIX.pow = L3.mixPow; }
+  say(!L3.mix ? 'Stirring stopped.' : L3.mixPow === 'vigorous'
+    ? 'Stirring hard: faster, smaller swirls that change direction often, so molecules meet new partners far more often. Still adds no heat. Press Stir or M again to stop.'
+    : 'Stirring gently: whole molecules are carried round the box, so new partners keep meeting. Nothing is broken and no heat is added. Press Stir or M again to stir harder.', 'bench');
   l3Build();
 }
 function l3FuncGroups(){
@@ -21198,7 +21224,7 @@ function l3Step(dt){
   if(L3.mix && MD.thermostat !== false && A.length){
     let T = 0; A.forEach(a=>T += l3Temp(a)); T /= A.length;
     const Tset = Math.max(5, kelvin());
-    if(T > Tset){ const lam = Math.sqrt(1 + Math.min(1, dt/0.4)*(Tset/T - 1));
+    if(T > Tset){ const lam = Math.sqrt(1 + Math.min(1, dt/(L3.mixPow === 'vigorous' ? 0.15 : 0.4))*(Tset/T - 1));
       for(const a of A){ const f = a.flow || {x:0, y:0, z:0}; a.vx = f.x + (a.vx - f.x)*lam; a.vy = f.y + (a.vy - f.y)*lam; a.vz = f.z + (a.vz - f.z)*lam; } }
   }
   A.forEach(a=>{ const t = l3Temp(a); a.Ts = a.Ts == null ? t : a.Ts + (t - a.Ts)*Math.min(1, dt*1.2); });
@@ -21269,8 +21295,15 @@ function l3Gauge(dt){
     /* it slows as the contents push back, as a press does, instead of slamming into a solid */
     const ease = L3.freePress ? 1 : clamp(1 - (L3.Pwall||0)/PISTON_MAX, 0.04, 1);
     let d = clamp(L3.boxTo - L3.box, -140*dt*ease, 140*dt);
+    /* Mix and react closing the walls in after dealing the molecules out: it stops, quietly,
+       as soon as the contents start to push back, so it only ever takes up the slack */
+    if(typeof MIX !== 'undefined' && MIX.closing && d < 0){
+      if((L3.simT||0) < (MIX.closeAt||0)) d = 0;   /* let the fresh mixture settle first: it starts a little warm */
+    }
+    if(typeof MIX !== 'undefined' && MIX.closing && Math.abs(L3.boxTo - L3.box - d) < 1) MIX.closing = false;
     const stalled = !L3.freePress && d < 0 && (L3.Pwall||0) > PISTON_MAX;   /* the switch in Box and pressure turns this off */
-    if(stalled){ d = (L3.Pwall||0) > 2*PISTON_MAX ? 20*dt : 0;
+    if(stalled && typeof MIX !== 'undefined' && MIX.closing){ L3.boxTo = L3.box; MIX.closing = false; d = 0; }   /* mix and react: the walls just stop where the liquid begins */
+    else if(stalled){ d = (L3.Pwall||0) > 2*PISTON_MAX ? 20*dt : 0;
       if(!L3.stall) say('The piston has stalled: what is in the box pushes back with about '+(Math.round(L3.Pwall/1000)*1000).toLocaleString()+' atm, as hard as a strong press can push. Solids and liquids hardly compress.','bench'); }
     L3.stall = stalled;
     L3.box += d;
@@ -23997,7 +24030,10 @@ function l3Readout(){
    disappeared and what appeared is a reaction, balanced by construction. */
 function l3CensusNow(){
   const c = {};
-  l3Molecules().forEach(list=>{
+  /* In water, ions meeting and parting (Na+ and Cl- brushing past) is not a reaction, so
+     with water about the count goes by covalent units, the way the Mix and react tally does */
+  const wet = (typeof LAB !== 'undefined' && LAB.on && LAB.kind === 'mix') || L3.atoms.filter(o=>EL[o.e].sym === 'O' && !o.ion && l3Bonds(o).length === 2 && l3Bonds(o).every(b=>{ const h = l3Find(l3Other(b, o.id)); return h && EL[h.e].sym === 'H' && b.type === 'covalent'; })).length >= 6;
+  (wet ? mixUnits() : l3Molecules()).forEach(list=>{
     const q = list.reduce((t,a)=>t+(a.ion||0)+(a.fq||0), 0);   /* formal charges too: H3O+ and HSO4- are ions */
     /* the charge goes up as a superscript now: as plain text, Na8Cl13 with 5- read as Na8Cl135- */
     const k = benchFormula(countsOf(list))+chargeSup(q);
@@ -24020,7 +24056,7 @@ function l3Census(dt){
   keys.forEach(k=>{ const d = (cur[k]||0) - (prev.c[k]||0); if(d < 0) left.push([k,-d]); else if(d > 0) right.push([k,d]); });
   if(!left.length || !right.length) return;
   const g = left.concat(right).map(x=>x[1]).reduce((m,n)=>gcd(m,n));
-  const side = list => list.map(([f,n])=>(n/g>1 ? n/g : '')+f);
+  const side = list => list.map(([f,n])=>(n/g>1 ? n/g : '')+f.replace(/^HO(?=[^a-zA-Z0-9]|$)/, 'OH'));
   const dh = L3.ledger.filter(e=>e.t > prev.t && e.t <= performance.now()).reduce((t,e)=>t+e.dE, 0);
   L3.rx = {left:side(left), right:side(right), dh};
   say(L3.rx.left.map(subCoef).join(' + ')+' \u2192 '+L3.rx.right.map(subCoef).join(' + ')+
@@ -24288,9 +24324,17 @@ function renderPanel3D(){
       } else
       rows.push(['Coordination', cn.toFixed(1)+' neighbours each (rock salt: 6)']);
     }
+    /* an ion (or a little cluster of ions) out in water is dissolved: water molecules turn
+       their oppositely charged ends toward it, and pairs meet and part all the time */
+    const nWater = list.every(x=>x.ion) && list.length <= 6 ? L3.atoms.filter(o=>EL[o.e].sym === 'O' && !o.ion && l3Bonds(o).filter(b=>b.type === 'covalent').map(b=>l3Find(l3Other(b, o.id))).filter(h=>h && EL[h.e].sym === 'H').length === 2).length : 0;
+    if(nWater >= 4){
+      rows.push(['Between molecules', 'ion\u2013dipole: water molecules turn to face '+(list.length > 1 ? 'these ions' : 'it')]);
+      rows.push(['Phase', list.length > 1 ? 'dissolved (aq): a passing cluster of ions; in water these form and fall apart all the time' : 'dissolved (aq): wrapped in water molecules']);
+    } else {
     rows.push(['Between molecules', l3ImfLabel(list).split(' \u00b7 ').pop()]);
     const ph = l3Phase(list, n);
     if(ph) rows.push(['Phase', ph]);
+    }
     const heavy = list.filter(x=>x.A && x.A !== Math.round(EL[x.e].mass));
     if(heavy.length){ const iso = {}; heavy.forEach(x=>{ const k = EL[x.e].sym==='H' ? (x.A===2 ? 'D' : x.A===3 ? 'T' : 'H-'+x.A) : EL[x.e].sym+'-'+x.A; iso[k] = (iso[k]||0) + 1; });
       rows.push(['Isotopes', Object.keys(iso).map(k=>k+(iso[k]>1?' \u00d7'+iso[k]:'')).join(', ')+' \u00b7 heavier, slower to vibrate and to break']); }
@@ -24804,10 +24848,11 @@ function l3Build(){
   bar.innerHTML = 
     '<span class="l3-dd"><button type="button" data-l3="menu-disp" class="'+(L3.menu === 'disp' ? 'open' : '')+'" aria-expanded="'+(L3.menu === 'disp')+'">View &amp; labels ▾</button>'+dispMenu+'</span>'+
     '<button type="button" class="l3-step'+(STEP.on ? ' on' : '')+'" data-steptoggle="1" title="Slow reactions down and stop after each step">'+(STEP.on ? 'Stepping ✓' : 'Step through')+'</button>'+
-    '<button type="button" class="l3-mix'+(L3.mix ? ' on' : '')+'" data-l3="mix" title="Stir the box: whole molecules circulate so new partners meet. Nothing is broken. (M)">'+(L3.mix ? '<i class="l3-mix-spin">⟳</i> Stirring' : 'Stir')+'</button>'+
+    '<button type="button" class="l3-mix'+(L3.mix ? ' on' : '')+(L3.mix && L3.mixPow === 'vigorous' ? ' vig' : '')+'" data-l3="mix" title="Stir the box so new partners meet. Click to go: off, gentle, vigorous, off. Adds no heat. (M)">'+(!L3.mix ? 'Stir' : L3.mixPow === 'vigorous' ? '<i class="l3-mix-spin">⟳</i> Stirring hard' : '<i class="l3-mix-spin">⟳</i> Stirring')+'</button>'+
     '<label class="l3-speed" title="How fast time runs on the 3D bench: 0.1x (slow motion) to 3x. Double-click for 1x.">Speed'+
       '<input type="range" id="l3Speed" min="-1" max="0.477" step="0.01" value="'+Math.log10(L3.speed||1).toFixed(2)+'">'+
       '<b id="l3SpeedVal">'+l3SpeedText()+'</b></label>'+
+    '<button type="button" class="l3-clear" data-l3="clearnow" title="Clear everything off the bench (Undo brings it back)" aria-label="Clear the bench"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4"/></svg>Clear</button>'+
     '<span class="l3-dd"><button type="button" data-l3="menu-more" class="l3-more'+(L3.menu === 'more' ? ' open' : '')+'" title="More" aria-label="More">⋯</button>'+moreMenu+'</span>';
   if(!l3Build._outside){ l3Build._outside = true;
     document.addEventListener('pointerdown', ev=>{ if(L3.menu && !ev.target.closest('.l3-dd')){ L3.menu = null; l3Build(); } }); }
@@ -24823,7 +24868,8 @@ function l3Build(){
     else if(b.dataset.l3 === 'exit') set3D(false);
     else if(b.dataset.l3 === 'send2d') sendTo2D();
     else if(b.dataset.l3 === 'clear'){ L3.menu = null; l3Clear(); l3Build(); }
-    else if(b.dataset.l3 === 'mix') l3MixToggle();
+    else if(b.dataset.l3 === 'clearnow'){ if(!L3.atoms.length){ say('The bench is already empty.', 'bench'); return; } L3.menu = null; l3Push(); l3Clear(); l3Build(); say('Bench cleared. Undo (\u2318Z / Ctrl+Z) brings it all back.', 'bench'); }
+    else if(b.dataset.l3 === 'mix') l3StirCycle();
     else if(b.dataset.l3 === 'q'){ l3ShowSet('q'); }
     else if(b.dataset.l3 === 'view'){ const ks = Object.keys(L3_VIEWS); L3.view = ks[(ks.indexOf(L3.view||'ball')+1)%ks.length]; l3Build(); }
     else if(b.dataset.l3view){ L3.view = b.dataset.l3view; l3Build(); }
@@ -24945,7 +24991,7 @@ function l3Build(){
   cv3.addEventListener('pointerleave', ()=>{ L3.hover = null; atomTip(null); });
   window.addEventListener('keydown', ev=>{
     if(L3.on && /^[0-9]$/.test(ev.key) && !/INPUT|TEXTAREA/.test((ev.target||{}).tagName||'')){ { const tk = L3_TOOLS[(+ev.key+9)%10]; if(tk) l3SetTool(tk); } ev.preventDefault(); ev.stopImmediatePropagation(); return; }
-    if(L3.on && (ev.key === 'm' || ev.key === 'M') && !ev.metaKey && !ev.ctrlKey && !/INPUT|TEXTAREA|SELECT/.test((ev.target||{}).tagName||'')){ l3MixToggle(); ev.preventDefault(); return; }
+    if(L3.on && (ev.key === 'm' || ev.key === 'M') && !ev.metaKey && !ev.ctrlKey && !/INPUT|TEXTAREA|SELECT/.test((ev.target||{}).tagName||'')){ l3StirCycle(); ev.preventDefault(); return; }
     if(!L3.on || !L3.sel) return;
     if(ev.key === 'Delete' || ev.key === 'Backspace'){
       l3Push();
@@ -25299,12 +25345,13 @@ function renderCamCtl(){
         '<button type="button" id="keys2d">Keyboard shortcuts</button>'+
       '</div>' : '')+'</span>'+
       '<button class="ghost-btn cam-btn'+(STEP.on ? ' on' : '')+'" data-steptoggle="1" type="button" title="Slow reactions down and stop after each step">'+(STEP.on ? 'Stepping \u2713' : 'Step through')+'</button>'+
+      '<button class="ghost-btn cam-btn cam-clear" id="clear2d" type="button" title="Clear everything off the bench (Undo brings it back)">Clear</button>'+
       '<button class="ghost-btn cam-btn l3-go" id="btn3d" type="button" title="Carry everything on this bench up to the 3D bench">Send to 3D</button>';
   /* classic, wide, huge, and round again */
   el('camMore').onclick=ev=>{ ev.stopPropagation(); if(noteArmed){ noteArmed = false; renderCamCtl(); return; } camMenu = !camMenu; renderCamCtl(); };
   if(!renderCamCtl._outside){ renderCamCtl._outside = true;
     document.addEventListener('pointerdown', ev=>{ if(camMenu && !ev.target.closest('.cam-dd')){ camMenu = false; renderCamCtl(); } }); }
-  if(!camMenu){ el('zIn').onclick=()=>{ zoomAt(W/2,H/2,1.25); }; el('zOut').onclick=()=>{ zoomAt(W/2,H/2,0.8); }; el('zFit').onclick=()=>frameBench(1.6); el('btn3d').onclick=()=>sendTo3D(); return; }
+  if(!camMenu){ el('zIn').onclick=()=>{ zoomAt(W/2,H/2,1.25); }; el('zOut').onclick=()=>{ zoomAt(W/2,H/2,0.8); }; el('zFit').onclick=()=>frameBench(1.6); el('btn3d').onclick=()=>sendTo3D(); el('clear2d').onclick=()=>el('clearBtn').click(); return; }
   el('sizeBtn').onclick=()=>{ if(!benchWide) setBenchWide(true, false); else if(!benchHuge) setBenchWide(true, true); else setBenchWide(false); };
   el('zIn').onclick=()=>{ zoomAt(W/2,H/2,1.25); };
   el('zOut').onclick=()=>{ zoomAt(W/2,H/2,0.8); };
@@ -25317,7 +25364,7 @@ function renderCamCtl(){
     const vw = W/cam.z, vh = viewH()/cam.z;
     for(let i=0;i<12;i++){ const ang = i/12*TAU + Math.random()*0.3, r = Math.min(vw, vh)*(0.22 + 0.15*Math.random()); buildCompound2D('water', viewCX() + Math.cos(ang)*r, viewCY() + Math.sin(ang)*r*0.8); }
     say('Twelve water molecules added.','added'); };
-  el('btn3d').onclick=()=>sendTo3D();
+  el('btn3d').onclick=()=>sendTo3D(); el('clear2d').onclick=()=>el('clearBtn').click();
 }
 /* ---------- the bench as a drawing ---------- */
 function benchSVG(){
@@ -25547,8 +25594,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 187;
+const VERSION = 188;
 const CHANGELOG = [
+  [188, 'Stir has a Vigorous setting: faster, smaller swirls that change direction more often, for slow reactions. The Stir button goes off, gentle, vigorous, off (or press M), and Mix and react has Off, Gentle and Vigorous. A Clear button sits on the bench bar, one click with Undo to bring it back. Games has moved into More. Mix and react: the walls close in without a false “piston stalled” warning, option chips and buttons no longer wrap, and the reaction banner no longer announces dissolved ions brushing past each other as reactions. A dissolved ion’s card says dissolved (aq) instead of solid.'],
   [187, 'The tab icon is the rainbow hexagon from the About page, so it shows up on dark tab bars.'],
   [186, 'Stirring no longer warms the box: the temperature reads about the same stirred or not, and stopping the stir no longer spikes it, because the swirl stops with the stirrer. The stir also changes direction smoothly. If a water molecule is split by heat during a reaction, the equation counts it back as water and says so, instead of showing stray H and OH. Small tidy-ups in Mix and react: a clearer Stir button, lined-up option rows, a reminder to press React again after changing Crowding or Molecules, and no state symbols when there is no water.'],
   [185, 'Mix and react is denser and clearer. A Crowding choice (spread out, normal, crowded) sets how close the molecules start, and normal is now several times denser than before, so reactions get going; with moles or grams, a Molecules choice sets how far the amounts are scaled down. The equation waits until the reaction has settled instead of changing as you watch, and is written in full with state symbols (HCl(aq) + NaOH(aq) \u2192 NaCl(aq) + H\u2082O(l)) above the net ionic equation. A note explains that dissolved Na\u207a and Cl\u207b stay apart in water and lock into solid salt without it. While stirring, H\u2083O\u207a and OH\u207b drift toward each other, standing in for protons hopping between waters, so neutralisation finishes. The stir is gentler, so it no longer heats the box enough to split water.'],
