@@ -1904,6 +1904,18 @@ html:not(.boot) .workspace{animation:wsIn .25s ease-out}
 .mx-cus input{width:100%}
 .mx-cus b{font:600 11.5px var(--font-mono);color:var(--ink);white-space:nowrap}
 .mx-cus small{grid-column:1/-1;font-size:11px;color:var(--muted);line-height:1.35}
+
+.st-part{font-style:normal;color:var(--muted);font-size:.92em}
+
+.mx-pre .mx-custom{border-style:dashed!important}
+.mx-pre .mx-custom.on{background:var(--r6)!important;color:var(--r6d)}
+.mx-mine{display:inline-flex;align-items:center}
+.mx-mine button:first-child{background:var(--t3)!important;border-top-right-radius:0!important;border-bottom-right-radius:0!important;padding-right:6px!important}
+.mx-mine .mx-del{background:var(--t3)!important;border-top-left-radius:0!important;border-bottom-left-radius:0!important;padding:0 7px!important;color:var(--muted)!important;margin-left:1px}
+.mx-mine .mx-del:hover{color:var(--r1d)!important}
+.mx-savelink{display:block;margin:-2px 0 8px;border:0;background:none;padding:0;font:500 11.5px var(--font-ui);color:var(--muted);cursor:pointer;text-decoration:underline}
+.mx-saverow{display:flex;gap:6px;align-items:center;margin:-2px 0 8px}
+.mx-saverow input{flex:1;min-width:0;border:1px solid var(--line);border-radius:8px;padding:5px 8px;font:500 12.5px var(--font-ui)}
 </style>
 
 <div class="app">
@@ -14809,6 +14821,10 @@ function mixTallyHTML(){
     return '<tr class="mx-k'+k+'"><td><b>'+fm(r.L)+'</b> <i>'+nm(r.L)+'</i></td><td>'+amt(r.a)+'</td><td>'+amt(r.b)+'</td><td><em>'+(d ? (d > 0 ? '+' : '−')+amt(Math.abs(d))+' ' : '')+tag+'</em></td></tr>';
   }).join('')+'</table>'+mixChartSVG(rows, kind, fm)+'<p class="gm-hint">'+sec+' s since you pressed React.'+(rows.some(r=>!r.a) ? '' : ' Nothing new yet: try warmer, or add a spark.')+'</p>'+mixStoichHTML();
 }
+/* ---------- your own mixes: start from empty rows, and save a mix as a preset (kept on this device) ---------- */
+function mixMine(){ try{ const v = JSON.parse(localStorage.getItem('bondingbench.mixes') || '[]'); return Array.isArray(v) ? v.filter(p=>p && p.name && Array.isArray(p.rows)) : []; }catch(e){ return []; } }
+function mixMineSave(list){ try{ localStorage.setItem('bondingbench.mixes', JSON.stringify(list)); }catch(e){} }
+function mixDefaultName(){ const n = MIX.rows.map(r=>String(r[0]).trim()).filter(x=>x && !/^water$/i.test(x)); return n.length ? n.slice(0, 3).join(' + ') : 'My mix'; }
 /* ---------- Custom settings for Mix and react ----------
    Each Custom chip opens a slider: how far apart the molecules start, how many
    molecules a mixture in moles or grams is scaled to, and how hard to stir. */
@@ -15098,9 +15114,15 @@ function mixStoichHTML(){
   const lim = lim0 && goneE.length ? goneE.slice().sort((p, q)=>p.a/coE(p) - q.a/coE(q))[0] : null;
   if(lim){
     const ties = goneE.filter(e=>Math.abs(e.a/coE(e) - lim.a/coE(lim)) < 1e-9), ext = lim.a/coE(lim);
-    const nm = e => fm(e.r.L);
+    /* an ion that came in as part of a compound is named by the compound too: OH- from NaOH
+       is "NaOH (its OH-)", so it is clear the sodium hydroxide is what ran out */
+    const nm = (e, short) => { const f = e.r.L.f;
+      if(/[\u207b\u2212-]$/.test(f)){ const sp = same.find(r=>/[\u207a+]$/.test(r.L.f) && !/^H3O/.test(r.L.f) && r.a === e.a);
+        if(sp){ const cat = sp.L.f.replace(/[\u207a+]$/, ''), an = f.replace(/[\u207b\u2212-]$/, '').replace(/^HO$/, 'OH');
+          return subF(cat+an)+(short ? '' : ' <i class="st-part">(its '+fm(e.r.L)+')</i>'); } }
+      return fm(e.r.L); };
     h += '<p class="st-row"><b>Limiting'+star+'</b> '+(ties.length > 1 ? ties.map(nm).join(' and ')+' ran out together: they were in exactly the right ratio. ' : nm(lim)+' ran out first: ')+
-      ms(lim.a)+' '+nm(lim)+' at the start ÷ '+coE(lim)+' = '+(per ? ms(ext)+' of reaction' : anaRnd(ext, 2)+' rounds of the reaction')+'.</p>';
+      ms(lim.a)+' '+nm(lim, true)+' at the start ÷ '+coE(lim)+' = '+(per ? ms(ext)+' of reaction' : anaRnd(ext, 2)+' rounds of the reaction')+'.</p>';
     const left = eff.filter(e=>!ties.includes(e) && e.left > 0);
     if(left.length) h += '<p class="st-row"><b>In excess</b> '+left.map(e=>ms(e.left)+' '+nm(e)+' left over'+(e.asH3O ? (e.left > e.asH3O ? ' (mostly as' : ' (as')+' H₃O⁺: a strong acid gives its proton to water)' : '')).join(', ')+'</p>';
     if(acidAdj) h += '<p class="gm-hint">A strong acid gives every proton to a water molecule first, so on the bench all of it looks used. What counts is how much of it the base used up; the rest is still there as H₃O⁺.</p>';
@@ -15255,7 +15277,11 @@ function labRender(){
     c.innerHTML = '<div class="gm-top"><span>Lab \u00b7 mix and react</span><button type="button" data-lb="menu">Labs \u2039</button></div>'+sideBackHTML('data-lb="side"')+
       '<h3 style="font-size:22px">What goes in?</h3>'+
       mixGoalCardHTML()+(MIX.goal ? '' : '<div class="mx-unit"><span>Amounts in</span>'+[['n', 'molecules'], ['mol', 'moles'], ['g', 'grams']].map(([u, l])=>'<button type="button" data-lb="mxu:'+u+'" class="'+((MIX.unit||'n') === u ? 'on' : '')+'">'+l+'</button>').join('')+'</div>')+
-      (MIX.goal ? '' : '<div class="mx-pre">'+MIX_PRESETS.map((p, i)=>'<button type="button" data-lb="mxpre:'+i+'">'+p[0]+'</button>').join('')+'</div>')+
+      (MIX.goal ? '' : '<div class="mx-pre">'+MIX_PRESETS.map((p, i)=>'<button type="button" data-lb="mxpre:'+i+'">'+p[0]+'</button>').join('')+
+        mixMine().map((p, i)=>'<span class="mx-mine"><button type="button" data-lb="mxmine:'+i+'" title="Your saved mix">\u2605 '+escH(p.name)+'</button><button type="button" class="mx-del" data-lb="mxdel:'+i+'" title="Delete this saved mix" aria-label="Delete">\u00d7</button></span>').join('')+
+        '<button type="button" class="mx-custom'+(MIX.custom ? ' on' : '')+'" data-lb="mxcustom" title="Start from empty rows and choose your own reactants">Custom</button></div>'+
+        (MIX.saving ? '<div class="mx-saverow"><input type="text" id="mxSaveName" maxlength="40" value="'+escH(mixDefaultName())+'" aria-label="Name for this mix"><button type="button" class="gm-btn gm-go" data-lb="mxsavego">Save</button><button type="button" class="gm-btn" data-lb="mxsave">Cancel</button></div>'
+          : '<button type="button" class="mx-savelink" data-lb="mxsave">\u2605 Save this mix as a preset</button>'))+
       (MIX.note ? '<p class="gm-hint" style="margin-top:6px">'+MIX.note+'</p>' : '')+
       '<datalist id="mxNames">'+['water','hydrogen','oxygen','nitrogen','methane','ethane','propane','ethene','ethanol','ammonia','hydrogen chloride','hydrochloric acid','hydrogen bromide','bromine','chlorine','carbon dioxide','carbon monoxide','sodium hydroxide','sodium chloride','acetic acid','sulfuric acid','glucose','ozone','hydrogen peroxide','sodium','zinc','magnesium'].map(n=>'<option value="'+n+'">').join('')+'</datalist>'+
       '<div class="mx-rows">'+MIX.rows.map(([n, k], i)=>'<div class="mx-row">'+((MIX.unit||'n') === 'n' ? '<input type="number" min="1" max="80" value="'+k+'" placeholder="?" data-mxk="'+i+'" aria-label="how many">' : '<span class="mx-amt"><input type="number" min="0" step="any" value="'+k+'" placeholder="?" data-mxk="'+i+'" aria-label="how much"><small>'+(MIX.unit === 'g' ? 'g' : 'mol')+'</small></span>')+'<input type="text" list="mxNames" value="'+esc(n)+'" placeholder="a molecule: water, methane, HCl\u2026" data-mxn="'+i+'" spellcheck="false" autocomplete="off"><button type="button" class="mx-x" data-lb="mxrm:'+i+'" aria-label="remove">\u2715</button></div>').join('')+'</div>'+
@@ -15264,8 +15290,7 @@ function labRender(){
       '<div class="mx-unit"><span title="How close together the molecules start: closer means more meetings, so faster reactions">Crowding</span>'+Object.entries(MIX_CROWD).map(([k2, v])=>'<button type="button" data-lb="mxc:'+k2+'" title="'+v[2]+'" class="'+((MIX.crowd||'normal') === k2 ? 'on' : '')+'">'+v[0]+'</button>').join('')+'<button type="button" data-lb="mxc:custom" class="'+(MIX.crowd === 'custom' ? 'on' : '')+'">Custom</button></div>'+
       (MIX.crowd === 'custom' ? mixCusHTML('crowd') : '')+
       ((MIX.unit||'n') !== 'n' ? '<div class="mx-unit"><span title="How far real amounts are scaled down: more molecules, steadier numbers, slower to run">Molecules</span>'+Object.entries(MIX_SIZE).map(([k2, v])=>'<button type="button" data-lb="mxs:'+k2+'" class="'+((MIX.size||'normal') === k2 ? 'on' : '')+'">'+v[0]+'</button>').join('')+'<button type="button" data-lb="mxs:custom" class="'+(MIX.size === 'custom' ? 'on' : '')+'">Custom</button></div>'+(MIX.size === 'custom' ? mixCusHTML('size') : '') : '')+
-      '<div class="mx-unit"><span title="Stirring carries whole molecules round so they meet new partners. It adds no heat.">Stir</span>'+[['off','Off'],['gentle','Gentle'],['vigorous','Vigorous'],['custom','Custom']].map(([k2, l])=>'<button type="button" data-lb="mxst:'+k2+'" class="'+((k2 === 'off' ? !MIX.stir : MIX.stir && (MIX.pow||'gentle') === k2) ? 'on' : '')+'">'+l+'</button>').join('')+'</div>'+
-      (MIX.stir && MIX.pow === 'custom' ? mixCusHTML('stir') : '')+
+      '<div class="mx-unit"><span title="Stirring carries whole molecules round so they meet new partners. It adds no heat.">Stir</span>'+[['off','Off'],['gentle','Gentle'],['vigorous','Vigorous']].map(([k2, l])=>'<button type="button" data-lb="mxst:'+k2+'" class="'+((k2 === 'off' ? !MIX.stir : MIX.stir && (MIX.pow||'gentle') === k2) ? 'on' : '')+'">'+l+'</button>').join('')+'</div>'+
       '<label class="lb-sl">Temperature<input type="range" id="mxK" min="100" max="2000" step="10" value="'+MIX.K+'"><b id="mxKv" style="font-family:var(--font-mono);font-size:12px;min-width:56px;text-align:right">'+MIX.K+' K</b></label>'+
       '<div class="gm-row"><button type="button" class="gm-btn gm-go mx-go" data-lb="mxreact">'+(MIX.started ? 'React again' : 'React')+'</button>'+
         '<button type="button" class="gm-btn" data-lb="mxspark" title="A burst of energy through the box, to get a slow reaction going">Spark</button>'+
@@ -15347,7 +15372,14 @@ function labInit(){
     else if(k === 'mxadd'){ MIX.rows.push(['', 4]); labRender(); }
     else if(k.startsWith('mxst:')){ const v = k.slice(5); MIX.stir = v !== 'off'; if(MIX.stir) MIX.pow = v; if(MIX.started || L3.mix) try{ l3MixToggle(MIX.stir, MIX.stir ? v : null); }catch(e){} labRender(); }
     else if(k.indexOf('mxrm:') === 0){ MIX.rows.splice(+k.slice(5), 1); if(!MIX.rows.length) MIX.rows.push(['', 4]); labRender(); }
-    else if(k.indexOf('mxpre:') === 0){ const p = MIX_PRESETS[+k.slice(6)]; MIX.rows = p[1].map(r=>r.slice()); MIX.K = p[2]; MIX.note = p[3]; MIX.started = false; labRender(); }
+    else if(k === 'mxcustom'){ MIX.rows = [['', ''], ['', '']]; MIX.note = 'Your own mix: type any substances (names, formulas or ions, like ethanol, H2O2 or NH4+) and how much of each.'; MIX.custom = true; MIX.started = false; labRender(); const f = document.querySelector('#labCard [data-mxn="0"]'); if(f) f.focus(); }
+    else if(k === 'mxsave'){ MIX.saving = !MIX.saving; labRender(); if(MIX.saving){ const f = el('mxSaveName'); if(f){ f.focus(); f.select(); } } }
+    else if(k === 'mxsavego'){ const name = ((el('mxSaveName')||{}).value || '').trim() || mixDefaultName(), rows = MIX.rows.filter(r=>String(r[0]).trim() && +r[1] > 0).map(r=>[String(r[0]).trim(), +r[1]]);
+      const m = el('mxMsg'); if(!rows.length){ if(m) m.textContent = 'Add at least one substance with an amount first.'; return; }
+      const list = mixMine(); list.push({name:name.slice(0, 40), rows, unit:MIX.unit || 'n', K:MIX.K}); while(list.length > 12) list.shift(); mixMineSave(list); MIX.saving = false; labRender(); const m2 = el('mxMsg'); if(m2) m2.textContent = 'Saved \u201c'+name+'\u201d. It stays on this device, next to the presets.'; }
+    else if(k.indexOf('mxmine:') === 0){ const p = mixMine()[+k.slice(7)]; if(p){ MIX.rows = p.rows.map(r=>r.slice()); MIX.unit = p.unit || 'n'; if(p.K) MIX.K = p.K; MIX.note = ''; MIX.custom = false; MIX.started = false; labRender(); } }
+    else if(k.indexOf('mxdel:') === 0){ const list = mixMine(); list.splice(+k.slice(6), 1); mixMineSave(list); labRender(); }
+    else if(k.indexOf('mxpre:') === 0){ MIX.custom = false; const p = MIX_PRESETS[+k.slice(6)]; MIX.rows = p[1].map(r=>r.slice()); MIX.K = p[2]; MIX.note = p[3]; MIX.started = false; labRender(); }
     else if(k === 'heat'){ LAB.ramp = !LAB.ramp; labRender(); }
     else if(k && k.indexOf('add:') === 0){ labAdd(k.slice(4)); }
     else if(k === 'again') labStart(LAB.kind);
@@ -25848,9 +25880,10 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 192;
+const VERSION = 193;
 const CHANGELOG = [
-  [192, 'Mix and react has a Custom choice for Crowding, Molecules and Stir. Each opens a slider: how far apart the molecules start (30 to 400 pm), how many molecules your amounts are scaled to (\u00d70.25 to \u00d74), and how hard to stir (\u00d70.2 to \u00d73 a gentle stir, changing as you slide).'],
+  [193, 'Your own reactants in Mix and react: Custom, at the end of the presets, starts from empty rows for any substances you like, and \u2605 Save this mix keeps a mix as a preset of your own on this device (\u00d7 removes it). The limiting reactant is named by the compound you put in, \u201cNaOH (its OH\u207b) ran out first\u201d, since only the OH\u207b part reacts.'],
+  [192, 'Mix and react has a Custom choice for Crowding and Molecules: a slider for how far apart the molecules start (30 to 400 pm) and how many molecules your amounts are scaled to (\u00d70.25 to \u00d74).'],
   [191, 'Neutralisation finishes: in water an H\u2083O\u207a passes its proton to the next water, and that one to the next (the Grotthuss relay), so the charge travels far faster than the ion could. The bench now runs that relay at full speed whenever it carries an H\u2083O\u207a toward an OH\u207b, so the last few no longer wander apart for minutes. In grams, Mix and react shows each mass turned into moles first (6 g NaOH is 0.15 mol, 6 g HCl is 0.165 mol), which is why equal masses leave some acid over. After a minute of reacting, the equation and limiting reactant show anyway, marked * as still reacting.'],
   [190, 'Stoichiometry challenges for a class: in Teach (or at the bottom of Mix and react), run a reaction once, choose a product and how much of it, and copy a link. Students who open it choose the amounts themselves and are told, when the reaction settles, whether they made the right amount with nothing left over, and what was off if not. Mix and react has a chart of the amounts over time, and in moles a highlighted note says how many moles each molecule stands for, which is why the numbers can be decimals. When the box is squeezed, the walls push whole molecules, so no bond is pulled apart. The page no longer flashes the old flat bench while it starts. The limiting reactant is right with a strong acid: HCl always gives its proton to water, so it used to look used up even in excess; now 3 mol HCl with 2 mol NaOH says NaOH ran out and 1 mol of acid is left over, as H\u2083O\u207a.'],
   [189, 'Equation fixes from a sweep of every Mix and react preset. Sodium + water now reads 2 Na(s) + 2 H\u2082O(l) \u2192 2 NaOH(aq) + H\u2082(g): hydrogen atoms that have not yet paired are counted as H\u2082, and a metal ion made with an anion is written as the salt. Gases get (g) and metals (s), and water and gases go last on each side, as in a textbook.'],
