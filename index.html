@@ -848,6 +848,35 @@ body.exp-lock:not(.exp-temp) #left3d .slider:has(#l3Temp){opacity:.5}
 .mx-pre{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
 .mx-pre button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:4px 9px;font:500 11.5px var(--font-ui);cursor:pointer;color:var(--ink-2)}
 .mx-pre button:hover{border-color:#2A7A78;color:#2A7A78}
+.cal-opts{display:grid;grid-template-columns:auto 1fr;gap:4px 8px;align-items:center;margin:6px 0}
+.cal-opts>span{font:600 10.5px var(--font-mono);letter-spacing:.05em;text-transform:uppercase;color:var(--ink-3)}
+.cal-opts>span+.cal-seg+.cal-seg{grid-column:2}
+.cal-seg{margin:0;flex-wrap:wrap}.cal-seg button{flex:1 1 auto;font-size:11.5px;padding:4px 7px}.cal-seg button[disabled]{opacity:.5;cursor:default}
+.cal-work{margin-top:8px;padding:10px 11px;border-radius:12px;background:linear-gradient(180deg,#FDF3EC,#FBF7F3);border:1px solid #F0DCCB;font-size:12.5px}
+.cal-work p{margin:0 0 6px}.cal-f{font:11.5px/1.55 var(--font-mono);color:var(--ink-2)}
+.cal-t{width:100%;border-collapse:collapse;font:11.5px var(--font-mono);margin:4px 0 6px}
+.cal-t th{font-weight:500;color:var(--ink-3);text-align:right;padding:2px 4px}.cal-t td{text-align:right;padding:3px 4px;border-top:1px solid #F0E2D6}.cal-t td:first-child{text-align:left;font-family:var(--font-ui)}
+.mx-routes{align-items:center}.mx-routes>span{font:600 10.5px var(--font-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);margin-right:2px}
+.mx-routes button{background:#F3EEFB;border-color:#DCD0F0}.mx-routes button.on{background:#E4D8F7;border-color:#8E6CC8;color:#5B3F94}
+.mx-steps{margin:10px 0 8px;padding:10px 11px 9px;border-radius:12px;background:linear-gradient(180deg,#F4F1FB,#F7F6FB);border:1px solid #E3DCF2}
+.mx-stephead{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.mx-stephead b{font:600 12px var(--font-mono);color:#5B3F94;background:#E7DEF7;border-radius:999px;padding:2px 8px}
+.mx-stephead span{font-size:12px;color:var(--ink-2)}
+.mx-steplog{list-style:none;margin:8px 0 2px;padding:0;display:grid;gap:4px}
+.mx-steplog li{display:grid;grid-template-columns:20px 1fr;column-gap:6px;font-size:12.5px;line-height:1.35}
+.mx-steplog li b{grid-row:span 2;width:18px;height:18px;border-radius:50%;background:#fff;border:1px solid #D9CEF0;font:600 10px var(--font-mono);display:grid;place-items:center;color:#7A5BB5}
+.mx-steplog li span{color:var(--ink)}.mx-steplog li em{font-style:normal;font-size:11px;color:var(--ink-3)}
+.mx-route{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:8px 0 2px;padding:7px 9px;background:#fff;border-radius:9px;border:1px dashed #CDBDEB;font-size:12px}
+.mx-take{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px}
+.mx-take:empty{display:none}
+.mx-quick{border:1px solid #CDBDEB;background:#fff;border-radius:8px;padding:4px 9px;font:500 11.5px var(--font-ui);color:#5B3F94;cursor:pointer}
+.mx-quick:hover{background:#EFE8FA}
+.mx-chip{border:1px solid var(--line);border-radius:999px;padding:3px 8px;font:500 11.5px var(--font-ui);cursor:pointer;color:var(--ink-2);background:#fff}
+.mx-chip i{font-style:normal;font:500 10px var(--font-mono);color:var(--ink-3);margin-left:2px}
+.mx-chip:hover{border-color:#C0503A;color:#C0503A}
+.mx-k-gas{background:#EEF5FD;border-color:#D3E3F6}.mx-k-solid{background:#F7F0E6;border-color:#E8DAC4}.mx-k-ion{background:#EEF8F2;border-color:#D2EBDC}.mx-k-water{background:#F1F6F9;border-color:#DCE7EE}
+.mx-addnext{display:flex;gap:5px;margin-top:8px}
+.mx-addnext input[type=text]{flex:1;min-width:0;border:1px solid var(--line);border-radius:8px;padding:5px 8px;font:13px var(--font-ui);background:#fff}
+.mx-addnext input[type=number]{width:52px;border:1px solid var(--line);border-radius:8px;padding:5px 6px;font:12px var(--font-mono);background:#fff}
 .mx-rows{margin-top:9px;display:flex;flex-direction:column;gap:5px}
 .mx-row{display:flex;gap:5px;align-items:center}
 .mx-row input{border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:13px var(--font-ui);background:var(--sunk);min-width:0}
@@ -3947,6 +3976,18 @@ function formulaRank(sym){
 }
 function gcd(a,b){ return b?gcd(b,a%b):a; }
 
+/* do these two 2D ions precipitate together? The anion's key from its bonded group: Cl, OH, SO4... */
+function ppt2D(a, b){
+  const c = a.charge > 0 ? a : b, an = c === a ? b : a; if(!(c.charge > 0) || !(an.charge < 0)) return null;
+  const grp = [an], seen = new Set([an.id]);
+  for(let k = 0; k < grp.length && grp.length < 8; k++) for(const bd of bondsOf(grp[k])){ const o = findAtom(bd.a === grp[k].id ? bd.b : bd.a); if(o && !seen.has(o.id)){ seen.add(o.id); grp.push(o); } }
+  const cnt = {}; grp.forEach(x=>{ const sy = EL[x.e].sym; cnt[sy] = (cnt[sy]||0) + 1; });
+  const sig = JSON.stringify(Object.keys(cnt).sort().map(k=>[k, cnt[k]]));
+  let anq; try{ anq = PPT_ANQ; }catch(e){ return null; }
+  const key = Object.keys(anq).find(k=>{ const q = qAtoms(k); return JSON.stringify(Object.keys(q).sort().map(e=>[e, q[e]])) === sig; });
+  if(!key) return null; const sy = EL[c.e].sym;
+  return PPT[sy + c.charge + '|' + key] || PPT[sy + '|' + key] || null;
+}
 function buildGroups(){
   const parent = {};
   atoms.forEach(a=>{ if(!a.dying) parent[a.id]=a.id; });
@@ -3954,9 +3995,14 @@ function buildGroups(){
   const union = (x,y)=>{ const rx=find(x), ry=find(y); if(rx!==ry) parent[rx]=ry; };
   bonds.forEach(b=>{ if(parent[b.a]!==undefined && parent[b.b]!==undefined) union(b.a,b.b); });
   const ions = atoms.filter(a=>!a.dying && a.charge!==0);
+  /* In water, ions that drift close are still apart, each in its own shell of water: Na+, Cl- and
+     OH- passing by read as one "NaHClO-". Only a pair that really comes out as a solid (Ag+ and Cl-,
+     Cu2+ and OH-) is counted together; on a dry bench every touching pair is a crystal */
+  const wet = ions.length > 1 && atoms.filter(o=>!o.dying && o.charge === 0 && EL[o.e].sym === 'O' && (()=>{ const bs = bondsOf(o); return bs.length === 2 && bs.every(b=>{ const h = findAtom(b.a === o.id ? b.b : b.a); return h && EL[h.e].sym === 'H'; }); })()).length >= 3;
   for(let i=0;i<ions.length;i++) for(let j=i+1;j<ions.length;j++){
     const a=ions[i], b=ions[j];
     if(a.charge*b.charge>=0) continue;
+    if(wet && !ppt2D(a, b)) continue;
     const contact = pmToPx(radPm(a)+radPm(b));
     if(Math.hypot(b.x-a.x, b.y-a.y) < contact*1.5) union(a.id,b.id);
   }
@@ -7045,7 +7091,7 @@ const LEARN_TOPICS = [
   {k:'lewis',  c:'lewis',      title:'A Lewis adduct',                 mols:[['FB(F)F',1],['ammonia',1]],                   box:300, temp:8,  expect:[['lewis','Ammonia shares its lone pair with boron’s empty orbital']]},
   {k:'coord',  c:'coord',      title:'Water gathers round a metal ion', mols:[['[Cu+]',1],['water',6]],                      box:330, temp:10, expect:[['coord','A water molecule bonds to the copper ion'],['coord','A second one joins'],['coord','And a third']]},
   {k:'salt',   c:'ionization', title:'Sodium burns in chlorine',       mols:[['[Na]',2],['ClCl',2]],                        box:320, temp:14, expect:[[['redox','ionization'],'A sodium atom hands its electron to chlorine'],[['redox','ionization'],'The second sodium does the same']], flat:false},
-  {k:'zncu',   c:'redox',      title:'Zinc and copper ions',           mols:[['[Zn]',1],['[Cu+]',1],['water',3]],           box:320, temp:12, expect:[['redox','Zinc gives an electron to the copper ion, and copper metal comes out']], flat:false},
+  {k:'zncu',   c:'redox',      title:'Zinc and copper ions',           mols:[['[Zn]',1],['[Cu+2]',1],['water',3]],          box:320, temp:12, expect:[['redox','Zinc gives two electrons to the copper(II) ion, and copper metal comes out']], flat:false},
   {k:'mgacid', c:'metalacid',  title:'Magnesium in acid',              mols:[['[Mg]',1],['HCl',2],['water',3]],             box:330, temp:14, expect:[[['metalacid','metalwater'],'Magnesium gives up an electron and a hydrogen atom is set free']]},
   {k:'naw',    c:'metalwater', title:'Sodium and water',               mols:[['[Na]',2],['water',4]],                       box:320, temp:18, expect:[['metalwater','Sodium takes oxygen from water and sets hydrogen free']], flat:false},
   {k:'br2',    c:'addition',   title:'Bromine adds to ethene',         mols:[['C=C',1],['BrBr',1]],                         box:280, temp:30, expect:[['addition','Br₂ opens the C=C and adds one Br to each carbon']]},
@@ -11661,9 +11707,10 @@ function rxIonise(M, X, bench, n, ids){
       'Those two steps alone are '+Math.abs(ie-ea)+' kJ/mol '+(ie > ea ? 'uphill' : 'downhill')+'. What pays for the transfer is the pull between the two opposite charges, and in a crystal the lattice energy. '+
       'The electronegativity gap is '+gap.toFixed(2)+(gap >= 1.7 ? ', past the 1.7 that usually means ionic.' : '.')});
 }
-function rxRedox(M, X, qx, e1, e2, bench){
-  return {c:'redox', bench, title: capFirst(elName(M))+' gave an electron to a '+elName(X)+' ion, and '+elName(X)+' metal came out.',
-    eq: M+' + '+X+chargeSup(qx)+' → '+M+chargeSup(1)+' + '+X+chargeSup(qx-1), why: epotWhy(M, X+chargeSup(qx), e1, e2)};
+function rxRedox(M, X, qx, e1, e2, bench, n, qm){
+  n = n || 1; qm = qm || 0;
+  return {c:'redox', bench, title: capFirst(elName(M))+' gave '+(n > 1 ? n+' electrons' : 'an electron')+' to a '+elName(X)+' ion'+(qx - n === 0 ? ', and '+elName(X)+' metal came out.' : '.'),
+    eq: M+chargeSup(qm)+' + '+X+chargeSup(qx)+' → '+M+chargeSup(qm + n)+' + '+X+chargeSup(qx-n), why: epotWhy(M, X+chargeSup(qx), e1, e2)};
 }
 function rxMetalAcid(M, sY0, sY1, e1, bench){
   return {c:'metalacid', bench, title: capFirst(elName(M))+' gave an electron to the acid’s proton, freeing a hydrogen atom.',
@@ -11709,7 +11756,15 @@ function censusOf(){
     for(const b of L3.bonds){ if(b.type !== 'covalent') continue; const p = l3Find(b.a), q = l3Find(b.b); if(p && q) par.set(f(p), f(q)); }
     const fr = new Map(); L3.atoms.forEach(a=>{ const r = f(a); if(!fr.has(r)) fr.set(r, []); fr.get(r).push(a); });
     Object.defineProperty(c, '__cov', {value:[...fr.values()].map(m=>{ const q = m.reduce((t, a)=>t + (a.ion||0) + (a.fq||0), 0); return benchFormula(countsOf(m))+(q ? chargeSup(q) : ''); }).sort().join(',')});
-    for(const m of l3Molecules()){ const q = m.reduce((t, a)=>t + (a.ion||0) + (a.fq||0), 0); const k = benchFormula(countsOf(m))+(q ? chargeSup(q) : ''); c[k] = (c[k]||0) + 1; } return c; }
+    /* water gathered round a metal ion is its hydration shell, not a new species: Cu2+ + H2O -> CuH2O2+ was
+       announced every time a water came or went. Such bonds are left out of the count */
+    const isW = o => EL[o.e].sym === 'O' && !o.ion && !(o.fq||0) && (()=>{ const cb = l3Bonds(o).filter(b=>b.type === 'covalent'); return cb.length === 2 && cb.every(b=>{ const h = l3Find(l3Other(b, o.id)); return h && EL[h.e].sym === 'H'; }); })();
+    const shell = (p, q) => (p.ion > 0 && isMetal(EL[p.e]) && isW(q)) || (q.ion > 0 && isMetal(EL[q.e]) && isW(p));
+    const seen = new Set(), mols = [];
+    for(const a0 of L3.atoms){ if(seen.has(a0.id)) continue; const list = [a0], st = [a0]; seen.add(a0.id);
+      while(st.length){ const x = st.pop(); l3Bonds(x).forEach(b=>{ const o = l3Find(l3Other(b, x.id)); if(o && !seen.has(o.id) && !(b.type !== 'covalent' && shell(x, o))){ seen.add(o.id); list.push(o); st.push(o); } }); }
+      mols.push(list); }
+    for(const m of mols){ const q = m.reduce((t, a)=>t + (a.ion||0) + (a.fq||0), 0); const k = benchFormula(countsOf(m))+(q ? chargeSup(q) : ''); c[k] = (c[k]||0) + 1; } return c; }
   groupsCache.forEach(g=>{ c[g.text] = (c[g.text]||0) + (g.units||1); });
   return c;
 }
@@ -11757,6 +11812,9 @@ function emitReaction(from, to, dh){
   lastReaction = {left:side(left), right:side(right), dh, at:performance.now()};
   const plain = lastReaction.left.map(subCoef).join(' + ')+' → '+lastReaction.right.map(subCoef).join(' + ');
   const dhTxt = dh ? '  ΔH '+(dh<0?'−':'+')+Math.round(Math.abs(dh))+' kJ/mol'+(dh<0?', exothermic':', endothermic') : '';
+  /* on the 3D bench l3Census says it (with the heat, and water-aware); saying it here too put every
+     reaction on the bar twice and wrote it into the notebook twice */
+  if(L3.on){ dirty = true; return; }
   say(plain+dhTxt, 'reaction');
   overallRx(plain, dh, rxSteps2D);
   dirty = true;
@@ -15066,6 +15124,12 @@ function labStart(kind){
     labTint(null); LAB.sym = null; LAB.myst = null; LAB.solved = false; LAB.wrong = []; LAB.igAt = null;
     showEmpty3D(298, 400);
     say('Flame tests: pick a salt to hold in a hydrogen flame, or try a mystery salt.', 'bench');
+  } else if(kind === 'calor'){
+    labTint(null); calInit();
+    say('Calorimetry: '+LAB.cal.vA+' cm³ of acid in an insulated cup, with a thermometer. Read the starting temperature, then pour in the alkali.', 'bench');
+  } else if(kind === 'elec'){
+    labTint(null); elInit();
+    say('Electrolysis of water: a current splits it into hydrogen and oxygen. Turn the supply up past about 1.8 V.', 'bench');
   } else if(kind === 'cond'){
     labTint(null); showEmpty3D(298, 430); l3Bulk([['water', 44]], true); labCloseIn([['water', 50]], 80);
     LAB.added = []; LAB.trace = []; LAB.t0 = performance.now();
@@ -15081,6 +15145,257 @@ function labStart(kind){
   try{ renderLeft3D(); l3Build(); l3FitView(true); }catch(e){}
   sfx('start'); labRender();
   clearInterval(LAB.timer); LAB.timer = setInterval(labTick, 500);
+}
+/* ---------- Calorimetry ----------
+   Acid in a cup, a thermometer in it. Read the temperature for a while, pour in the alkali,
+   and keep reading as it warms and then slowly cools. The bench runs the real thing: H3O+
+   and OH- meeting and turning into water. How far that has gone sets how much heat is out
+   (57.1 kJ for every mole of water made), which warms the solution; the cup lets some leak
+   away and the thermometer lags a little, so the rise is read best by drawing the cooling
+   line back to the moment of mixing. */
+const CAL_ACIDS = {hcl:{n:'hydrochloric acid', f:'HCl', dH:-57.1, bench:'[OH3+]', anion:'[Cl-]'}, eth:{n:'ethanoic acid', f:'CH₃COOH', dH:-56.1, bench:'acetic acid', anion:null}};
+const CAL_CUPS = {poly:{n:'polystyrene cup with a lid', C:4, k:0.0007}, glass:{n:'glass beaker, no lid', C:42, k:0.0045}};
+function calInit(){
+  const o = LAB.cal || {}, C = LAB.cal = {acid:o.acid || 'hcl', cA:o.cA || 1, cB:o.cB || 1, vA:o.vA || 25, vB:o.vB || 25, cup:o.cup || 'poly',
+    phase:'base', t:0, T0:21 + Math.round((Math.random() - 0.5)*20)/10, pts:[], tMix:null, p:0, ohIn:0};
+  C.Tsol = C.T0; C.Tr = C.T0; C.Troom = C.T0;
+  LAB._in = true; showEmpty3D(298, 400); LAB._in = false;
+  const A = CAL_ACIDS[C.acid];
+  l3Bulk([['water', 44]], true);
+  for(let i=0;i<6;i++){ l3BuildAny(A.bench); if(A.anion) l3BuildAny(A.anion); }
+  labCloseIn([['water', 56]], 80);
+  try{ l3MixToggle(true); }catch(e){}
+  C.pts.push([0, C.Tr]);
+}
+const calN = C => Math.min(C.cA*C.vA, C.cB*C.vB)/1000;
+function calMix(){
+  const C = LAB.cal; if(!C || C.phase !== 'base') return;
+  if(C.t < 30){ const m = el('lbMsg'); if(m) m.innerHTML = 'Take a steady starting temperature first: read it for at least 30 s.'; return; }
+  /* on the bench, OH- in proportion: six H3O+ stand for the acid, so the limiting reagent is the same */
+  const nb = clamp(Math.round(6*(C.cB*C.vB)/(C.cA*C.vA)), 1, 12);
+  L3.quiet = (L3.quiet||0) + 1; try{ for(let i=0;i<nb;i++){ l3BuildAny('[OH-]'); l3BuildAny('[Na+]'); } } finally { L3.quiet--; }
+  C.ohIn = nb; C.oh0 = labPH().oh; C.phase = 'run'; C.tMix = C.t; sfx('drop');
+  try{ l3Build(); renderLeft3D(); }catch(e){}
+  labRender();
+}
+function calTick(){
+  const C = LAB.cal; if(!C) return;
+  if(C.phase === 'done') return;
+  const dt = 3;
+  C.t += dt;
+  if(C.phase === 'run'){
+    /* how far the bench has got: OH- used up, out of what can react */
+    const r = labPH(), cap = Math.min(C.ohIn, 6), used = clamp((C.ohIn - r.oh)/cap, 0, 1);
+    const p = Math.max(C.p, used), Cp = (C.vA + C.vB)*4.18 + CAL_CUPS[C.cup].C;
+    C.Tsol += calN(C)*-CAL_ACIDS[C.acid].dH*1000*(p - C.p)/Cp; C.p = p;
+    if(C.t - C.tMix >= 240) C.phase = 'done';
+  }
+  C.Tsol -= CAL_CUPS[C.cup].k*(C.Tsol - C.Troom)*dt;
+  C.Tr += (C.Tsol - C.Tr)*(1 - Math.exp(-dt/6));
+  C.pts.push([C.t, Math.round((C.Tr + (Math.random() - 0.5)*0.06)*10)/10]);
+  const b = el('lbT'); if(b) b.innerHTML = C.pts[C.pts.length-1][1].toFixed(1)+' <small>°C</small>';
+  const tt = el('lbTime'); if(tt) tt.textContent = C.t+' s';
+  const st = el('lbStage'); if(st) st.textContent = C.phase === 'base' ? 'reading the acid' : C.phase === 'run' ? 'reacting: '+Math.round(C.p*100)+'%' : 'finished';
+  if(C.phase === 'done'){ sfx('turn'); labRender(); return; }
+  if(C.phase === 'run' && C.t - C.tMix === 120){ const w = el('lbWork'); if(w) w.innerHTML = calWorkHTML(); }
+  labDraw();
+}
+/* the line through the cooling part, drawn back to the moment of mixing */
+function calExtrap(C){
+  if(C.tMix == null) return null;
+  const after = C.pts.filter(p=>p[0] > C.tMix); if(after.length < 10) return null;
+  let iPk = 0; after.forEach((p, i)=>{ if(p[1] > after[iPk][1]) iPk = i; });
+  const cool = after.filter(p=>p[0] >= after[iPk][0] + 24); if(cool.length < 6) return null;
+  const n = cool.length, sx = cool.reduce((t, p)=>t + p[0], 0), sy = cool.reduce((t, p)=>t + p[1], 0), sxx = cool.reduce((t, p)=>t + p[0]*p[0], 0), sxy = cool.reduce((t, p)=>t + p[0]*p[1], 0);
+  const b = (n*sxy - sx*sy)/(n*sxx - sx*sx), a = (sy - b*sx)/n;
+  return {a, b, Tx:a + b*C.tMix, Tmax:after[iPk][1], from:cool[0][0]};
+}
+function calWorkHTML(){
+  const C = LAB.cal, X = calExtrap(C); if(!X) return '<p class="gm-hint">Keep reading: once it has peaked and cooled for a while, the cooling line can be drawn back to the moment of mixing.</p>';
+  const base = C.pts.filter(p=>p[0] <= C.tMix), T0 = base.reduce((t, p)=>t + p[1], 0)/base.length;
+  const m = C.vA + C.vB, n = calN(C), lit = CAL_ACIDS[C.acid].dH;
+  const row = (lab, dT) => { const q = m*4.18*dT, dH = -q/1000/n, err = (dH - lit)/lit*100;
+    return '<tr><td>'+lab+'</td><td>'+dT.toFixed(1)+' K</td><td>'+(q/1000).toFixed(2)+' kJ</td><td><b>'+(dH < 0 ? '−' : '+')+Math.abs(dH).toFixed(1)+'</b></td><td>'+Math.abs(err).toFixed(0)+'% '+(Math.abs(dH) < Math.abs(lit) ? 'low' : 'high')+'</td></tr>'; };
+  const lim = C.cA*C.vA === C.cB*C.vB ? 'neither: they match exactly' : C.cA*C.vA < C.cB*C.vB ? 'the acid' : 'the alkali';
+  return '<div class="cal-work"><p><b>Work it out.</b> Starting temperature (the average before mixing) '+T0.toFixed(1)+' °C.</p>'+
+    '<p class="cal-f">q = m c ΔT, with m = '+m+' g (1 cm³ of solution ≈ 1 g), c = 4.18 J g⁻¹ K⁻¹<br>n(H₂O) = '+n.toFixed(4)+' mol, set by '+lim+' ('+(C.cA*C.vA/1000).toFixed(4)+' mol acid, '+(C.cB*C.vB/1000).toFixed(4)+' mol alkali)<br>ΔH = −q / n</p>'+
+    '<table class="cal-t"><tr><th></th><th>ΔT</th><th>q</th><th>ΔH, kJ/mol</th><th>vs data book</th></tr>'+row('highest reading', X.Tmax - T0)+row('cooling line drawn back', X.Tx - T0)+'</table>'+
+    '<p class="gm-hint">Data book: \u2212'+Math.abs(lit)+' kJ/mol for '+CAL_ACIDS[C.acid].n+' and sodium hydroxide. '+(C.acid === 'eth' ? 'A little less than a strong acid: some heat goes into pulling ethanoic acid’s proton off. ' : '')+
+    (C.cup === 'glass' ? 'The glass beaker soaks up some heat itself and loses more through its open top and sides, so the answer comes out too small. Try the polystyrene cup.' : 'Drawing the line back corrects for the heat lost while the reading climbed. What is still missing went into the cup and the thermometer.')+'</p></div>';
+}
+function calDraw(g, W, H){
+  const C = LAB.cal; if(!C) return;
+  const L = 34, R = 10, T = 10, B = 22, pw = W - L - R, ph = H - T - B;
+  const tmax = Math.max(300, (C.tMix || 60) + 250), Ts = C.pts.map(p=>p[1]), X0 = calExtrap(C);
+  let lo = Math.min(...Ts, C.T0) - 0.6, hi = Math.max(...Ts, C.T0 + 2, X0 ? X0.Tx : 0) + 0.8;
+  const X = t => L + t/tmax*pw, Y = v => T + (1 - (v - lo)/(hi - lo))*ph;
+  g.strokeStyle = '#D9DCE0'; g.lineWidth = 1; g.strokeRect(L + 0.5, T + 0.5, pw, ph);
+  g.font = '9px "IBM Plex Mono", monospace'; g.fillStyle = '#8E949C'; g.textBaseline = 'middle'; g.textAlign = 'right';
+  const step = hi - lo > 8 ? 2 : 1; for(let v = Math.ceil(lo); v <= hi; v += step){ g.fillText(v, L - 4, Y(v)); g.strokeStyle = '#F0F1F3'; g.beginPath(); g.moveTo(L + 1, Y(v)); g.lineTo(L + pw, Y(v)); g.stroke(); }
+  g.textAlign = 'center'; g.textBaseline = 'alphabetic'; for(let t = 0; t <= tmax; t += 60) g.fillText(t, X(t), H - 10); g.fillText('time, s', L + pw/2, H - 1);
+  g.textAlign = 'left'; g.fillText('°C', 4, T + 4);
+  if(C.tMix != null){ g.strokeStyle = 'rgba(142,108,200,.6)'; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(X(C.tMix), T); g.lineTo(X(C.tMix), T + ph); g.stroke(); g.setLineDash([]); g.fillStyle = '#7A5BB5'; g.fillText('mixed', X(C.tMix) + 3, T + ph - 6); }
+  g.strokeStyle = '#C0503A'; g.lineWidth = 1.6; g.beginPath(); C.pts.forEach((p, i)=>{ const x = X(p[0]), y = Y(p[1]); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke();
+  g.fillStyle = '#C0503A'; C.pts.forEach((p, i)=>{ if(i % 4 === 0){ g.beginPath(); g.arc(X(p[0]), Y(p[1]), 1.6, 0, TAU); g.fill(); } });
+  if(X0){ g.strokeStyle = 'rgba(47,91,234,.75)'; g.lineWidth = 1.2; g.setLineDash([5, 3]); g.beginPath(); g.moveTo(X(C.tMix), Y(X0.Tx)); g.lineTo(X(C.pts[C.pts.length-1][0]), Y(X0.a + X0.b*C.pts[C.pts.length-1][0])); g.stroke(); g.setLineDash([]);
+    g.fillStyle = '#2F5BEA'; g.beginPath(); g.arc(X(C.tMix), Y(X0.Tx), 3, 0, TAU); g.fill(); g.textAlign = 'left'; g.fillText(X0.Tx.toFixed(1)+' °C', X(C.tMix) + 6, Y(X0.Tx) - 2); }
+}
+function calRenderHTML(){
+  const C = LAB.cal, pre = C.phase === 'base', A = CAL_ACIDS[C.acid];
+  const seg = (key, opts, cur) => '<div class="lb-seg cal-seg">'+opts.map(([v, l])=>'<button type="button" data-lb="cal:'+key+':'+v+'"'+(String(cur) === String(v) ? ' class="on"' : '')+(pre ? '' : ' disabled')+'>'+l+'</button>').join('')+'</div>';
+  return '<div class="gm-top"><span>Lab · calorimetry</span><button type="button" data-lb="menu">Labs ‹</button></div>'+
+    '<div class="lb-read"><span><i>Thermometer</i><b id="lbT">'+C.Tr.toFixed(1)+' <small>°C</small></b></span><span><i>Clock</i><b id="lbTime">'+C.t+' s</b></span><span><i>Now</i><b id="lbStage" style="font-size:13px">'+(pre ? 'reading the acid' : C.phase === 'run' ? 'reacting' : 'finished')+'</b></span></div>'+
+    '<canvas id="lbChart" class="lb-chart" style="height:170px"></canvas>'+
+    (pre ? '<div class="cal-opts"><span>Acid</span>'+seg('acid', [['hcl', 'hydrochloric'], ['eth', 'ethanoic (weak)']], C.acid)+
+      '<span>Acid</span>'+seg('cA', [[0.5, '0.5 M'], [1, '1.0 M'], [2, '2.0 M']], C.cA)+seg('vA', [[25, '25 cm³'], [50, '50 cm³']], C.vA)+
+      '<span>NaOH</span>'+seg('cB', [[0.5, '0.5 M'], [1, '1.0 M'], [2, '2.0 M']], C.cB)+seg('vB', [[25, '25 cm³'], [50, '50 cm³']], C.vB)+
+      '<span>Cup</span>'+seg('cup', [['poly', 'polystyrene + lid'], ['glass', 'glass beaker']], C.cup)+'</div>' : '<p class="gm-hint" style="margin:4px 0">'+C.vA+' cm³ of '+C.cA+' M '+A.n+' + '+C.vB+' cm³ of '+C.cB+' M sodium hydroxide, in a '+CAL_CUPS[C.cup].n+'.</p>')+
+    '<div class="gm-row">'+(pre ? '<button type="button" class="gm-btn gm-go" data-lb="cal:mix">Pour in the alkali</button>' : '')+'<button type="button" class="gm-btn" data-lb="cal:again" style="margin-left:auto">Start again</button></div>'+
+    '<p class="gm-hint" id="lbMsg">'+(pre ? 'H₃O⁺ + OH⁻ → 2 H₂O gives out heat. Watch the acid’s temperature hold steady first, then pour in the alkali.' : 'On the bench, every OH⁻ that meets an H₃O⁺ makes water and gives out heat. The thermometer climbs, peaks, then slowly cools as the cup leaks heat.')+'</p>'+
+    '<div id="lbWork">'+(C.tMix != null && C.t - C.tMix >= 120 ? calWorkHTML() : '')+'</div>';
+}
+function calSet(key, v){
+  const C = LAB.cal; if(!C || C.phase !== 'base') return;
+  if(key === 'acid' || key === 'cup') C[key] = v; else C[key] = +v;
+  if(key === 'acid'){ LAB._in = true; calInit(); LAB._in = false; try{ renderLeft3D(); l3Build(); l3FitView(true); }catch(e){} }
+  labRender();
+}
+
+/* ---------- Electrolysis of water ----------
+   A Hofmann voltameter: three glass tubes joined at the bottom, platinum electrodes in the
+   two outer ones. Water barely conducts, so a little salt or acid goes in to carry the
+   current. Below about 1.8 V nothing happens; above it, hydrogen comes off at the negative
+   electrode and oxygen at the positive, twice as much hydrogen. The volumes follow from the
+   charge: one mole of electrons is 96 485 C, two make a mole of H2, four a mole of O2, and a
+   mole of any gas fills about 24 000 cm3 at room temperature. */
+const EL_LYTES = {
+  na2so4:{n:'sodium sulfate solution', R:6, Ed:1.8, an:'O2', bench:[['sodium sulfate', 2]], note:'sulfate and sodium ions carry the current but are not used up: water is split'},
+  h2so4:{n:'dilute sulfuric acid', R:4, Ed:1.8, an:'O2', bench:[['[OH3+]', 4], ['[O-]S(=O)(=O)[O-]', 2]], note:'H〈⁺〉 is reduced at the cathode; the acid is not used up, only water'.replace('〈⁺〉', '⁺')},
+  water:{n:'pure water', R:6000, Ed:1.8, an:'O2', bench:[], note:'almost no ions to carry the current, so almost nothing happens'},
+  brine:{n:'brine (salt solution)', R:5, Ed:2.2, an:'Cl2', bench:[['[Na+]', 6], ['[Cl-]', 6]], note:'chloride gives up its electrons more readily than water at the anode: chlorine comes off, and the solution left turns to sodium hydroxide'}
+};
+function elInit(){
+  const o = LAB.el || {}, E = LAB.el = {lyte:o.lyte || 'na2so4', V:o.V != null ? o.V : 6, t:0, Q:0, vH:0, vA:0, test:null, acc:0, out:[], bub:[]};
+  LAB._in = true; showEmpty3D(298, 420); LAB._in = false;
+  l3Bulk([['water', 40]], true);
+  EL_LYTES[E.lyte].bench.forEach(([n, k])=>{ for(let i=0;i<k;i++) l3BuildAny(n); });
+  labCloseIn([['water', 50]], 80);
+  try{ l3MixToggle(true); }catch(e){}
+}
+const elI = E => { const Y = EL_LYTES[E.lyte]; return E.V > Y.Ed ? Math.min(2, (E.V - Y.Ed)/Y.R) : 0; };
+/* on the bench: two waters split into two H2 and an O2 (or, in brine, 2 Cl- and 2 H2O into
+   Cl2, H2 and 2 OH-), and a few seconds later the gas is gone up the tubes and water flows in */
+function elBenchEvent(){
+  const E = LAB.el, brine = E.lyte === 'brine';
+  const free = L3.atoms.filter(o=>EL[o.e].sym === 'O' && !o.ion && !(o.fq||0) && l3Bonds(o).length === 2 && l3Bonds(o).every(b=>b.type === 'covalent' && EL[l3Find(l3Other(b, o.id)).e].sym === 'H'));
+  const cl = brine ? L3.atoms.filter(a=>EL[a.e].sym === 'Cl' && a.ion === -1 && !l3Bonds(a).length) : [];
+  if(free.length < 4 || (brine && cl.length < 2)) return;
+  const take = brine ? free.slice(0, 2) : free.sort(()=>Math.random() - 0.5).slice(0, 2);
+  const gone = new Set(); take.forEach(o=>{ gone.add(o.id); l3Bonds(o).forEach(b=>gone.add(l3Other(b, o.id))); });
+  if(brine) cl.slice(0, 2).forEach(a=>gone.add(a.id));
+  L3.bonds = L3.bonds.filter(b=>!gone.has(b.a) && !gone.has(b.b)); L3.atoms = L3.atoms.filter(a=>!gone.has(a.id)); L3.bv = (L3.bv||0) + 1; L3.idx = null;
+  const before = new Set(L3.atoms.map(a=>a.id)), t0 = performance.now();
+  let made = [];
+  L3.quiet = (L3.quiet||0) + 1;
+  try{ if(brine){ l3BuildAny('chlorine'); l3BuildAny('hydrogen'); made = L3.atoms.filter(a=>!before.has(a.id)).map(a=>a.id); l3BuildAny('[OH-]'); l3BuildAny('[OH-]'); }
+    else { l3BuildAny('hydrogen'); l3BuildAny('hydrogen'); l3BuildAny('oxygen'); made = L3.atoms.filter(a=>!before.has(a.id)).map(a=>a.id); } } finally { L3.quiet--; }
+  /* the energy is the current's: building the new molecules is not heat given out. Electrolysis takes
+     energy in, +484 kJ for 2 H2O(g) -> 2 H2 + O2 and about +446 kJ for the brine reaction */
+  L3.ledger = L3.ledger.filter(e=>e.t < t0); L3.ledger.push({t:performance.now(), dE:brine ? 446 : 484, what:'electrolysis', c:null}); L3.ledgerMute = performance.now() + 900;
+  E.out.push({at:performance.now() + 3000, ids:made});
+  try{ l3Build(); }catch(e){}
+}
+function elCollect(){
+  const E = LAB.el, now = performance.now();
+  const due = E.out.filter(x=>x.at <= now); if(!due.length) return;
+  E.out = E.out.filter(x=>x.at > now);
+  const ids = new Set(due.flatMap(x=>x.ids)); let nO = 0;
+  L3.atoms.forEach(a=>{ if(ids.has(a.id) && EL[a.e].sym !== 'H') nO++; });
+  L3.bonds = L3.bonds.filter(b=>!ids.has(b.a) && !ids.has(b.b)); L3.atoms = L3.atoms.filter(a=>!ids.has(a.id)); L3.bv = (L3.bv||0) + 1; L3.idx = null;
+  /* water flows in from the reservoir: a top-up, not the gas turning back into water */
+  L3.stable = null; L3.lastSig = null;
+  const nW = E.lyte === 'brine' ? 0 : 2*due.length;
+  L3.quiet = (L3.quiet||0) + 1; try{ for(let i=0;i<nW;i++) l3BuildAny('water'); } finally { L3.quiet--; }
+  try{ l3Build(); }catch(e){}
+}
+function elTick(){
+  const E = LAB.el; if(!E) return;
+  elCollect();
+  const I = elI(E), dt = 10, Y = EL_LYTES[E.lyte];
+  if(I > 0 && E.vH < 50){
+    E.t += dt; E.Q += I*dt;
+    const ne = E.Q/FARADAY/1000;
+    E.vH = ne/2*24000;
+    E.vA = Y.an === 'Cl2' ? Math.max(0, ne/2*24000 - 3) : ne/4*24000;   /* the first chlorine dissolves in the water */
+    E.acc += Math.min(I, 1)*0.28; if(E.acc >= 1 && !E.out.length){ E.acc = 0; elBenchEvent(); }   /* one split at a time on the bench, so each is seen and named */
+    if(E.vH >= 50){ E.vH = 50; const m = el('lbMsg'); if(m) m.innerHTML = 'The hydrogen tube is full. <b>Open the taps</b> to let the gas out and start again.'; }
+  }
+  const set = (id, v) => { const b = el(id); if(b) b.innerHTML = v; };
+  set('elI', I.toFixed(I < 0.01 ? 4 : 2)+' <small>A</small>'); set('elT', Math.floor(E.t/60)+':'+String(E.t % 60).padStart(2, '0'));
+  set('elQ', Math.round(E.Q)+' <small>C</small>'); set('elN', (E.Q/FARADAY/1000).toFixed(5)+' <small>mol e⁻</small>');
+  set('elH', E.vH.toFixed(1)+' <small>cm³</small>'); set('elA', E.vA.toFixed(1)+' <small>cm³</small>');
+  set('elR', E.vA > 0.4 ? (E.vH/E.vA).toFixed(2)+' : 1' : '–');
+  labDraw();
+}
+function elTest(side){
+  const E = LAB.el, v = side === 'c' ? E.vH : E.vA, m = el('lbMsg');
+  if(v < 2){ if(m) m.innerHTML = 'Not enough gas in that tube to test yet: let a couple of cm³ collect.'; return; }
+  const Y = EL_LYTES[E.lyte];
+  let t;
+  if(side === 'c') t = '<b>Squeaky pop!</b> A lighted splint at the mouth of the tube: the hydrogen burns with oxygen from the air, 2 H₂ + O₂ → 2 H₂O, fast enough to pop. That is the test for hydrogen.';
+  else if(Y.an === 'Cl2') t = '<b>The damp litmus paper turns red, then white.</b> Chlorine dissolves to make an acid (HCl and HOCl), and the HOCl bleaches the dye. That is the test for chlorine. (It smells of swimming pools too.)';
+  else t = '<b>The glowing splint relights!</b> Air is only a fifth oxygen; this tube is nearly all oxygen, enough to restart the flame. That is the test for oxygen.';
+  E.test = {side, at:performance.now()};
+  if(side === 'c') E.vH = 0; else E.vA = 0;
+  E.Q = 0; E.t = 0;
+  sfx('turn'); if(m) m.innerHTML = t+' The tube is empty now: the volumes and charge start again from zero.';
+  labDraw();
+}
+function elDraw(g, W, H){
+  const E = LAB.el; if(!E) return;
+  const Y = EL_LYTES[E.lyte], I = elI(E), cx = W/2, top = 14, bot = H - 26, tw = 26, gap = Math.min(78, W*0.22), scaleH = (bot - top - 26)/50;
+  const tubes = [[cx - gap, E.vH, '−', 'H₂', '#5B8DEF'], [cx + gap, E.vA, '+', Y.an === 'Cl2' ? 'Cl₂' : 'O₂', Y.an === 'Cl2' ? '#9CC34A' : '#E0794E']];
+  /* base pipe and reservoir */
+  g.fillStyle = '#DCEBF5'; g.fillRect(cx - gap - tw/2, bot - 12, 2*gap + tw, 12);
+  g.fillRect(cx - 7, top + 4, 14, bot - top - 4);
+  g.beginPath(); g.ellipse(cx, top + 6, 16, 9, 0, 0, TAU); g.fill();
+  g.strokeStyle = '#9FB3C2'; g.lineWidth = 1; g.strokeRect(cx - gap - tw/2 + 0.5, bot - 12.5, 2*gap + tw - 1, 12);
+  const now = performance.now();
+  tubes.forEach(([x, v, sign, gas, col], i)=>{
+    const gasH = v*scaleH;
+    g.fillStyle = '#DCEBF5'; g.fillRect(x - tw/2, top + 8, tw, bot - top - 20);
+    g.fillStyle = col + '33'; g.fillRect(x - tw/2, top + 8, tw, gasH);
+    g.strokeStyle = '#9FB3C2'; g.strokeRect(x - tw/2 + 0.5, top + 8.5, tw - 1, bot - top - 20);
+    /* tap on top */
+    g.fillStyle = '#8E949C'; g.fillRect(x - 3, top, 6, 9); g.fillRect(x - 9, top + 2, 18, 3);
+    /* the scale */
+    g.fillStyle = '#8E949C'; g.font = '8px "IBM Plex Mono", monospace'; g.textAlign = i ? 'left' : 'right'; g.textBaseline = 'middle';
+    for(let c = 0; c <= 50; c += 10){ const yy = top + 8 + c*scaleH; g.fillRect(i ? x + tw/2 : x - tw/2 - 4, yy, 4, 0.8); g.fillText(c, i ? x + tw/2 + 6 : x - tw/2 - 6, yy); }
+    /* the electrode and its bubbles */
+    g.fillStyle = '#B9BEC6'; g.fillRect(x - 5, bot - 40, 10, 26);
+    g.fillStyle = sign === '+' ? '#C0503A' : '#2F5BEA'; g.font = '600 13px "IBM Plex Mono", monospace'; g.textAlign = 'center'; g.fillText(sign, x, bot + 10);
+    g.fillStyle = '#5A6068'; g.font = '600 10px "IBM Plex Mono", monospace'; g.fillText(gas, x, Math.min(bot - 48, top + 8 + Math.max(10, gasH/2)));
+    if(I > 0 && E.vH < 50){ const n = Math.min(14, Math.round(I*(i ? (Y.an === 'Cl2' ? 8 : 5) : 10)));
+      for(let k = 0; k < n; k++){ const ph = ((now/1400 + k/n + i*0.37) % 1), yy = bot - 40 - ph*(bot - 40 - (top + 8 + gasH)), xx = x + Math.sin(k*2.3 + now/300)*7;
+        g.strokeStyle = 'rgba(90,110,130,.55)'; g.beginPath(); g.arc(xx, yy, 1.4 + (k % 3)*0.5, 0, TAU); g.stroke(); } }
+    if(E.test && E.test.side === (i ? 'a' : 'c') && now - E.test.at < 1600){ const a = 1 - (now - E.test.at)/1600;
+      g.fillStyle = i ? 'rgba(255,170,60,'+a+')' : 'rgba(255,220,120,'+a+')'; g.beginPath(); g.arc(x, top - 2, 10 + (1 - a)*14, 0, TAU); g.fill(); }
+  });
+  /* the supply */
+  g.fillStyle = '#5A6068'; g.font = '10px "IBM Plex Mono", monospace'; g.textAlign = 'center'; g.fillText(E.V.toFixed(1)+' V', cx, bot + 10);
+  if(E.vH < 50 && I > 0 && LAB.kind === 'elec' && !LAB.elRaf){ LAB.elRaf = requestAnimationFrame(()=>{ LAB.elRaf = 0; if(LAB.kind === 'elec') labDraw(); }); }
+}
+function elRenderHTML(){
+  const E = LAB.el, Y = EL_LYTES[E.lyte];
+  return '<div class="gm-top"><span>Lab · electrolysis of water</span><button type="button" data-lb="menu">Labs ‹</button></div>'+
+    '<canvas id="lbChart" class="lb-chart" style="height:200px"></canvas>'+
+    '<div class="lb-read"><span><i>Current</i><b id="elI">–</b></span><span><i>Time</i><b id="elT">0:00</b></span><span><i>Charge</i><b id="elQ">0 <small>C</small></b></span>'+
+      '<span><i>Electrons</i><b id="elN">0</b></span><span><i>H₂ (−)</i><b id="elH">0</b></span><span><i>'+(Y.an === 'Cl2' ? 'Cl₂' : 'O₂')+' (+)</i><b id="elA">0</b></span><span><i>Ratio</i><b id="elR">–</b></span></div>'+
+    '<label class="lb-sl">Supply<input type="range" id="elV" min="0" max="12" step="0.2" value="'+E.V+'"><b id="elVv" style="font-family:var(--font-mono);font-size:12px;min-width:46px;text-align:right">'+E.V.toFixed(1)+' V</b></label>'+
+    '<div class="lb-seg cal-seg">'+Object.entries(EL_LYTES).map(([k, y])=>'<button type="button" data-lb="el:lyte:'+k+'"'+(E.lyte === k ? ' class="on"' : '')+'>'+y.n.replace(' solution', '')+'</button>').join('')+'</div>'+
+    '<div class="gm-row"><button type="button" class="gm-btn" data-lb="el:test:c">Test the − tube</button><button type="button" class="gm-btn" data-lb="el:test:a">Test the + tube</button><button type="button" class="gm-btn" data-lb="el:taps" style="margin-left:auto">Open the taps</button></div>'+
+    '<p class="gm-hint" id="lbMsg"><b>'+capFirst(Y.n)+':</b> '+Y.note+'. '+(Y.an === 'Cl2' ? 'Cathode: 2 H₂O + 2e⁻ → H₂ + 2 OH⁻. Anode: 2 Cl⁻ → Cl₂ + 2e⁻.' : 'Cathode: 4 H₂O + 4e⁻ → 2 H₂ + 4 OH⁻. Anode: 2 H₂O → O₂ + 4 H⁺ + 4e⁻. Overall 2 H₂O → 2 H₂ + O₂.')+
+      ' Below about '+Y.Ed+' V nothing happens.</p>';
 }
 /* ---------- Flame tests ----------
    A pinch of a salt in a hydrogen flame (hydrogen burns almost without colour of its own, which
@@ -15211,10 +15526,12 @@ function mixReact(){
     if(nT){ const N = nT + atoms.reduce((t, x)=>t + x[1], 0), target = Math.max(300, Math.round(Math.cbrt(N*1.15)*(dSum/nT + gap)/2 + 60));
       if(target < L3.box - 20){ L3.boxTo = target; MIX.closing = true; MIX.closeAt = (L3.simT||0) + 1.5; } }
   }
+  try{ if(list.some(x=>/^water$/i.test(String(x[2].n)) && x[1] >= 8)) mixDissolve(); }catch(e){}
   L3.cat = null;
   atoms.forEach(([sym, n])=>{ if(CAT_METALS[sym]){ if(!L3.cat){ if(L3.box < 640){ L3.box = 640; L3.dist = L3.box*3.8; } L3.boxTo = Math.max(L3.boxTo, 640); l3CatCluster(sym); } return; } for(let i=0;i<n;i++) l3Add(sym); });
   if(MIX.stir){ try{ l3MixToggle(true, MIX.pow || 'gentle'); }catch(e){} }
-  MIX.water = 0; MIX.wMade = 0; MIX.wArm = 0;
+  MIX.water = 0; MIX.wMade = 0; MIX.wArm = 0; MIX.steps = []; MIX.route = null;
+  { const nU = mixUnits().length; MIX.kBox = (L3.boxTo || L3.box)/Math.cbrt(Math.max(1, nU)); }
   MIX.start = mixTally(); MIX.started = true; MIX.t0 = performance.now(); MIX.guess = null; MIX.seen = new Map(); MIX.ustart = mixUnitTally(); MIX.hist = []; MIX.histS = L3.simT || 0; MIX.goalDone = false;
   try{ renderLeft3D(); l3Build(); l3FitView(true); }catch(e){}
   const names = list.map(x=>String(x[2].n).toLowerCase());
@@ -15296,6 +15613,173 @@ function mixWater(dir){
   labTick();
   /* say so as soon as the next splash would reach the reaction's water */
   if(msg && !fromMade && dir < 0 && document.querySelector('#labCard .mx-wwarn') && !/Heads up/.test(msg.textContent)) msg.innerHTML += ' <b>Heads up:</b> the next \u2212 reaches water the reaction made.';
+}
+/* ---------- Multi-step: carry on from what you made ----------
+   After a reaction, take things out (let a gas off, filter off a solid, pour away the
+   solution) or add something new, and the next reaction starts from what is there. Each
+   change closes a step: its equation goes in the log and the tally starts again from now. */
+const MIX_GASES = new Set(['H2','O2','N2','Cl2','F2','CO2','CO','NO','NO2','N2O','SO2','H2S','CH4','C2H6','C2H4','C2H2','C3H8','He','Ne','Ar']);
+function mixKind(k, u){
+  const [f, q] = k.split('|');
+  if(u && u.solid) return 'solid';
+  if(+q) return 'ion';
+  if(f === 'H2O') return 'water';
+  if(MIX_GASES.has(f)) return 'gas';
+  if(u && u.length === 1 && isMetal(EL[u[0].e])) return 'solid';
+  return 'other';
+}
+/* what this step did, as one equation from the tally: 2 HCl + 2 NaOH -> 2 NaCl + 2 H2O */
+function mixStepEq(){
+  if(!MIX.ustart) return '';
+  const now = mixUnitTally(), keys = new Set([...MIX.ustart.keys(), ...now.keys()]), L = [], R = [];
+  keys.forEach(k=>{ const a = MIX.ustart.get(k), b = now.get(k), d = (b ? b.c : 0) - (a ? a.c : 0); if(!d) return; const lab = (b || a).L; const f = (MIX.names.get(k) || lab || {}).f || k.split('|')[0]; (d < 0 ? L : R).push([f, Math.abs(d)]); });
+  if(!L.length || !R.length) return '';
+  const g = L.concat(R).map(x=>x[1]).reduce((m, n)=>gcd(m, n));
+  const side = list => list.sort((x, y)=>y[1] - x[1]).map(([f, n])=>(n/g > 1 ? n/g+' ' : '')+subCoef(String(f).replace(/ \(s\)$/, ''))).join(' + ');
+  return side(L)+' → '+side(R);
+}
+function mixRebase(){
+  MIX.ustart = mixUnitTally(); MIX.start = mixTally(); MIX.hist = []; MIX.histS = L3.simT || 0; MIX.t0 = performance.now();
+  MIX.water = 0; MIX.wMade = 0; MIX.wArm = 0; MIX.sig = null; MIX.sigT = null; MIX.guess = null; MIX.seen = new Map(); MIX.lastMade = null;
+}
+/* close the step that just ran with what was done to it; a second change in the same move
+   (a route that filters and then adds) joins the first instead of logging an empty step */
+function mixStepLog(eq, then){
+  const S = MIX.steps = MIX.steps || [];
+  if(MIX.chain && S.length) S[S.length-1].then += ', '+then; else S.push({eq:eq || 'no reaction', then});
+}
+/* the box for this many molecules at the crowding the mix started with: scaling by the change alone
+   blew a filtered-down bench (one solid left) up threefold when water and acid were added, so thin
+   that HCl hardly ever met a water molecule */
+function mixBoxFit(N){
+  const k = MIX.kBox || 120, to = clamp(k*Math.cbrt(Math.max(1, N)), 300, 3500);
+  L3.boxTo = to; if(to > L3.box) L3.box = to; else { MIX.closing = true; MIX.closeAt = L3.simT || 0; }
+}
+function mixTakeUnits(pred){
+  const out = mixUnits().filter(pred); if(!out.length) return 0;
+  const ids = new Set(out.flat().map(a=>a.id)), N0 = mixUnits().length;
+  L3.bonds = L3.bonds.filter(b=>!ids.has(b.a) && !ids.has(b.b)); L3.atoms = L3.atoms.filter(a=>!ids.has(a.id)); L3.bv = (L3.bv||0) + 1; L3.idx = null;
+  if(L3.sel && ids.has(L3.sel.id)) L3.sel = null;
+  mixBoxFit(Math.max(1, N0 - out.length));
+  return out.length;
+}
+const MIX_TAKE = {
+  gas:['Let the gas off', u=>mixKind(mixKey(u), u) === 'gas', 'The gas bubbles out of the box and away'],
+  solid:['Filter off the solid', u=>mixKind(mixKey(u), u) === 'solid', 'The solid stays in the filter paper and is taken away'],
+  keepsolid:['Keep only the solid', u=>mixKind(mixKey(u), u) !== 'solid', 'Filtered: the solution runs through and is thrown away, the solid stays'],
+  keepgas:['Collect the gas', u=>mixKind(mixKey(u), u) !== 'gas', 'Only the gas is kept, collected in a gas jar; the rest is poured away'],
+  solution:['Pour off the solution', u=>{ const k = mixKind(mixKey(u), u); return k === 'ion' || k === 'water'; }, 'The liquid with everything dissolved in it is poured off']
+};
+function mixTake(what){
+  const msg = el('mxMsg'); if(!MIX.started || !L3.atoms.length){ if(msg) msg.textContent = 'Press React first.'; return; }
+  const T = MIX_TAKE[what]; let pred, label;
+  if(T){ pred = T[1]; label = T[0].toLowerCase(); }
+  else { const k = what; const e = mixUnitTally().get(k); pred = u=>mixKey(u) === k; label = 'took out the '+subCoef(String(((MIX.names.get(k) || (e && e.L) || {}).f) || k.split('|')[0])); }
+  const keep = what === 'keepsolid' ? 'solid' : what === 'keepgas' ? 'gas' : null;
+  if(keep && !mixUnits().some(u=>mixKind(mixKey(u), u) === keep)){ if(msg) msg.innerHTML = 'No '+keep+' yet, so nothing would be kept. Give it longer'+(keep === 'solid' ? ': a precipitate can take half a minute to gather.' : '.'); return false; }
+  if(!mixUnits().some(pred)){ if(msg) msg.textContent = 'Nothing like that to take out just now.'; return false; }
+  l3Push(); const eq = mixStepEq();
+  const n = mixTakeUnits(pred), kept = keep ? mixUnits().length : 0;
+  if(!L3.atoms.length){ if(msg) msg.textContent = 'That took everything: the bench is empty.'; }
+  mixStepLog(eq, (T ? T[0].toLowerCase() : label)+(keep ? ' ('+kept+' kept)' : ' ('+n+' out)'));
+  mixRebase(); sfx('turn');
+  try{ l3Build(); renderLeft3D(); }catch(e){}
+  labRender(); const m = el('mxMsg'); if(m) m.innerHTML = '<b>Step '+(MIX.steps.length + 1)+':</b> '+(T ? T[2] : capFirst(label))+'. Add something new and watch what happens next.';
+  return true;
+}
+function mixAddNext(name, k){
+  const msg = el('mxMsg'); if(!MIX.started){ if(msg) msg.textContent = 'Press React first.'; return false; }
+  name = String(name||'').trim(); k = Math.max(1, Math.min(60, Math.round(+k || 0)));
+  const T = mixTemplate(name); if(!T){ if(msg) msg.innerHTML = '<b>Not found:</b> '+escH(name)+'. Try a name like silver nitrate, hydrochloric acid or oxygen.'; return false; }
+  if(L3.atoms.length > 1400){ if(msg) msg.textContent = 'The box is full: take something out first.'; return false; }
+  l3Push(); const eq = mixStepEq(), N0 = Math.max(1, mixUnits().length);
+  L3.quiet = (L3.quiet||0) + 1; let done = 0; const had = new Set(L3.atoms.map(a=>a.id));
+  try{ for(let i=0;i<k;i++){ const m = T.atom ? l3Add(T.name) : l3BuildAny(T.name); if(m){ done++; (Array.isArray(m) ? m : [m]).forEach(a=>{ if(a) a.cool = 1; }); } } } finally { L3.quiet--; }
+  if(!done) return false;
+  /* a salt added to a solution goes in dissolved */
+  try{ mixDissolve(new Set(L3.atoms.filter(a=>!had.has(a.id)).map(a=>a.id))); }catch(e){}
+  mixBoxFit(N0 + done);
+  mixStepLog(eq, 'added '+done+' '+T.n);
+  mixRebase(); sfx('drop');
+  try{ l3Build(); renderLeft3D(); }catch(e){}
+  labRender(); const m = el('mxMsg'); if(m) m.innerHTML = '<b>Step '+(MIX.steps.length + 1)+':</b> in go '+done+' '+escH(T.n)+'. The tally now counts from here.';
+  return true;
+}
+/* the take-out chips: one per thing on the bench, and the quick moves that apply */
+function mixTakeHTML(){
+  if(!MIX.started || !L3.atoms.length) return '';
+  const now = mixUnitTally(), units = mixUnits(), kinds = new Set(), chips = [];
+  const byK = new Map(); units.forEach(u=>{ const k = mixKey(u); if(!byK.has(k)) byK.set(k, u); });
+  [...now.entries()].sort((a, b)=>b[1].c - a[1].c).forEach(([k, e])=>{ const u = byK.get(k), kd = mixKind(k, u); kinds.add(kd);
+    const f = (MIX.names.get(k) || e.L || {}).f || k.split('|')[0];
+    chips.push('<button type="button" class="mx-chip mx-k-'+kd+'" data-lb="mxtake:'+escH(k)+'" title="Take all of it out">'+subCoef(String(f))+' <i>'+e.c+'</i> ×</button>'); });
+  const quick = [];
+  if(kinds.has('gas')) quick.push('gas', 'keepgas');
+  if(kinds.has('solid')) quick.push('keepsolid', 'solid');
+  if(kinds.has('ion') || kinds.has('water')) quick.push('solution');
+  return '<div class="mx-take">'+quick.map(q=>'<button type="button" class="mx-quick" data-lb="mxtake:'+q+'">'+MIX_TAKE[q][0]+'</button>').join('')+'</div><div class="mx-take">'+chips.join('')+'</div>';
+}
+function mixStepsHTML(){
+  if(!MIX.started) return '';
+  const S = MIX.steps || [], R = MIX.route != null ? MIX_ROUTES[MIX.route] : null, n = S.length + 1;
+  const log = S.length ? '<ol class="mx-steplog">'+S.map((x, i)=>'<li><b>'+(i + 1)+'</b><span>'+x.eq+'</span><em>then '+escH(x.then)+'</em></li>').join('')+'</ol>' : '';
+  const next = R && MIX.rstep < R.steps.length - 1 ? '<div class="mx-route"><span><b>Next:</b> '+R.steps[MIX.rstep + 1].say+'</span><button type="button" class="gm-btn gm-go" data-lb="mxroute:next">Step '+(MIX.rstep + 2)+' ›</button></div>'
+    : R ? '<div class="mx-route"><span><b>Route done.</b> '+(R.end || '')+'</span></div>' : '';
+  return '<div class="mx-steps"><div class="mx-stephead"><b>Step '+n+'</b><span>'+(R ? escH(R.name) : 'Take something out or add something new, and carry on from what you made.')+'</span></div>'+log+next+
+    '<div id="mxTake">'+mixTakeHTML()+'</div>'+
+    '<div class="mx-addnext"><input type="text" id="mxNextName" list="mxNames" placeholder="add next, e.g. silver nitrate" aria-label="What to add next"><input type="number" id="mxNextN" min="1" max="60" value="4" aria-label="How many molecules"><button type="button" class="gm-btn" data-lb="mxaddnext">Add</button></div></div>';
+}
+/* Salts poured in as solutions: a soluble salt dealt out as solid ion pairs stayed paired (there was
+   too little water round each pair to pull it apart), so copper sulfate and sodium hydroxide took
+   minutes to give their precipitate. With water in the mix, each ion of a soluble salt changes places
+   with a water molecule, so it starts out spread through the water, as in a real solution. */
+function mixDissolve(only){
+  const isW = u => u.length === 3 && !u.some(a=>a.ion || a.fq) && u.filter(a=>EL[a.e].sym === 'O').length === 1 && u.filter(a=>EL[a.e].sym === 'H').length === 2;
+  const units = mixUnits(), waters = units.filter(isW); if(waters.length < 8) return 0;
+  const q = u => u.reduce((t, a)=>t + (a.ion||0) + (a.fq||0), 0), ion = units.filter(u=>q(u) && (!only || u.some(a=>only.has(a.id))));
+  const uOf = new Map(); ion.forEach(u=>u.forEach(a=>uOf.set(a.id, u)));
+  /* the bonds holding a soluble salt together go; a precipitate pair stays (it would not dissolve) */
+  L3.bonds = L3.bonds.filter(b=>{ if(b.type !== 'ionic') return true; const p = l3Find(b.a), r = l3Find(b.b); if(!uOf.has(b.a) || !uOf.has(b.b) || uOf.get(b.a) === uOf.get(b.b)) return true; return !!l3Ppt(p, r); });
+  L3.bv = (L3.bv||0) + 1;
+  const cen = u => { const n = u.length; return [u.reduce((t, a)=>t + a.x, 0)/n, u.reduce((t, a)=>t + a.y, 0)/n, u.reduce((t, a)=>t + a.z, 0)/n]; };
+  const shift = (u, d) => u.forEach(a=>{ a.x += d[0]; a.y += d[1]; a.z += d[2]; });
+  const pool = waters.slice().sort(()=>Math.random() - 0.5); let n = 0;
+  for(const u of ion){ if(l3Bonds(u[0]).some(b=>b.type === 'ionic')) continue; const w = pool.pop(); if(!w) break;
+    const a = cen(u), b = cen(w); shift(u, [b[0] - a[0], b[1] - a[1], b[2] - a[2]]); shift(w, [a[0] - b[0], a[1] - b[1], a[2] - b[2]]); n++; }
+  return n;
+}
+/* Guided routes: several reactions in a row, each starting from what the last one left */
+const MIX_ROUTES = [
+  {name:'Hydrogen, then water', intro:'Magnesium fizzes in acid and gives hydrogen. Collect the gas, add oxygen and set it off.',
+   steps:[{say:'Magnesium in hydrochloric acid', rows:[['magnesium', 3], ['hydrochloric acid', 8], ['water', 24]], K:330},
+     {say:'collect the hydrogen, add just enough oxygen (one O₂ for every two H₂) and spark it', take:'keepgas', add:[['oxygen', c=>Math.max(1, Math.round(c('H2')/2))]], spark:true}],
+   end:'Mg + 2 HCl gave the hydrogen; 2 H₂ + O₂ turned it into water.'},
+  {name:'Salt, then a precipitate', intro:'Neutralise an acid with an alkali, then test the salt solution for chloride with silver nitrate.',
+   steps:[{say:'Hydrochloric acid and sodium hydroxide', rows:[['hydrochloric acid', 5], ['sodium hydroxide', 5], ['water', 30]]},
+     {say:'add silver nitrate to the salt solution: a white solid means chloride', add:[['silver nitrate', 5]]},
+     {say:'filter off the silver chloride', take:'solid'}],
+   end:'H⁺ + OH⁻ made water, then Ag⁺ + Cl⁻ came out as silver chloride, leaving sodium nitrate in solution.'},
+  {name:'The copper cycle', intro:'Copper goes round: a blue solid, back into solution with acid, then copper metal again with zinc.',
+   steps:[{say:'Copper(II) sulfate with sodium hydroxide', rows:[['copper(II) sulfate', 3], ['sodium hydroxide', 6], ['water', 36]]},
+     {say:'keep the blue copper(II) hydroxide, then dissolve it in acid', take:'keepsolid', add:[['water', 30], ['hydrochloric acid', 6]]},
+     {say:'drop in zinc to bring the copper back as metal', add:[['zinc', 3]]}],
+   end:'Cu²⁺ → Cu(OH)₂ → Cu²⁺ → Cu: the same copper atoms all the way round.'}
+];
+function mixRoute(i){
+  const R = MIX_ROUTES[i]; if(!R) return;
+  const s0 = R.steps[0]; MIX.unit = 'n'; MIX.rows = s0.rows.map(r=>r.slice()); MIX.K = s0.K || 298; MIX.goal = null; MIX.custom = false; MIX.crowd = 'normal';   /* not Crowded: dealt out that tight, the collisions split water into radicals */
+  mixReact(); MIX.route = i; MIX.rstep = 0; MIX.steps = [];
+  labRender(); const m = el('mxMsg'); if(m) m.innerHTML = '<b>'+escH(R.name)+'.</b> '+R.intro+' Step 1: '+s0.say+'. Press <b>Step 2</b> when it has settled.';
+}
+function mixRouteNext(){
+  const R = MIX_ROUTES[MIX.route]; if(!R || MIX.rstep >= R.steps.length - 1) return;
+  const st = R.steps[++MIX.rstep];
+  MIX.chain = false;
+  try{ if(st.take){ if(mixTake(st.take) === false){ MIX.rstep--; return; } MIX.chain = true; }
+    const now = mixUnitTally(), cnt = f => { let c = 0; now.forEach((e, k)=>{ if(k.split('|')[0] === f) c += e.c; }); return c; };
+    (st.add || []).forEach(([n, k])=>{ mixAddNext(n, typeof k === 'function' ? k(cnt) : k); MIX.chain = true; }); } finally { MIX.chain = false; }
+  if(st.spark) setTimeout(()=>{ if(LAB.kind === 'mix') mixSpark(); }, 1200);
+  labRender(); const m = el('mxMsg'); if(m) m.innerHTML = '<b>Step '+(MIX.rstep + 1)+':</b> '+st.say+'.';
 }
 /* a spark in the middle of the box: a hot spot that splits a few molecules into radicals */
 /* Putting a fire out. A fire needs four things, the fire tetrahedron: fuel, oxygen, heat and
@@ -15609,7 +16093,35 @@ function mixUnits(){
     while(q.length){ const x = q.pop(); l3Bonds(x).forEach(b=>{ const o = l3Find(l3Other(b, x.id)); if(o && !seen.has(o.id) && join(b, x, o)){ seen.add(o.id); list.push(o); q.push(o); } }); }
     /* atoms held on a catalyst's surface are mid-reaction: counted apart (mixOnSurface), not as substances */
     if(list.some(x=>x.ads)) continue;
+    /* the water round a metal ion is still water: Cu2+ with two waters on it is counted as Cu2+ and 2 H2O */
+    const [core, nw] = l3SplitShell(list);
+    if(nw){ const cs = new Set(core.map(x=>x.id)); const ws = list.filter(x=>!cs.has(x.id) && EL[x.e].sym === 'O');
+      ws.forEach(o=>out.push([o].concat(l3Bonds(o).filter(b=>b.type === 'covalent').map(b=>l3Find(l3Other(b, o.id))).filter(Boolean)))); if(core.length) out.push(core); continue; }
     out.push(list); }
+  return mixSolids(out);
+}
+/* A precipitate counts as what it is: Cu2+ and OH- in contact 1:2 are copper(II) hydroxide, two
+   formula units if four OH- sit on two Cu2+. A contact not yet in the right ratio stays as ions */
+function mixSolids(units){
+  const ui = new Map(); units.forEach((u, i)=>u.forEach(a=>ui.set(a.id, i)));
+  const par = units.map((_, i)=>i), f = i => { while(par[i] !== i) i = par[i] = par[par[i]]; return i; };
+  const pptOf = new Map();
+  for(const b of L3.bonds){ if(b.type !== 'ionic') continue; const p = l3Find(b.a), q = l3Find(b.b), pp = l3Ppt(p, q); if(!pp) continue;
+    const i = ui.get(p.id), j = ui.get(q.id); if(i == null || j == null || i === j) continue; par[f(i)] = f(j); pptOf.set(i, pp); pptOf.set(j, pp); }
+  if(!pptOf.size) return units;
+  const comp = new Map(); units.forEach((u, i)=>{ const r = f(i); if(!comp.has(r)) comp.set(r, []); comp.get(r).push(i); });
+  const out = [];
+  for(const idx of comp.values()){
+    const pp = idx.length > 1 && pptOf.get(idx[0]);
+    const qOf = i => units[i].reduce((t, a)=>t + (a.ion||0) + (a.fq||0), 0);
+    const cat = pp ? idx.filter(i=>qOf(i) === pp.z) : [], an = pp ? idx.filter(i=>qOf(i) === pp.aq) : [];
+    if(!pp || cat.length + an.length !== idx.length || cat.length*pp.y !== an.length*pp.x){ idx.forEach(i=>out.push(units[i])); continue; }
+    for(let k = 0; k < cat.length/pp.x; k++){
+      const u = [].concat(...cat.slice(k*pp.x, (k+1)*pp.x).map(i=>units[i]), ...an.slice(k*pp.y, (k+1)*pp.y).map(i=>units[i]));
+      if(typeof MIX !== 'undefined' && MIX.names) MIX.names.set(mixKey(u), {f:pp.f+' (s)', n:pp.n});
+      u.solid = pp; out.push(u);
+    }
+  }
   return out;
 }
 /* what is sitting on the catalyst just now: H, O and OH held on the metal */
@@ -15747,7 +16259,11 @@ function labRecord(){
 }
 function labTick(){
   if(!LAB.on){ clearInterval(LAB.timer); return; }
-  if(LAB.kind === 'mix'){ const t = el('mxTally'); if(t && MIX.started){ const h = mixTallyHTML(); if(t._h !== h){ t.innerHTML = h; t._h = h; } mixWaterWarn(); } mixFlameUI(); return; }
+  if(LAB.kind === 'mix'){ const t = el('mxTally'); if(t && MIX.started){ const h = mixTallyHTML(); if(t._h !== h){ t.innerHTML = h; t._h = h; } mixWaterWarn(); }
+    const tk = el('mxTake'); if(tk && MIX.started){ const h = mixTakeHTML(); if(tk._h !== h){ tk.innerHTML = h; tk._h = h; } }
+    mixFlameUI(); return; }
+  if(LAB.kind === 'calor'){ calTick(); return; }
+  if(LAB.kind === 'elec'){ elTick(); return; }
   if(LAB.kind === 'titr'){
     const r = labPH(), last = LAB.trace[LAB.trace.length-1]; last[1] = r.pH;        /* the newest drop is still reacting: its point moves */
     if(LAB.eq == null && LAB.drops > 0 && r.net <= 0) { LAB.eq = LAB.drops; }
@@ -15832,6 +16348,8 @@ function labDraw(){
   const cv = el('lbChart'); if(!cv) return; const dpr = Math.min(window.devicePixelRatio||1, 2), W = cv.clientWidth || 290, H = cv.clientHeight || 150;
   if(cv.width !== W*dpr || cv.height !== H*dpr){ cv.width = W*dpr; cv.height = H*dpr; }
   const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  if(LAB.kind === 'calor'){ calDraw(g, W, H); return; }
+  if(LAB.kind === 'elec'){ elDraw(g, W, H); return; }
   const L = 30, R = 8, T = 8, B = 22, pw = W - L - R, ph = H - T - B;
   g.strokeStyle = '#D9DCE0'; g.lineWidth = 1; g.strokeRect(L + 0.5, T + 0.5, pw, ph);
   g.font = '9px "IBM Plex Mono", monospace'; g.fillStyle = '#8E949C'; g.textBaseline = 'middle';
@@ -15890,6 +16408,8 @@ function labRender(){
       '<button type="button" class="gm-pack" data-lb="mix"><b>Mix and react</b><span>Choose the molecules and how many of each, press React, and watch them spread out and react, with a tally of what is used up and what is made.</span><em>any reaction</em></button>'+
       '<button type="button" class="gm-pack" data-lb="titr"><b>Titration</b><span>Add sodium hydroxide to hydrochloric acid a drop at a time. Watch the pH curve and catch the end point with an indicator.</span><em>acids and bases</em></button>'+
       '<button type="button" class="gm-pack" data-lb="cond"><b>Does it conduct?</b><span>Dissolve salt, sugar, acid or alcohol in water and see which light the bulb. Only free ions carry a current.</span><em>solutions and ions</em></button>'+
+      '<button type="button" class="gm-pack" data-lb="calor"><b>Calorimetry</b><span>Pour sodium hydroxide into acid in an insulated cup and watch the thermometer climb. Draw the cooling line back and work out the enthalpy of neutralisation.</span><em>energy changes</em></button>'+
+      '<button type="button" class="gm-pack" data-lb="elec"><b>Electrolysis of water</b><span>Split water with a current in a Hofmann voltameter: hydrogen and oxygen collect two to one. Test each gas, and check the volumes against Faraday’s law.</span><em>electrochemistry</em></button>'+
       '<button type="button" class="gm-pack" data-lb="gas"><b>Gas laws</b><span>Squeeze or heat a box of helium and measure the pressure on the walls. Find Boyle’s law and the pressure–temperature law from your own points.</span><em>gases</em></button>'+
       '<button type="button" class="gm-pack" data-lb="melt"><b>Heating curve</b><span>Heat a block of ice at a steady rate and plot its temperature. It stops climbing twice, at 273 K and 373 K, while the heat goes into melting and boiling.</span><em>changes of state</em></button>'+
       '<button type="button" class="gm-pack" data-lb="flame"><b>Flame tests</b><span>Hold a pinch of a metal salt in a hydrogen flame and watch it turn crimson, yellow, lilac or green, with the lines of its spectrum. Then name a mystery salt from its colour.</span><em>light and electrons</em></button>';
@@ -15903,6 +16423,7 @@ function labRender(){
       (MIX.goal ? '' : '<div class="mx-pre">'+MIX_PRESETS.map((p, i)=>'<button type="button" data-lb="mxpre:'+i+'">'+p[0]+'</button>').join('')+
         mixMine().map((p, i)=>'<span class="mx-mine"><button type="button" data-lb="mxmine:'+i+'" title="Your saved mix">\u2605 '+escH(p.name)+'</button><button type="button" class="mx-del" data-lb="mxdel:'+i+'" title="Delete this saved mix" aria-label="Delete">\u00d7</button></span>').join('')+
         '<button type="button" class="mx-custom'+(MIX.custom ? ' on' : '')+'" data-lb="mxcustom" title="Start from empty rows and choose your own reactants">Custom</button></div>'+
+        '<div class="mx-pre mx-routes"><span>Multi-step</span>'+MIX_ROUTES.map((r, i)=>'<button type="button" data-lb="mxroute:'+i+'" title="'+escH(r.intro)+'"'+(MIX.route === i ? ' class="on"' : '')+'>'+escH(r.name)+'</button>').join('')+'</div>'+
         (MIX.saving ? '<div class="mx-saverow"><input type="text" id="mxSaveName" maxlength="40" value="'+escH(mixDefaultName())+'" aria-label="Name for this mix"><button type="button" class="gm-btn gm-go" data-lb="mxsavego">Save</button><button type="button" class="gm-btn" data-lb="mxsave">Cancel</button></div>'
           : '<button type="button" class="mx-savelink" data-lb="mxsave">\u2605 Save this mix as a preset</button>'))+
       (MIX.note ? '<p class="gm-hint" style="margin-top:6px">'+MIX.note+'</p>' : '')+
@@ -15920,7 +16441,8 @@ function labRender(){
         (MIX.started ? '<span class="mx-water" title="Pour in more water, or take some out, while it reacts"><button type="button" class="gm-btn" data-lb="mxwater:-1" aria-label="Take out some water">\u2212</button><i>Water</i><button type="button" class="gm-btn" data-lb="mxwater:1" aria-label="Add some water">+</button></span>' : '')+
 
         '<button type="button" class="gm-btn" data-lb="mxana" title="Open these in Analyse: structure, polarity, spectra, and a prediction of what they do together">Analyse</button></div>'+
-      mixBuilderHTML()+'<p class="gm-hint" id="mxMsg"></p><div id="mxFlame"></div><div id="mxTally">'+mixTallyHTML()+'</div>';
+      mixBuilderHTML()+'<p class="gm-hint" id="mxMsg"></p><div id="mxFlame"></div>'+mixStepsHTML()+'<div id="mxTally">'+mixTallyHTML()+'</div>';
+    { const nx = el('mxNextName'); if(nx) nx.onkeydown = ev=>{ if(ev.key === 'Enter' && nx.value.trim()) mixAddNext(nx.value, (el('mxNextN')||{}).value || 4); }; }
     c.querySelectorAll('[data-mxn]').forEach(inp=>{ inp.oninput = ()=>{ MIX.rows[+inp.dataset.mxn][0] = inp.value; }; inp.onkeydown = ev=>{ if(ev.key === 'Enter') mixReact(); }; });
     c.querySelectorAll('[data-mxk]').forEach(inp=>{ inp.oninput = ()=>{ MIX.rows[+inp.dataset.mxk][1] = +inp.value; const sc = el('mxScale'); if(sc) sc.innerHTML = mixScaleNote(); }; });
     c.querySelectorAll('[data-mxn]').forEach(inp=>{ inp.addEventListener('change', ()=>{ const sc = el('mxScale'); if(sc) sc.innerHTML = mixScaleNote(); }); });
@@ -15960,6 +16482,13 @@ function labRender(){
         (LAB.myst ? '<button type="button" class="gm-btn" data-lb="ftfree" style="margin-left:auto">Stop guessing</button>' : '')+'</div>'+
       '<p class="gm-hint" id="lbMsg">'+(my ? 'Watch the flame\u2019s colour, then check the lines: each element gives its own.' : 'Heat lifts an electron in the metal to a higher level. As it falls back it gives the energy out as light of one exact colour, so each element has lines of its own, like a fingerprint.')+'</p>';
     LAB.shown = null;
+  } else if(LAB.kind === 'calor'){
+    c.innerHTML = calRenderHTML();
+    requestAnimationFrame(labDraw);
+  } else if(LAB.kind === 'elec'){
+    c.innerHTML = elRenderHTML();
+    const vs = el('elV'); if(vs) vs.oninput = ()=>{ LAB.el.V = +vs.value; const b = el('elVv'); if(b) b.textContent = LAB.el.V.toFixed(1)+' V'; elTick(); };
+    requestAnimationFrame(()=>{ elTick(); });
   } else if(LAB.kind === 'cond'){
     const last = LAB.last && LAB_SUBS[LAB.last];
     c.innerHTML = '<div class="gm-top"><span>Lab \u00b7 does it conduct?</span><button type="button" data-lb="menu">Labs \u2039</button></div>'+
@@ -15998,10 +16527,20 @@ function labInit(){
     else if(k === 'ana'){ const names = benchNames(), side = SIDE; labStop(); SIDE = side; anaStart(names.length ? names : null); ANA.fromLab = true; renderAna(true); }
     else if(k === 'mxana'){ const names = MIX.rows.map(r=>String(r[0]).trim()).filter(Boolean).slice(0, 4), side = SIDE; labStop(); SIDE = side; anaStart(names); ANA.fromLab = true; renderAna(true); }
     else if(k === 'menu') labMenu();
-    else if(k === 'titr' || k === 'gas' || k === 'cond' || k === 'melt' || k === 'flame') labStart(k);
+    else if(k === 'titr' || k === 'gas' || k === 'cond' || k === 'melt' || k === 'flame' || k === 'calor' || k === 'elec') labStart(k);
+    else if(k === 'cal:mix') calMix();
+    else if(k === 'cal:again'){ LAB._in = true; calInit(); LAB._in = false; try{ renderLeft3D(); l3Build(); l3FitView(true); }catch(e){} labRender(); }
+    else if(k.indexOf('cal:') === 0){ const [, key, v] = k.split(':'); calSet(key, v); }
+    else if(k.indexOf('el:lyte:') === 0){ LAB.el.lyte = k.slice(8); LAB._in = true; elInit(); LAB._in = false; try{ renderLeft3D(); l3Build(); l3FitView(true); }catch(e){} labRender(); }
+    else if(k === 'el:test:c' || k === 'el:test:a') elTest(k.slice(-1));
+    else if(k === 'el:taps'){ const E = LAB.el; E.vH = 0; E.vA = 0; E.Q = 0; E.t = 0; sfx('turn'); const m = el('lbMsg'); if(m) m.innerHTML = 'Taps open: the gas is let out and the tubes refill with solution. The volumes and charge start again from zero.'; elTick(); }
     else if(k === 'mix'){ mixOpen(); }
     else if(k === 'mxreact'){ mixReact(); }
     else if(k === 'mxspark'){ mixSpark(); }
+    else if(k.indexOf('mxtake:') === 0){ mixTake(k.slice(7)); }
+    else if(k === 'mxaddnext'){ const nm = el('mxNextName'), nn = el('mxNextN'); if(nm && nm.value.trim()) mixAddNext(nm.value, nn ? nn.value : 4); }
+    else if(k === 'mxroute:next'){ mixRouteNext(); }
+    else if(k.indexOf('mxroute:') === 0){ mixRoute(+k.slice(8)); }
     else if(k === 'mxout'){ mixExtinguish(); }
     else if(k.indexOf('mxwater:') === 0){ mixWater(+k.slice(8)); }
     else if(k === 'mxbuild'){ MIX.build = !MIX.build; labRender(); }
@@ -16107,6 +16646,9 @@ const FINDER = [
     ['Mix your own reaction', 'Choose molecules and how many of each, press React, and watch them react, with a tally.', 'mix react reaction choose amount molecules custom spawn combine reactants products stoichiometry limiting', 'Top bar \u2192 Labs \u2192 Mix and react, or Left panel \u2192 Reactions', ()=>mixOpen()],
     ['Do a flame test', 'Hold a metal salt in a flame and see its colour and spectrum lines; identify a mystery salt.', 'flame test colour color emission spectrum lines lithium sodium potassium copper strontium barium calcium fireworks electron energy levels', 'Top bar \u2192 Labs', ()=>labStart('flame')],
     ['Heat ice until it boils', 'A heating curve: the temperature stops at 273 K and 373 K while the ice melts and the water boils.', 'heating curve melt melting boil boiling ice steam latent heat fusion vaporisation plateau change of state lab', 'Top bar \u2192 Labs', ()=>labStart('melt')],
+    ['Measure the heat of a reaction', 'Calorimetry: mix acid and alkali in an insulated cup, plot the temperature and work out ΔH.', 'calorimetry calorimeter enthalpy heat neutralisation exothermic temperature rise thermometer delta h q mc delta t polystyrene cup lab', 'Top bar → Labs', ()=>labStart('calor')],
+    ['Split water with electricity', 'Electrolysis in a Hofmann voltameter: hydrogen and oxygen two to one, gas tests, Faraday’s law.', 'electrolysis split water hydrogen oxygen hofmann voltameter electrode anode cathode faraday current charge squeaky pop glowing splint brine chlorine lab', 'Top bar → Labs', ()=>labStart('elec')],
+    ['Do a reaction in several steps', 'Mix and react, then take out a gas or filter off a solid, add something new and react again. Or follow a guided route like the copper cycle.', 'multi step multistep several steps sequence route copper cycle filter precipitate remove waste product add more next step chain synthesis', 'Top bar → Labs → Mix and react', ()=>{ mixOpen(); }],
     ['Run a titration', 'Add base to acid a drop at a time, with a live pH curve and an indicator.', 'titration lab experiment ph curve indicator acid base neutralise end point equivalence burette', 'Top bar \u2192 Labs', ()=>labStart('titr')],
     ['Test the gas laws', 'Squeeze or heat a gas, record the pressure and find Boyle\u2019s law.', 'gas law boyle charles pressure volume temperature lab experiment piston', 'Top bar \u2192 Labs', ()=>labStart('gas')],
     ['Make a Build it! set for a class', 'Pick the molecules and share a link your students open.', 'teacher class custom set assignment link share game build', 'More \u2192 Games \u2192 Make your own set', ()=>gameStart()],
@@ -20529,7 +21071,8 @@ function l3Clear(){ L3.gen = (L3.gen||0) + 1; L3.rxQuiet = performance.now() + 1
 const L3_KJ = 22000/(0.008314*298);            /* kinetic units per kJ/mol */
 function l3Note(dE, what, p, q, m){
   if(ANA.on && ANA.run) anaOnNote(dE, what, m);
-  L3.ledger.push({t:performance.now(), dE, what, c: m ? m.c : null});
+  /* a molecule the electrolysis lab has just put together settles its bonds: not heat from a reaction */
+  if(!(L3.ledgerMute && performance.now() < L3.ledgerMute)) L3.ledger.push({t:performance.now(), dE, what, c: m ? m.c : null});
   /* a reaction step is written up in the notebook too, with its equation and why */
   if(m) logRx(Object.assign({dH:dE, bench:'3D', atoms:[p && p.id, q && q.id]}, m));
   if(L3.ledger.length > 40) L3.ledger.shift();
@@ -20705,9 +21248,11 @@ function l3Redox(dt){
         if(Math.random() > Math.min(1, 12*gap)*span) continue;
         L3.bonds = L3.bonds.filter(b=>!(b.type === 'metallic' && (b.a === m.id || b.b === m.id)));
         L3.bonds.filter(b=>b.type === 'dative' && (b.a === x.id || b.b === x.id)).forEach(b=>l3Break(b, 'ligand let go'));
-        const qx0 = x.ion;
-        l3SetIon(m, (m.ion||0) + 1); l3SetIon(x, x.ion - 1); l3Fly('electron', m, x);
-        l3Note(-96.5*gap, EL[m.e].sym+' gave an electron to '+EL[x.e].sym+'⁺ ('+gap.toFixed(2)+' V)', m, x, rxRedox(EL[m.e].sym, EL[x.e].sym, qx0, e1, L3_EPOT[EL[x.e].sym], '3D'));
+        /* as many electrons as both can manage, in one go: Zn + Cu2+ -> Zn2+ + Cu. One at a time left
+           Zn+ beside Cu2+, two cations that push each other apart, so the second never went */
+        const qx0 = x.ion, qm0 = m.ion||0, n = Math.max(1, Math.min(capOf(m) - qm0, x.ion));
+        l3SetIon(m, qm0 + n); l3SetIon(x, x.ion - n); for(let k=0;k<n;k++) l3Fly('electron', m, x);
+        l3Note(-96.5*gap*n, EL[m.e].sym+' gave '+(n > 1 ? n+' electrons' : 'an electron')+' to '+EL[x.e].sym+chargeSup(qx0)+' ('+gap.toFixed(2)+' V)', m, x, rxRedox(EL[m.e].sym, EL[x.e].sym, qx0, e1, L3_EPOT[EL[x.e].sym], '3D', n, qm0));
         break;
       }
       /* a proton of an acid (H3O+, or HCl, HBr, HI) takes it, if the metal sits below hydrogen */
@@ -21351,7 +21896,7 @@ function l3AcidPKa(h, a){
   if(s === 'O'){
     if(fq > 0) return ns.every(x=>EL[x.e].sym === 'H') ? -1.7 : ns.some(l3OxoCentre) ? -9 : -2;   /* H3O+, a protonated oxoacid, a protonated alcohol (as l3BasePKa) */
     const heavy = ns.filter(x=>EL[x.e].sym !== 'H');
-    if(!heavy.length) return 15.7;                                              /* water */
+    if(!heavy.length) return fq + (a.ion||0) < 0 ? 36 : 15.7;                  /* hydroxide (a far weaker acid: OH- + OH- did not make O2- and water), water */
     const x = heavy[0], xs = EL[x.e].sym, xoxo = l3Bonds(x).some(b=>b.order === 2 && EL[l3Find(l3Other(b, x.id)).e].sym === 'O');
     if((xs === 'S' || xs === 'N' || xs === 'Cl' || xs === 'P') && xoxo) return oxoPKa(xs, oxoNegK(x, a), x);   /* sulfuric, nitric, phosphoric */
     if(xs === 'C' && xoxo) return 4.8;                                          /* a carboxylic acid */
@@ -21538,6 +22083,7 @@ function l3AcidBase(dt){
     }
   }
   /* Lewis adducts and coordination */
+  let wetB = null;   /* water about: counted only when a metal ion is here to need it */
   for(const acc of A){
     const es = EL[acc.e], cov = l3Bonds(acc).filter(b=>b.type === 'covalent');
     const lewis = !acc.ion && (es.sym === 'B' || es.sym === 'Al') && cov.length === 3 && !(acc.fq||0) && l3UsedCov(acc) === 3;
@@ -21555,6 +22101,8 @@ function l3AcidBase(dt){
       if(metalIon && l3Bonds(don).some(b=>b.type === 'dative')) continue;   /* one metal per donor atom */
       if(metalIon && l3Ppt(acc, don)) continue;   /* Ag+ and Cl- come out as solid AgCl, not a complex */
       if(metalIon && L3_CN2[es.sym] && (don.fq||0) < 0) continue;   /* silver takes water or ammonia, not nitrate */
+      /* in water, nitrate and sulfate leave the metal ion to its water: Cu2+ + SO4 2- -> CuSO4 flickered on and off */
+      if(metalIon && l3OxyO(don)){ if(wetB == null) wetB = L3.atoms.filter(o=>EL[o.e].sym === 'O' && !o.ion && !(o.fq||0) && l3Bonds(o).filter(b=>b.type === 'covalent').length === 2 && l3Bonds(o).every(b=>b.type !== 'covalent' || EL[l3Find(l3Other(b, o.id)).e].sym === 'H')).length >= 6; if(wetB) continue; }
       /* BF3 does not pair up through its fluorines (the fluorines feed boron's
          empty orbital already), though AlCl3 really does, as Al2Cl6 */
       if(es.sym === 'B' && ['F','Cl','Br','I'].includes(EL[don.e].sym) && !don.ion) continue;
@@ -21579,7 +22127,9 @@ function l3AcidBase(dt){
           why: capFirst(elName(EL[don.e].sym))+' has a lone pair, and '+elName(es.sym)+' has only six electrons around it, leaving an empty orbital. The pair is shared as a coordinate (dative) bond: both electrons came from '+EL[don.e].sym+', so it takes a formal + charge and '+es.sym+' a formal \u2212. About '+nb.energy+' kJ/mol, weaker than an ordinary bond.'});
       } else {
         const nb = l3Bond(acc, don, 1, 'dative');
-        nb.energy = EL[don.e].sym === 'N' ? 80 : don.ion < 0 ? 70 : 55; nb.dat = don.id; l3Fly('pair', don, acc);
+        /* nitrate, sulfate and perchlorate spread their charge over every O, so each O is a poor donor:
+           in water they let go at once and the metal ion takes water (or hydroxide) instead */
+        nb.energy = EL[don.e].sym === 'N' ? 80 : l3OxyO(don) ? 30 : don.ion < 0 ? 70 : 55; nb.dat = don.id; l3Fly('pair', don, acc);
         const cx1 = l3Complex(acc), nL = l3Bonds(acc).filter(b=>b.type === 'dative').length;
         l3Note(-nb.energy, EL[don.e].sym+' coordinated to '+es.sym+'⁺', acc, don, {c:'coord',
           title: capFirst(nameOrF(sDon0))+' joined the '+elName(es.sym)+' ion as a ligand.',
@@ -21670,6 +22220,15 @@ function l3MarkSites(){
 }
 const l3AnK = a => !a ? null : a.ion < 0 ? EL[a.e].sym : a.asite ? a.anK : null;
 /* the solid two ions would make, if they make one */
+/* any O of an oxyanion (nitrate, sulfate, carbonate, perchlorate): an end O on a centre that holds
+   other O, one of them O-. The charge is shared round all of them, so each is a poor donor */
+function l3OxyO(o){
+  if(!o || EL[o.e].sym !== 'O' || (o.ion||0) > 0 || (o.fq||0) > 0) return false;
+  const cb = l3Bonds(o).filter(b=>b.type === 'covalent'); if(cb.length !== 1) return false;
+  const x = l3Find(l3Other(cb[0], o.id)); if(!x || /^(O|H)$/.test(EL[x.e].sym)) return false;
+  const os = l3Bonds(x).filter(c=>c.type === 'covalent').map(c=>l3Find(l3Other(c, x.id))).filter(y=>y && EL[y.e].sym === 'O' && l3Bonds(y).filter(c=>c.type === 'covalent').length === 1);
+  return os.length >= 2 && os.some(y=>((y.fq||0) + (y.ion||0)) < 0);
+}
 function l3Ppt(p, q){
   if(!p || !q) return null;
   const c = p.ion > 0 ? p : q.ion > 0 ? q : null, an = c === p ? q : p;
@@ -22579,7 +23138,9 @@ function l3Step(dt){
     /* a coordinate bond (water or ammonia on a metal ion) is judged at the bath's
        temperature: the solvent round it soaks up the jolt of its forming, which
        otherwise shook a fresh ligand straight off again and again */
-    const Tl = b.type === 'dative' ? kelvin() : Math.max(kelvin(), ((p.Ts||0) + (q.Ts||0))/2);
+    /* so is a precipitate's contact in water: judged by the ions' own jolting (often 500-800 K as they
+       slam together) blue Cu(OH)2 kept dissolving again within seconds, though its Ksp is 10^-20 */
+    const Tl = b.type === 'dative' || (b.type === 'ionic' && ((p.nW||0) + (q.nW||0) >= 1.5 || L3.solvent) && l3Ppt(p, q)) ? kelvin() : Math.max(kelvin(), ((p.Ts||0) + (q.Ts||0))/2);
     /* water's dielectric cuts the pull between two ions about eightyfold; with
        water gathered round both, an ionic bond is easily shaken apart: salt dissolves */
     let Eeff = b.energy;
@@ -22592,6 +23153,14 @@ function l3Step(dt){
     }
     if(b.type === 'dative') Eeff *= 1.5;                /* ligands stay put at room temperature and come off when heated */
     if(b.arom) Eeff += L3_RES;                          /* the ring's resonance holds it */
+    /* an oxyanion's bonds are all the same: nitrate is not one N=O and two weak N-O, but three bonds
+       of order 1.33. Drawn with a single bond to O-, that bond fell apart near 500 K, so copper nitrate
+       crumbled into NO+, O2 2- and other things that never form */
+    if(b.type === 'covalent' && b.order === 1) for(const [o, x] of [[p, q], [q, p]]){
+      if(EL[o.e].sym !== 'O' || ((o.fq||0) + (o.ion||0)) >= 0 || EL[x.e].sym === 'O' || EL[x.e].sym === 'H') continue;
+      if(!l3Bonds(x).some(c=>c !== b && c.type === 'covalent' && c.order === 2 && EL[l3Find(l3Other(c, x.id)).e].sym === 'O')) continue;
+      Eeff = Math.max(Eeff, (bondEnthalpy(EL[x.e].sym, 'O', 1) + bondEnthalpy(EL[x.e].sym, 'O', 2))/2); break;
+    }
     if(l3InCat(p) || l3InCat(q)) Eeff *= 0.72;          /* a catalyst lowers the barrier */
     /* heavier isotopes sit lower in the well (less zero-point energy) and break slower */
     let kie = 1;
@@ -23670,7 +24239,37 @@ function libLookup(key){
   const alt = [[/^(\d[\d,]*) ([a-z]+)anol$/, '$2an $1 ol'], [/^(\d[\d,]*) ([a-z]+)anone$/, '$2an $1 one'], [/^(\d[\d,]*) ([a-z]+)ene$/, '$2 $1 ene'],
     [/^(\d[\d,]*) ([a-z]+)yne$/, '$2 $1 yne'], [/^(\d[\d,]*) ([a-z]+)anamine$/, '$2an $1 amine'], [/^n ([a-z]+)anol$/, '$1an 1 ol']];
   for(const [re, to] of alt) if(re.test(k)){ const t = k.replace(re, to); if(LIB_NORM[t]) return LIB_NORM[t]; }
+  /* salts named the everyday way: copper nitrate, copper ii nitrate, cupric nitrate, copper sulphate */
+  for(const t of saltNameAlts(k)){ const h = L3_LIB[t] ? t : LIB_NORM[libNormKey(t)]; if(h) return h; }
   return null;
+}
+/* Other spellings of a salt's name to try, most likely first. A metal with more than one
+   charge and none given takes the usual one (copper nitrate is copper(II) nitrate). */
+const SALT_OLD = {cupric:'copper(ii)', cuprous:'copper(i)', ferric:'iron(iii)', ferrous:'iron(ii)', stannous:'tin(ii)', stannic:'tin(iv)', plumbous:'lead(ii)', plumbic:'lead(iv)',
+  mercuric:'mercury(ii)', mercurous:'mercury(i)', cobaltous:'cobalt(ii)', cobaltic:'cobalt(iii)', manganous:'manganese(ii)', chromic:'chromium(iii)', chromous:'chromium(ii)', nickelous:'nickel(ii)', aurous:'gold(i)', auric:'gold(iii)'};
+const SALT_STATES = {copper:['ii','i'], iron:['iii','ii'], lead:['ii','iv'], tin:['ii','iv'], cobalt:['ii','iii'], nickel:['ii'], manganese:['ii','iv','vii'], chromium:['iii','ii','vi'],
+  mercury:['ii','i'], gold:['iii','i'], platinum:['ii','iv'], titanium:['iv','iii'], vanadium:['v','iii'], zinc:['ii'], silver:['i'], cadmium:['ii']};
+const SALT_ROMAN = ['', 'i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii'];
+function saltNameAlts(k){
+  let t = String(k||'').toLowerCase().replace(/\s+/g, ' ').trim(); if(!t || t.length > 60) return [];
+  t = t.replace(/sulph/g, 'sulf').replace(/\baluminum\b/g, 'aluminium').replace(/\bcesium\b/g, 'caesium');
+  t = t.replace(/^(\w+)ic\b|^(\w+)ous\b/, m=>SALT_OLD[m] || m);
+  /* copper ii, copper 2, copper(2), copper(2+), copper (ii) -> copper(ii) */
+  t = t.replace(/^([a-z]+) ?\(? ?(\+?\d\+?|i{1,3}|iv|v|vi|vii) ?\)? (?=[a-z])/, (m, el, st)=>{
+    const n = /\d/.test(st) ? SALT_ROMAN[parseInt(st.replace(/\+/g, ''), 10)] : st;
+    return n ? el+'('+n+') ' : m; });
+  const forms = new Set([t]);
+  const swap = [[/hydrogen ?carbonate/, ['hydrogencarbonate', 'bicarbonate']], [/bicarbonate/, ['hydrogencarbonate']], [/hydrogen ?sulfate|bisulfate/, ['hydrogensulfate']],
+    [/acetate/, ['ethanoate']], [/ethanoate/, ['acetate']], [/hydrogen ?phosphate/, ['hydrogenphosphate']]];
+  for(const f of [...forms]) for(const [re, tos] of swap) if(re.test(f)) tos.forEach(to=>forms.add(f.replace(re, to)));
+  const out = [];
+  for(const f of forms){
+    out.push(f);
+    const m = f.match(/^([a-z]+) (?!\()(.+)$/);
+    /* iron sulfate is green vitriol, iron(II); iron chloride or oxide usually means iron(III) */
+    if(m && SALT_STATES[m[1]]) (m[1] === 'iron' && /sulfate|hydroxide|carbonate/.test(m[2]) ? ['ii','iii'] : SALT_STATES[m[1]]).forEach(st=>out.push(m[1]+'('+st+') '+m[2]));
+  }
+  return out.filter(x=>x !== k);
 }
 /* An ion typed the way chemists write it: H+, H⁺, Na+, Fe3+, Fe+3, Fe+++, O2-,
    NO3-, SO4 2-, SO4^2-, SO₄²⁻, NH4+, H3O+, CH3COO-, or a name: proton, sodium ion.
@@ -23962,7 +24561,7 @@ function l3BuildGraph(syms, bl, iso, chg, label, sm){
   if(libName) made.forEach(a=>{ a.lib = libName; a.libId = tag; a.libN = made.length; });
   /* a charge on an atom standing alone makes it an ion ([Na+].[Cl-]) */
   made.forEach((a, k)=>{ if(!chg[k]) return; if(!bl.some(b=>b.a===k||b.b===k)) l3SetIon(a, chg[k]); else l3SetFq(a, chg[k]); });
-  say((label ? label.charAt(0).toUpperCase()+label.slice(1)+', from its known structure: ' : 'Built from SMILES: ')+benchFormula(countsOf(made))+', '+bl.length+' bonds.','bench');
+  if(!L3.quiet) say((label ? label.charAt(0).toUpperCase()+label.slice(1)+', from its known structure: ' : 'Built from SMILES: ')+benchFormula(countsOf(made))+', '+bl.length+' bonds.','bench');
   return made;
 }
 /* ---------- many molecules at once ----------
@@ -24129,7 +24728,7 @@ const SCENES = [
   {k:'caco3',   label:'Chalk from solution',      note:'calcium and carbonate ions come out as calcium carbonate, the stuff of limescale, chalk and seashells', ions:[['Ca',2,3],['[O-]C(=O)[O-]',0,3],['Na',1,6],['Cl',-1,6]], spread:640, bath:80, mols:[], box:820, temp:13},
   {k:'hotpack', label:'Hot pack',                 note:'calcium chloride gives out heat as it dissolves: see the calorimetry line in the solution card', cluster:['Ca',2,'Cl',-1,4], bath:90, mols:[], box:700, temp:13},
   {k:'coldpack',label:'Cold pack',                note:'potassium chloride takes in heat as it dissolves', cluster:['K',1,'Cl',-1,6], bath:90, mols:[], box:700, temp:13},
-  {k:'zncu',    label:'Zinc + copper ions',       note:'zinc dissolves, copper comes out',  mols:[['[Zn]',3],['[Cu+]',3],['water',6]], box:540},
+  {k:'zncu',    label:'Zinc + copper ions',       note:'zinc dissolves, copper comes out',  mols:[['[Zn]',3],['[Cu+2]',3],['water',6]], box:540, flat:{mols:[['[Zn]',3],['[Cu+]',3],['water',6]]}},
   {k:'znacid',  label:'Zinc + acid',              note:'fizzes, freeing hydrogen',          mols:[['[Zn]',3],['HCl',4],['water',4]], box:540},
   {k:'mgacid',  label:'Magnesium + acid',         note:'fizzes faster than zinc',           mols:[['[Mg]',3],['HCl',4],['water',4]], box:540},
   {k:'cuacid',  label:'Copper + acid',            note:'nothing: copper (+0.34 V) holds its electrons more tightly than H\u207a can take them', mols:[['[Cu]',3],['HCl',4],['water',4]], box:540},
@@ -24156,6 +24755,9 @@ function l3Scene(k){
   sc.mols.forEach(([m, n])=>{ for(let i=0;i<n;i++) l3BuildAny(m); });
   try{ renderLeft3D(); }catch(e){}
   l3FitView(true);
+  /* the starting mix is the reaction's left side: a fast first step (zinc meeting Cu2+ in the
+     first second) came before the census had settled once, and was never announced */
+  if(!sc.crystal && !sc.cluster){ try{ const c = l3CensusNow(); L3.stable = {c, els:JSON.stringify(l3Elements()), t:performance.now()}; L3.lastSig = JSON.stringify(c); L3.settle = 2; }catch(e){} }
   say(sc.label+': '+sc.note+'.','bench');
 }
 /* the flat bench's version: reagents set out round the middle of the view */
@@ -24275,7 +24877,7 @@ function buildCompound2D(str, ox, oy){
   const mids = new Set(made.filter(Boolean).map(a=>a.id)); bonds.forEach(b=>{ if(mids.has(b.a) && mids.has(b.b)) b.settle = -9; b.laid = true; });
   if(label){ const tag = uid++; made.forEach(a=>{ if(a){ a.lib = label; a.libId = tag; a.libN = made.length; } }); }
   nameCache.clear && nameCache.clear();
-  say((label ? label.charAt(0).toUpperCase()+label.slice(1)+', from its known structure: ' : 'Built: ')+benchFormula(countsOf(made.filter(Boolean)))+'.'+note,'bench');
+  if(!L3.quiet) say((label ? label.charAt(0).toUpperCase()+label.slice(1)+', from its known structure: ' : 'Built: ')+benchFormula(countsOf(made.filter(Boolean)))+'.'+note,'bench');
   dirty = true;
   return made;
 }
@@ -25495,12 +26097,29 @@ function l3Readout(){
    The same bookkeeping as the flat bench: count the molecules of each kind, and
    when the count settles into a new pattern with the same atoms in it, what
    disappeared and what appeared is a reaction, balanced by construction. */
+/* a molecule split from the waters held to a metal ion by coordinate (or ionic) bonds: [core atoms, number of waters] */
+function l3SplitShell(list){
+  if(!list.some(a=>a.ion > 0 && isMetal(EL[a.e]))) return [list, 0];
+  const out = new Set(); let n = 0;
+  for(const o of list){
+    if(EL[o.e].sym !== 'O' || o.ion || (o.fq||0)) continue;
+    const bs = l3Bonds(o), cov = bs.filter(b=>b.type === 'covalent'), hs = cov.map(b=>l3Find(l3Other(b, o.id)));
+    if(cov.length !== 2 || !hs.every(h=>h && EL[h.e].sym === 'H' && l3Bonds(h).length === 1)) continue;
+    if(!bs.every(b=>b.type === 'covalent' || (()=>{ const m = l3Find(l3Other(b, o.id)); return m && m.ion > 0 && isMetal(EL[m.e]); })())) continue;
+    if(bs.length === 2) continue;
+    out.add(o); hs.forEach(h=>out.add(h)); n++;
+  }
+  return n ? [list.filter(a=>!out.has(a)), n] : [list, 0];
+}
 function l3CensusNow(){
   const c = {};
   /* In water, ions meeting and parting (Na+ and Cl- brushing past) is not a reaction, so
      with water about the count goes by covalent units, the way the Mix and react tally does */
   const wet = (typeof LAB !== 'undefined' && LAB.on && LAB.kind === 'mix') || L3.atoms.filter(o=>EL[o.e].sym === 'O' && !o.ion && l3Bonds(o).length === 2 && l3Bonds(o).every(b=>{ const h = l3Find(l3Other(b, o.id)); return h && EL[h.e].sym === 'H' && b.type === 'covalent'; })).length >= 6;
-  (wet ? mixUnits() : l3Molecules()).forEach(list=>{
+  (wet ? mixUnits() : l3Molecules()).forEach(list0=>{
+    /* the waters of a metal ion's hydration shell count as water: they come and go all the time */
+    if(list0.solid){ c[list0.solid.plain] = (c[list0.solid.plain]||0) + 1; return; }   /* a precipitate by its formula: Cu(OH)2, not CuH2O2 */
+    const [list, nw] = l3SplitShell(list0); if(nw) c.H2O = (c.H2O||0) + nw; if(!list.length) return;
     const q = list.reduce((t,a)=>t+(a.ion||0)+(a.fq||0), 0);   /* formal charges too: H3O+ and HSO4- are ions */
     /* the charge goes up as a superscript now: as plain text, Na8Cl13 with 5- read as Na8Cl135- */
     const k = benchFormula(countsOf(list))+chargeSup(q);
@@ -27063,8 +27682,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 203;
+const VERSION = 204;
 const CHANGELOG = [
+  [204, 'Two new labs and multi-step reactions. Calorimetry: pour sodium hydroxide into acid in a polystyrene cup (or a glass beaker), watch the thermometer, draw the cooling line back and work out the enthalpy of neutralisation. Electrolysis of water: a Hofmann voltameter with hydrogen and oxygen collecting two to one, gas tests, and brine giving chlorine. In Mix and react you can now carry on after a reaction: let a gas off, filter off a solid, pour away the solution, add something new, and each step is logged as an equation; three guided routes (hydrogen then water, salt then a precipitate, the copper cycle) chain them for you. Fixes: zinc now gives copper(II) ions both electrons at once (Zn + Cu²⁺ → Zn²⁺ + Cu); water round a metal ion is no longer announced as a reaction; nitrate no longer falls apart when warm, and nitrate and sulfate let go of metal ions in water; copper(II) hydroxide and other precipitates stay solid and are named as such (Cu(OH)₂, PbI₂); salts can be typed the everyday way (copper nitrate, copper sulphate, ferric chloride, lead nitrate); salts added to a solution go in dissolved; hydroxide no longer hands its proton to another hydroxide; each reaction is announced once.'],
   [203, 'Pop-ups you can resize. Every floating card (labs, games, experiments, showcase) and every pop-up sheet (How do I, Showcase, the library, the periodic table, Share, Teach, version history) can be resized by its sides, bottom or corners, with a grip in the bottom corner; the size is remembered, and a double-click on an edge puts it back. Sheets grow both ways from the middle. The cards lay themselves out for their width: lab readouts sit two by two when narrow and in a row when wide, and charts redraw to fill. Each pop-up now takes the colour of the button that opens it, with a tinted header that stays in view while the rest scrolls (so Close never scrolls away), a thin scrollbar in its colour, and the library\u2019s search held under the header. The message bar moves aside to the free space beside a card instead of hiding under it. Fixes: the Mix lab\u2019s temperature slider had lost its track; the heating curve\u2019s readouts no longer wrap and its axis label no longer covers the numbers; switching benches (say, from a titration to a showcase demo) no longer announces a made-up reaction such as 22 H\u2082O + 3 H\u2083O\u207a + 3 Cl\u207b \u2192 NaHO + HCl; neutral units touching and parting (2 NaOH \u2194 Na\u2082H\u2082O\u2082) are not called reactions; and the Acid meets base demo now runs in water, as its card describes: H\u2083O\u207a + OH\u207b \u2192 2 H\u2082O, with Na\u207a and Cl\u207b left over.'],
   [202, 'Bug fixes. Sodium in water sometimes left a sodium ion holding a hydrogen atom (\u201cNaH\u207a\u201d): a metal no longer forms a covalent bond with hydrogen or carbon by itself. Magnesium in acid made H\u2082O\u207a: a hydrogen atom no longer pulls a hydrogen off H\u2083O\u207a or NH\u2084\u207a, which give up protons, not atoms. Hydrogen atoms loose in water now find each other and pair up as H\u2082, as they do in a real liquid, instead of lingering: sodium and water now finishes as 2 Na + 2 H\u2082O \u2192 2 NaOH + H\u2082 within seconds. Extinguish now cools a red-hot platinum catalyst too, which had warmed the gas straight back up. Clearing the bench during the heating curve stops it and offers a fresh block of ice; the flame test no longer shows the last colour on an empty bench; Undo drops a stale flame or catalyst. And in grams or moles, a platinum catalyst is one particle whatever amount you type, so 1 g of platinum with 2 g of hydrogen is no longer refused as too different in size.'],
   [201, 'Three new things in Labs. Flame tests: hold a pinch of a metal salt (lithium, sodium, potassium, rubidium, calcium, strontium, barium or copper chloride) in a hydrogen flame and the whole flame takes its colour, crimson, intense yellow, lilac, apple green and the rest, with the lines of its spectrum drawn underneath and why that metal gives that light. Mystery salt hands you an unknown to name from its colour and lines. The colour works in Mix and react too: put a salt in anything that burns. Platinum catalyst: two new Mix presets add a 38-atom platinum particle to hydrogen and oxygen, with no spark. The gases land on the metal and split into atoms, an O and an H on neighbouring atoms join as OH and then water, which leaves, and the platinum comes out unchanged; the panel shows what is sitting on the metal and how warm it is. Every step gives out heat, and with enough gas (D\u00f6bereiner\u2019s lamp) the particle glows and sets the gas alight by itself, as the real 1823 lighter did. Heating curve: the melting lab is back, rebuilt. Heat a mole of ice at a steady rate from \u221250 \u00b0C and plot temperature against heat put in, from measured heat capacities and latent heats: it climbs, sits flat at 273 K while the ice melts (6.0 kJ), climbs, then sits at 373 K far longer while it boils (40.7 kJ). The bench follows with a real ice lattice, every molecule hydrogen-bonded to its neighbours, that melts from the surface in, then a droplet whose molecules leave as steam while the box grows. A high flame shortens the flat parts but does not raise them.'],
