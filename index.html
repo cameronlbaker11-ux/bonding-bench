@@ -20342,7 +20342,22 @@ function l3FlameFinish(dt){
       else if(k === 'HH' || k === 'CH' || k === 'HC') fuel++; }
     for(const a of L3.atoms){ if(!a.ion && !(a.fq||0) && !l3Metal(a) && l3Free(a) > 0 && !(a.nW >= 0.5)){ rad++; if(rad > 0) break; } }
     if(rad && o2 && fuel && !L3.solvent && (L3.simT||0) - (L3.flameLast||-99) < 6) L3.flameQ = Math.max(L3.flameQ||0, 6);
+    /* at flame heat, collisions keep making radicals: when the chain runs dry with fuel and
+       oxygen still left, a hydrogen is knocked off a fuel molecule now and then (H2 -> 2 H,
+       CH4 -> CH3 + H), so the last of the gas burns too instead of being stranded */
+    if(!rad && o2 && fuel && !L3.solvent && (L3.flameK||0) > kelvin() + 500 && Math.random() < 0.5){
+      const fb = L3.bonds.filter(b=>{ if(b.type !== 'covalent') return false; const p = l3Find(b.a), q = l3Find(b.b);
+        return p && q && !(p.nW >= 0.5) && ((EL[p.e].sym === 'H' && EL[q.e].sym === 'H') || ((EL[p.e].sym === 'H') !== (EL[q.e].sym === 'H') && [p, q].some(x=>EL[x.e].sym === 'C'))); });
+      const b = fb[Math.floor(Math.random()*fb.length)];
+      if(b){ const p = l3Find(b.a), q = l3Find(b.b); L3.bonds.splice(L3.bonds.indexOf(b), 1); L3.bv = (L3.bv||0) + 1;
+        p.noRe = {id:q.id, until:(L3.simT||0) + 0.5}; q.noRe = {id:p.id, until:(L3.simT||0) + 0.5}; l3Kick(p, q, -b.energy*0.05); }
+    }
   }
+  /* Peroxide does not outlast a hydrogen flame: while the gas is still hot, H2O2 (or the HO2
+     radical) next to an H2 finishes as water, H2O2 + H2 -> 2 H2O and HO2 + H2 -> H2O + OH,
+     through radicals far quicker than the bench can show. Without this the last of it formed
+     as the flame died and sat beside unburnt hydrogen. */
+  if((L3.flameK||0) > kelvin() + 100) l3FlamePeroxide();
   if((L3.flameK||0) < 900) return;
   const pr = Math.min(0.9, step*1.4*(L3.flameK - 900)/900);
   const sym = a => EL[a.e].sym, mols = l3Molecules();
@@ -20410,8 +20425,40 @@ function l3FlameFinish(dt){
     const meta = L3.atNoted[key] ? null : (L3.atNoted[key] = true, {c:'radical', title:'In the flame: on to carbon dioxide',
       eq:fIn.join(' + ')+' \u2192 '+made.join(' + ')+'   \u0394H '+fmtDH(dH),
       why:'A carbon that already holds an oxygen is part-burnt: formaldehyde, the formyl radical, carbon monoxide or carbonic acid. In a flame each goes on to carbon dioxide within a fraction of a millisecond, through several quick radical steps (the last is CO + OH \u2192 CO\u2082 + H). The bench does them in one go and takes the oxygen it needs from the O\u2082, O, OH or HO\u2082 beside it.'});
-    l3Note(-dH, 'burnt to CO\u2082', c, o1, meta);
+    l3Note(dH, 'burnt to CO\u2082', c, o1, meta);
     L3.flameQ = (L3.flameQ||0) + 0.5; L3.flameLast = L3.simT||0;
+  }
+}
+function l3FlamePeroxide(){
+  const sym = a => EL[a.e].sym;
+  const OO = L3.bonds.filter(b=>{ if(b.type !== 'covalent' || b.order !== 1) return false; const p = l3Find(b.a), q = l3Find(b.b);
+    if(!p || !q || sym(p) !== 'O' || sym(q) !== 'O' || p.ion || q.ion || (p.fq||0) || (q.fq||0)) return false;
+    /* H-O-O-H or H-O-O*: each O holds only H besides the other O */
+    return [p, q].every(o=>l3Bonds(o).every(x=>{ const n = l3Find(l3Other(x, o.id)); return n && (n === p || n === q || sym(n) === 'H'); })) && [p, q].some(o=>l3Bonds(o).length === 2); });
+  if(!OO.length) return;
+  const HH = L3.bonds.filter(b=>{ const p = l3Find(b.a), q = l3Find(b.b); return p && q && sym(p) === 'H' && sym(q) === 'H' && l3Bonds(p).length === 1 && l3Bonds(q).length === 1; });
+  for(const b of OO){
+    if(Math.random() > 0.35 || !HH.length) continue;
+    const o1 = l3Find(b.a), o2 = l3Find(b.b);
+    let best = -1, bd = 650;
+    HH.forEach((h, i)=>{ const x = l3Find(h.a), d = Math.hypot(x.x - o1.x, x.y - o1.y, x.z - o1.z); if(d < bd){ bd = d; best = i; } });
+    if(best < 0) continue;
+    const hb = HH.splice(best, 1)[0], ha = l3Find(hb.a), hc = l3Find(hb.b);
+    const wasPer = l3Bonds(o1).length === 2 && l3Bonds(o2).length === 2, e0 = b.energy + hb.energy;
+    L3.bonds = L3.bonds.filter(x=>x !== b && x !== hb); L3.bv = (L3.bv||0) + 1;
+    /* each oxygen takes one hydrogen, set out on the far side from the other oxygen; the two then part */
+    const dx = o1.x - o2.x, dy = o1.y - o2.y, dz = o1.z - o2.z, d = Math.hypot(dx, dy, dz) || 1, ux = dx/d, uy = dy/d, uz = dz/d;
+    const put = (h, o, sg) => { const L = l3Len(o, h, 1); h.x = o.x + sg*ux*L*0.6 + uy*L*0.8; h.y = o.y + sg*uy*L*0.6 - ux*L*0.8; h.z = o.z + sg*uz*L*0.6; h.cool = 0.4; o.cool = 0.4; };
+    put(ha, o1, 1); put(hc, o2, -1);
+    const sep = Math.max(0, 300 - d)/2;
+    [o1, ha].concat(l3Bonds(o1).map(x=>l3Find(l3Other(x, o1.id)))).forEach(a=>{ if(a){ a.x += ux*sep; a.y += uy*sep; a.z += uz*sep; } });
+    [o2, hc].concat(l3Bonds(o2).map(x=>l3Find(l3Other(x, o2.id)))).forEach(a=>{ if(a){ a.x -= ux*sep; a.y -= uy*sep; a.z -= uz*sep; } });
+    const n1 = l3Bond(o1, ha, 1), n2 = l3Bond(o2, hc, 1), dH = e0 - n1.energy - n2.energy;
+    L3.atNoted = L3.atNoted || {}; const key = 'per|'+wasPer;
+    const meta = L3.atNoted[key] ? null : (L3.atNoted[key] = true, {c:'radical', title:wasPer ? 'Peroxide burns away' : 'HO\u2082 burns away',
+      eq:(wasPer ? 'H\u2082O\u2082 + H\u2082 \u2192 2 H\u2082O' : 'HO\u2082 + H\u2082 \u2192 H\u2082O + OH')+'   \u0394H '+fmtDH(dH),
+      why:'Two OH radicals that meet as the flame cools can pair up as hydrogen peroxide. In a hot gas with hydrogen still about it does not last: its weak O\u2013O bond breaks, and each half takes a hydrogen. So a hydrogen flame ends as water and nothing else.'});
+    l3Note(dH, wasPer ? 'peroxide to water' : 'HO\u2082 to water', o1, o2, meta);
   }
 }
 /* three oxygens in a row (ozone, HO3) come apart again at once in anything warm: radicals do not build them */
@@ -21567,7 +21614,7 @@ function l3Step(dt){
             const Ea = (Math.max(4, 10 + 0.5*dH, dH) + (l3Peroxyl(rad) ? 75 : 0))/2.5*(l3InCat(rad) ? 0.35 : 1);
             const Tc = Math.max(kelvin(), ((rad.Ts||0) + (tgt.Ts||0))/2);
             if(Math.random() < Math.exp(-Ea/(0.008314*Tc))*0.6){
-              const zB = species3D(z).f, ob = yb[0]; L3.bonds.splice(L3.bonds.indexOf(ob), 1); L3.bv = (L3.bv||0) + 1;
+              const zB = species3D(z).f, ob = yb[0], wasPer = l3Peroxyl(rad); L3.bonds.splice(L3.bonds.indexOf(ob), 1); L3.bv = (L3.bv||0) + 1;
               const zl = nb.get(z.id), tl = nb.get(tgt.id); if(zl) zl.splice(zl.indexOf(tgt), 1); if(tl) tl.splice(tl.indexOf(z), 1);
               l3Bond(rad, tgt, 1); nbLink(rad, tgt); z._nbd = true; l3SnapIn(rad, tgt);
               l3Kick(rad, tgt, -dH);                       /* uphill steps take their energy from the pair */
@@ -21576,8 +21623,9 @@ function l3Step(dt){
               const meta = L3.atNoted[key] ? null : (L3.atNoted[key] = true, {c:'radical', title:'Radical chain step: '+rS+'\u00b7 takes '+(ySym === 'H' ? 'a hydrogen' : 'a '+elName(ySym))+' atom from '+zB,
                 eq:rS+'\u00b7 + '+zB+' \u2192 '+pr+' + '+zA+'\u00b7   \u0394H '+fmtDH(dH),
                 why:'An atom with an unpaired electron pulls '+(ySym === 'H' ? 'a hydrogen' : 'an atom')+' off the molecule and leaves an unpaired electron behind on the other end: one radical makes another, so the reaction carries on as a chain. '+(dH < 0 ? 'The new bond is stronger than the one broken, so it is downhill and fast.' : 'The new bond is a little weaker than the old, so this step needs a push from the heat around it.')+' Two radicals meeting end the chain by pairing up.'});
-              if(rS === 'O' && (L3.flameQ||0) > 0.08){ L3.flameQ += 0.4; L3.flameLast = L3.simT||0; }
-              l3Note(-dH, rS+' took '+ySym+' from '+zB, rad, tgt, meta);
+              /* the flame burns on when OH or O takes a hydrogen off H2 or a fuel; HO2 swapping one about does not count */
+              if(rS === 'O' && !wasPer && /^(H|C)$/.test(EL[z.e].sym) && (L3.flameQ||0) > 0.08){ L3.flameQ += 0.4; L3.flameLast = L3.simT||0; }
+              l3Note(dH, rS+' took '+ySym+' from '+zB, rad, tgt, meta);   /* dH is the step's enthalpy change: negative gives heat out */
               continue;
             }
           }
@@ -21611,7 +21659,7 @@ function l3Step(dt){
               eq:fuel+'\u00b7 + O\u2082 \u2192 '+pr+'\u00b7 + O:   \u0394H '+fmtDH(dH),
               why:'One radical goes in and two come out: '+pr+' and a bare oxygen atom, which has two unpaired electrons and pulls hydrogens off the fuel. Each branch makes more radicals, so once the mixture is hot enough the reaction runs away: that is ignition, and why hydrogen and oxygen explode. It costs energy, so it only goes in the hot spot a spark or the flame itself makes.'});
             L3.flameQ = (L3.flameQ||0) + 1.5; L3.flameLast = L3.simT||0;
-            l3Note(-dH, rS+' took O from O\u2082', rad, tgt, meta);
+            l3Note(dH, rS+' took O from O\u2082', rad, tgt, meta);
             continue;
           }
         }
@@ -24133,6 +24181,36 @@ function l3Draw(){
     sea.addColorStop(0, 'rgba(120,150,235,.13)'); sea.addColorStop(1, 'rgba(120,150,235,0)');
     g.fillStyle = sea; g.beginPath(); g.arc(p.x, p.y, r, 0, TAU); g.fill();
   }
+  /* Fire: a burning gas glows. A warm wash through the box while the flame burns, and round
+     each hot atom a flickering halo, dull red at 800 K through orange to yellow-white near
+     2,000 K, roughly as a hot body's colour runs. It fades as the gas cools. */
+  {
+    const want = L3.flameK ? clamp((L3.Tkin - kelvin() - 150)/1300, 0, 1) : 0;
+    L3.glowI = (L3.glowI||0) + (want - (L3.glowI||0))*0.12;
+    const now = performance.now()/1000, fl = k => 0.82 + 0.18*Math.sin(now*11 + k*1.7)*Math.sin(now*7.3 + k*0.9);
+    const fireCol = T => { const u = clamp((T - 800)/1300, 0, 1);
+      return u < 0.35 ? [200 + 55*u/0.35, 50 + 60*u/0.35, 25] : u < 0.7 ? [255, 110 + 70*(u - 0.35)/0.35, 25 + 40*(u - 0.35)/0.35] : [255, 180 + 50*(u - 0.7)/0.3, 65 + 100*(u - 0.7)/0.3]; };
+    if(L3.glowI > 0.02){
+      const c0 = P3({x:0, y:0, z:0}), cE = P3({x:B, y:0, z:0}), R = Math.max(60, Math.hypot(cE.x - c0.x, cE.y - c0.y)*1.25);
+      const [r1, g1, b1] = fireCol(800 + 1300*L3.glowI), wash = g.createRadialGradient(c0.x, c0.y, 0, c0.x, c0.y, R);
+      wash.addColorStop(0, 'rgba('+(r1|0)+','+(g1|0)+','+(b1|0)+','+(0.22*L3.glowI*fl(0)).toFixed(3)+')');
+      wash.addColorStop(0.6, 'rgba(255,200,120,'+(0.08*L3.glowI).toFixed(3)+')');
+      wash.addColorStop(1, 'rgba(255,214,140,0)');
+      g.fillStyle = wash; g.beginPath(); g.arc(c0.x, c0.y, R, 0, TAU); g.fill();
+    }
+    if(L3.glowI > 0.02 || L3.atoms.some(a=>(a.Ts||0) > 1200)){
+      for(const a of L3.atoms){
+        const T = Math.max(a.Ts||0, L3.flameK ? L3.Tkin*L3.glowI : 0); if(T < 800 || (a.nW||0) >= 0.5) continue;
+        const p = pos.get(a.id), u = clamp((T - 800)/1300, 0, 1), f = fl(a.id), r = l3R(a, p.s)*(2.2 + 1.6*u)*f;
+        const [cr, cg, cb] = fireCol(T), hal = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
+        /* hot core in the fire's colour, fading out through a light amber (a darker edge read as smoke) */
+        hal.addColorStop(0, 'rgba('+(cr|0)+','+(cg|0)+','+(cb|0)+','+((0.30 + 0.35*u)*f).toFixed(3)+')');
+        hal.addColorStop(0.4, 'rgba(255,'+(170 + 50*u|0)+','+(70 + 70*u|0)+','+((0.14 + 0.12*u)*f).toFixed(3)+')');
+        hal.addColorStop(1, 'rgba(255,214,140,0)');
+        g.fillStyle = hal; g.beginPath(); g.arc(p.x, p.y, r, 0, TAU); g.fill();
+      }
+    }
+  }
   for(const b of L3.bonds){
     const p = pos.get(b.a), q = pos.get(b.b); if(!p || !q) continue;
     items.push({z:(p.z+q.z)/2 + 1, bond:b, p, q});
@@ -26315,8 +26393,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 198;
+const VERSION = 199;
 const CHANGELOG = [
+  [199, 'Fire you can see: while a flame burns, the box fills with a warm glow and every hot atom gets a flickering halo, dull red through orange to yellow-white as it heats, fading as the gas cools. A hydrogen flame now ends as water and nothing else. Hydrogen peroxide or HO\u2082 left next to hydrogen in the hot gas finishes as water (H\u2082O\u2082 + H\u2082 \u2192 2 H\u2082O), and a flame that runs out of radicals with fuel and oxygen still left makes new ones from the heat, so the last of the gas burns too. A flame no longer stays lit on a pointless back-and-forth hydrogen swap. And the reaction strip gives the right sign for radical steps: OH + H\u2082 \u2192 H\u2082O + H gives heat out, and had been shown as taking it in.'],
   [198, 'Combustion. Hydrogen, methane, ethane, propane and ethanol burn in oxygen. Mix them, press React, and nothing happens until you press Spark. The spark is a hot spot that splits a few molecules into radicals. A radical that meets O\u2082 takes one of its oxygens and leaves a bare O atom (H + O\u2082 \u2192 OH + O), so one radical becomes two: the chain branches and the gas heats up to a flame of about 1,800 K. Part-burnt carbon (formaldehyde, CO, carbonic acid) is finished to CO\u2082 in one step. The flame keeps itself going while it has fuel, oxygen and radicals, then cools back down. 2 H\u2082 + O\u2082 \u2192 2 H\u2082O and CH\u2084 + 2 O\u2082 \u2192 CO\u2082 + 2 H\u2082O come out as the equation, and two new ready mixes show them. Also fixed: a bond made by a radical step formed at up to two and a half times its length and snapped shut, turning the stretch into heat (radical chains ran away to thousands of kelvin); the pair is now moved in to the bond length. Uphill radical steps now take their energy from the pair. The Spark tool on the bench lights a fuel and oxygen too; anywhere else it only heats, as before. And typing O2 (or CO3, NO3) on the bench builds the neutral molecule: O2 had been building the peroxide ion.'],
   [197, 'Taking water out of Mix and react now comes from the water you put in first. The \u2212 button turns amber, with a heads-up, once the next press would reach water the reaction made. The click that empties your own water stops there. Taking out product water needs a second press, and the tally then shows that much less water made.'],
   [196, 'Water in or out while it reacts: in Mix and react, once you press React, a \u2212 Water + control pours in or takes out a tenth of the water. It counts as part of what went in, so the tally and the equation stay about the reaction. Bug sweep: in the titration and conductivity labs the walls close in round the water, so a salt dissolves at once and lights the bulb (it had sat as a solid for half a minute in a box so big the water was a vapour); the walls stop only if the contents push back for a while, not at one bump; the gas lab averages pressure and temperature over a few seconds, so P \u00d7 V holds steady; after Clear the tally says the bench was cleared instead of everything being used up; a class challenge is judged only on a finished reaction; the metal crystal demo starts from an empty bench (iron and copper had been built on top of what was there, and ran at thousands of kelvin).'],
