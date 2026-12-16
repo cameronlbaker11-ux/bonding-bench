@@ -1861,6 +1861,19 @@ abbr.gl{text-decoration:none;border-bottom:1px dotted currentColor;cursor:help}
 .tc-exp:nth-child(4n+1),.ac-asg:nth-child(4n+1){background:var(--t6)}.tc-exp:nth-child(4n+2),.ac-asg:nth-child(4n+2){background:var(--t4)}
 .tc-exp:nth-child(4n+3),.ac-asg:nth-child(4n+3){background:var(--t2)}.tc-exp:nth-child(4n+4),.ac-asg:nth-child(4n+4){background:var(--t7)}
 .tc-step{background:var(--t7)}
+.tc-tpls{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;margin:6px 0 4px}
+.tc-tpl{display:flex;flex-direction:column;gap:3px;padding:10px 12px;border:1px solid var(--line);border-radius:11px}
+.tc-tpl:nth-child(6n+1){background:var(--t1)}.tc-tpl:nth-child(6n+2){background:var(--t3)}.tc-tpl:nth-child(6n+3){background:var(--t4)}.tc-tpl:nth-child(6n+4){background:var(--t5)}.tc-tpl:nth-child(6n+5){background:var(--t6)}.tc-tpl:nth-child(6n+6){background:var(--t8)}
+.tc-tpl b{font-size:14px}.tc-tpl p{margin:2px 0 6px;font-size:12.5px;color:var(--ink2,#444);flex:1}.tc-lvl{font-size:11.5px;color:var(--muted)}
+.tc-tpl .tc-acts{display:flex;gap:6px}
+.tc-more{margin-top:8px;border-top:1px dashed var(--line);padding-top:6px}.tc-more summary{cursor:pointer;font-size:12.5px;color:var(--muted)}
+.tc-due input{max-width:180px}.ac-duein{max-width:150px}
+.ex-tools{gap:6px;margin-top:6px}.ex-tool{font-size:12.5px;padding:5px 10px}
+.ex-hint,.ex-why{margin:8px 0;padding:8px 10px;border-radius:9px;font-size:13.5px;line-height:1.45}.ex-hint{background:var(--t3)}.ex-why{background:var(--t5)}
+.ex-hint b,.ex-why b{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+.ex-num{display:flex;gap:6px;margin-top:6px}.ex-num input{flex:1;min-width:0;max-width:160px}.ex-unit{color:var(--muted);font-size:12.5px}
+.ex-numans{margin:6px 0 0;font-size:13.5px}.ex-numans.right{color:#2E7D4F}.ex-numans.wrong{color:#B0493A}
+.ex-due,.ac-due{font-style:normal;font-weight:600;color:#9A5B2B}.ex-due{margin:-4px 0 6px;font-size:13px}
 .tc-req{background:#fff}
 #gameCard,#labCard,#expCard,#demoCard{background-image:linear-gradient(180deg,var(--t6),#fff 120px),var(--rainbow)}
 .ex-req{background:var(--t6)}
@@ -13969,18 +13982,18 @@ async function loadShared(txt){
    step needs (or what the teacher chose), and nothing that would take them elsewhere.
    Students open a link and work through it; their results stay on their screen. */
 const EXP_SHOWS = [['dip','Dipole arrows'],['q','Partial charges'],['shape','Shapes & angles'],['lp','Lone pairs'],['groups','Functional groups'],['ox','Oxidation numbers'],['hyb','Hybridisation'],['hb','Hydrogen bonds']];
-const EXP_REQS = [['build','Build a molecule'],['made','Wait for a product to form'],['gone','Wait until a substance is used up'],['temp','Reach a temperature'],['select','Click on a molecule or an element'],['show','Switch on a label'],['time','Watch for a while'],['mc','Answer a multiple-choice question'],['text','Write an answer']];
+const EXP_REQS = [['build','Build a molecule'],['made','Wait for a product to form'],['gone','Wait until a substance is used up'],['temp','Reach a temperature'],['select','Click on a molecule or an element'],['show','Switch on a label'],['time','Watch for a while'],['num','Give a number (within a margin)'],['mc','Answer a multiple-choice question'],['text','Write an answer']];
 const EXP_SETUPS = [['keep','Leave the bench as it is'],['clear','An empty bench'],['mix','A mix of molecules'],['scene','A ready-made reaction'],['snap','The bench as it is right now']];
-const EXP_NUM = ['n','K','K2','hold','sec','min','r','must','h'];
+const EXP_NUM = ['n','K','K2','hold','sec','min','r','must','h','a','tol'];
 const EXP_BASE_TOOLS = ['move','measure','focus'], EXP_BUILD_TOOLS = ['bond','break','remove','addh','eplus','eminus'];
 const TEACH = {exps:[], cur:-1};
 const escH = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 function expReqNew(k){
   return ({build:{k, g:'water', n:1, h:1}, made:{k, g:'water', n:1}, gone:{k, g:'hydrogen chloride'}, temp:{k, c:'above', K:400, K2:500, hold:0},
-    select:{k, g:'O'}, show:{k, s:'dip'}, time:{k, sec:20}, mc:{k, q:'', o:['', '', ''], r:0, must:0}, text:{k, q:'', min:5}})[k] || {k:'time', sec:20};
+    select:{k, g:'O'}, show:{k, s:'dip'}, time:{k, sec:20}, mc:{k, q:'', o:['', '', ''], r:0, must:0}, text:{k, q:'', min:5}, num:{k, q:'', a:0, tol:1, u:'', must:0}})[k] || {k:'time', sec:20};
 }
 const expAlNew = () => ({m:'auto', e:'', b:0, t:0, l:0, g:0, o:0});
-function expNewStep(){ return {text:'', setup:'keep', mix:[['water', 20]], scene:'neutral', snap:null, T:'', shows:[], reqs:[], ord:0, al:expAlNew()}; }
+function expNewStep(){ return {text:'', setup:'keep', mix:[['water', 20]], scene:'neutral', snap:null, T:'', shows:[], reqs:[], ord:0, al:expAlNew(), hn:'', ex:'', rs:1}; }
 /* a step written before steps could ask for several things had one task: make it a requirement
    (this reads both old saved experiments and old links) */
 function expOldReq(o){
@@ -13997,6 +14010,7 @@ function expMigrate(x){
     if(!st.reqs) st.reqs = expOldReq({k:st.task, g:st.target, h:st.hand, c:st.cmp, K:st.K, q:st.q, o:st.opts, r:st.right});
     if(!st.al) st.al = expAlNew();
     if(st.ord == null) st.ord = 0;
+    if(st.rs == null) st.rs = 1; if(st.hn == null) st.hn = ''; if(st.ex == null) st.ex = '';
   });
   return x;
 }
@@ -14011,6 +14025,59 @@ function expExample(){
     S({text:'Heat your water to at least 600 K and keep it there for five seconds. Watch how the molecules move.', setup:'keep', reqs:[{k:'temp', c:'above', K:600, K2:700, hold:5}, {k:'text', q:'What changed as the water got hotter?', min:8}]}),
     S({text:'Last one: explain in your own words what an acid does in water.', setup:'keep', reqs:[{k:'text', q:'What does an acid do in water?', min:10}]})
   ]};
+}
+
+/* ---------- Ready-made assignments: start from one, change anything, or assign it as it is ---------- */
+const EXP_STEP_KINDS = [['blank','A blank step'],['read','Read and answer a question'],['build','Build a molecule from atoms'],['react','Watch a reaction and answer'],['heat','Heat or cool it and explain'],['measure','Look closely and give a number']];
+function expStepOfKind(k){
+  const S = o => Object.assign(expNewStep(), o);
+  if(k === 'read') return S({text:'Look at the bench and answer.', reqs:[expReqNew('mc')]});
+  if(k === 'build') return S({text:'Build this molecule from atoms. You only have the elements it needs.', setup:'clear', reqs:[{k:'build', g:'water', n:1, h:1}], shows:['shape']});
+  if(k === 'react') return S({text:'Watch the reaction. What forms?', setup:'scene', scene:'neutral', reqs:[{k:'time', sec:15}, expReqNew('mc')], ord:1});
+  if(k === 'heat') return S({text:'Heat it up and watch what the molecules do.', reqs:[{k:'temp', c:'above', K:500, K2:600, hold:5}, {k:'text', q:'What changed as it got hotter?', min:8}], ord:1});
+  if(k === 'measure') return S({text:'Switch on Shapes & angles and read the angle off the bench.', setup:'clear', reqs:[{k:'build', g:'water', n:1, h:0}, {k:'num', q:'What is the H–O–H angle?', a:104.5, tol:3, u:'°', must:0}], ord:1, shows:['shape']});
+  return expNewStep();
+}
+function expTemplates(){
+  const S = o => Object.assign(expNewStep(), o), mc = (q, o, r, must) => ({k:'mc', q, o, r:r||0, must:must ? 1 : 0}), tx = (q, min) => ({k:'text', q, min:min||8});
+  const num = (q, a, tol, u) => ({k:'num', q, a, tol, u:u||'', must:0}), watch = sec => ({k:'time', sec});
+  return [
+    Object.assign(expExample(), {lvl:'Ages 14–16', d:'What an acid does to water: H₃O⁺ and Cl⁻, built and heated.'}),
+    {title:'Molecular shapes (VSEPR)', lvl:'Ages 14–18', d:'Build methane, ammonia, water and CO₂ and read their bond angles.', intro:'Electron pairs push each other as far apart as they can. That sets the shape of a molecule. Build each one and measure it.', skip:0, steps:[
+      S({text:'Build a methane molecule, CH₄, from atoms. Shapes & angles is switched on.', setup:'clear', shows:['shape'], reqs:[{k:'build', g:'methane', n:1, h:1}, num('What is the H–C–H angle?', 109.5, 2, '°')], ord:1, hn:'Carbon makes four bonds. Click C in the table, then add hydrogens until it has four.', ex:'Four bonding pairs and no lone pairs point to the corners of a tetrahedron: 109.5°.'}),
+      S({text:'Now ammonia, NH₃, from atoms.', setup:'clear', shows:['shape','lp'], reqs:[{k:'build', g:'ammonia', n:1, h:1}, num('What is the H–N–H angle?', 107, 2, '°'), mc('What shape is ammonia?', ['Trigonal pyramidal', 'Trigonal planar', 'Tetrahedral'], 0)], ord:1, ex:'Nitrogen still has four electron pairs, but one is a lone pair. It pushes harder than a bond, squeezing the angle to about 107°, and the shape is a pyramid.'}),
+      S({text:'Water, H₂O, from atoms.', setup:'clear', shows:['shape','lp'], reqs:[{k:'build', g:'water', n:1, h:1}, num('What is the H–O–H angle?', 104.5, 2, '°')], ord:1, ex:'Two lone pairs squeeze it further: 104.5°, a bent molecule.'}),
+      S({text:'Last, carbon dioxide, CO₂, with two double bonds.', setup:'clear', shows:['shape'], reqs:[{k:'build', g:'carbon dioxide', n:1, h:0}, num('What is the O–C–O angle?', 180, 2, '°'), tx('Why do the four molecules have different angles?', 12)], ord:1, hn:'Type carbon dioxide in the Build box if building it by hand is fiddly.', ex:'Carbon has no lone pairs and two groups of bonds, so they point opposite ways: a straight line.'})]},
+    {title:'Polar and nonpolar molecules', lvl:'Ages 14–18', d:'Partial charges and dipoles: why water is polar and CO₂ is not.', intro:'A bond is polar when one atom pulls the electrons harder. A molecule is polar when those pulls do not cancel.', skip:0, steps:[
+      S({text:'Here are some water molecules. Switch on Partial charges, then Dipole arrows.', setup:'mix', mix:[['water', 6]], reqs:[{k:'show', s:'q'}, {k:'show', s:'dip'}, mc('Which end of water is negative?', ['The oxygen', 'The hydrogens', 'Neither'], 0)], ord:1}),
+      S({text:'Now carbon dioxide. Its bonds are polar too.', setup:'mix', mix:[['carbon dioxide', 6]], shows:['q','dip'], reqs:[mc('Does carbon dioxide have a dipole?', ['No: the two pulls point opposite ways and cancel', 'Yes, towards the oxygens', 'Yes, towards the carbon'], 0, true)], ex:'CO₂ is straight, so its two polar bonds cancel exactly. Water is bent, so they add up.'}),
+      S({text:'Mix water and methane and watch for a while.', setup:'mix', mix:[['water', 20], ['methane', 6]], shows:['hb'], reqs:[watch(20), tx('Do water and methane mix? Why?', 10)], ord:1, hn:'Look at what the water molecules stick to, and what the methane is left with.'})]},
+    {title:'Metals and acids', lvl:'Ages 13–16', d:'Magnesium, zinc and copper in acid: which fizz, and which gas.', intro:'Some metals give their electrons to H⁺ in an acid. Watch which ones do.', skip:0, steps:[
+      S({text:'Magnesium in hydrochloric acid. Watch for a gas.', setup:'scene', scene:'mgacid', reqs:[{k:'made', g:'hydrogen', n:1}, mc('Which gas is made?', ['Hydrogen', 'Oxygen', 'Chlorine'], 0)], ord:1, ex:'Mg + 2HCl → MgCl₂ + H₂: each magnesium gives two electrons, and two H⁺ become H₂.'}),
+      S({text:'Zinc in acid.', setup:'scene', scene:'znacid', reqs:[watch(20), mc('Compared with magnesium, zinc reacts', ['more slowly', 'faster', 'not at all'], 0)], ord:1}),
+      S({text:'Copper in acid.', setup:'scene', scene:'cuacid', reqs:[watch(20), mc('What happens to the copper?', ['Nothing: copper is below hydrogen', 'It fizzes', 'It dissolves fast'], 0, true)], ord:1, ex:'Copper holds its electrons more tightly than hydrogen does, so it cannot push them onto H⁺.'}),
+      S({text:'Put them in order.', reqs:[tx('List magnesium, zinc and copper from most to least reactive, and say what you saw that tells you.', 12)]})]},
+    {title:'Precipitation reactions', lvl:'Ages 14–16', d:'Silver chloride, copper hydroxide and lead iodide: colours and why solids form.', intro:'Two clear solutions can make a solid when two of their ions hold each other tighter than water holds them.', skip:0, steps:[
+      S({text:'Silver nitrate meets salt water. Watch the ions.', setup:'scene', scene:'agcl', reqs:[watch(20), {k:'select', g:'Ag'}, mc('What forms?', ['A white solid of silver chloride', 'Chlorine gas', 'Nothing']), mc('Which ions are left in the water?', ['Na⁺ and NO₃⁻', 'Ag⁺ and Cl⁻', 'None'], 0)], ord:1, ex:'Ag⁺ + Cl⁻ → AgCl(s). Na⁺ and NO₃⁻ stay dissolved: they are spectator ions.'}),
+      S({text:'Copper ions meet hydroxide.', setup:'scene', scene:'cuoh2', reqs:[watch(20), mc('What colour is copper(II) hydroxide?', ['Pale blue', 'White', 'Yellow'], 0)], ord:1}),
+      S({text:'Golden rain: lead nitrate meets potassium iodide.', setup:'scene', scene:'pbi2', reqs:[watch(20), mc('What colour is lead iodide?', ['Yellow', 'Blue', 'Black'], 0), tx('Write the ionic equation for the solid that forms.', 3)], ord:1, hn:'One lead ion needs two iodide ions.'})]},
+    {title:'Hydrogen bonds and states of matter', lvl:'Ages 14–18', d:'Heat and cool water and watch the hydrogen bonds break and form.', intro:'Hydrogen bonds hold water molecules together. Temperature decides how many survive.', skip:0, steps:[
+      S({text:'Here is liquid water with its hydrogen bonds shown. Click on an oxygen atom.', setup:'mix', mix:[['water', 30]], shows:['hb'], reqs:[{k:'select', g:'O'}, mc('A hydrogen bond is between', ['an H on one molecule and an O on another', 'two H atoms', 'an O and an O in the same molecule'], 0, true)], ord:1}),
+      S({text:'Heat it to at least 450 K and hold it there.', reqs:[{k:'temp', c:'above', K:450, K2:500, hold:6}, tx('What happens to the hydrogen bonds and the spacing of the molecules?', 10)], ord:1, hn:'Use the temperature slider on the left.'}),
+      S({text:'Now cool it to 250 K or below.', reqs:[{k:'temp', c:'below', K:250, K2:300, hold:6}, mc('Compared with the hot water, the cold water has', ['more hydrogen bonds', 'fewer hydrogen bonds', 'the same'], 0)], ord:1, ex:'Slow molecules stay close long enough for hydrogen bonds to hold, so cold water is more ordered.'})]},
+    {title:'Addition reactions of alkenes', lvl:'Ages 16–18', d:'The bromine test, HBr addition and Markovnikov’s rule.', intro:'A C=C double bond is reactive: its pi bond opens and new atoms add on.', skip:0, steps:[
+      S({text:'Ethene meets bromine: the test for a C=C bond.', setup:'scene', scene:'br2', reqs:[watch(20), mc('What happens to the bromine?', ['It adds across the double bond, so its colour goes', 'Nothing', 'It turns into Br⁻'], 0)], ord:1, ex:'CH₂=CH₂ + Br₂ → CH₂Br–CH₂Br. Orange bromine is used up, so the solution decolourises.'}),
+      S({text:'Ethene meets hydrogen bromide.', setup:'scene', scene:'hbr', reqs:[watch(20), mc('The product is', ['bromoethane', '1,2-dibromoethane', 'ethanol'], 0)], ord:1}),
+      S({text:'Propene meets hydrogen bromide. Which carbon gets the bromine?', setup:'scene', scene:'markov', reqs:[watch(25), mc('Most of the product is', ['2-bromopropane', '1-bromopropane'], 0), tx('Explain using Markovnikov’s rule.', 10)], ord:1, hn:'The H goes to the carbon that already has more hydrogens.'})]},
+    {title:'Displacement and the reactivity series', lvl:'Ages 13–16', d:'Zinc in copper ions, copper in silver ions: which metal wins.', intro:'A more reactive metal pushes a less reactive one out of solution.', skip:0, steps:[
+      S({text:'Zinc in a solution of copper ions.', setup:'scene', scene:'zncu', reqs:[watch(20), {k:'select', g:'Cu'}, mc('What happens?', ['Copper metal forms and zinc dissolves', 'Zinc metal forms', 'Nothing'], 0)], ord:1, ex:'Zn + Cu²⁺ → Zn²⁺ + Cu. Zinc gives up its electrons more easily than copper.'}),
+      S({text:'Copper in a solution of silver ions.', setup:'scene', scene:'agcu', reqs:[watch(20), mc('Which is more reactive?', ['Copper', 'Silver'], 0)], ord:1}),
+      S({text:'Put zinc, copper and silver in order of reactivity and write the ionic equation for one reaction.', reqs:[tx('Order and equation:', 8)]})]},
+    {title:'Exothermic and endothermic', lvl:'Ages 13–16', d:'Hot packs and cold packs: where the energy goes.', intro:'Breaking bonds takes energy; making them gives it out. Which wins decides whether things warm up or cool down.', skip:0, steps:[
+      S({text:'A hot pack. Watch the temperature on the bench.', setup:'scene', scene:'hotpack', reqs:[watch(20), mc('The temperature', ['rises: the reaction is exothermic', 'falls: it is endothermic', 'stays the same'], 0, true)], ord:1}),
+      S({text:'A cold pack.', setup:'scene', scene:'coldpack', reqs:[watch(20), mc('The temperature', ['falls: it is endothermic', 'rises: it is exothermic'], 0, true)], ord:1}),
+      S({text:'Explain the difference in terms of bonds.', reqs:[tx('Why does one get hotter and the other colder?', 15)], hn:'Compare the energy needed to break bonds with the energy given out when new ones form.'})]}
+  ];
 }
 function openTeach(){ el('teach').hidden = false; TEACH.cur = -1; teachRender(); }
 function closeTeach(){ el('teach').hidden = true; }
@@ -14033,10 +14100,13 @@ function teachRender(){
       '<p class="show-intro">Tools for a class: experiments in steps for students to work through, links that open a bench exactly as you set it up, and your own Build it! sets. Nothing here collects anything from students.</p>'+
       '<h4 class="tc-h">Experiments</h4>'+
       (TEACH.exps.length ? '<div class="tc-list">'+TEACH.exps.map((x, i)=>'<div class="tc-exp"><div><b>'+escH(x.title || 'Untitled experiment')+'</b><span>'+x.steps.length+' step'+(x.steps.length === 1 ? '' : 's')+'</span></div><div class="tc-acts">'+
-          '<button type="button" class="ghost-btn" data-tc="edit:'+i+'">Edit</button><button type="button" class="ghost-btn" data-tc="try:'+i+'">Try it</button>'+(accOn() ? '<button type="button" class="ghost-btn tc-main" data-tc="assign:'+i+'">Assign to a class</button>' : '')+'<button type="button" class="ghost-btn'+(accOn() ? '' : ' tc-main')+'" data-tc="link:'+i+'">Copy student link</button><button type="button" class="tc-x" data-tc="del:'+i+'" aria-label="Delete">✕</button></div></div>').join('')+'</div>'
+          '<button type="button" class="ghost-btn" data-tc="edit:'+i+'">Edit</button><button type="button" class="ghost-btn" data-tc="dup:'+i+'" title="Make a copy">Copy</button><button type="button" class="ghost-btn" data-tc="try:'+i+'">Try it</button>'+(accOn() ? '<button type="button" class="ghost-btn tc-main" data-tc="assign:'+i+'">Assign to a class</button>' : '')+'<button type="button" class="ghost-btn'+(accOn() ? '' : ' tc-main')+'" data-tc="link:'+i+'">Copy student link</button><button type="button" class="tc-x" data-tc="del:'+i+'" aria-label="Delete">✕</button></div></div>').join('')+'</div>'
         : '<p class="tc-empty">No experiments yet. Start a new one, or begin from the example and change it.</p>')+
-      '<div class="tc-row"><button type="button" class="ghost-btn tc-main" data-tc="new">New experiment</button><button type="button" class="ghost-btn" data-tc="example">Start from an example</button></div>'+
+      '<div class="tc-row"><button type="button" class="ghost-btn tc-main" data-tc="new">New experiment</button></div>'+
       '<p class="tc-msg" id="tcMsg"></p>'+
+      '<h4 class="tc-h">Ready-made assignments</h4><p class="tc-hint" style="margin-top:-4px">Try one as a student, or copy it into your experiments to change it'+(accOn() ? ' or assign it' : '')+'.</p>'+
+      '<div class="tc-tpls">'+expTemplates().map((t, i)=>'<div class="tc-tpl"><b>'+escH(t.title)+'</b><span class="tc-lvl">'+escH(t.lvl||'')+' \u00b7 '+t.steps.length+' steps</span><p>'+escH(t.d||'')+'</p>'+
+        '<div class="tc-acts"><button type="button" class="ghost-btn" data-tc="tpltry:'+i+'">Try</button><button type="button" class="ghost-btn tc-main" data-tc="tpl:'+i+'">Use and edit</button></div></div>').join('')+'</div>'+
       '<h4 class="tc-h">Quick tools</h4><div class="tc-tools">'+
         '<button type="button" data-tc="share"><b>Share this bench</b><span>A link that opens the bench exactly as it is now.</span></button>'+
         '<button type="button" data-tc="buildset"><b>Make a Build it! set</b><span>Choose the molecules; students race to build them.</span></button>'+
@@ -14066,6 +14136,9 @@ function teachRender(){
     else if(q.k === 'mc') b = fl('Question', inp('q', 'text', ' placeholder="Ask something about what they see"'))+
       '<div class="tc-opts">'+q.o.map((o, oi)=>'<label class="tc-opt"><input type="radio" name="rq'+i+'_'+j+'" data-erqr="'+i+':'+j+':'+oi+'"'+(q.r === oi ? ' checked' : '')+' title="the right answer"><input type="text" data-erqo="'+i+':'+j+':'+oi+'" value="'+escH(o)+'" placeholder="Answer '+(oi+1)+(oi === q.r ? ' (right)' : '')+'"></label>').join('')+
       (q.o.length < 5 ? '<button type="button" class="mx-addrow" data-tc="rqoadd:'+i+':'+j+'">+ Another answer</button>' : '')+chk('must', 'They must get it right to go on (they can try again)')+'</div>';
+    else if(q.k === 'num') b = fl('Question', inp('q', 'text', ' placeholder="e.g. What is the H\u2013O\u2013H angle?"'))+
+      '<div class="tc-3">'+fl('Answer', inp('a', 'number', ' step="any"'))+fl('Accept \u00b1', inp('tol', 'number', ' step="any" min="0"'))+fl('Unit (optional)', inp('u', 'text', ' placeholder="e.g. \u00b0, K, pm" maxlength="12"'))+'</div>'+
+      chk('must', 'They must get it right to go on (they can try again)');
     else if(q.k === 'text') b = '<div class="tc-3">'+fl('Question', inp('q', 'text', ' placeholder="Ask them to explain"'))+fl('At least, words', inp('min', 'number', ' min="1" max="300"'))+'<span></span></div>';
     return '<div class="tc-req"><div class="tc-req-h"><b>'+(j+1)+'. '+(EXP_REQS.find(r=>r[0] === q.k)||['',''])[1]+'</b><button type="button" class="tc-x" data-tc="rqrm:'+i+':'+j+'" aria-label="Remove">✕</button></div>'+b+'</div>';
   };
@@ -14082,9 +14155,10 @@ function teachRender(){
     '<label class="tc-f">Title<input type="text" data-ef="title" value="'+escH(x.title)+'" placeholder="e.g. Polar and nonpolar molecules"></label>'+
     '<label class="tc-f">What to tell students at the start<textarea data-ef="intro" rows="2" placeholder="Optional">'+escH(x.intro)+'</textarea></label>'+
     '<label class="tc-chk"><input type="checkbox" data-ef="skip"'+(x.skip ? ' checked' : '')+'>Let students skip a step they are stuck on (it shows as skipped in their results)</label>'+
+    '<label class="tc-f tc-due">Due date (optional, shown to students)<input type="date" data-ef="due" value="'+escH(x.due||'')+'"></label>'+
     x.steps.map((st, i)=>
       '<div class="tc-step"><div class="tc-step-h"><b>Step '+(i+1)+'</b><span>'+
-        '<button type="button" data-tc="up:'+i+'"'+(i ? '' : ' disabled')+' aria-label="Move up">↑</button><button type="button" data-tc="down:'+i+'"'+(i < x.steps.length-1 ? '' : ' disabled')+' aria-label="Move down">↓</button><button type="button" data-tc="rm:'+i+'" aria-label="Remove step">✕</button></span></div>'+
+        '<button type="button" data-tc="up:'+i+'"'+(i ? '' : ' disabled')+' aria-label="Move up">↑</button><button type="button" data-tc="down:'+i+'"'+(i < x.steps.length-1 ? '' : ' disabled')+' aria-label="Move down">↓</button><button type="button" data-tc="dupstep:'+i+'" aria-label="Duplicate step" title="Duplicate this step">⧉</button><button type="button" data-tc="rm:'+i+'" aria-label="Remove step">✕</button></span></div>'+
       '<label class="tc-f">Instructions<textarea data-es="'+i+':text" rows="2" placeholder="What should students do or look for?">'+escH(st.text)+'</textarea></label>'+
       '<div class="tc-2"><label class="tc-f">Start this step with<select data-es="'+i+':setup">'+opt(EXP_SETUPS, st.setup)+'</select></label>'+
         '<label class="tc-f">Temperature, K<input type="number" min="1" max="3000" data-es="'+i+':T" value="'+escH(st.T)+'" placeholder="leave as it is"></label></div>'+
@@ -14097,16 +14171,22 @@ function teachRender(){
         '<div class="tc-row" style="margin-top:6px"><select class="tc-add" data-rqnew="'+i+'"><option value="">+ Add a requirement…</option>'+opt(EXP_REQS, '')+'</select>'+
         (st.reqs.length > 1 ? '<label class="tc-chk" style="padding:0"><input type="checkbox" data-es="'+i+':ord"'+(st.ord ? ' checked' : '')+'>One at a time, in this order</label>' : '')+'</div></div>'+
       alEd(st, i)+
+      '<details class="tc-more"'+(st.hn || st.ex ? ' open' : '')+'><summary>Hint, explanation and redo</summary>'+
+        '<label class="tc-f">A hint students can open if stuck (you see who used it)<textarea data-es="'+i+':hn" rows="2" placeholder="Optional">'+escH(st.hn||'')+'</textarea></label>'+
+        '<label class="tc-f">Explanation shown once the step is done<textarea data-es="'+i+':ex" rows="2" placeholder="Optional: why it happens">'+escH(st.ex||'')+'</textarea></label>'+
+        '<label class="tc-chk"><input type="checkbox" data-es="'+i+':rs"'+(st.rs ? ' checked' : '')+'>Students can redo the bench: put it back as this step started (answers they gave are kept)</label>'+
+      '</details>'+
       '</div>').join('')+
-    '<div class="tc-row"><button type="button" class="ghost-btn tc-main" data-tc="addstep">+ Add a step</button></div>'+
+    '<div class="tc-row"><select class="tc-add" data-stepnew="1"><option value="">+ Add a step\u2026</option>'+EXP_STEP_KINDS.map(([k, t])=>'<option value="'+k+'">'+t+'</option>').join('')+'</select></div>'+
     '<datalist id="mxNames2">'+['water','hydrogen','oxygen','nitrogen','methane','ethane','ethene','ethanol','ammonia','hydrogen chloride','hydrochloric acid','sodium hydroxide','sodium chloride','carbon dioxide','acetic acid','glucose','ozone','hydrogen peroxide','benzene','acetone','sodium','zinc','magnesium'].map(n=>'<option value="'+n+'">').join('')+'</datalist>';
 }
 function teachInput(ev){
   const t = ev.target, x = TEACH.exps[TEACH.cur]; if(!x) return;
   const val = (f) => t.type === 'checkbox' ? (t.checked ? 1 : 0) : EXP_NUM.includes(f) ? +t.value : t.value;
   if(t.dataset.ef){ x[t.dataset.ef] = val(t.dataset.ef); teachSave(); return; }
+  if(t.dataset.stepnew != null){ if(ev.type !== 'change' || !t.value) return; x.steps.push(expStepOfKind(t.value)); teachSave(); teachRender(); return; }
   if(t.dataset.rqnew != null){ if(ev.type !== 'change' || !t.value) return; x.steps[+t.dataset.rqnew].reqs.push(expReqNew(t.value)); teachSave(); teachRender(); return; }
-  if(t.dataset.es){ const [i, f] = t.dataset.es.split(':'), st = x.steps[+i]; st[f] = f === 'ord' ? (t.checked ? 1 : 0) : t.type === 'checkbox' ? t.checked : t.value; teachSave(); if(ev.type === 'change' && (f === 'setup')) teachRender(); return; }
+  if(t.dataset.es){ const [i, f] = t.dataset.es.split(':'), st = x.steps[+i]; st[f] = f === 'ord' || f === 'rs' ? (t.checked ? 1 : 0) : t.type === 'checkbox' ? t.checked : t.value; teachSave(); if(ev.type === 'change' && (f === 'setup')) teachRender(); return; }
   if(t.dataset.erq){ const [i, j, f] = t.dataset.erq.split(':'), q = x.steps[+i].reqs[+j]; q[f] = val(f); teachSave(); if(ev.type === 'change' && (f === 'c' || f === 'g' || f === 'h')) teachRender(); return; }
   if(t.dataset.erqo){ const [i, j, oi] = t.dataset.erqo.split(':').map(Number); x.steps[i].reqs[j].o[oi] = t.value; teachSave(); return; }
   if(t.dataset.erqr){ const [i, j, oi] = t.dataset.erqr.split(':').map(Number); x.steps[i].reqs[j].r = oi; teachSave(); return; }
@@ -14125,6 +14205,7 @@ function expReqForLink(q){
   else if(q.k === 'time') o.sec = Math.max(1, +q.sec||10);
   else if(q.k === 'mc'){ const keep = q.o.map((t2, j)=>[t2, j]).filter(p=>String(p[0]).trim()); o.q = q.q; o.o = keep.map(p=>p[0]); o.r = Math.max(0, keep.findIndex(p=>p[1] === q.r)); if(q.must) o.must = 1; }
   else if(q.k === 'text'){ o.q = q.q; o.min = Math.max(1, q.min|0); }
+  else if(q.k === 'num'){ o.q = q.q; o.a = +q.a; o.tol = Math.abs(+q.tol || 0); if(String(q.u||'').trim()) o.u = String(q.u).trim(); if(q.must) o.must = 1; }
   return o;
 }
 function expStepForLink(st){
@@ -14134,10 +14215,13 @@ function expStepForLink(st){
   if(st.setup === 'scene') o.sc = st.scene;
   if(st.setup === 'snap') o.sn = st.snap;
   if(st.ord && st.reqs.length > 1) o.od = 1;
+  if(String(st.hn||'').trim()) o.hn = String(st.hn).trim();
+  if(String(st.ex||'').trim()) o.ex = String(st.ex).trim();
+  if(st.rs !== 0 && st.rs !== false) o.rs = 1;
   if(st.al && st.al.m !== 'auto'){ const a = st.al; o.al = a.m === 'all' ? {m:'all'} : {m:'pick', e:a.e, b:a.b, t:a.t, l:a.l, g:a.g, o:a.o}; }
   return o;
 }
-function expForLink(x){ return {t:x.title, i:x.intro, sk:x.skip ? 1 : 0, s:x.steps.map(expStepForLink)}; }
+function expForLink(x){ const o = {t:x.title, i:x.intro, sk:x.skip ? 1 : 0, s:x.steps.map(expStepForLink)}; if(x.due) o.du = String(x.due); return o; }
 function expProblems(x){
   const bad = [];
   if(!x.steps.length) bad.push('it has no steps');
@@ -14149,6 +14233,8 @@ function expProblems(x){
       if(q.k === 'mc' && q.o.filter(o=>String(o).trim()).length < 2) bad.push(m+': give at least two answers');
       if(q.k === 'mc' && !String(q.o[q.r]||'').trim()) bad.push(m+': the answer ticked as right is empty');
       if(q.k === 'text' && !String(q.q).trim()) bad.push(m+': write the question');
+      if(q.k === 'num' && !String(q.q).trim()) bad.push(m+': write the question');
+      if(q.k === 'num' && !isFinite(+q.a)) bad.push(m+': the answer must be a number');
     });
     if(st.setup === 'snap' && !st.snap) bad.push(n+': no bench saved yet');
   });
@@ -14167,6 +14253,10 @@ async function teachClick(ev){
   const msg = t => { const m = el('tcMsg'); if(m) m.innerHTML = t; };
   const X = () => TEACH.exps[TEACH.cur];
   if(k === 'new'){ TEACH.exps.push({title:'', intro:'', skip:0, steps:[expNewStep()]}); TEACH.cur = TEACH.exps.length - 1; teachSave(); teachRender(); }
+  else if(k === 'tpl'){ const t = expMigrate(JSON.parse(JSON.stringify(expTemplates()[+a]))); delete t.lvl; delete t.d; TEACH.exps.push(t); TEACH.cur = TEACH.exps.length - 1; teachSave(); teachRender(); msg('Copied into your experiments. Change anything, then try it or assign it.'); }
+  else if(k === 'tpltry'){ closeTeach(); expRun(expForLink(expMigrate(expTemplates()[+a])), true); }
+  else if(k === 'dup'){ const c2 = JSON.parse(JSON.stringify(TEACH.exps[+a])); c2.title = (c2.title || 'Untitled experiment')+' (copy)'; TEACH.exps.splice(+a + 1, 0, c2); teachSave(); teachRender(); }
+  else if(k === 'dupstep'){ const s2 = X().steps; s2.splice(+a + 1, 0, JSON.parse(JSON.stringify(s2[+a]))); teachSave(); teachRender(); }
   else if(k === 'example'){ TEACH.exps.push(expExample()); TEACH.cur = TEACH.exps.length - 1; teachSave(); teachRender(); }
   else if(k === 'edit'){ TEACH.cur = +a; teachRender(); }
   else if(k === 'back'){ TEACH.cur = -1; teachRender(); }
@@ -14274,13 +14364,14 @@ window.addEventListener('keydown', ev=>{
 /* a link or an assignment is someone else's data: keep only the fields and types the runner uses */
 function expClean(x){
   const num = v => { const n = +v; return isFinite(n) ? n : 0; }, str = v => v == null ? '' : String(v), arr = v => Array.isArray(v) ? v : [];
-  return {t:str(x && x.t), i:str(x && x.i), sk:x && x.sk ? 1 : 0, s:arr(x && x.s).slice(0, 80).map(st=>{
+  return {t:str(x && x.t), i:str(x && x.i), sk:x && x.sk ? 1 : 0, du:str(x && x.du).slice(0, 10), s:arr(x && x.s).slice(0, 80).map(st=>{
     const s = {x:str(st.x), su:str(st.su), sh:arr(st.sh).map(str)};
     if(st.T != null) s.T = num(st.T); if(st.sc != null) s.sc = str(st.sc); if(st.m) s.m = arr(st.m).map(r=>[str(r[0]), num(r[1])]); if(st.sn) s.sn = st.sn;
     if(st.k != null) s.k = str(st.k); ['g','q','c'].forEach(f=>{ if(st[f] != null) s[f] = str(st[f]); }); ['K','r','h'].forEach(f=>{ if(st[f] != null) s[f] = num(st[f]); }); if(st.o) s.o = arr(st.o).map(str);
-    if(st.rq) s.rq = arr(st.rq).slice(0, 24).map(q=>{ const r = {k:str(q.k)}; ['g','q','c','s'].forEach(f=>{ if(q[f] != null) r[f] = str(q[f]); }); EXP_NUM.forEach(f=>{ if(q[f] != null) r[f] = num(q[f]); }); if(q.o) r.o = arr(q.o).map(str); return r; });
+    if(st.rq) s.rq = arr(st.rq).slice(0, 24).map(q=>{ const r = {k:str(q.k)}; ['g','q','c','s','u'].forEach(f=>{ if(q[f] != null) r[f] = str(q[f]); }); EXP_NUM.forEach(f=>{ if(q[f] != null) r[f] = num(q[f]); }); if(q.o) r.o = arr(q.o).map(str); return r; });
     if(st.al) s.al = {m:str(st.al.m), e:str(st.al.e), b:num(st.al.b), t:num(st.al.t), l:num(st.al.l), g:num(st.al.g), o:num(st.al.o)};
     if(st.od) s.od = 1;
+    if(st.hn) s.hn = str(st.hn).slice(0, 2000); if(st.ex) s.ex = str(st.ex).slice(0, 4000); if(st.rs) s.rs = 1;
     return s; })};
 }
 function expRun(x, preview, opts){
@@ -14320,6 +14411,7 @@ function expGo(i){
   if(!EXP.res[i]) EXP.res[i] = {done:!rq.length, t0:Date.now(), rq:rq.map(()=>({done:false, ans:null, ok:null, tries:0, hold:0}))};
   EXP.keys = rq.map(q=>(q.k === 'build' || q.k === 'made' || q.k === 'gone' || (q.k === 'select' && !expSym(q.g))) ? expKey(q.g) : null);
   if(!EXP.res[i].setUp){ EXP.res[i].setUp = true; if(st.su !== 'keep') expSetup(st); else { if(st.T) showK(st.T); (st.sh||[]).forEach(k=>l3ShowSet(k, true)); } }
+  if(!EXP.res[i].start && st.rs){ try{ EXP.res[i].start = l3Pack(); EXP.res[i].mixOn = !!L3.mix; }catch(e){} }
   EXP.allow = expAllowOf(st); expLockApply();
   EXP.last = performance.now();
   expRender();
@@ -14385,6 +14477,11 @@ function expReqHTML(q, s, j, wait){
       return '<button type="button" class="qz-opt'+cls+'" data-exo="'+j+':'+oi+'"'+(s.done || wait || wrong.includes(oi) ? ' disabled' : '')+'>'+escH(o)+'</button>'; }).join('')+'</div>'+
       (!s.done && wrong.length ? '<p class="gm-hint">Not that one. Look at the bench again and try another.</p>' : '');
   }
+  else if(q.k === 'num'){ lab = escH(q.q)+(q.u ? ' <span class="ex-unit">('+escH(q.u)+')</span>' : '');
+    const tried = s.tried || [];
+    more = s.done ? '<p class="ex-numans '+(s.ok ? 'right' : 'wrong')+'">'+(s.ok ? '\u2713 ' : '\u2717 ')+escH(String(s.ans))+(q.u ? ' '+escH(q.u) : '')+(s.ok ? '' : ' \u00b7 the answer was '+q.a+(q.u ? ' '+escH(q.u) : ''))+'</p>' :
+      '<div class="ex-num"><input type="number" step="any" id="exNum'+j+'" data-exnv="'+j+'"'+(wait ? ' disabled' : '')+' placeholder="Your answer"><button type="button" class="gm-btn" data-exn="'+j+'"'+(wait ? ' disabled' : '')+'>Check</button></div>'+
+      (tried.length ? '<p class="gm-hint">'+escH(tried[tried.length-1])+(q.u ? ' '+escH(q.u) : '')+' is not it'+(q.must ? '. Look again and try another.' : '')+'</p>' : ''); }
   else if(q.k === 'text'){ lab = escH(q.q); more = '<textarea class="ex-text" id="exText'+j+'" data-ext="'+j+'" rows="3" placeholder="Your answer'+(q.min > 1 ? ', at least '+q.min+' words' : '')+'"'+(wait ? ' disabled' : '')+'>'+escH(s.ans||'')+'</textarea>'; }
   return '<div class="ex-req'+(s.done ? ' ok' : '')+(wait ? ' wait' : '')+'"><i class="ex-ck">'+(s.done ? '✓' : j+1)+'</i><div class="ex-rq-b"><span class="ex-rq-t">'+lab+'</span> <span class="ex-prog" id="exP'+j+'">'+expProg(q, s, 0)+'</span>'+more+'</div></div>';
 }
@@ -14395,7 +14492,7 @@ function expRender(){
   const top = '<div class="gm-top"><span>'+(EXP.preview ? 'Preview · ' : '')+escH(x.t || 'Experiment')+'</span><button type="button" data-ex="close">'+(EXP.preview ? 'Back to editing' : EXP.assign ? 'Save and leave' : 'Leave')+' ✕</button></div>'+
     (EXP.assign ? '<span class="ex-sync '+(EXP.sync||'')+'">'+(EXP.sync === 'err' ? 'Not saved: check your connection' : EXP.sync === 'ok' ? 'Saved · your teacher can see this' : 'Your teacher sees your progress as you go')+'</span>' : '');
   if(EXP.i < 0){
-    c.innerHTML = top+'<h3>'+escH(x.t || 'Experiment')+'</h3>'+(x.i ? '<p class="gm-hint">'+escH(x.i)+'</p>' : '')+'<p class="gm-hint">'+N+' step'+(N === 1 ? '' : 's')+'. Each step says what to do before you can go on, and the bench gives you only what that step needs. Your answers stay on this screen: at the end you can copy them to hand in.</p>'+
+    c.innerHTML = top+'<h3>'+escH(x.t || 'Experiment')+'</h3>'+(x.du ? '<p class="ex-due">Due '+escH(expDue(x.du))+'</p>' : '')+(x.i ? '<p class="gm-hint">'+escH(x.i)+'</p>' : '')+'<p class="gm-hint">'+N+' step'+(N === 1 ? '' : 's')+'. Each step says what to do before you can go on, and the bench gives you only what that step needs. Your answers stay on this screen: at the end you can copy them to hand in.</p>'+
       (EXP.assign ? '' : '<label class="tc-f">Your name (for your results)<input type="text" id="exName" value="'+escH(EXP.name||'')+'" autocomplete="off"></label>')+'<div class="gm-row"><button type="button" class="gm-btn gm-go" data-ex="start">Start</button></div>';
   } else if(EXP.i >= N){
     const txt = expResultsText();
@@ -14405,7 +14502,12 @@ function expRender(){
     const st = S[EXP.i], r = EXP.res[EXP.i] || {rq:[]}, rq = expReqs(st), left = r.rq.filter(s=>!s.done).length;
     const list = rq.length ? '<div class="ex-reqs"><span class="ex-sub">'+(r.done ? 'All done' : 'To go on'+(rq.length > 1 ? (st.od ? ', in order' : '')+' · '+(rq.length - left)+' of '+rq.length+' done' : ''))+'</span>'+rq.map((q, j)=>expReqHTML(q, r.rq[j], j, st.od && j > 0 && !r.rq[j-1].done)).join('')+'</div>' : '';
     const canSkip = !r.done && (x.sk || EXP.preview);
-    c.innerHTML = top+'<span class="gm-f">Step '+(EXP.i+1)+' of '+N+'</span><p class="ex-txt">'+escH(st.x).replace(/\n/g, '<br>')+'</p>'+list+
+    const tools = (st.rs && r.start ? '<button type="button" class="gm-btn ex-tool" data-ex="redo" title="Put the bench back as this step started. Your answers are kept.">\u21ba Redo bench</button>' : '')+
+      (st.hn && !r.hint ? '<button type="button" class="gm-btn ex-tool" data-ex="hint">\ud83d\udca1 Hint</button>' : '');
+    c.innerHTML = top+'<span class="gm-f">Step '+(EXP.i+1)+' of '+N+'</span><p class="ex-txt">'+escH(st.x).replace(/\n/g, '<br>')+'</p>'+
+      (st.hn && r.hint ? '<p class="ex-hint"><b>Hint</b> '+escH(st.hn).replace(/\n/g, '<br>')+'</p>' : '')+list+
+      (st.ex && r.done && !r.skipped ? '<p class="ex-why"><b>Why</b> '+escH(st.ex).replace(/\n/g, '<br>')+'</p>' : '')+
+      (tools ? '<div class="gm-row ex-tools">'+tools+'</div>' : '')+
       '<div class="gm-row">'+(EXP.i ? '<button type="button" class="gm-btn" data-ex="prev">‹ Back</button>' : '')+'<span style="flex:1"></span>'+
       (canSkip ? '<button type="button" class="gm-btn" data-ex="skip" title="Move on without finishing this step">Skip</button>' : '')+
       '<button type="button" class="gm-btn gm-go" data-ex="next"'+(r.done ? '' : ' disabled title="Finish everything above first"')+'>'+(EXP.i + 1 < N ? 'Next →' : 'Finish')+'</button></div>'+bar;
@@ -14414,8 +14516,33 @@ function expRender(){
   if(EXP.assign && EXP.i >= 0) expReport();
   try{ if(!c._moved){ const rc = l3Canvas().getBoundingClientRect(), rd = c.getBoundingClientRect(); const ov = Math.max(0, Math.min(rc.right, rd.right) - Math.max(rc.left, rd.left)); L3.shiftX = rc.width - ov < 280 ? 0 : Math.round(ov/2); } else L3.shiftX = 0; }catch(e){}
 }
+/* a number answer: right within the teacher's margin */
+function expNumCheck(j){
+  const st = EXP.x.s[EXP.i], r = EXP.res[EXP.i], q = expReqs(st)[j], s = r && r.rq[j]; if(!s || s.done) return;
+  const f = el('exNum'+j), v = f ? String(f.value).trim() : ''; if(v === '' || !isFinite(+v)) return;
+  s.tries = (s.tries||0) + 1; s.ans = +v; s.ok = Math.abs(+v - (+q.a)) <= Math.abs(+q.tol || 0) + 1e-9;
+  if(s.ok || !q.must){ s.done = true; sfx(s.ok ? 'win' : 'skip'); } else { (s.tried = s.tried || []).push(v); sfx('skip'); }
+  expStepCheck(); if(EXP.assign) expReport(); expRender();
+  if(!s.done){ const f2 = el('exNum'+j); if(f2) f2.focus(); }
+}
+/* Redo bench: the bench goes back as this step started; anything answered stays answered, and what the bench itself
+   showed (something built, made, a temperature held) is to be done again */
+function expRedo(){
+  const st = EXP.x.s[EXP.i], r = EXP.res[EXP.i]; if(!st || !r || !r.start) return;
+  EXP._in = true;
+  try{ showFresh3D(r.start.T || 298); l3Push(); l3Unpack(r.start); if(r.start.T) showK(r.start.T); try{ l3MixToggle(!!r.mixOn); }catch(e){}
+    L3_SHOWS.forEach(([k])=>{ if(k === 'hb' || k === 'ionq') return; l3ShowSet(k, (st.sh||[]).includes(k)); }); renderLeft3D(); l3Build(); l3FitView(true); }catch(e){ console.error(e); }
+  EXP._in = false;
+  const bench = ['build', 'made', 'gone', 'temp', 'time', 'select', 'show'];
+  expReqs(st).forEach((q, j)=>{ const s = r.rq[j]; if(s && bench.includes(q.k)){ s.done = false; s.ok = null; s.hold = 0; } });
+  r.done = r.rq.length ? r.rq.every(x2=>x2.done) : true;
+  r.redo = (r.redo||0) + 1; r.t0 = Date.now(); EXP.allow = expAllowOf(st); expLockApply();
+  say('The bench is back as this step started.', 'note'); if(EXP.assign) expReport(); expRender();
+}
+const expDue = d => { const t = new Date(d+'T12:00:00'); if(isNaN(t)) return d; const days = Math.round((t - new Date(new Date().toDateString()+' 12:00'))/86400000);
+  return t.toLocaleDateString(undefined, {weekday:'short', day:'numeric', month:'short'})+(days === 0 ? ' (today)' : days === 1 ? ' (tomorrow)' : days < 0 ? ' (overdue)' : ''); };
 function expResultsText(){
-  const x = EXP.x, lines = [x.t || 'Experiment', (EXP.name ? 'Name: '+EXP.name : '')+'  '+new Date().toLocaleString(), ''];
+  const x = EXP.x, lines = [x.t || 'Experiment', (EXP.name ? 'Name: '+EXP.name : '')+'  '+new Date().toLocaleString()+(x.du ? '  (due '+x.du+')' : ''), ''];
   let right = 0, first = 0, mcN = 0, stepsDone = 0;
   x.s.forEach((st, i)=>{ const r = EXP.res[i] || {rq:[]}, rq = expReqs(st);
     if(r.done && !r.skipped) stepsDone++;
@@ -14431,16 +14558,20 @@ function expResultsText(){
       else if(q.k === 'mc'){ mcN++; const tries = s.tries || 0; if(s.ans === q.r) right++; if(s.ans === q.r && tries === 1) first++;
         lines.push('  '+q.q, '    answered: '+(s.ans != null ? q.o[s.ans] : '(no answer)')+(s.ans != null ? (s.ans === q.r ? '  ✓ right'+(tries > 1 ? ' after '+tries+' tries' : '') : '  ✗ (right answer: '+q.o[q.r]+')') : '')); }
       else if(q.k === 'text') lines.push('  '+q.q, '    answer: '+(s.ans ? String(s.ans).trim() : '(no answer)'));
+      else if(q.k === 'num'){ mcN++; const tries = s.tries || 0; if(s.ok) right++; if(s.ok && tries === 1) first++;
+        lines.push('  '+q.q, '    answered: '+(s.ans != null ? s.ans+(q.u ? ' '+q.u : '') : '(no answer)')+(s.ans != null ? (s.ok ? '  ✓ right'+(tries > 1 ? ' after '+tries+' tries' : '') : '  ✗ (answer: '+q.a+(q.u ? ' '+q.u : '')+')') : '')); }
     });
+    if(r.hint) lines.push('  (opened the hint)');
+    if(r.redo) lines.push('  (redid the bench '+r.redo+' time'+(r.redo === 1 ? '' : 's')+')');
   });
   lines.push('', 'Steps finished: '+stepsDone+' of '+x.s.length);
-  if(mcN) lines.push('Multiple choice: '+right+' of '+mcN+' right'+(first !== right ? ' ('+first+' first time)' : ''));
+  if(mcN) lines.push('Questions marked: '+right+' of '+mcN+' right'+(first !== right ? ' ('+first+' first time)' : ''));
   lines.push('Time: '+Math.max(1, Math.round((Date.now() - EXP.t0)/60000))+' min');
   return lines.join('\n');
 }
 function expInit(){
   const c = el('expCard'); if(!c) return;
-  c.addEventListener('keydown', ev=>ev.stopPropagation());
+  c.addEventListener('keydown', ev=>{ ev.stopPropagation(); if(ev.key === 'Enter' && ev.target.dataset && ev.target.dataset.exnv != null){ ev.preventDefault(); expNumCheck(+ev.target.dataset.exnv); } });
   c.addEventListener('input', ev=>{
     const t = ev.target;
     if(t.dataset.ext != null){ const j = +t.dataset.ext, st = EXP.x.s[EXP.i], r = EXP.res[EXP.i], q = expReqs(st)[j], s = r && r.rq[j]; if(!s) return;
@@ -14455,7 +14586,10 @@ function expInit(){
       s.tries = (s.tries||0) + 1; s.ans = oi; s.ok = oi === q.r;
       if(s.ok || !q.must){ s.done = true; sfx(s.ok ? 'win' : 'skip'); } else { (s.tried = s.tried || []).push(oi); sfx('skip'); }
       expStepCheck(); expRender(); return; }
+    const nb = ev.target.closest('[data-exn]'); if(nb){ expNumCheck(+nb.dataset.exn); return; }
     const b = ev.target.closest('[data-ex]'); if(!b) return; const k = b.dataset.ex;
+    if(k === 'redo'){ expRedo(); return; }
+    if(k === 'hint'){ const r = EXP.res[EXP.i]; if(r){ r.hint = true; if(EXP.assign) expReport(); expRender(); } return; }
     if(k === 'close'){ const prev = EXP.preview; expStop(); if(prev) openTeach(), TEACH.cur = Math.max(0, TEACH.cur), teachRender(); else if(EXP.was && accOn()) accOpen('home'); }
     else if(k === 'start'){ if(el('exName')) EXP.name = el('exName').value || ''; expGo(0); }
     else if(k === 'next'){ const r = EXP.res[EXP.i]; if(r && !r.done) return; expGo(EXP.i + 1); }
@@ -14723,7 +14857,7 @@ async function accAssign(classId, x){
 function expScore(){
   const x = EXP.x; let right = 0, mcN = 0, steps = 0, skipped = 0;
   x.s.forEach((st, i)=>{ const r = EXP.res[i]; if(r && r.done){ if(r.skipped) skipped++; else steps++; }
-    expReqs(st).forEach((q, j)=>{ if(q.k !== 'mc') return; mcN++; const s = r && r.rq && r.rq[j]; if(s && s.ans === q.r) right++; }); });
+    expReqs(st).forEach((q, j)=>{ if(q.k !== 'mc' && q.k !== 'num') return; mcN++; const s = r && r.rq && r.rq[j]; if(s && (q.k === 'num' ? s.ok : s.ans === q.r)) right++; }); });
   return {steps, skipped, right, mcN};
 }
 function expReport(now){
@@ -14733,7 +14867,8 @@ function expReport(now){
     if(!EXP.assign) return;
     const x = EXP.x, N = x.s.length, sc = expScore();
     const data = {i:EXP.i, n:N, done:EXP.i >= N, steps:sc.steps, skipped:sc.skipped, right:sc.right, mc:sc.mcN, ms:Date.now() - EXP.t0 + (EXP.ms0||0), txt:expResultsText(),
-      res:EXP.res.map(r=>r ? {done:!!r.done, skipped:!!r.skipped, rq:(r.rq||[]).map(s=>({done:!!s.done, ans:s.ans == null ? null : s.ans, ok:s.ok, tries:s.tries||0, tried:s.tried||undefined, hold:0}))} : null)};
+      hints:EXP.res.filter(r=>r && r.hint).length, redos:EXP.res.reduce((t, r)=>t + ((r && r.redo)||0), 0),
+      res:EXP.res.map(r=>r ? {done:!!r.done, skipped:!!r.skipped, hint:r.hint ? 1 : undefined, redo:r.redo || undefined, rq:(r.rq||[]).map(s=>({done:!!s.done, ans:s.ans == null ? null : s.ans, ok:s.ok, tries:s.tries||0, tried:s.tried||undefined, hold:0}))} : null)};
     try{ await accApi('/rest/v1/progress?on_conflict=assignment_id,student', {method:'POST', headers:{Prefer:'resolution=merge-duplicates,return=minimal'}, body:{assignment_id:EXP.assign, student:accUid(), data, updated_at:new Date().toISOString()}});
       ACC.prog[EXP.assign] = {assignment_id:EXP.assign, data, updated_at:new Date().toISOString()}; EXP.sync = 'ok'; }
     catch(e){ EXP.sync = 'err'; }
@@ -14750,7 +14885,7 @@ function accStart(aid){
   EXP.name = ACC.me ? ACC.me.name : '';
   if(pr && !pr.done && pr.res && pr.i >= 0){
     EXP.ms0 = pr.ms || 0;
-    EXP.res = pr.res.map((r, i)=>r ? {done:r.done, skipped:r.skipped, t0:Date.now(), rq:(r.rq||[]).map(s=>Object.assign({}, s, {hold:0}))} : null);
+    EXP.res = pr.res.map((r, i)=>r ? {done:r.done, skipped:r.skipped, hint:!!r.hint, redo:r.redo||0, t0:Date.now(), rq:(r.rq||[]).map(s=>Object.assign({}, s, {hold:0}))} : null);
     expGo(Math.min(pr.i, EXP.x.s.length - 1));
     say('Carrying on from step '+(Math.min(pr.i, EXP.x.s.length - 1)+1)+'.', 'note');
   }
@@ -14788,8 +14923,9 @@ function accCell(r){
   if(!r) return {cls:'none', t:'Not started', s:''};
   const d = r.data || {}, live = Date.now() - new Date(r.updated_at).getTime() < 120000;
   const mc = d.mc ? ' · '+d.right+'/'+d.mc+' right' : '';
-  if(d.done) return {cls:'done', t:'✓ Finished', s:d.steps+'/'+d.n+' steps'+mc+(d.skipped ? ' · '+d.skipped+' skipped' : ''), live};
-  return {cls:'on', t:'Step '+(Math.max(0, d.i)+1)+' of '+d.n, s:(d.steps||0)+' done'+mc+' · '+accAgo(r.updated_at), live};
+  const ex = (d.hints ? ' · '+d.hints+' hint'+(d.hints === 1 ? '' : 's') : '')+(d.redos ? ' · '+d.redos+' redo'+(d.redos === 1 ? '' : 's') : '');
+  if(d.done) return {cls:'done', t:'✓ Finished', s:d.steps+'/'+d.n+' steps'+mc+(d.skipped ? ' · '+d.skipped+' skipped' : '')+ex, live};
+  return {cls:'on', t:'Step '+(Math.max(0, d.i)+1)+' of '+d.n, s:(d.steps||0)+' done'+mc+ex+' · '+accAgo(r.updated_at), live};
 }
 function accRender(soft){
   const host = el('acctBody'); if(!host) return;
@@ -14832,7 +14968,7 @@ function accRender(soft){
     h = '<h4 class="tc-h" style="margin-top:0">Your classes</h4>'+
       (ACC.classes.length ? ACC.classes.map(c=>'<div class="ac-sclass"><div class="ac-sname"><b>'+escH(c.name)+'</b><button type="button" class="link-btn" data-ac="leave:'+c.id+'">Leave</button></div>'+
         ((c.assignments||[]).length ? (c.assignments||[]).map(a=>{ const p = ACC.prog[a.id], d = p && p.data, done = d && d.done;
-          return '<div class="ac-asg"><div><b>'+escH(a.title)+'</b><span>'+(done ? '✓ Finished · '+d.steps+'/'+d.n+' steps'+(d.mc ? ' · '+d.right+'/'+d.mc+' right' : '') : d ? 'Step '+(d.i+1)+' of '+d.n : 'Not started')+'</span></div>'+
+          return '<div class="ac-asg"><div><b>'+escH(a.title)+'</b><span>'+(a.exp && a.exp.du && !done ? '<em class="ac-due">Due '+escH(expDue(a.exp.du))+'</em> · ' : '')+(done ? '✓ Finished · '+d.steps+'/'+d.n+' steps'+(d.mc ? ' · '+d.right+'/'+d.mc+' right' : '') : d ? 'Step '+(d.i+1)+' of '+d.n : 'Not started')+'</span></div>'+
             '<button type="button" class="ghost-btn'+(done ? '' : ' tc-main')+'" data-ac="start:'+a.id+'">'+(done ? 'Do it again' : d ? 'Carry on' : 'Start')+'</button></div>'; }).join('')
           : '<p class="tc-empty">Nothing assigned yet.</p>')+'</div>').join('')
         : '<p class="tc-empty">You are not in a class yet. Ask your teacher for the code.</p>')+
@@ -14854,8 +14990,10 @@ function accClassHTML(msg){
   const As = D.assigns, Ms = D.members;
   h += '<h4 class="tc-h">Assigned</h4>'+
     (As.length ? '<div class="ac-asgs">'+As.map(a=>{ const done = Ms.filter(m=>{ const r = D.prog[a.id+'|'+m.student]; return r && r.data && r.data.done; }).length, on = Ms.filter(m=>{ const r = D.prog[a.id+'|'+m.student]; return r && r.data && !r.data.done; }).length;
-      return '<div class="ac-asg"><div><b>'+escH(a.title)+'</b><span>'+done+' of '+Ms.length+' finished'+(on ? ' · '+on+' working' : '')+'</span></div><button type="button" class="ghost-btn" data-ac="tryasg:'+a.id+'">Try it</button><button type="button" class="tc-x" data-ac="delasg:'+a.id+'" aria-label="Remove">✕</button></div>'; }).join('')+'</div>' : '<p class="tc-empty">Nothing assigned yet.</p>')+
-    '<div class="tc-row">'+(TEACH.exps.length ? '<select id="acExp" class="tc-add">'+TEACH.exps.map((x, i)=>'<option value="'+i+'">'+escH(x.title || 'Untitled experiment')+'</option>').join('')+'</select><button type="button" class="ghost-btn tc-main" data-ac="assign"'+(ACC.busy ? ' disabled' : '')+'>Assign</button>' : '<span class="ac-note" style="margin:0">Make an experiment in Teacher tools first.</span>')+
+      return '<div class="ac-asg"><div><b>'+escH(a.title)+'</b><span>'+(a.exp && a.exp.du ? '<em class="ac-due">Due '+escH(expDue(a.exp.du))+'</em> · ' : '')+done+' of '+Ms.length+' finished'+(on ? ' · '+on+' working' : '')+'</span></div><button type="button" class="ghost-btn" data-ac="tryasg:'+a.id+'">Try it</button><button type="button" class="tc-x" data-ac="delasg:'+a.id+'" aria-label="Remove">✕</button></div>'; }).join('')+'</div>' : '<p class="tc-empty">Nothing assigned yet.</p>')+
+    '<div class="tc-row">'+(true ? '<select id="acExp" class="tc-add">'+(TEACH.exps.length ? '<optgroup label="My experiments">'+TEACH.exps.map((x, i)=>'<option value="m'+i+'">'+escH(x.title || 'Untitled experiment')+'</option>').join('')+'</optgroup>' : '')+
+      '<optgroup label="Ready-made">'+expTemplates().map((x, i)=>'<option value="t'+i+'">'+escH(x.title)+'</option>').join('')+'</optgroup></select>'+
+      '<input type="date" id="acDue" class="ac-in ac-duein" title="Due date (optional)"><button type="button" class="ghost-btn tc-main" data-ac="assign"'+(ACC.busy ? ' disabled' : '')+'>Assign</button>' : '<span class="ac-note" style="margin:0">Make an experiment in Teacher tools first.</span>')+
       '<button type="button" class="ghost-btn" data-ac="teach">Teacher tools</button></div>';
   h += '<h4 class="tc-h">Students <span class="ac-live">updates every few seconds</span></h4>';
   if(!Ms.length) return h + '<p class="tc-empty">No one has joined yet. Give your students the code <b>'+escH(c.code)+'</b>.</p>';
@@ -14891,7 +15029,8 @@ async function accClick(ev){
   else if(k === 'open'){ ACC.cur = a; ACC.view = 'class'; ACC.sel = null; ACC.det = null; accRender(); accBusy(()=>accLoadClass(a)); }
   else if(k === 'copyjoin'){ const c = ACC.classes.find(x=>x.id === ACC.cur); if(!c) return; let ok = false; try{ await navigator.clipboard.writeText(accJoinLink(c.code)); ok = true; }catch(e){}
     ACC.msg = ok ? '<span class="ok">Copied. Students who open it are asked to sign in, then join straight away.</span>' : 'Copy this: '+escH(accJoinLink(c.code)); accRender(); }
-  else if(k === 'assign'){ const x = TEACH.exps[+val('acExp')]; if(!x) return; await accBusy(async ()=>{ await accAssign(ACC.cur, x); await accLoadClass(ACC.cur); await accLoad(); }, 'Assigned. Students see it next time they open My class.'); }
+  else if(k === 'assign'){ const v = val('acExp'), due = val('acDue'); let x = v.charAt(0) === 't' ? expMigrate(JSON.parse(JSON.stringify(expTemplates()[+v.slice(1)]))) : TEACH.exps[+v.slice(1)]; if(!x) return;
+    if(due){ x = Object.assign(JSON.parse(JSON.stringify(x)), {due}); } await accBusy(async ()=>{ await accAssign(ACC.cur, x); await accLoadClass(ACC.cur); await accLoad(); }, 'Assigned. Students see it next time they open My class.'); }
   else if(k === 'assignto'){ const x = TEACH.exps[ACC.pick]; if(!x) return; await accBusy(async ()=>{ await accAssign(a, x); ACC.pick = -1; await accLoad(); ACC.cur = a; ACC.view = 'class'; await accLoadClass(a); }, 'Assigned.'); }
   else if(k === 'nopick'){ ACC.pick = -1; accRender(); }
   else if(k === 'teach'){ accClose(); openTeach(); }
@@ -28408,8 +28547,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 218;
+const VERSION = 219;
 const CHANGELOG = [
+  [219, 'A better teacher experience. Nine ready-made assignments (molecular shapes, polar molecules, metals and acids, precipitates, hydrogen bonds, alkene addition, displacement, exo- and endothermic, acids and water): try one as a student, copy it to change it, or assign it straight to a class. New in every step: Redo bench (students put the bench back as the step started, keeping their answers), a hint they can open, and an explanation shown once the step is done; you see who opened hints and redid the bench. A new requirement asks for a number within a margin, like a bond angle. Add a step from presets (build a molecule, watch a reaction, heat it, measure an angle), copy an experiment or a step, and set a due date that students see.'],
   [218, 'Classes are switched on: a Sign in button at the top. Teachers make an account and a class, and get a six-letter code; students make an account and join with it. Everything else still works without an account.'],
   [217, 'Three new multi-step labs in Mix. The limestone test: acid on limestone gives off CO\u2082, the gas turns limewater milky, and the chalk it makes fizzes again in acid. Make hydrochloric acid, then test it: hydrogen and chlorine exploded with a spark, the HCl dissolved, neutralised, and the chloride shown with silver nitrate. Ammonia, drive it off and catch it: warm an ammonium salt with alkali, catch the ammonia as a white smoke of ammonium chloride, and get it back again. New chemistry behind them: carbonic acid falls apart into CO\u2082 and water (the fizz), an alkali soaks up CO\u2082 as hydrogencarbonate and carbonate (limewater), a spark sets off hydrogen with chlorine or bromine as well as oxygen, and ammonia and hydrogen chloride come out of hot water and count as gases once they are out. A spark in a lab step now runs on the bench clock, and a first step can be sparked too.'],
   [216, 'Big mixes run far faster (a 450-atom beaker went from about 18 to 67 frames a second). Most neighbouring pairs in a beaker are two atoms that can neither bond nor react, water against water, and each was still taken through every reaction check; they now go straight to the forces between molecules. The chemistry is unchanged.'],
