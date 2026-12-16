@@ -15570,6 +15570,7 @@ function mixTally(){
   const t = new Map(); for(const m of l3Molecules()){ const k = mixKey(m); const e = t.get(k); if(e) e.c++; else t.set(k, {c:1, m}); } return t;
 }
 function mixReact(){
+  L3.sparkAt = null;
   const list = [], bad = []; let total = 0;
   const SC = (MIX.unit||'n') !== 'n' ? mixScale() : null;
   if(SC && SC.err){ const m0 = el('mxMsg'); if(m0) m0.innerHTML = SC.err; return; }
@@ -15685,13 +15686,16 @@ function mixWater(dir){
    After a reaction, take things out (let a gas off, filter off a solid, pour away the
    solution) or add something new, and the next reaction starts from what is there. Each
    change closes a step: its equation goes in the log and the tally starts again from now. */
-const MIX_GASES = new Set(['H2','O2','N2','Cl2','F2','CO2','CO','NO','NO2','N2O','SO2','H2S','CH4','C2H6','C2H4','C2H2','C3H8','He','Ne','Ar']);
+const MIX_GASES = new Set(['H2','O2','N2','Cl2','F2','CO2','CO','NO','NO2','N2O','SO2','O2S','H2S','CH4','C2H6','C2H4','C2H2','C3H8','He','Ne','Ar','O3']);
+/* gases that dissolve in water (ammonia, hydrogen chloride): a gas only once they have come out of it */
+const MIX_SOLGASES = new Set(['NH3','H3N','HCl','ClH','HBr','BrH','HI']);
 function mixKind(k, u){
   const [f, q] = k.split('|');
   if(u && u.solid) return 'solid';
   if(+q) return 'ion';
   if(f === 'H2O') return 'water';
   if(MIX_GASES.has(f)) return 'gas';
+  if(MIX_SOLGASES.has(f)) return u && u.some(a=>EL[a.e].sym !== 'H' && l3InLiquidWater(a)) ? 'other' : 'gas';
   if(u && u.length === 1 && isMetal(EL[u[0].e])) return 'solid';
   return 'other';
 }
@@ -15863,6 +15867,26 @@ const MIX_ROUTES = [
    end:()=>{ let cu = 0; mixUnits().forEach(u=>{ if(u.length && u.every(a=>EL[a.e].sym === 'Cu' && !a.ion)) cu += u.length; });
      const n0 = MIX.cuStart || 3, pc = Math.round(100*cu/n0);
      return 'Copper recovered: '+cu+' of '+n0+' atoms ('+pc+'%). '+(pc >= 100 ? 'All of it: atoms are neither made nor destroyed, so in an ideal run every copper atom comes back.' : 'In theory every atom comes back; here some is still in solution or caught in another solid. In a real lab you lose a few percent at each step, to splashing and to filtering.'); }}
+  ,
+  {name:'The limestone test', intro:'Acid on limestone gives off a gas. Prove it is carbon dioxide with limewater, then get the gas back out of the chalk it makes. CaCO₃ → CO₂ → CaCO₃ → CO₂.',
+   steps:[{say:'(1) limestone (calcium carbonate) in hydrochloric acid: CaCO₃ + 2HCl → CaCl₂ + H₂O + CO₂. Carbonic acid forms and falls apart at once, and the CO₂ fizzes out', rows:[['calcium carbonate', 3], ['hydrochloric acid', 8], ['water', 24]], K:320},
+     {say:'(2) collect the gas and bubble it through limewater: CO₂ + Ca(OH)₂ → CaCO₃ + H₂O. A white solid, so it turns milky: the test for carbon dioxide', take:'keepgas', K:298, add:[['calcium hydroxide', 1, 'CO2'], ['water', 30]]},
+     {say:'(3) filter off the white solid and add acid to it: it fizzes again, so the milkiness was a carbonate, and the same carbon comes off as CO₂ a second time', take:'keepsolid', K:320, add:[['hydrochloric acid', 8], ['water', 20]]}],
+   end:()=>{ let co2 = 0, caco3 = 0; mixUnits().forEach(u=>{ const k = mixKey(u); if(k === 'CO2|0') co2++; if(u.solid && /Ca/.test(k) && /C/.test(k.replace(/Ca|Cl/g, ''))) caco3++; });
+     return 'Carbon dioxide on the bench at the end: '+co2+'. The carbon went from limestone to gas, into chalk in the limewater, and back out as gas: CaCO₃ + 2H⁺ → Ca²⁺ + H₂O + CO₂ both times.'+(caco3 ? ' '+caco3+' bit'+(caco3 === 1 ? '' : 's')+' of carbonate had not met the acid yet.' : ''); }},
+  {name:'Make hydrochloric acid, then test it', intro:'Burn hydrogen in chlorine, dissolve the gas to make the acid, neutralise it, and prove the chloride is still there with silver nitrate.',
+   steps:[{say:'(1) hydrogen and chlorine, then a spark: H₂ + Cl₂ → 2HCl. A radical chain: Cl + H₂ → HCl + H, then H + Cl₂ → HCl + Cl. A little more hydrogen than chlorine, so all the chlorine is used. If the flame dies with greenish chlorine left, press Spark again', rows:[['hydrogen', 8], ['chlorine', 6]], spark:true},
+     {say:'(2) add water: hydrogen chloride dissolves and gives its proton to water, HCl + H₂O → H₃O⁺ + Cl⁻. That is hydrochloric acid', add:[['water', 30]]},
+     {say:'(3) neutralise it with exactly enough sodium hydroxide, one for every H₃O⁺: H₃O⁺ + OH⁻ → 2H₂O, leaving salt water', take:'gas', add:[['sodium hydroxide', 1, 'H3O+']]},
+     {say:'(4) add silver nitrate, one for every chloride: Ag⁺ + Cl⁻ → AgCl, a white solid. The chloride that came from the chlorine gas is still there', add:[['silver nitrate', 1, 'Cl-']]},
+     {say:'(5) filter off the silver chloride', take:'solid'}],
+   end:'H₂ + Cl₂ gave 2HCl; in water it was hydrochloric acid; sodium hydroxide neutralised it to salt water; and silver nitrate took the chloride out as silver chloride, leaving sodium nitrate.'},
+  {name:'Ammonia: drive it off, catch it', intro:'The test for an ammonium salt. Warm it with alkali and ammonia comes off; catch the gas with hydrogen chloride as a white smoke of ammonium chloride; then do it again.',
+   steps:[{say:'(1) ammonium chloride and sodium hydroxide, warmed: NH₄⁺ + OH⁻ → NH₃ + H₂O. Ammonia dissolves in cold water, but warm it and it comes off as a gas', rows:[['ammonium chloride', 5], ['sodium hydroxide', 5], ['water', 24]], K:350},
+     {say:'(2) collect the gas and meet it with hydrogen chloride: NH₃ + HCl → NH₄Cl, the white smoke you see when the two bottles are opened side by side', take:'keepgas', K:298, add:[['hydrogen chloride', 1, 'NH3']]},
+     {say:'(3) dissolve the ammonium chloride, add sodium hydroxide and warm it: ammonia comes off again. Nothing was lost: the same nitrogen went round', add:[['water', 24], ['sodium hydroxide', 1, 'N atoms']], K:350}],
+   end:()=>{ let nh3 = 0, nh4 = 0; mixUnits().forEach(u=>{ const k = mixKey(u); if(k === 'NH3|0' || k === 'H3N|0') nh3++; if(/^(ClH4N|H4N|NH4)/.test(k)) nh4++; });
+     return 'Ammonia on the bench at the end: '+nh3+(nh4 ? ', and '+nh4+' ammonium still to react' : '')+'. NH₄⁺ + OH⁻ → NH₃ + H₂O both times, and NH₃ + HCl → NH₄Cl between.'; }}
 ];
 /* ---------- A plan of steps, your own or one of the routes ----------
    Step 1 is what goes in; each step after it says what comes out (a gas, a solid, the solution),
@@ -16007,6 +16031,7 @@ function mixPlanRun(){
   MIX.route = {name:P.name, intro:P.intro, end:P.end, steps:P.steps.map((st, i)=>Object.assign({}, st, {add:keep(st.add), say:mixPlanSay(st, i)}))};
   MIX.rstep = 0; MIX.steps = []; MIX.shelf = [];
   MIX.cuStart = L3.atoms.filter(x=>EL[x.e].sym === 'Cu').length;   /* for the copper cycle's percentage recovered */
+  if(s0.spark) L3.sparkAt = (L3.simT||0) + 1.5;   /* a first step can be sparked too (hydrogen and chlorine) */
   labRender(); const m = el('mxMsg'); if(m) m.innerHTML = '<b>Step 1:</b> '+MIX.route.steps[0].say+'.'+(MIX.route.steps.length > 1 ? ' Press <b>Step 2</b> when it has settled.' : '');
 }
 function mixRoute(i){ MIX.mode = 'multi'; mixRoutePick(i); mixPlanRun(); }
@@ -16033,7 +16058,7 @@ function mixRouteNext(){
       const N = md === 'made' ? Math.round(+k * mixMadeIn(+sN || 1, ref)) : ref != null ? Math.round(+k * mixCountOf(ref)) : typeof k === 'function' ? k(cnt) : mixAmtN(n, k);
       if(N > 0){ if(mixAddNext(n, N) !== false) MIX.chain = true; } else none.push(ref != null ? 'no '+ref+(md === 'made' ? ' made in step '+sN : '')+' to multiply, so no '+n : 'no '+n); }); } finally { MIX.chain = false; }
   if(st.temp && st.K){ MIX.chain = !!(st.take || (st.add || []).length); try{ mixSetTemp(st.K); } finally { MIX.chain = false; } }
-  if(st.spark) setTimeout(()=>{ if(LAB.kind === 'mix') mixSpark(); }, 1200);
+  if(st.spark) L3.sparkAt = (L3.simT||0) + 1.2;   /* on the bench's own clock, once what was added has settled in */
   labRender(); const m = el('mxMsg'); if(m) m.innerHTML = '<b>Step '+(MIX.rstep + 1)+':</b> '+st.say+'.'+(MIX._xs.length ? ' <span class="mx-xnote">'+MIX._xs.join('; ')+'</span>' : '')+(none.length ? ' ('+escH(none.join('; '))+' added.)' : '');
 }
 /* a spark in the middle of the box: a hot spot that splits a few molecules into radicals */
@@ -21807,6 +21832,58 @@ function l3SnapIn(p, q){
    molecule that already holds an oxygen is finished in one go, with the oxygen it needs
    taken from the O2, O or OH beside it. Every atom is kept: the hydrogens leave as water,
    and whatever is over is left as OH, H or O radicals that carry the flame on. */
+/* Carbonic acid and carbon dioxide in water. H2CO3 lasts a fraction of a second before it falls apart into CO2 and
+   water (that is the fizz when acid meets a carbonate: CaCO3 + 2HCl -> CaCl2 + CO2 + H2O), and the CO2, hardly soluble,
+   bubbles out. The other way, CO2 meeting a hydroxide ion is taken in as hydrogencarbonate (CO2 + OH- -> HCO3-), the
+   OH- on the next pulls its proton off as carbonate, and calcium carbonate comes out: why limewater turns milky.
+   Both are proton and bond shuffles the bench cannot follow atom by atom, so they are done here, with the real
+   enthalpies: H2CO3(aq) -> CO2(g) + H2O(l) +20 kJ/mol (it takes in a little heat); CO2(aq) + OH-(aq) -> HCO3-(aq) -48. */
+function l3Carbonic(dt){
+  L3.co3T = (L3.co3T||0) + dt; if(L3.co3T < 0.2) return; L3.co3T = 0;
+  const sym = a => EL[a.e].sym, nbO = c => l3Bonds(c).filter(b=>b.type === 'covalent').map(b=>[b, l3Find(l3Other(b, c.id))]).filter(([, o])=>o && sym(o) === 'O');
+  const hOf = o => l3Bonds(o).filter(b=>b.type === 'covalent').map(b=>l3Find(l3Other(b, o.id))).filter(x=>x && sym(x) === 'H');
+  for(const c of L3.atoms){
+    if(sym(c) !== 'C' || c.ion || (c.fq||0)) continue;
+    const os = nbO(c); if(l3Bonds(c).length !== os.length) continue;
+    /* H2CO3: three oxygens, two of them OH, nothing else on the molecule */
+    if(os.length === 3){
+      const oh = os.filter(([b, o])=>b.order === 1 && !(o.fq||0) && hOf(o).length === 1 && l3Bonds(o).length === 2), dbl = os.find(([b])=>b.order === 2);
+      if(oh.length !== 2 || !dbl || Math.random() > 0.35) continue;
+      const [[b1, o1], [b2, o2]] = oh, h2 = hOf(o2)[0], bh = l3Bonds(o2).find(b=>l3Other(b, o2.id) === h2.id);
+      /* O1 leaves with its H and takes O2's: water. O2 is left doubly bonded to the carbon: CO2 */
+      L3.bonds.splice(L3.bonds.indexOf(b1), 1); L3.bonds.splice(L3.bonds.indexOf(bh), 1);
+      b2.order = 2; b2.energy = bondEnthalpy('C', 'O', 2); L3.bv = (L3.bv||0) + 1;
+      l3Bond(o1, h2, 1); h2.x = o1.x + (h2.x - o2.x)*0.3; h2.y = o1.y + (h2.y - o2.y)*0.3; h2.z = o1.z + (h2.z - o2.z)*0.3; l3SnapIn(o1, h2);
+      o1.x += (o1.x - c.x)*0.3; o1.y += (o1.y - c.y)*0.3; o1.z += (o1.z - c.z)*0.3;
+      [c, o1, o2, h2, dbl[1]].forEach(a=>{ a.cool = Math.max(a.cool||0, 0.5); });
+      l3Kick(c, o1, -20);
+      L3.co3Noted = L3.co3Noted || {};
+      const meta = L3.co3Noted.h2co3 ? null : (L3.co3Noted.h2co3 = true, {c:'acid', title:'Carbonic acid falls apart: the fizz',
+        eq:'H₂CO₃(aq) → CO₂(g) + H₂O(l)   ΔH +20 kJ/mol',
+        why:'An acid on a carbonate makes carbonic acid, and carbonic acid lasts only a fraction of a second: it splits into water and carbon dioxide. Carbon dioxide hardly dissolves, so it comes out as bubbles. That is the test for a carbonate: add acid, and a gas comes off that turns limewater milky.'});
+      l3Note(20, 'carbonic acid split into CO₂ and water', c, o1, meta);
+      continue;
+    }
+    /* CO2 in water meeting a hydroxide ion: hydrogencarbonate */
+    if(os.length === 2 && os.every(([b])=>b.order === 2)){
+      let oh = null, bd = 400;
+      /* a hydroxide ion, free or in solid calcium hydroxide (limewater's undissolved part reacts too) */
+      for(const o of L3.atoms){ if(sym(o) !== 'O' || o.fq !== -1 || o.ion) continue; const bs = l3Bonds(o).filter(b=>b.type !== 'ionic'); if(bs.length !== 1 || bs[0].type !== 'covalent' || !hOf(o).length) continue;
+        const d = Math.hypot(o.x - c.x, o.y - c.y, o.z - c.z); if(d < bd){ bd = d; oh = o; } }
+      if(!oh || Math.random() > 0.5) continue;
+      const [b1, o1] = os[0];
+      b1.order = 1; b1.energy = bondEnthalpy('C', 'O', 1); l3SetFq(o1, -1); l3SetFq(oh, 0);
+      l3Bond(c, oh, 1); l3SnapIn(c, oh); L3.bv = (L3.bv||0) + 1;
+      [c, oh, o1, os[1][1]].forEach(a=>{ a.cool = Math.max(a.cool||0, 0.5); });
+      l3Kick(c, oh, 48);
+      L3.co3Noted = L3.co3Noted || {};
+      const meta = L3.co3Noted.hco3 ? null : (L3.co3Noted.hco3 = true, {c:'acid', title:'Carbon dioxide taken in by an alkali',
+        eq:'CO₂(aq) + OH⁻(aq) → HCO₃⁻(aq)   ΔH −48 kJ/mol',
+        why:'Carbon dioxide is an acidic oxide: a hydroxide ion bonds to its carbon and makes hydrogencarbonate. Another hydroxide takes its proton, leaving carbonate, and with calcium ions about, calcium carbonate comes out as a fine white solid. That is why limewater turns milky.'});
+      l3Note(-48, 'CO₂ took in OH⁻', c, oh, meta);
+    }
+  }
+}
 function l3FlameFinish(dt){
   L3.ffT = (L3.ffT||0) + dt; if(L3.ffT < 0.25) return; const step = L3.ffT; L3.ffT = 0;
   /* a lit flame keeps itself going while it has fuel, oxygen and radicals to carry the chain */
@@ -21814,7 +21891,7 @@ function l3FlameFinish(dt){
     let rad = 0, o2 = 0, fuel = 0;
     for(const b of L3.bonds){ if(b.type !== 'covalent') continue; const p = l3Find(b.a), q = l3Find(b.b); if(!p || !q) continue;
       const k = EL[p.e].sym+EL[q.e].sym;
-      if(k === 'OO' && l3Bonds(p).length === 1 && l3Bonds(q).length === 1) o2++;
+      if((k === 'OO' || (k === 'ClCl' || k === 'BrBr' || k === 'FF') && l3Bonds(p).length === 1 && l3Bonds(q).length === 1) && l3Bonds(p).length === 1 && l3Bonds(q).length === 1) o2++;
       else if(k === 'HH' || k === 'CH' || k === 'HC') fuel++; }
     for(const a of L3.atoms){ if(!a.ion && !(a.fq||0) && !l3Metal(a) && l3Free(a) > 0 && !(a.nW >= 0.5)){ rad++; if(rad > 0) break; } }
     const quenched = (L3.quenchT||0) > (L3.simT||0);
@@ -21960,6 +22037,8 @@ function l3CanBurn(){
   for(const b of L3.bonds){ if(b.type !== 'covalent') continue; const p = l3Find(b.a), q = l3Find(b.b); if(!p || !q || (p.nW||0) >= 0.5 || (q.nW||0) >= 0.5) continue;
     const k = EL[p.e].sym+EL[q.e].sym;
     if(k === 'OO' && l3Bonds(p).length === 1 && l3Bonds(q).length === 1) o2++;
+    /* chlorine (or bromine) burns hydrogen too: a spark splits X2 and the chain X + H2 -> HX + H, H + X2 -> HX + X runs */
+    else if((k === 'ClCl' || k === 'BrBr' || k === 'FF') && l3Bonds(p).length === 1 && l3Bonds(q).length === 1) o2++;
     else if(k === 'HH' || k === 'CH' || k === 'HC') fuel++;
     if(o2 && fuel) return true; }
   return false;
@@ -21977,7 +22056,8 @@ function l3Ignite(c, r){
   /* split up to four small molecules, nearest the spark first */
   const seen = new Set(); let split = 0;
   /* the channel runs on through the gas: the nearest few molecules */
-  const dC = a => Math.hypot(a.x-c.x, a.y-c.y, a.z-c.z), isO2 = a => EL[a.e].sym === 'O' && l3Bonds(a).length === 1 && l3Bonds(a)[0].order === 2;
+  const dC = a => Math.hypot(a.x-c.x, a.y-c.y, a.z-c.z), isO2 = a => (EL[a.e].sym === 'O' && l3Bonds(a).length === 1 && l3Bonds(a)[0].order === 2) ||
+    (/^(Cl|Br|F)$/.test(EL[a.e].sym) && l3Bonds(a).length === 1 && (l3Find(l3Other(l3Bonds(a)[0], a.id))||{}).e === a.e);
   const near2 = A.filter(a=>dC(a) < Math.max(r*2.4, 700)).sort((a, b)=>dC(a) - dC(b));
   /* fuel and oxygen in turn: the fuel's fragments and the O atoms each start chains */
   const fu = near2.filter(a=>!isO2(a)), ox = near2.filter(isO2), byD = [];
@@ -23084,6 +23164,7 @@ function l3GravPrep(dt){
     for(const x of u) if(par.has(x.id) && pool.has(find(x.id))) inP = true;
     return [k ? n/k : 0, inP]; };
   const solvent = !!L3.solvent;
+  const hasOH = A.some(o=>{ if(sym(o) !== 'O' || o.fq !== -1 || o.ion) return false; const cv = l3Bonds(o).filter(b=>b.type === 'covalent'); return cv.length === 1 && sym(l3Find(l3Other(cv[0], o.id))||o) === 'H'; });
   const stir = !L3.mix ? 0 : L3.mixPow === 'vigorous' ? 0.05 : L3.mixPow === 'custom' ? Math.min(1, Math.max(0.03, 0.3/Math.max(0.1, l3StirS()))) : 0.3;
   for(const u of units){
     let a = 0;
@@ -23104,9 +23185,15 @@ function l3GravPrep(dt){
         const M = u.reduce((t, x)=>t + l3Mass(x), 0), hal = u.filter(x=>/^(F|Cl|Br|I)$/.test(sym(x))).reduce((t, x)=>t + l3Mass(x), 0);
         const hb = u.some(x=>/^(O|N)$/.test(sym(x)) && l3Bonds(x).some(b=>b.type === 'covalent' && sym(l3Find(l3Other(b, x.id))) === 'H'));
         ph = [60 + 3.3*M, hb ? 1.0 : 0.68 + 1.6*hal/M, hb ? 1 : 0]; }
-      const [bp, rl, sol] = ph;
+      let [bp, rl, sol] = ph;
+      /* an alkali soaks up carbon dioxide (CO2 + OH- -> HCO3-): with hydroxide in the water, CO2 is drawn into it, as when it is bubbled through limewater */
+      const absorbed = k === 'CO2|0' && hasOH;
       if(k === 'H2O|0'){ rho = T > 373 ? rhoM : 1.0; kind = 'water'; }
-      else if(T > bp){ rho = sol && inL ? rhoM : 0.0012; kind = sol && inL ? 'dissolved' : 'gas'; if(!inL) rho = rhoM; }   /* a gas in the gas just mixes */
+      /* a gas that dissolves (ammonia, hydrogen chloride) stays in cold water; warmed, its solubility falls and it comes off:
+         that is how ammonia is driven out of ammonium chloride and alkali */
+      else if(absorbed){ rho = rhoM; kind = 'dissolved'; }   /* drawn down into the alkali, and held there */
+      else if(T > bp){ const stays = sol && inL && !(T >= 330 && T > bp + 80);
+        rho = stays ? rhoM : 0.0012; kind = stays ? 'dissolved' : 'gas'; if(!inL) rho = rhoM; }   /* a gas in the gas just mixes */
       else { rho = sol && inL ? rhoM : rl; kind = sol && inL ? 'dissolved' : 'liquid'; }
     }
     /* the liquid itself, and what is dissolved in it, rests in the pool; outside the pool (a drop, a lone vapour molecule) it falls */
@@ -23835,6 +23922,8 @@ function l3Step(dt){
   A.forEach(a=>{ const t = l3Temp(a); a.Ts = a.Ts == null ? t : a.Ts + (t - a.Ts)*Math.min(1, dt*1.2); });
   if(A.length){ let T = 0; A.forEach(a=>T += l3Temp(a)); L3.Tkin += (T/A.length - L3.Tkin)*Math.min(1, dt*2); }
   if(L3.flameK) l3FlameFinish(dt);
+  l3Carbonic(dt);
+  if(L3.sparkAt != null && (L3.simT||0) >= L3.sparkAt){ L3.sparkAt = null; if(typeof LAB !== 'undefined' && LAB.kind === 'mix' && typeof mixSpark === 'function') mixSpark(); }
   if(L3.cat) l3Catalyse(dt);
   l3LoneH(dt);
   /* spare capacity on both ends turns a single bond double, then triple */
@@ -28319,8 +28408,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 216;
+const VERSION = 217;
 const CHANGELOG = [
+  [217, 'Three new multi-step labs in Mix. The limestone test: acid on limestone gives off CO\u2082, the gas turns limewater milky, and the chalk it makes fizzes again in acid. Make hydrochloric acid, then test it: hydrogen and chlorine exploded with a spark, the HCl dissolved, neutralised, and the chloride shown with silver nitrate. Ammonia, drive it off and catch it: warm an ammonium salt with alkali, catch the ammonia as a white smoke of ammonium chloride, and get it back again. New chemistry behind them: carbonic acid falls apart into CO\u2082 and water (the fizz), an alkali soaks up CO\u2082 as hydrogencarbonate and carbonate (limewater), a spark sets off hydrogen with chlorine or bromine as well as oxygen, and ammonia and hydrogen chloride come out of hot water and count as gases once they are out. A spark in a lab step now runs on the bench clock, and a first step can be sparked too.'],
   [216, 'Big mixes run far faster (a 450-atom beaker went from about 18 to 67 frames a second). Most neighbouring pairs in a beaker are two atoms that can neither bond nor react, water against water, and each was still taken through every reaction check; they now go straight to the forces between molecules. The chemistry is unchanged.'],
   [215, 'A switch for the charge badges on ions (the +, 2+ and \u00bd\u2212 bubbles): Ion charge badges under Show on the molecules, and Ion charges in the Display menu. Off, an ion keeps only its soft red or blue tint.'],
   [214, 'Fixed a crash in the new gravity when three metal atoms clumped together.'],
