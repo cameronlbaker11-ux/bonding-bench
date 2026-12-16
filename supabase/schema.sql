@@ -190,3 +190,16 @@ revoke execute on function public.join_class(text) from public, anon;
 revoke execute on function public.delete_me() from public, anon;
 grant execute on function public.join_class(text) to authenticated;
 grant execute on function public.delete_me() to authenticated;
+
+-- Table access for signed-in users. Newer Supabase projects no longer grant this automatically,
+-- so without it every request fails with "permission denied for table ...". The row-level
+-- security policies above still decide which rows each person can see or change.
+grant usage on schema public to authenticated;
+grant select on public.profiles to authenticated;
+grant update (name) on public.profiles to authenticated;
+grant select, insert, update, delete on public.classes to authenticated;
+grant select, delete on public.members to authenticated;
+grant select, insert, update, delete on public.assignments to authenticated;
+grant select, insert, update on public.progress to authenticated;
+grant execute on function public.teaches(uuid), public.in_class(uuid), public.is_teacher(),
+  public.teaches_student(uuid), public.class_of(uuid) to authenticated;
