@@ -11101,7 +11101,7 @@ Object.assign(SKILLS, {
       'A buffer needs a weak acid and its conjugate base (or a weak base and its conjugate acid) in similar amounts: one mops up added OH⁻, the other added H⁺. A strong acid’s conjugate base (Cl⁻) is too weak to take protons back.');
     const [nm, pKa] = qPick([['acetic acid / acetate', 4.76],['formic acid / formate', 3.75],['ammonium / ammonia', 9.25],['dihydrogen phosphate / hydrogen phosphate', 7.21],['carbonic acid / hydrogen carbonate', 6.35]]);
     const r = qPick([0.1, 0.5, 1, 2, 10]), pH = pKa + Math.log10(r);
-    return qMake('buffer', 'A '+nm+' buffer has [base]/[acid] = '+r+'. The acid’s pKa is '+pKa+'. What is its pH?', qN(pH, 2), [qN(pKa - Math.log10(r), 2), qN(pKa*r, 2), qN(pKa, 2)].filter(v=>v !== qN(pH, 2)),
+    return qMake('buffer', 'A '+nm+' buffer has [base]/[acid] = '+r+'. The acid’s pKa is '+pKa+'. What is its pH?', qN(pH, 2), [qN(pKa - Math.log10(r), 2), qN(pKa*r, 2), qN(pKa, 2), qN(pKa + 1, 2), qN(14 - pKa, 2), qN(pKa - 1, 2)].filter(v=>v !== qN(pH, 2)),   /* at a ratio of 1 the first three all equal the answer */
       'Henderson–Hasselbalch: pH = pKa + log([base]/[acid]) = '+pKa+' + log '+r+' = '+qN(pH, 2)+'.'+(r === 1 ? ' With equal amounts the pH is just the pKa.' : ''));
   }},
   titration:{name:'Titrations', g(){
@@ -15817,7 +15817,7 @@ function mixStepsHTML(){
   const S = MIX.steps || [], R = MIX.route || null, n = S.length + 1;
   const log = S.length ? '<ol class="mx-steplog">'+S.map((x, i)=>'<li><b>'+(i + 1)+'</b><span>'+x.eq+'</span><em>then '+escH(x.then)+'</em></li>').join('')+'</ol>' : '';
   const next = R && MIX.rstep < R.steps.length - 1 ? '<div class="mx-route"><span><b>Next:</b> '+R.steps[MIX.rstep + 1].say+'</span><button type="button" class="gm-btn gm-go" data-lb="mxroute:next">Step '+(MIX.rstep + 2)+' ›</button></div>'
-    : R && R.steps.length > 1 ? '<div class="mx-route"><span><b>All '+R.steps.length+' steps done.</b> '+(R.end || 'Change the plan above and run it again, or carry on by hand below.')+'</span></div>' : '';
+    : R && R.steps.length > 1 ? '<div class="mx-route"><span><b>All '+R.steps.length+' steps done.</b> '+((typeof R.end === 'function' ? R.end() : R.end) || 'Change the plan above and run it again, or carry on by hand below.')+'</span></div>' : '';
   return '<div class="mx-steps"><div class="mx-stephead"><b>Step '+n+'</b><span>'+(R ? escH(R.name) : 'Take something out or add something new, and carry on from what you made.')+'</span></div>'+log+next+
     '<div id="mxTake">'+mixTakeHTML()+'</div>'+
     '<div class="mx-addnext"><input type="text" id="mxNextName" list="mxNames" placeholder="add next, e.g. silver nitrate" aria-label="What to add next">'+((MIX.unit||'n') === 'n' ? '<input type="number" id="mxNextN" min="1" max="60" value="4" aria-label="How many molecules">' : '<span class="mx-amt"><input type="number" id="mxNextN" min="0" step="any" value="" placeholder="?" aria-label="How much"><small>'+(MIX.unit === 'g' ? 'g' : 'mol')+'</small></span>')+'<button type="button" class="gm-btn" data-lb="mxaddnext">Add</button></div></div>';
@@ -15852,11 +15852,17 @@ const MIX_ROUTES = [
      {say:'add silver nitrate to the salt solution: a white solid means chloride', add:[['silver nitrate', 5]]},
      {say:'filter off the silver chloride', take:'solid'}],
    end:'H⁺ + OH⁻ made water, then Ag⁺ + Cl⁻ came out as silver chloride, leaving sodium nitrate in solution.'},
-  {name:'The copper cycle', intro:'Copper goes round: a blue solid, back into solution with acid, then copper metal again with zinc.',
-   steps:[{say:'Copper(II) sulfate with sodium hydroxide', rows:[['copper(II) sulfate', 3], ['sodium hydroxide', 6], ['water', 36]]},
-     {say:'keep the blue copper(II) hydroxide, then dissolve it in acid', take:'keepsolid', add:[['water', 30], ['hydrochloric acid', 6]]},
-     {say:'drop in zinc to bring the copper back as metal', add:[['zinc', 3]]}],
-   end:'Cu²⁺ → Cu(OH)₂ → Cu²⁺ → Cu: the same copper atoms all the way round.'}
+  {name:'The copper cycle', intro:'The classic lab: copper metal goes round five reactions and comes back as copper. Cu \u2192 Cu(NO\u2083)\u2082 \u2192 Cu(OH)\u2082 \u2192 CuO \u2192 CuSO\u2084 \u2192 Cu. How much do you get back?',
+   steps:[{say:'(1) copper in nitric acid: Cu + 4HNO\u2083 \u2192 Cu(NO\u2083)\u2082 + 2NO\u2082 + 2H\u2082O. The copper dissolves, the liquid turns blue and brown NO\u2082 comes off', rows:[['copper', 3], ['nitric acid', 14], ['water', 36]]},
+     {say:'(2) let the NO\u2082 off, then add sodium hydroxide: Cu(NO\u2083)\u2082 + 2NaOH \u2192 Cu(OH)\u2082 + 2NaNO\u2083, a pale blue solid. Two for every Cu\u00b2\u207a are needed; three are added, plus two for the acid left over, so the copper all comes out. Give it a minute', take:'gas', add:[['sodium hydroxide', 3, 'Cu atoms', 'now'], ['sodium hydroxide', 2]]},
+     {say:'(3) heat it: Cu(OH)\u2082 \u2192 CuO + H\u2082O. The blue solid turns black', K:360},
+     {say:'(4) let the CuO settle, pour off the liquid (it takes the nitrate with it: left in, nitrate and acid would make nitric acid again and attack the copper at the end), cool, and add sulfuric acid: CuO + H\u2082SO\u2084 \u2192 CuSO\u2084 + H\u2082O. The black solid dissolves and the solution goes blue. Any copper still dissolved is poured away and lost', take:'keepsolid', K:298, add:[['water', 30], ['sulfuric acid', 1, 'Cu atoms', 'now'], ['sulfuric acid', 1]]},
+     {say:'(5) add zinc: Zn + CuSO\u2084 \u2192 ZnSO\u2084 + Cu. Red-brown copper comes back and the blue fades. A little more zinc than copper, so none is left in solution', add:[['zinc', 1.5, 'Cu atoms', 'now']]},
+     {say:'(6) the zinc left over: add more sulfuric acid, Zn + H\u2082SO\u2084 \u2192 ZnSO\u2084 + H\u2082. It fizzes away as hydrogen', add:[['sulfuric acid', 3]]},
+     {say:'(7) let the hydrogen off and filter: what is left is the copper you got back', take:'gas'}],
+   end:()=>{ let cu = 0; mixUnits().forEach(u=>{ if(u.length && u.every(a=>EL[a.e].sym === 'Cu' && !a.ion)) cu += u.length; });
+     const n0 = MIX.cuStart || 3, pc = Math.round(100*cu/n0);
+     return 'Copper recovered: '+cu+' of '+n0+' atoms ('+pc+'%). '+(pc >= 100 ? 'All of it: atoms are neither made nor destroyed, so in an ideal run every copper atom comes back.' : 'In theory every atom comes back; here some is still in solution or caught in another solid. In a real lab you lose a few percent at each step, to splashing and to filtering.'); }}
 ];
 /* ---------- A plan of steps, your own or one of the routes ----------
    Step 1 is what goes in; each step after it says what comes out (a gas, a solid, the solution),
@@ -15866,6 +15872,8 @@ const mixPlanBlank = () => ({name:'Your own plan', own:true, steps:[{rows:[['', 
 /* x in "a \u00d7 x": how many of a product are on the bench right now (molecules or formula units).
    The product can be named as it is in the tally (H2, Cu(OH)2, Cl-) or by name (hydrogen). */
 function mixRefMatch(ref){
+  /* "Cu atoms", "copper atoms": every atom of the element, whatever it is in now */
+  const atomsOnly = /\s+atoms?$/i.test(String(ref||'').trim()); if(atomsOnly) ref = String(ref).trim().replace(/\s+atoms?$/i, '');
   const SUP = '\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079', SUB = '\u2080\u2081\u2082\u2083\u2084\u2085\u2086\u2087\u2088\u2089';
   const norm = t => String(t||'').replace(/[\u2070-\u2089\u00b9\u00b2\u00b3]/g, d=>{ const i = SUP.indexOf(d); if(i >= 0) return ''+i; const j = SUB.indexOf(d); if(j >= 0) return ''+j; return d === '\u207a' ? '+' : d === '\u207b' ? '-' : ''; })
     .replace(/\s*\(s\)$/i, '').replace(/^HO(?=[^a-zA-Z0-9]|$)/, 'OH').replace(/\s+/g, ' ').trim().toLowerCase();
@@ -15882,12 +15890,12 @@ function mixRefMatch(ref){
   const r = String(ref||'').trim(), es = BY_SYM[r] || EL.find(e=>e.name.toLowerCase() === r.toLowerCase()) || (r.length <= 2 && BY_SYM[capFirst(r.toLowerCase())]) || null;
   const el = es ? es.sym : null;
   const atoms = k => { if(!el) return 0; let n = 0; k.split('|')[0].replace(/([A-Z][a-z]?)(\d*)/g, (m, sy, d)=>{ if(sy === el) n += +(d || 1); return m; }); return n; };
-  return {t1, t2, atoms, el};
+  return {t1, t2, atoms, el, atomsOnly:atomsOnly && !!el};
 }
 /* how much of what was named is in a list of {k, L, c}: exact first, then close, then counted by element */
 function mixRefSum(list, ref){
   const M = mixRefMatch(ref);
-  for(const [tier, f] of [['exact', M.t1], ['close', M.t2]]){ let n = 0; const who = []; list.forEach(e=>{ if(f(e.k, e.L)){ n += e.c; who.push(e); } }); if(n > 0) return {n, tier, who}; }
+  if(!M.atomsOnly) for(const [tier, f] of [['exact', M.t1], ['close', M.t2]]){ let n = 0; const who = []; list.forEach(e=>{ if(f(e.k, e.L)){ n += e.c; who.push(e); } }); if(n > 0) return {n, tier, who}; }
   if(M.el){ let n = 0; const who = []; list.forEach(e=>{ const a = M.atoms(e.k); if(a){ n += a*e.c; who.push(e); } }); if(n > 0) return {n, tier:'element', who, el:M.el}; }
   return {n:0, tier:null, who:[]};
 }
@@ -15993,11 +16001,12 @@ function mixPlanRun(){
   const keep = L => (L || []).filter(r=>r[3] === 'back' || (String(r[0]).trim() && (typeof r[1] === 'function' || +r[1] > 0) && (r[2] == null || String(r[2]).trim())));
   const s0 = P.steps[0], rows = keep(s0.rows), msg = el('mxMsg');
   if(!rows.length){ if(msg) msg.textContent = 'Step 1 needs at least one substance and an amount.'; return; }
-  MIX.rows = rows.map(r=>r.slice(0, 2)); if(s0.K) MIX.K = s0.K; MIX.goal = null; MIX.custom = false; MIX.started = false;
+  MIX.rows = rows.map(r=>r.slice(0, 2)); if(s0.K) MIX.K = s0.K; else if(P.from != null) MIX.K = 298; MIX.goal = null;   /* a ready-made route starts at room temperature */ MIX.custom = false; MIX.started = false;
   if(MIX.crowd === 'crowd') MIX.crowd = 'normal';   /* dealt out that tight, the collisions split water into radicals */
   mixReact(); if(!MIX.started) return;
   MIX.route = {name:P.name, intro:P.intro, end:P.end, steps:P.steps.map((st, i)=>Object.assign({}, st, {add:keep(st.add), say:mixPlanSay(st, i)}))};
   MIX.rstep = 0; MIX.steps = []; MIX.shelf = [];
+  MIX.cuStart = L3.atoms.filter(x=>EL[x.e].sym === 'Cu').length;   /* for the copper cycle's percentage recovered */
   labRender(); const m = el('mxMsg'); if(m) m.innerHTML = '<b>Step 1:</b> '+MIX.route.steps[0].say+'.'+(MIX.route.steps.length > 1 ? ' Press <b>Step 2</b> when it has settled.' : '');
 }
 function mixRoute(i){ MIX.mode = 'multi'; mixRoutePick(i); mixPlanRun(); }
@@ -16350,24 +16359,31 @@ function mixUnits(){
    formula units if four OH- sit on two Cu2+. A contact not yet in the right ratio stays as ions */
 function mixSolids(units){
   const ui = new Map(); units.forEach((u, i)=>u.forEach(a=>ui.set(a.id, i)));
-  const par = units.map((_, i)=>i), f = i => { while(par[i] !== i) i = par[i] = par[par[i]]; return i; };
-  const pptOf = new Map();
+  const inS = new Set(), kinds = new Map();
   for(const b of L3.bonds){ if(b.type !== 'ionic') continue; const p = l3Find(b.a), q = l3Find(b.b), pp = l3Ppt(p, q); if(!pp) continue;
-    const i = ui.get(p.id), j = ui.get(q.id); if(i == null || j == null || i === j) continue; par[f(i)] = f(j); pptOf.set(i, pp); pptOf.set(j, pp); }
-  if(!pptOf.size) return units;
-  const comp = new Map(); units.forEach((u, i)=>{ const r = f(i); if(!comp.has(r)) comp.set(r, []); comp.get(r).push(i); });
-  const out = [];
-  for(const idx of comp.values()){
-    const pp = idx.length > 1 && pptOf.get(idx[0]);
-    const qOf = i => units[i].reduce((t, a)=>t + (a.ion||0) + (a.fq||0), 0);
-    const cat = pp ? idx.filter(i=>qOf(i) === pp.z) : [], an = pp ? idx.filter(i=>qOf(i) === pp.aq) : [];
-    if(!pp || cat.length + an.length !== idx.length || cat.length*pp.y !== an.length*pp.x){ idx.forEach(i=>out.push(units[i])); continue; }
-    for(let k = 0; k < cat.length/pp.x; k++){
-      const u = [].concat(...cat.slice(k*pp.x, (k+1)*pp.x).map(i=>units[i]), ...an.slice(k*pp.y, (k+1)*pp.y).map(i=>units[i]));
+    const i = ui.get(p.id), j = ui.get(q.id); if(i == null || j == null || i === j) continue; inS.add(i); inS.add(j); kinds.set(pp.k, pp); }
+  if(!inS.size) return units;
+  /* every clump of the same solid is one precipitate, and one clump can hold two: half-heated copper(II)
+     hydroxide is CuO here and Cu(OH)2 there. All the ions in contact are pooled, and whole formula units
+     are counted out, the least soluble solid first; what is left over is still counted as ions */
+  const out = units.filter((u, i)=>!inS.has(i));
+  const qOf = u => u.reduce((t, a)=>t + (a.ion||0) + (a.fq||0), 0);
+  const anOf = u => { for(const a of u){ const k = (a.ion < 0 || a.asite) ? l3AnK(a) : null; if(k) return k; } return null; };
+  let left = [...inS].map(i=>units[i]);
+  for(const pp of [...kinds.values()].sort((a, b)=>a.ksp - b.ksp)){
+    const [ck, ak] = pp.k.split('|'), cs = ck.replace(/\d/g, '');
+    const cat = left.filter(u=>u.length === 1 && EL[u[0].e].sym === cs && qOf(u) === pp.z), an = left.filter(u=>qOf(u) === pp.aq && anOf(u) === ak);
+    const nf = Math.min(Math.floor(cat.length/pp.x), Math.floor(an.length/pp.y)); if(!nf) continue;
+    const used = new Set();
+    for(let k = 0; k < nf; k++){
+      const pick = cat.slice(k*pp.x, (k+1)*pp.x).concat(an.slice(k*pp.y, (k+1)*pp.y)); pick.forEach(u=>used.add(u));
+      const u = [].concat(...pick);
       if(typeof MIX !== 'undefined' && MIX.names) MIX.names.set(mixKey(u), {f:pp.f+' (s)', n:pp.n});
       u.solid = pp; out.push(u);
     }
+    left = left.filter(u=>!used.has(u));
   }
+  left.forEach(u=>out.push(u));
   return out;
 }
 /* what is sitting on the catalyst just now: H, O and OH held on the metal */
@@ -21389,6 +21405,8 @@ function l3MetalReact(dt){
       if(!b && l3Free(x, a) <= 0) continue;
       /* the pair's own temperature, as for any bond breaking */
       const Tl = Math.max(kelvin(), ((a.Ts||0) + (x.Ts||0))/2);
+      /* zinc, iron or manganese in liquid water: no reaction (they need steam, Zn + H2O(g) -> ZnO + H2); in acid it is the H+ that reacts */
+      if(kind === 'water' && EL[a.e].gcol >= 3 && EL[a.e].gcol <= 12 && kelvin() < 500 && l3BenchWet()) continue;   /* the bath's temperature: the local jolt of a reaction nearby is not steam */
       const Ea = Ea0*(kind === 'halogen' ? 0.7 : kind === 'oxygen' ? 0.9 : 1)*(l3InCat(a) ? 0.72 : 1);
       if(Math.random() > 20*Math.exp(-(Ea/3.4)/(R*Tl))*dt) continue;
       const sX0 = species3D(x);
@@ -21506,16 +21524,19 @@ function l3Redox(dt){
      to Mg2+. So an ion still short of its usual charge (1 for group 1, 3 for aluminium's group,
      2 for the rest) keeps reacting until it gets there */
   const capOf = m => { const g = EL[m.e].gcol; return g === 1 ? 1 : g === 13 ? 3 : 2; };
+  /* in water a metal atom stands for a piece of the metal, far bigger than one atom: what is one water away reaches it */
+  const wetR = l3BenchWet() ? 280 : 0;
   for(const m of A){
     if(!l3Metal(m) && !(m.ion > 0 && isMetal(EL[m.e]) && m.ion < capOf(m) && !l3Bonds(m).some(b=>b.type === 'covalent'))) continue;
     const e1 = L3_EPOT[EL[m.e].sym]; if(e1 == null) continue;
+    const reach = wetR;   /* Zn+ part way through giving its two electrons is still the same piece of zinc */
     for(const x of A){
       if(x === m) continue;
       const d = Math.hypot(x.x-m.x, x.y-m.y, x.z-m.z);
       /* a nobler metal's ion takes the electron */
       if(x.ion > 0 && L3_EPOT[EL[x.e].sym] != null){
         const gap = L3_EPOT[EL[x.e].sym] - e1;
-        if(gap < 0.05 || d > (EL[m.e].rv + EL[x.e].rv)*0.95) continue;
+        if(gap < 0.05 || d > (EL[m.e].rv + EL[x.e].rv)*0.95 + reach) continue;
         if(Math.random() > Math.min(1, 12*gap)*span) continue;
         L3.bonds = L3.bonds.filter(b=>!(b.type === 'metallic' && (b.a === m.id || b.b === m.id)));
         L3.bonds.filter(b=>b.type === 'dative' && (b.a === x.id || b.b === x.id)).forEach(b=>l3Break(b, 'ligand let go'));
@@ -21527,25 +21548,87 @@ function l3Redox(dt){
         break;
       }
       /* a proton of an acid (H3O+, or HCl, HBr, HI) takes it, if the metal sits below hydrogen */
-      if(EL[x.e].sym === 'H' && e1 < 0 && d < (EL[m.e].rv + 120)*0.95){
+      if(EL[x.e].sym === 'H' && e1 < 0 && d < (EL[m.e].rv + 120)*0.95 + reach){
         const hb = l3Bonds(x).filter(b=>b.type === 'covalent'); if(hb.length !== 1) continue;
         const y = l3Find(l3Other(hb[0], x.id)); if(!y) continue;
-        const acidic = ((y.fq||0) > 0 && EL[y.e].sym === 'O') || ['Cl','Br','I'].includes(EL[y.e].sym);
+        /* H3O+, HCl/HBr/HI, and the strong O-H acids (H2SO4, HSO4-, HNO3) */
+        const acidic = ((y.fq||0) > 0 && EL[y.e].sym === 'O') || ['Cl','Br','I'].includes(EL[y.e].sym) || (EL[y.e].sym === 'O' && (l3AcidPKa(x, y) ?? 99) <= 2.5);
         if(!acidic) continue;
         if(Math.random() > Math.min(1, 3*(-e1))*span) continue;
         const sY0 = species3D(y);
+        /* in water, a metal that gives two electrons takes two protons at once when two are in reach:
+           Zn + 2H+ -> Zn2+ + H2, straight to hydrogen gas. One at a time left Zn+ and a stray H atom,
+           which wandered off and stuck to a hydrogen sulfate ion */
+        let x2 = null, y2 = null;
+        if(reach && capOf(m) - (m.ion||0) >= 2) for(const z of A){
+          if(z === x || EL[z.e].sym !== 'H') continue; const zb = l3Bonds(z).filter(b=>b.type === 'covalent'); if(zb.length !== 1) continue;
+          const w = l3Find(l3Other(zb[0], z.id)); if(!w || w === y || !(((w.fq||0) > 0 && EL[w.e].sym === 'O') || ['Cl','Br','I'].includes(EL[w.e].sym) || (EL[w.e].sym === 'O' && (l3AcidPKa(z, w) ?? 99) <= 2.5))) continue;
+          if(Math.hypot(z.x-m.x, z.y-m.y, z.z-m.z) > (EL[m.e].rv + 120)*0.95 + reach) continue; x2 = z; y2 = w; break; }
+        if(reach && capOf(m) - (m.ion||0) >= 2 && !x2) continue;   /* wait until two are in reach */
         L3.bonds.splice(L3.bonds.indexOf(hb[0]), 1); L3.bv = (L3.bv||0) + 1;
         L3.bonds = L3.bonds.filter(b=>!(b.type === 'metallic' && (b.a === m.id || b.b === m.id)));
         l3SetIon(m, (m.ion||0) + 1); l3Fly('electron', m, x);
         /* the acid keeps its electrons: H3O+ goes back to water, HCl leaves Cl- */
-        if((y.fq||0) > 0) l3SetFq(y, y.fq - 1); else l3SetIon(y, -1);
+        if((y.fq||0) > 0 || l3Bonds(y).some(b=>b.type === 'covalent')) l3SetFq(y, (y.fq||0) - 1); else l3SetIon(y, -1);
         x.vx += (x.x-m.x)/d*80; x.vy += (x.y-m.y)/d*80; x.vz += (x.z-m.z)/d*80;
+        if(x2){
+          L3.bonds.splice(L3.bonds.indexOf(l3Bonds(x2).find(b=>b.type === 'covalent')), 1);
+          l3SetIon(m, m.ion + 1); l3Fly('electron', m, x2);
+          if((y2.fq||0) > 0 || l3Bonds(y2).some(b=>b.type === 'covalent')) l3SetFq(y2, (y2.fq||0) - 1); else l3SetIon(y2, -1);
+          /* the second H joins the first on whichever side has the most room, so it lands on nothing */
+          const L0 = l3Len(x, x2, 1); let bestP = null, bestD = -1;
+          for(const [ux, uy, uz] of [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]){ const px = x.x + ux*L0, py = x.y + uy*L0, pz = x.z + uz*L0;
+            let near = 1e9; for(const o of A){ if(o === x || o === x2) continue; const dd = Math.hypot(o.x-px, o.y-py, o.z-pz); if(dd < near) near = dd; }
+            if(near > bestD){ bestD = near; bestP = [px, py, pz]; } }
+          [x2.x, x2.y, x2.z] = bestP; x2.vx = x.vx; x2.vy = x.vy; x2.vz = x.vz; x2.fx = x2.fy = x2.fz = 0;
+          L3.quiet = (L3.quiet||0) + 1; try{ l3Bond(x, x2, 1, 'covalent'); } finally { L3.quiet--; }
+          L3.idx = null;
+          const M = EL[m.e].sym, rx = rxMetalAcid(M, sY0, species3D(y), e1, '3D');
+          /* about 2F times its electrode potential: Zn -147 (measured -154), Mg -457 (-467), Fe -85 (-89) kJ/mol */
+          l3Note(2*96.485*e1, M+' dissolved in acid, giving off hydrogen', m, x, Object.assign({}, rx, {title:capFirst(elName(M))+' gave two electrons to two protons: hydrogen gas.',
+            eq:M+' + 2H\u207a \u2192 '+M+'\u00b2\u207a + H\u2082'}));
+          break;
+        }
         l3Note(-40, EL[m.e].sym+' dissolved in acid, freeing a hydrogen atom', m, x, rxMetalAcid(EL[m.e].sym, sY0, species3D(y), e1, '3D'));
         break;
       }
     }
   }
   l3OxAcid(span);
+  l3Dehydrate(span);
+}
+/* ---------- a hydroxide heated: it loses water and leaves the oxide ----------
+   Cu(OH)2 -> CuO + H2O: in hot water (about 80 C) pale blue copper(II) hydroxide turns black.
+   One hydroxide hands its proton to its neighbour, that neighbour leaves as water, and the
+   oxide ion stays on the metal. Other hydroxides need it hotter (Mg(OH)2 near 350 C). */
+const L3_DEHYD = {Cu:345, Zn:400, Pb:420, Co:440, Cd:440, Mn:450, Fe:470, Ni:500, Al:570, Mg:620, Ca:780};
+function l3Dehydrate(span){
+  const T = kelvin();
+  for(const c of L3.atoms){
+    if(!(c.ion > 0)) continue; const th = L3_DEHYD[EL[c.e].sym]; if(!th || T < th) continue;
+    const isOH = o => o && EL[o.e].sym === 'O' && (o.ion||0) + (o.fq||0) === -1 &&
+      l3Bonds(o).filter(b=>b.type === 'covalent').length === 1 && EL[l3Find(l3Other(l3Bonds(o).find(b=>b.type === 'covalent'), o.id)).e].sym === 'H';
+    const ohs = l3Bonds(c).filter(b=>b.type === 'ionic').map(b=>l3Find(l3Other(b, c.id))).filter(isOH);
+    if(!ohs.length || Math.random() > Math.min(1, 0.3*(1 + (T - th)/40)*span)) continue;
+    /* the second hydroxide can be on the next metal ion of the same solid */
+    if(ohs.length < 2){ const o2 = L3.atoms.find(o=>o !== ohs[0] && isOH(o) && Math.hypot(o.x - c.x, o.y - c.y, o.z - c.z) < 420 &&
+      l3Bonds(o).some(b=>b.type === 'ionic' && l3Ppt(o, l3Find(l3Other(b, o.id))))); if(!o2) continue; ohs.push(o2); }
+    const [o1, o2] = ohs, hb = l3Bonds(o1).find(b=>b.type === 'covalent'), h = l3Find(l3Other(hb, o1.id));
+    const sp0 = species3D(c);
+    L3.bonds.splice(L3.bonds.indexOf(hb), 1);
+    l3Bonds(o2).filter(b=>b.type === 'ionic').forEach(b=>L3.bonds.splice(L3.bonds.indexOf(b), 1));
+    l3SetFq(o1, 0); l3SetIon(o1, -2); l3SetFq(o2, 0); l3SetIon(o2, 0);
+    L3.quiet = (L3.quiet||0) + 1; try{ l3Bond(h, o2, 1, 'covalent'); } finally { L3.quiet--; }
+    L3.bv = (L3.bv||0) + 1; L3.idx = null;
+    /* the water steps away from the solid */
+    const dx = o2.x - c.x, dy = o2.y - c.y, dz = o2.z - c.z, d = Math.hypot(dx, dy, dz) || 1, L0 = l3Len(h, o2, 1);
+    h.x = o2.x + dx/d*L0; h.y = o2.y + dy/d*L0; h.z = o2.z + dz/d*L0;
+    for(const x of [o2, h]){ x.vx = (x.vx||0) + dx/d*120; x.vy = (x.vy||0) + dy/d*120; x.vz = (x.vz||0) + dz/d*120; x.cool = Math.max(x.cool||0, 0.6); }
+    const s = EL[c.e].sym, pp = PPT[s+'|O'] || {f:s+'O', n:elName(s)+' oxide'}, ph = PPT[s+'|OH'];
+    l3Note(7, s+' hydroxide lost water', c, o2, {c:'decomp', title:capFirst(ph ? ph.n : elName(s)+' hydroxide')+' gave off water and left '+pp.n+'.',
+      eq:(ph ? ph.f : s+'(OH)\u2082')+' \u2192 '+pp.f+' + H\u2082O',
+      why:'Heated, one hydroxide ion hands its proton to the hydroxide beside it. That one leaves as a water molecule, and the oxide ion O\u00b2\u207b stays on the '+elName(s)+' ion. '+(s === 'Cu' ? 'Copper(II) hydroxide does this in hot water, near 80 \u00b0C: the pale blue solid turns black. ' : '')+'It takes in a little heat (about +7 kJ/mol, more if the water leaves as steam).'});
+  }
 }
 /* ---------- oxidising acids ----------
    An ordinary acid can only take electrons with its H+ (0 V), so copper (+0.34 V)
@@ -21566,6 +21649,7 @@ function l3OxAcid(span){
   /* a nitrate oxygen: on an N+ that carries three oxygens (nitric acid or nitrate) */
   const nitroO = x => { if(sym(x) !== 'O') return null; const n = nb(x).find(y=>sym(y) === 'N' && (y.fq||0) === 1); return n && nb(n).filter(y=>sym(y) === 'O').length === 3 ? n : null; };
   const k = 6*Math.exp(-(35/0.008314)*(1/T - 1/298));              /* about 35 kJ/mol to get going */
+  const wetOx = l3BenchWet();
   for(const m of A){
     const s = sym(m), cap = L3_OXCAP[s]; if(!cap || m.dying) continue;
     if(!(l3Metal(m) || (m.ion > 0 && m.ion < cap && !m.fq))) continue;
@@ -21579,9 +21663,10 @@ function l3OxAcid(span){
     /* the oxidant must be touching: nitric acid itself, or nitrate with a proton (H3O+) beside it */
     let ox = null, N = null, h3o = null;
     for(const x of A){
-      if(Math.abs(x.x - m.x) > 420) continue;
+      if(Math.abs(x.x - m.x) > 720) continue;
       const n = nitroO(x); if(!n) continue;
-      if(Math.hypot(x.x - m.x, x.y - m.y, x.z - m.z) > (EL[m.e].rv + 152)*1.05) continue;
+      /* in water the copper atom stands for a piece of copper metal, far bigger than one atom: acid one water molecule away reaches it */
+      if(Math.hypot(x.x - m.x, x.y - m.y, x.z - m.z) > (EL[m.e].rv + 152)*1.05 + (wetOx ? 280 : 0)) continue;
       if(nb(x).some(y=>sym(y) === 'H')){ ox = x; N = n; break; }
       if((x.fq||0) < 0){ const hy = near(x, y=>sym(y) === 'O' && (y.fq||0) === 1 && nb(y).filter(z=>sym(z) === 'H').length === 3, 520); if(hy){ ox = x; N = n; h3o = hy; break; } }
     }
@@ -22222,8 +22307,13 @@ function l3BasePKa(b){
   const s = EL[b.e].sym, fq = (b.fq||0) + (b.ion||0);
   if(l3Lone(b) < 1 && !(b.ion < 0)) return null;
   /* a ligand's lone pair is given to its metal: an aqua ligand is an acid (it can lose H+), not a base, so Cu(H3O)3+ never forms */
-  if(l3Bonds(b).some(x=>x.type === 'dative')) return null;
-  if(b.ion < 0) return s === 'F' ? 3.2 : s === 'Cl' ? -7 : s === 'Br' ? -9 : s === 'I' ? -10 : s === 'O' ? 15.7 : null;
+  /* ...but a hydroxo ligand (Cu-OH+) is the base of an aqua ion (Cu-OH2 2+, pKa about 7.5): acid takes it back to water */
+  if(l3Bonds(b).some(x=>x.type === 'dative')) return s === 'O' && fq < 0 && l3Bonds(b).filter(x=>x.type === 'covalent').length === 1 ? 7.5 : null;
+  /* the oxide in a solid metal oxide (black CuO) is no base to water, or CuO would slake back to Cu(OH)2:
+     only a real acid (H3O+, HSO4-, pKa 2, well below its 6) dissolves it */
+  if(s === 'O' && b.ion === -2 && l3Bonds(b).some(x=>x.type === 'ionic' && (l3Find(l3Other(x, b.id))||{}).ion > 0)) return 6;
+  /* a free O2- takes a proton even from water: O2- + H2O -> 2OH- */
+  if(b.ion < 0) return s === 'F' ? 3.2 : s === 'Cl' ? -7 : s === 'Br' ? -9 : s === 'I' ? -10 : s === 'O' ? (b.ion === -2 ? 24 : 15.7) : null;
   const ns = l3Bonds(b).filter(x=>x.type==='covalent').map(x=>l3Find(l3Other(x, b.id))).filter(Boolean);
   if(!ns.length) return null;   /* a bare neutral atom is a radical, not a base (see basePKa2D) */
   if(s === 'N'){
@@ -22320,7 +22410,7 @@ function l3AcidBase(dt){
       /* a proton moves at hydrogen-bond distance; a strongly favoured transfer
          (H3O+ meeting OH-) reaches a little further, as protons hop along
          chains of hydrogen bonds in water */
-      if(d > (gap > 10 ? 340 : 245)) continue;
+      if(d > (gap > 4 ? 340 : 245)) continue;   /* (past 4 pKa units it relays through a water in between, as HSO4- does to Cu-OH+) */
       if((own = own || near3(a)).has(b.id)) continue;
       /* fast when downhill (proton transfers go at the diffusion limit), slowed
          by 10^gap when uphill, so equilibria sit where the pKa values say */
@@ -22468,7 +22558,7 @@ const PPT_RAW = [
   ['Ca|F','calcium fluoride','CaF2','#F1F0F4','white',3.9e-11,-11.5], ['Ca|CO3','calcium carbonate (chalk)','CaCO3','#F5F4EF','white',3.4e-9,12.3], ['Ca|SO4','calcium sulfate','CaSO4','#F3F3F0','white',4.9e-5,null],
   ['Ca|OH','calcium hydroxide','Ca(OH)2','#F4F4F2','white',5.5e-6,null], ['Ca|PO4','calcium phosphate','Ca3(PO4)2','#F2F1EC','white',2.1e-33,null],
   ['Mg|OH','magnesium hydroxide','Mg(OH)2','#F3F3F1','white',5.6e-12,null], ['Mg|CO3','magnesium carbonate','MgCO3','#F3F3F1','white',6.8e-6,null], ['Mg|F','magnesium fluoride','MgF2','#F3F3F1','white',5.2e-11,null],
-  ['Cu|OH','copper(II) hydroxide','Cu(OH)2','#6FA8DC','pale blue',2.2e-20,null], ['Cu|CO3','copper(II) carbonate','CuCO3','#4E9C8A','blue-green',1.4e-10,null], ['Cu|S','copper(II) sulfide','CuS','#222226','black',6e-37,null],
+  ['Cu|OH','copper(II) hydroxide','Cu(OH)2','#6FA8DC','pale blue',2.2e-20,null], ['Cu|CO3','copper(II) carbonate','CuCO3','#4E9C8A','blue-green',1.4e-10,null], ['Cu|S','copper(II) sulfide','CuS','#222226','black',6e-37,null], ['Cu|O','copper(II) oxide','CuO','#26221F','black',1e-30,null],
   ['Fe2|OH','iron(II) hydroxide','Fe(OH)2','#6F8A4E','dirty green',4.9e-17,null], ['Fe3|OH','iron(III) hydroxide','Fe(OH)3','#9C4A1E','rusty brown',2.8e-39,null],
   ['Fe2|S','iron(II) sulfide','FeS','#222226','black',6e-19,null], ['Fe2|CO3','iron(II) carbonate','FeCO3','#9AA58A','grey-green',3.1e-11,null],
   ['Zn|OH','zinc hydroxide','Zn(OH)2','#F1F1EF','white',3e-17,null], ['Zn|CO3','zinc carbonate','ZnCO3','#F1F1EF','white',1.5e-10,null], ['Zn|S','zinc sulfide','ZnS','#F0F0EA','white',2e-25,null],
@@ -22484,7 +22574,7 @@ PPT_RAW.forEach(([k, n, p, col, look, ksp, dH])=>{
   /* the molar solubility from Ksp = (x s)^x (y s)^y, and so the grams per litre */
   const s = Math.pow(ksp/(Math.pow(x, x)*Math.pow(y, y)), 1/(x + y)), c = qAtoms(p.replace('AgOH', 'AgOH')), M = Object.keys(c).reduce((t, el)=>t + c[el]*BY_SYM[el].mass, 0);
   const gL = s*M, gs = gL >= 0.1 ? gL.toFixed(gL >= 10 ? 0 : 2) : gL.toPrecision(2).replace(/e-?(\d+)/, m=>'×10⁻'+m.replace(/e-?/, '').replace(/\d/g, d=>SUP_DIGIT[d]));
-  PPT[k] = {n, f:subPlain(p), plain:p, col, look, ksp, dH, x, y, z:zc, aq, pK:-Math.log10(ksp), g:gs+' g/L',
+  PPT[k] = {k, n, f:subPlain(p), plain:p, col, look, ksp, dH, x, y, z:zc, aq, pK:-Math.log10(ksp), g:gs+' g/L',
     /* how firmly one contact holds in water: a few kJ/mol plus about 0.9 per power of ten of Ksp, so AgCl
        (Ksp 10⁻¹⁰) stays solid, CaSO4 (10⁻⁴·³) keeps redissolving, and heat loosens them all */
     bar:clamp(4 + 0.9*-Math.log10(ksp), 6, 30)};
@@ -22535,6 +22625,7 @@ function l3Ppt(p, q){
   const c = p.ion > 0 ? p : q.ion > 0 ? q : null, an = c === p ? q : p;
   if(!c || c.fq || !(an.ion < 0 || an.asite) || EL[c.e].z === 1) return null;
   const k = l3AnK(an), s = EL[c.e].sym; if(!k) return null;
+  if(k === 'O' && an.ion !== -2) return null;   /* an oxide is O2-: a stray O- radical is not copper oxide */
   return PPT[s + c.ion + '|' + k] || PPT[s + '|' + k] || null;
 }
 
@@ -23032,7 +23123,8 @@ function l3Step(dt){
           if(l3Ppt(cat, an2)){ const lig = L3.bonds.filter(b=>b.type === 'dative' && (b.a === cat.id || b.b === cat.id));
             if(lig.length){ let best = null, bd = 1e9; lig.forEach(b=>{ const o = l3Find(l3Other(b, cat.id)); if(!o) return; const dd = Math.hypot(o.x - an2.x, o.y - an2.y, o.z - an2.z); if(dd < bd){ bd = dd; best = b; } }); if(best) l3Break(best, 'ligand swapped'); } }
         }
-        if(!(s===0 && (zp*zq < 0) && d < Math.max(l3Len(p,q,1), core)*1.3 && !nb.get(p.id).includes(q))) continue;
+        const dCut = Math.max(l3Len(p,q,1), core)*1.3;
+        if(!(s===0 && (zp*zq < 0) && (d < dCut || (d < dCut + 80 && (l3Ppt(p, q) || {pK:0}).pK >= 8)) && !nb.get(p.id).includes(q))) continue;
       }
       /* water between two ions screens them from each other, so dissolved ions stay apart */
       const wet = x => L3.solvent || (x.nW||0) >= 0.5, shelled = x => (x.nW||0) >= 2.5;
@@ -23054,7 +23146,10 @@ function l3Step(dt){
       const L = canB || p._may || q._may ? l3Len(p, q, 1) : 0;
       /* the two halves of a bond light has just split fly apart before they can pair again */
       const reJoin = (p.noRe && p.noRe.id === q.id && (L3.simT||0) < p.noRe.until) || (q.noRe && q.noRe.id === p.id && (L3.simT||0) < q.noRe.until);
-      if(s===0 && d < L*1.35 && canB && !L3.noAuto && !reJoin){
+      /* a really insoluble pair (Cu2+ and OH-, Ag+ and Cl-) snaps together through the water each holds:
+         precipitation is as fast as mixing, and at strict contact it took a minute */
+      const pReach = canB && pairIons && d >= L*1.35 && d < L*1.35 + 80 ? (l3Ppt(p, q) || {pK:0}).pK >= 8 : false;
+      if(s===0 && (d < L*1.35 || pReach) && canB && !L3.noAuto && !reJoin){
         const nbd = l3Bond(p, q, 1, pairIons ? 'ionic' : undefined); nbLink(p, q);
         /* an ion coming back out of water onto a crystal: the shell it sheds costs
            back almost all the bond gives, as for dissolving run backwards */
@@ -23424,6 +23519,7 @@ function l3Step(dt){
   /* bonds break: pulled too far, or shaken apart. The chance per second follows
      Boltzmann, exp(-E/RT), at the pair's own temperature, so a bond near freshly
      released heat is likelier to go than one in a cold corner. */
+  const wetB = l3BenchWet();
   for(let i=L3.bonds.length-1;i>=0;i--){
     const b = L3.bonds[i], p = l3Find(b.a), q = l3Find(b.b);
     if(!p || !q){ L3.bonds.splice(i, 1); continue; }
@@ -23444,12 +23540,15 @@ function l3Step(dt){
        otherwise shook a fresh ligand straight off again and again */
     /* so is a precipitate's contact in water: judged by the ions' own jolting (often 500-800 K as they
        slam together) blue Cu(OH)2 kept dissolving again within seconds, though its Ksp is 10^-20 */
-    const Tl = b.type === 'dative' || (b.type === 'ionic' && ((p.nW||0) + (q.nW||0) >= 1.5 || L3.solvent) && l3Ppt(p, q)) ? kelvin() : Math.max(kelvin(), ((p.Ts||0) + (q.Ts||0))/2);
+    /* a transition-metal ion's own water count reads near 0 (its waters sit as ligands), so on a bench full of
+       water its contacts are judged as in water: copper sulfate held Cu2+ as if dry, and OH- never got in */
+    const nWb = b.type === 'ionic' ? Math.max((p.nW||0) + (q.nW||0), wetB && (l3Metal(p) || l3Metal(q) || (p.ion||0) > 1 || (q.ion||0) > 1) && !l3Ppt(p, q) ? 1.5 : 0) : 0;
+    let Tl = b.type === 'dative' || (b.type === 'ionic' && (nWb >= 1.5 || L3.solvent) && l3Ppt(p, q)) ? kelvin() : Math.max(kelvin(), ((p.Ts||0) + (q.Ts||0))/2);
     /* water's dielectric cuts the pull between two ions about eightyfold; with
        water gathered round both, an ionic bond is easily shaken apart: salt dissolves */
     let Eeff = b.energy;
     if(b.type === 'ionic'){
-      const nW = (p.nW||0) + (q.nW||0);
+      const nW = nWb;
       const pp = l3Ppt(p, q);
       if(pp) Eeff = nW >= 1.5 || L3.solvent ? 3.4*pp.bar : b.energy;
       else if(nW >= 1.5) Eeff = b.energy/(8 + 6*Math.min(nW, 6));
@@ -23463,7 +23562,11 @@ function l3Step(dt){
     if(b.type === 'covalent' && b.order === 1) for(const [o, x] of [[p, q], [q, p]]){
       if(EL[o.e].sym !== 'O' || ((o.fq||0) + (o.ion||0)) >= 0 || EL[x.e].sym === 'O' || EL[x.e].sym === 'H') continue;
       if(!l3Bonds(x).some(c=>c !== b && c.type === 'covalent' && c.order === 2 && EL[l3Find(l3Other(c, x.id)).e].sym === 'O')) continue;
-      Eeff = Math.max(Eeff, (bondEnthalpy(EL[x.e].sym, 'O', 1) + bondEnthalpy(EL[x.e].sym, 'O', 2))/2); break;
+      Eeff = Math.max(Eeff, (bondEnthalpy(EL[x.e].sym, 'O', 1) + bondEnthalpy(EL[x.e].sym, 'O', 2))/2);
+      /* in water, at the bath's temperature: the jolt of a reaction beside it (zinc displacing copper gives out
+         212 kJ/mol) had split sulfate into SO3- and O-, and nitrate into NO2 and O- */
+      if(wetB) Tl = kelvin();
+      break;
     }
     if(l3InCat(p) || l3InCat(q)) Eeff *= 0.72;          /* a catalyst lowers the barrier */
     /* heavier isotopes sit lower in the well (less zero-point energy) and break slower */
@@ -27990,8 +28093,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 209;
+const VERSION = 210;
 const CHANGELOG = [
+  [210, 'The copper cycle, the classic lab, as a ready-made multi-step plan in Mix: copper metal goes round five reactions and comes back. (1) Cu + 4HNO\u2083 \u2192 Cu(NO\u2083)\u2082 + 2NO\u2082 + 2H\u2082O; (2) sodium hydroxide gives pale blue Cu(OH)\u2082; (3) heat it to 360 K and it turns into black CuO, a new rule: a heated hydroxide gives off water and leaves the oxide; (4) pour off the liquid (it takes the nitrate away) and add sulfuric acid: blue CuSO\u2084; (5) zinc brings red-brown copper back; (6) more acid dissolves the zinc left over as hydrogen; (7) the plan tells you how much copper you got back. Along the way: copper(II) oxide is a new solid that water does not slake but acid dissolves; Mix counts a precipitate as a whole (3 Cu\u00b2\u207a holding 1, 2 and 3 OH\u207b is 3 Cu(OH)\u2082, not loose ions); insoluble pairs snap together faster; a metal in water stands for a piece of metal, so nitric acid, zinc and acid reach it through a water molecule; zinc and magnesium in water take two protons at once, giving H\u2082 straight away, with no stray H atoms left behind; zinc no longer reacts with plain water; a hydroxo ligand on a metal ion takes a proton back from an acid; and "Cu atoms" in an a\u00b7x amount counts every copper atom, whatever it is part of.'],
   [209, 'Acid\u2013base heats are right. Neutralisation (H3O+ + OH-, or hydrochloric acid with sodium hydroxide) now reads about \u221257 kJ/mol, as measured, where it had shown \u2212734. Two things were wrong: the heat of several reactions at once was given for an equation written once, and each proton hop was charged 5.7 kJ/mol per pKa unit, which is the free energy, not the heat. Proton transfers now use real enthalpies of ionisation (water +55.8, ammonium +52.2, acetic acid about 0, strong acids about 0), so acetic acid + ammonia gives \u221252 and HCl ionising in water about \u22121.'],
   [208, 'Better on a phone. The top bar fits on two rows. The bench bar is one row that scrolls sideways, and the tools sit in a strip along the bottom of the bench instead of over the molecules. Lab, game and demo cards come up as a sheet along the bottom, so you can watch the reaction above it: tap the sheet\u2019s top bar to fold it down and again to open it, and after React it scrolls to the results. Typed fields no longer make an iPhone zoom in. In plans, x is found more forgivingly: copper counts the copper(II) ions as well as the metal, Cu2+, chloride or sulfate find their ions, and an element name counts that element wherever it now is. Each step says what x came to.'],
   [207, 'In a plan, each added amount is now fixed, a\u00b7x (a multiple of a product now), a\u00b7x step (a multiple of how much a product an earlier step made, so step 3 can use what step 1 made) or \u21a9 back (put back what an earlier step took out). Anything taken out is set aside rather than thrown away: after a single reaction it shows as Set aside chips you can tap to put back. The Copper + nitric acid scene is now real concentrated nitric acid (about 70%, so with water) and is stirred: both coppers dissolve to Cu2+ with nitrate and brown NO2, with no odd copper clusters.'],
