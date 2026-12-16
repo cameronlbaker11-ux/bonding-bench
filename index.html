@@ -17813,7 +17813,7 @@ function acidPKa2D(a){
   const s = EL[a.e].sym, q = a.charge||0, ns = covBonds(a).map(b=>other(b,a)).filter(Boolean);
   if(s === 'I') return -10; if(s === 'Br') return -9; if(s === 'Cl') return -7; if(s === 'F') return 3.2;
   if(s === 'O'){
-    if(q > 0) return ns.every(x=>EL[x.e].sym === 'H') ? -1.7 : -2;
+    if(q > 0) return ns.every(x=>EL[x.e].sym === 'H') ? 0 : -2;
     const heavy = ns.filter(x=>EL[x.e].sym !== 'H');
     if(!heavy.length) return 15.7;
     const x = heavy[0], xs = EL[x.e].sym, oxo = covBonds(x).some(b=>b.order === 2 && EL[other(b,x).e].sym === 'O');
@@ -17848,7 +17848,7 @@ function basePKa2D(b){
       return oxoPKa(xs, covBonds(x).map(y=>other(y,x)).filter(o=>o && o !== b && EL[o.e].sym === 'O' && (o.charge||0) < 0).length - Math.max(0, x.charge||0)); }
     if(q > 0) return null;
     if(covBonds(b).some(x=>x.order === 2)) return -7;
-    return ns.every(x=>EL[x.e].sym === 'H') ? -1.7 : -2;
+    return ns.every(x=>EL[x.e].sym === 'H') ? 0 : -2;
   }
   return null;
 }
@@ -21368,7 +21368,17 @@ function l3Note(dE, what, p, q, m){
 }
 function l3KickSpread(p, q, kJ){
   const near = []; for(const x of L3.atoms){ if(x === p || x === q) continue; const d = Math.hypot(x.x - q.x, x.y - q.y, x.z - q.z); if(d < 480) near.push([d, x]); }
-  if(near.length < 6){ l3Kick(p, q, kJ); return; }
+  /* in a gas there is no water round it: the heat goes into the new molecule's own vibrations, so it is shared over the
+     molecule's atoms. Given to the two bonding atoms alone, Br2 + ethene's 110 kJ/mol made them about 2000 K, and the fresh
+     C2H4Br2 shook apart into CH2Br radicals at 423 K */
+  if(near.length < 6){ const mol = new Set([p, q]), todo = [p, q];
+    while(todo.length && mol.size < 24){ const a = todo.pop(); for(const b of l3Bonds(a)){ if(b.type !== 'covalent') continue; const o = l3Find(l3Other(b, a.id)); if(o && !mol.has(o)){ mol.add(o); todo.push(o); } } }
+    near.forEach(u=>mol.add(u[1]));
+    if(mol.size <= 2){ l3Kick(p, q, kJ); return; }
+    const E = kJ*L3_KJ*0.012/mol.size;
+    for(const a of mol){ const v = Math.sqrt(2*E/l3Mass(a)), th = Math.random()*TAU, ph = Math.acos(2*Math.random()-1);
+      a.vx += v*Math.sin(ph)*Math.cos(th); a.vy += v*Math.sin(ph)*Math.sin(th); a.vz += v*Math.cos(ph); }
+    return; }
   const list = [p, q].concat(near.sort((u, w)=>u[0] - w[0]).slice(0, 22).map(u=>u[1])), E = kJ*L3_KJ*0.012/list.length;
   for(const a of list){ const v = Math.sqrt(2*E/l3Mass(a)), th = Math.random()*TAU, ph = Math.acos(2*Math.random()-1);
     a.vx += v*Math.sin(ph)*Math.cos(th); a.vy += v*Math.sin(ph)*Math.sin(th); a.vz += v*Math.cos(ph); }
@@ -21389,6 +21399,8 @@ function l3Kick(p, q, kJ){
    2Na + 2H2O -> 2NaOH + H2. From O2 it opens the double bond (sodium burns to
    the peroxide), and from Cl2 or F2 it takes one atom and frees the other. How
    fast follows the reactivity series, with a Boltzmann factor on temperature. */
+/* enthalpy of formation of the hydrated alkali ion, kJ/mol (data book, 25 C) */
+const L3_HF_AQ = {Li:-278.5, Na:-240.1, K:-252.4, Rb:-251.2, Cs:-258.3};
 function l3MetalReact(dt){
   const R = 0.008314;
   for(const a of L3.atoms){
@@ -21409,7 +21421,7 @@ function l3MetalReact(dt){
       if(kind === 'water' && EL[a.e].gcol >= 3 && EL[a.e].gcol <= 12 && kelvin() < 500 && l3BenchWet()) continue;   /* the bath's temperature: the local jolt of a reaction nearby is not steam */
       const Ea = Ea0*(kind === 'halogen' ? 0.7 : kind === 'oxygen' ? 0.9 : 1)*(l3InCat(a) ? 0.72 : 1);
       if(Math.random() > 20*Math.exp(-(Ea/3.4)/(R*Tl))*dt) continue;
-      const sX0 = species3D(x);
+      const sX0 = species3D(x), M0 = EL[a.e].sym;
       const y = b ? l3Find(l3Other(b, x.id)) : null, e0 = b ? b.energy : 0;
       if(b){ if(b.order > 1){ b.order--; L3.bv = (L3.bv||0) + 1; b.energy = bondEnthalpy(EL[x.e].sym, EL[y.e].sym, b.order); }
              else L3.bonds.splice(L3.bonds.indexOf(b), 1); }
@@ -21417,7 +21429,12 @@ function l3MetalReact(dt){
       L3.bonds = L3.bonds.filter(m=>!(m.type === 'metallic' && (m.a === a.id || m.b === a.id)));
       L3.quiet = (L3.quiet||0) + 1; let nb; try{ nb = l3Bond(a, x, 1); } finally { L3.quiet--; }
       l3Fly('electron', a, x);
-      const lost = b ? e0 - (L3.bonds.includes(b) ? b.energy : 0) : 0, dE = nb.energy - lost;
+      const lost = b ? e0 - (L3.bonds.includes(b) ? b.energy : 0) : 0;
+      let dE = nb.energy - lost;
+      /* in water, an alkali metal's step is M(s) + H2O(l) -> M+(aq) + OH-(aq) + H, from the enthalpies of formation:
+         +34 kJ/mol for sodium. The gas-phase bond count (new M-O minus the O-H broken) said -249, so 2Na + 2H2O came to
+         -1860 kJ for four atoms where the data book gives -736 (the H atoms pairing to H2 give out the rest) */
+      if(kind === 'water' && L3_HF_AQ[M0] != null && l3FCanon(sX0.k) === 'H2O|0' && l3BenchWet()) dE = -(L3_HF_AQ[M0] - 230.0 + 218.0 + 285.8);
       if(dE > 0) l3Kick(a, x, dE);
       if(y && kind === 'water'){ const v = 60; y.vx += (y.x-x.x)/d*v; y.vy += (y.y-x.y)/d*v; y.vz += (y.z-x.z)/d*v; }
       { const M = EL[a.e].sym, after = [species3D(a)]; if(y && !L3.bonds.includes(b)){ const sy = species3D(y); if(sy.k !== after[0].k || y !== a) after.push(sy); }
@@ -21494,7 +21511,7 @@ function l3MetalCrystal(sym){
 
    Proton transfer: an acidic hydrogen passes to a base whenever the base holds
    it more tightly, which is what pKa measures: HCl (pKa -7) gives its proton to
-   water (whose conjugate acid, H3O+, has pKa -1.7), and to ammonia (NH4+, 9.2)
+   water (whose conjugate acid, H3O+, pKa 0 against the water around it), and to ammonia (NH4+, 9.2)
    even more readily; acetic acid (4.8) barely touches water but goes over to
    ammonia; hydroxide (water, 15.7) takes a proton from nearly anything. It runs
    both ways, each at a rate set by the pKa gap, so equilibria settle where they
@@ -21638,16 +21655,21 @@ function l3Dehydrate(span){
       /* a metal ion still dissolved in the hot alkali goes straight to the oxide, Cu2+ + 2OH- -> CuO + H2O:
          why copper solution with hot sodium hydroxide turns black at once, never blue. It waited to
          precipitate first, and in the hot water that could take a minute */
-      if(l3Bonds(c).some(b=>b.type === 'ionic')) continue;
-      const near = L3.atoms.filter(o=>isOH(o) && !l3Bonds(o).some(b=>b.type === 'ionic' || b.type === 'dative') && Math.hypot(o.x - c.x, o.y - c.y, o.z - c.z) < 600)
-        .sort((p, q)=>Math.hypot(p.x - c.x, p.y - c.y, p.z - c.z) - Math.hypot(q.x - c.x, q.y - c.y, q.z - c.z));
-      if(near.length < 2) continue;
+      /* (in a solid already, it is the hydroxide path above; a contact with a nitrate or an Na+ beside an OH- is only the
+         crowd in the water, and ruling those out left a Cu2+ dissolved through 30 s at 360 K with five OH- about) */
+      const inSolid = x => l3Bonds(x).some(b=>b.type === 'ionic' && l3Ppt(x, l3Find(l3Other(b, x.id))));
+      if(inSolid(c)) continue;
+      /* one hydroxide at the ion and the second within reach through the hot water between (its proton relays along it,
+         as in the proton transfers): both within 600 pm almost never happened in a dilute beaker */
+      const dC = o => Math.hypot(o.x - c.x, o.y - c.y, o.z - c.z);
+      const near = L3.atoms.filter(o=>isOH(o) && !inSolid(o) && !l3Bonds(o).some(b=>b.type === 'dative') && dC(o) < 900).sort((p, q)=>dC(p) - dC(q));
+      if(near.length < 2 || dC(near[0]) > 600) continue;
       ohs = near.slice(0, 2); fresh = true;
     } else if(nOx >= nM) continue;
     /* the second hydroxide can be on the next metal ion of the same solid, or still in the hot solution:
        CuOH+ + OH- -> CuO + H2O. (Only the solid's own was allowed, so copper that came out of solution
        during the heating stayed as Cu(OH)2) */
-    if(!fresh && ohs.length < 2){ let o2 = null, bd = 600; for(const o of L3.atoms){ if(o === ohs[0] || !isOH(o)) continue; const dd = Math.hypot(o.x - c.x, o.y - c.y, o.z - c.z); if(dd < bd){ bd = dd; o2 = o; } }
+    if(!fresh && ohs.length < 2){ let o2 = null, bd = 900;   /* (as the direct path: through the hot water between) */ for(const o of L3.atoms){ if(o === ohs[0] || !isOH(o)) continue; const dd = Math.hypot(o.x - c.x, o.y - c.y, o.z - c.z); if(dd < bd){ bd = dd; o2 = o; } }
       if(!o2) continue; ohs.push(o2); }
     const [o1, o2] = ohs, hb = l3Bonds(o1).find(b=>b.type === 'covalent'), h = l3Find(l3Other(hb, o1.id));
     const sp0 = species3D(c);
@@ -21659,6 +21681,7 @@ function l3Dehydrate(span){
     if(fresh){ nM++;
       /* out of solution: the ion sheds its water ligands, and the oxide sits on it */
       l3Bonds(c).filter(b=>b.type === 'dative').forEach(b=>L3.bonds.splice(L3.bonds.indexOf(b), 1));
+      l3Bonds(o1).filter(b=>b.type === 'ionic' || b.type === 'dative').forEach(b=>L3.bonds.splice(L3.bonds.indexOf(b), 1));
       const ux = o1.x - c.x, uy = o1.y - c.y, uz = o1.z - c.z, du = Math.hypot(ux, uy, uz) || 1, Lc = l3Len(c, o1, 1);
       o1.x = c.x + ux/du*Lc; o1.y = c.y + uy/du*Lc; o1.z = c.z + uz/du*Lc; o1.vx = c.vx; o1.vy = c.vy; o1.vz = c.vz; }
     L3.quiet = (L3.quiet||0) + 1; try{ l3Bond(h, o2, 1, 'covalent'); if(dl || fresh) l3Bond(c, o1, 1, 'ionic'); } finally { L3.quiet--; }
@@ -22202,7 +22225,16 @@ function l3Organic(dt){
       const sC0 = species3D(c1), sX0 = species3D(x), hH0 = hCount(cH), hX0 = hCount(cX);
       L3.bonds.splice(L3.bonds.indexOf(xb[0]), 1);
       bd.order = 1; bd.energy = bondEnthalpy('C','C',1); L3.bv = (L3.bv||0) + 1;
-      placeOpen(x, cH, l3Len(x, cH, 1)); placeOpen(y, cX, l3Len(y, cX, 1));
+      placeOpen(x, cH, l3Len(x, cH, 1));
+      /* anti addition: the second atom goes on the other face (Br2 adds through a bromonium ion, the bromide coming in from
+         behind). Both on the same face put two bromines eclipsed 300 pm apart, and their repulsion flung them off at thousands
+         of kelvin: the fresh dibromide shook apart into CH2Br radicals */
+      y.x = cX.x - (x.x - cH.x); y.y = cX.y - (x.y - cH.y); y.z = cX.z - (x.z - cH.z);
+      placeOpen(y, cX, l3Len(y, cX, 1));
+      /* the two carbons were flat and now carry four bonds each: springing to the tetrahedral shape set the molecule's own
+         atoms ringing at thousands of kelvin (C2H4Br2 reached 8000 K and shook its C-Br, and once its C-C, apart). The
+         surrounding gas takes that up within nanoseconds, so the new molecule is held to the bench briefly */
+      [c1, c2, x, y].concat(nbrs(c1), nbrs(c2)).forEach(a=>{ a.cool = Math.max(a.cool||0, 0.8); });
       const n1 = l3Bond(cH, x, 1, 'covalent'), n2 = l3Bond(cX, y, 1, 'covalent');
       const dE = n1.energy + n2.energy - e0;
       /* the heat goes into the molecules round about, and the newly made one is cooled
@@ -22297,7 +22329,10 @@ function l3AcidPKa(h, a){
   const s = EL[a.e].sym, fq = a.fq || 0, ns = l3Bonds(a).filter(b=>b.type==='covalent').map(b=>l3Find(l3Other(b, a.id))).filter(Boolean);
   if(s === 'I') return -10; if(s === 'Br') return -9; if(s === 'Cl') return -7; if(s === 'F') return 3.2;
   if(s === 'O'){
-    if(fq > 0) return ns.every(x=>EL[x.e].sym === 'H') ? -1.7 : ns.some(l3OxoCentre) ? -9 : -2;   /* H3O+, a protonated oxoacid, a protonated alcohol (as l3BasePKa) */
+    /* H3O+ is 0 here, not the -1.74 of the tables: that figure treats the water as a 55 mol/L solute. For a proton handed to
+       the water around it the reference is 0, and with -1.7 nitric acid (-1.4) came out weaker than hydronium: its proton
+       shuttled from HNO3 to water and back for ever, where real nitric acid is fully ionised */
+    if(fq > 0) return ns.every(x=>EL[x.e].sym === 'H') ? 0 : ns.some(l3OxoCentre) ? -9 : -2;   /* H3O+, a protonated oxoacid, a protonated alcohol (as l3BasePKa) */
     const heavy = ns.filter(x=>EL[x.e].sym !== 'H');
     if(!heavy.length) return fq + (a.ion||0) < 0 ? 36 : 15.7;                  /* hydroxide (a far weaker acid: OH- + OH- did not make O2- and water), water */
     const x = heavy[0], xs = EL[x.e].sym, xoxo = l3Bonds(x).some(b=>b.order === 2 && EL[l3Find(l3Other(b, x.id)).e].sym === 'O');
@@ -22337,6 +22372,8 @@ const L3_HION = {'H3O|1':0, 'H2O|0':55.8, 'NH4|1':52.2, 'C2H4O2|0':-0.1, 'HF|0':
   /* strong acids are all but fully ionised in water already: handing the proton on gives out almost nothing,
      so HCl + NaOH comes to the data book's -57.1 kJ/mol, as in the calorimetry lab */
   'HCl|0':-1.3, 'HBr|0':-1.3, 'HI|0':-1.3, 'HNO3|0':-1.3, 'HClO4|0':-1.3, 'H2SO4|0':-1.3};
+/* gas-phase acid + base giving the solid salt, kJ/mol, from the enthalpies of formation */
+const L3_DRY_PT = {'ClH|0+H3N|0':-176.0, 'BrH|0+H3N|0':-188.6, 'HI|0+H3N|0':-182.0};
 /* looked up whatever order the formula's elements came in (NH4 or H4N): C, then H, then the rest A-Z */
 const l3FCanon = k => { const [f, q] = String(k).split('|'), c = {}; f.replace(/([A-Z][a-z]?)(\d*)/g, (m, e, d)=>{ c[e] = (c[e]||0) + (+d || 1); return m; });
   const els = Object.keys(c).sort((a, b)=>(c.C ? (a === 'C' ? -1 : b === 'C' ? 1 : a === 'H' ? -1 : b === 'H' ? 1 : 0) : 0) || (a < b ? -1 : a > b ? 1 : 0));
@@ -22383,7 +22420,7 @@ function l3BasePKa(b){
     if(fq > 0) return null;
     if(l3Bonds(b).some(x=>x.order === 2)) return -7;                           /* a carbonyl oxygen: barely basic */
     if(ns.some(l3OxoCentre)) return -9;                                         /* the OH of an oxoacid: its lone pairs are drawn into the S=O or N=O */
-    return ns.every(x=>EL[x.e].sym === 'H') ? -1.7 : -2;                        /* water, an alcohol */
+    return ns.every(x=>EL[x.e].sym === 'H') ? 0 : -2;                           /* water (H3O+ at 0, as l3AcidPKa), an alcohol */
   }
   if(s === 'S' && fq < 0) return 10;
   return null;
@@ -22505,7 +22542,10 @@ function l3AcidBase(dt){
          measured -55.8 kJ/mol. 5.7 kJ/mol per pKa unit is the free energy (dG), not the heat: it
          made neutralisation -99, so it is only the fallback for an acid not in the table. */
       let dH = -5.7*gap;
-      if(sA0){ const hA = l3HIon(sA0.k), hB = l3HIon(species3D(b).k); if(hA != null && hB != null) dH = hA - hB; }
+      if(sA0){ const hA = l3HIon(sA0.k), hB = l3HIon(species3D(b).k); if(hA != null && hB != null) dH = hA - hB;
+        /* no water: the gases meet and make the solid salt, so the in-water figures do not apply.
+           NH3(g) + HCl(g) -> NH4Cl(s) is -176 kJ/mol (it came to -53, the figure in solution) */
+        if(!l3BenchWet() && sB0){ const dry = L3_DRY_PT[l3FCanon(sA0.k)+'+'+l3FCanon(sB0.k)]; if(dry != null) dH = dry; } }
       /* in solution the heat a neutralisation gives out goes straight into the surrounding
          water: shared among the nearby atoms, not dumped on the proton and its new partner
          (which for an instant would be thousands of kelvin, hot enough to break a bond) */
@@ -22529,6 +22569,9 @@ function l3AcidBase(dt){
     /* six round most metal ions; silver, gold and mercury take just two, in a line ([Ag(NH3)2]+) */
     if(metalIon && cn >= (L3_CN2[es.sym] ? 2 : 6)) continue;
     if(metalIon && l3Bonds(acc).some(b=>b.type === 'ionic' && l3Ppt(acc, l3Find(l3Other(b, acc.id))))) continue;   /* in a solid now */
+    /* the site a precipitating anion just cleared is its own for a moment: another water took it back first (22 times in 15 s),
+       so Ag+ and Cl- (Ksp 10^-10) made one AgCl where five come down at once */
+    if(metalIon && (acc.ligHold||0) > (L3.simT||0)) continue;
     for(const don of A){
       if(don === acc || !L3_DONOR[EL[don.e].sym] || (don.fq||0) > 0 || l3Metal(don)) continue;
       if(don.ion > 0 || (l3Lone(don) < 1 && !(don.ion < 0))) continue;
@@ -22678,6 +22721,10 @@ function l3Ppt(p, q){
 }
 
 const L3_CN2 = {Ag:1, Au:1, Hg:1};
+/* how far past touching an insoluble pair closes up. (Tried 220 pm for non-basic anions, for faster AgCl: the contacts
+   formed that far out were pulled apart again at once. 80 for all; a long reach for OH- also let Cu2+ grab back the OH-
+   it had just lost in acid, so CuO hardly dissolved) */
+const l3PptReach = () => 80;
 let L3_SINK = 20;
 /* what one contact between two ions in water is worth, net of the water given up
    or taken back: a solid has about three contacts per ion on its surface */
@@ -23169,10 +23216,10 @@ function l3Step(dt){
         if(s === 0 && zp*zq < 0 && d < core*1.9 && Math.random() < 0.2){
           const cat = zp > 0 ? p : q, an2 = cat === p ? q : p;
           if(l3Ppt(cat, an2)){ const lig = L3.bonds.filter(b=>b.type === 'dative' && (b.a === cat.id || b.b === cat.id));
-            if(lig.length){ let best = null, bd = 1e9; lig.forEach(b=>{ const o = l3Find(l3Other(b, cat.id)); if(!o) return; const dd = Math.hypot(o.x - an2.x, o.y - an2.y, o.z - an2.z); if(dd < bd){ bd = dd; best = b; } }); if(best) l3Break(best, 'ligand swapped'); } }
+            if(lig.length){ let best = null, bd = 1e9; lig.forEach(b=>{ const o = l3Find(l3Other(b, cat.id)); if(!o) return; const dd = Math.hypot(o.x - an2.x, o.y - an2.y, o.z - an2.z); if(dd < bd){ bd = dd; best = b; } }); if(best){ l3Break(best, 'ligand swapped'); cat.ligHold = (L3.simT||0) + 0.6; } } }
         }
         const dCut = Math.max(l3Len(p,q,1), core)*1.3;
-        if(!(s===0 && (zp*zq < 0) && (d < dCut || (d < dCut + 80 && (l3Ppt(p, q) || {pK:0}).pK >= 8)) && !nb.get(p.id).includes(q))) continue;
+        if(!(s===0 && (zp*zq < 0) && (d < dCut || (d < dCut + l3PptReach(p, q) && (l3Ppt(p, q) || {pK:0}).pK >= 8)) && !nb.get(p.id).includes(q))) continue;
       }
       /* water between two ions screens them from each other, so dissolved ions stay apart */
       /* on a bench full of water an ion is in water, whatever its own count says (a transition-metal ion's reads
@@ -23199,7 +23246,7 @@ function l3Step(dt){
       const reJoin = (p.noRe && p.noRe.id === q.id && (L3.simT||0) < p.noRe.until) || (q.noRe && q.noRe.id === p.id && (L3.simT||0) < q.noRe.until);
       /* a really insoluble pair (Cu2+ and OH-, Ag+ and Cl-) snaps together through the water each holds:
          precipitation is as fast as mixing, and at strict contact it took a minute */
-      const pReach = canB && pairIons && d >= L*1.35 && d < L*1.35 + 80 ? (l3Ppt(p, q) || {pK:0}).pK >= 8 : false;
+      const pReach = canB && pairIons && d >= L*1.35 && d < L*1.35 + l3PptReach(p, q) ? (l3Ppt(p, q) || {pK:0}).pK >= 8 : false;
       if(s===0 && (d < L*1.35 || pReach) && canB && !L3.noAuto && !reJoin){
         const nbd = l3Bond(p, q, 1, pairIons ? 'ionic' : undefined); nbLink(p, q);
         /* an ion coming back out of water onto a crystal: the shell it sheds costs
@@ -23220,7 +23267,10 @@ function l3Step(dt){
           }
         }
         if(wetPair) L3.solH = (L3.solH||0) - eNet;
-        l3Kick(p, q, eNet); l3Note(-eNet, 'formed', p, q, meta);
+        /* a new covalent bond's heat goes into the whole molecule (and any neighbours), not the two atoms: given to the pair,
+           a C-Br bond re-forming made them hot enough to shake it apart again, over and over */
+        if(nbd.type === 'covalent' && eNet > 0) l3KickSpread(p, q, eNet); else l3Kick(p, q, eNet);
+        l3Note(-eNet, 'formed', p, q, meta);
         continue;
       }
       /* A radical meeting a double or triple bond can open one of its pi bonds
@@ -23273,18 +23323,23 @@ function l3Step(dt){
             const Ea = (Math.max(4, 10 + 0.5*dH, dH) + (l3Peroxyl(rad) ? 75 : 0))/2.5*(l3InCat(rad) ? 0.35 : 1);
             const Tc = Math.max(kelvin(), ((rad.Ts||0) + (tgt.Ts||0))/2);
             if(Math.random() < Math.exp(-Ea/(0.008314*Tc))*0.6){
+              /* the heat is booked from the bonds as they really are before and after, on the three atoms: the table figure for the
+                 new bond (an O-H) is not what that bond gets in place (the second O-H of water is stronger than hydroxyl's), and the
+                 difference, 16 kJ/mol a time over hundreds of OH + H2 steps, made a hydrogen flame give out nearly twice its heat */
+              const eOn = () => { let t = 0; for(const b of L3.bonds) if(b.type === 'covalent' && (b.a === rad.id || b.b === rad.id || b.a === tgt.id || b.b === tgt.id || b.a === z.id || b.b === z.id)) t += b.energy||0; return t; }, eBefore = eOn();
               const zB = species3D(z).f, ob = yb[0], wasPer = l3Peroxyl(rad); L3.bonds.splice(L3.bonds.indexOf(ob), 1); L3.bv = (L3.bv||0) + 1;
               const zl = nb.get(z.id), tl = nb.get(tgt.id); if(zl) zl.splice(zl.indexOf(tgt), 1); if(tl) tl.splice(tl.indexOf(z), 1);
               l3Bond(rad, tgt, 1); nbLink(rad, tgt); z._nbd = true; l3SnapIn(rad, tgt);
-              l3Kick(rad, tgt, -dH);                       /* uphill steps take their energy from the pair */
+              const dHr = eBefore - eOn();
+              l3Kick(rad, tgt, -dHr);                      /* uphill steps take their energy from the pair */
               const rS = EL[rad.e].sym, zA = species3D(z).f, pr = species3D(rad).f, key = rS+ySym+zB;
               L3.atNoted = L3.atNoted || {};
               const meta = L3.atNoted[key] ? null : (L3.atNoted[key] = true, {c:'radical', title:'Radical chain step: '+rS+'\u00b7 takes '+(ySym === 'H' ? 'a hydrogen' : 'a '+elName(ySym))+' atom from '+zB,
-                eq:rS+'\u00b7 + '+zB+' \u2192 '+pr+' + '+zA+'\u00b7   \u0394H '+fmtDH(dH),
+                eq:rS+'\u00b7 + '+zB+' \u2192 '+pr+' + '+zA+'\u00b7   \u0394H '+fmtDH(dHr),
                 why:'An atom with an unpaired electron pulls '+(ySym === 'H' ? 'a hydrogen' : 'an atom')+' off the molecule and leaves an unpaired electron behind on the other end: one radical makes another, so the reaction carries on as a chain. '+(dH < 0 ? 'The new bond is stronger than the one broken, so it is downhill and fast.' : 'The new bond is a little weaker than the old, so this step needs a push from the heat around it.')+' Two radicals meeting end the chain by pairing up.'});
               /* the flame burns on when OH or O takes a hydrogen off H2 or a fuel; HO2 swapping one about does not count */
               if(rS === 'O' && !wasPer && /^(H|C)$/.test(EL[z.e].sym) && (L3.flameQ||0) > 0.08){ L3.flameQ += 0.4; L3.flameLast = L3.simT||0; }
-              l3Note(dH, rS+' took '+ySym+' from '+zB, rad, tgt, meta);   /* dH is the step's enthalpy change: negative gives heat out */
+              l3Note(dHr, rS+' took '+ySym+' from '+zB, rad, tgt, meta);   /* dH is the step's enthalpy change: negative gives heat out */
               continue;
             }
           }
@@ -28158,8 +28213,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 211;
+const VERSION = 212;
 const CHANGELOG = [
+  [212, 'The same audit, run over every Mix lab. Nitric acid no longer flickers between HNO\u2083 and hydronium: the bench gave H\u2083O\u207a a pKa of \u22121.7 (the table figure, which counts water as a 55 mol/L solute), so nitric acid at \u22121.4 came out weaker than hydronium and its proton went back and forth for ever; against the water round it hydronium is 0, and nitric acid is the strong acid it is. Heat that was wrong: sodium in water gave out 2.5 times the data book (now \u2212732 kJ for 4 Na, book \u2212736); ammonia and hydrogen chloride gas used the in-water figure (now \u2212176 kJ/mol for solid NH\u2084Cl); and a hydrogen or methane flame booked nearly twice its heat, because each radical step (OH + H\u2082 \u2192 H\u2082O + H, hundreds of them) was counted from a table figure rather than the bonds as they really changed. Ethene and bromine at 423 K fell into radicals and even broke a C\u2013C bond: the bromines are now added anti, on opposite faces, as through the real bromonium ion (both on one face sat them eclipsed and flung them apart), the new molecule settles into shape without being shaken apart, and the heat of a bond forming in a gas goes into the whole molecule, not two atoms. In hot alkali, copper that is still dissolved, or holding one OH\u207b, now finds its second hydroxide through the water between, so step 3 of the copper cycle turns it all black.'],
   [211, 'The copper cycle, used as a test of the whole bench, and what it found. Step 3 now turns all the copper into black CuO: a Cu-OH that came out of solution while hot takes the OH\u207b still in the water (CuOH\u207a + OH\u207b \u2192 CuO + H\u2082O), a copper ion still dissolved in the hot alkali goes straight to CuO (Cu\u00b2\u207a + 2OH\u207b \u2192 CuO + H\u2082O, the reason it turns black, not blue), there is never more oxide than copper, and a spare oxide takes a proton from water (O\u00b2\u207b + H\u2082O \u2192 2OH\u207b). Step 1 now uses nitric acid in excess, so no copper is left as Cu\u207a. Bigger fixes underneath: an ion pair in water was judged dry when it formed (giving out 374 kJ/mol as heat) but wet when it broke (costing 1), so copper and nitrate made and broke contacts hundreds of times a second, each lap heat from nothing; now both ways are judged in water. That heat was what split nitrate into NO\u2082 and a stray O\u207b, and pulled an O-H off a water on a zinc ion: when something is stretched too far, the weakest link (an ionic contact or a ligand) now gives way first, and a bond too strong for the heat around it (over 30RT: 74 kJ/mol at room temperature) that gets overstretched is put back rather than broken; dragging, a flame or a hot enough bench still tears it. Strong acid and hydroxide now neutralise through the water between them, so no OH\u207b is left beside nitric acid; the last zinc dissolves, reaching the second proton along the water; step 4 warms gently so the CuO dissolves; and the coordination notes say Cu\u00b2\u207a and Zn\u00b2\u207a, not Cu\u207a.'],
   [210, 'The copper cycle, the classic lab, as a ready-made multi-step plan in Mix: copper metal goes round five reactions and comes back. (1) Cu + 4HNO\u2083 \u2192 Cu(NO\u2083)\u2082 + 2NO\u2082 + 2H\u2082O; (2) sodium hydroxide gives pale blue Cu(OH)\u2082; (3) heat it to 360 K and it turns into black CuO, a new rule: a heated hydroxide gives off water and leaves the oxide; (4) pour off the liquid (it takes the nitrate away) and add sulfuric acid: blue CuSO\u2084; (5) zinc brings red-brown copper back; (6) more acid dissolves the zinc left over as hydrogen; (7) the plan tells you how much copper you got back. Along the way: copper(II) oxide is a new solid that water does not slake but acid dissolves; Mix counts a precipitate as a whole (3 Cu\u00b2\u207a holding 1, 2 and 3 OH\u207b is 3 Cu(OH)\u2082, not loose ions); insoluble pairs snap together faster; a metal in water stands for a piece of metal, so nitric acid, zinc and acid reach it through a water molecule; zinc and magnesium in water take two protons at once, giving H\u2082 straight away, with no stray H atoms left behind; zinc no longer reacts with plain water; a hydroxo ligand on a metal ion takes a proton back from an acid; and "Cu atoms" in an a\u00b7x amount counts every copper atom, whatever it is part of.'],
   [209, 'Acid\u2013base heats are right. Neutralisation (H3O+ + OH-, or hydrochloric acid with sodium hydroxide) now reads about \u221257 kJ/mol, as measured, where it had shown \u2212734. Two things were wrong: the heat of several reactions at once was given for an equation written once, and each proton hop was charged 5.7 kJ/mol per pKa unit, which is the free energy, not the heat. Proton transfers now use real enthalpies of ionisation (water +55.8, ammonium +52.2, acetic acid about 0, strong acids about 0), so acetic acid + ammonia gives \u221252 and HCl ionising in water about \u22121.'],
