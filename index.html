@@ -14307,7 +14307,7 @@ function expSetup(st){
       try{ l3MixToggle(true); }catch(e){}
     }
     if(st.T) showK(st.T);
-    L3_SHOWS.forEach(([k])=>{ const on = (st.sh||[]).includes(k); if(k === 'hb') return; l3ShowSet(k, on); });
+    L3_SHOWS.forEach(([k])=>{ const on = (st.sh||[]).includes(k); if(k === 'hb' || k === 'ionq') return; l3ShowSet(k, on); });
     if((st.sh||[]).includes('hb')) l3ShowSet('hb', true);
     renderLeft3D(); l3Build(); l3FitView(true);
   }catch(e){ console.error(e); }
@@ -26251,7 +26251,7 @@ function l3Draw(){
         ha.addColorStop(0, qz > 0 ? 'rgba(224,110,90,.26)' : 'rgba(80,130,230,.26)'); ha.addColorStop(1, 'rgba(255,255,255,0)');
         g.fillStyle = ha; g.beginPath(); g.arc(p.x, p.y, r*1.4, 0, TAU); g.fill(); g.restore();
       }
-      if(qz){
+      if(qz && !L3.hideIonQ){
         /* a small badge on the atom's shoulder: capped, so a near atom's does not cover the view */
         /* on a small atom (a proton, a hydrogen) it sits clear of the ball rather than over it */
         const frac = Math.abs(qz) % 1 > 0.01;
@@ -27100,6 +27100,7 @@ const SCENE_GROUPS = [
 const L3_SHOWS = [
   ['dip', 'Dipole arrows', 'which end of each molecule is negative, in debye', ()=>!!L3.showDip, v=>{ L3.showDip = v; }],
   ['q', 'Partial charges', 'δ+ and δ− on the atoms', ()=>!!L3.showQ, v=>{ L3.showQ = v; }],
+  ['ionq', 'Ion charge badges', 'the +, 2+, ½− bubbles on ions (off: just a tint)', ()=>!L3.hideIonQ, v=>{ L3.hideIonQ = !v; }],
   ['shape', 'Shapes & angles', 'bent, pyramidal, tetrahedral… with the angles', ()=>!!L3.showShape, v=>{ L3.showShape = v; }],
   ['lp', 'Lone pairs', 'the unshared electron pairs', ()=>!!L3.showLP, v=>{ L3.showLP = v; }],
   ['hb', 'Hydrogen bonds', 'dashed lines between molecules', ()=>!L3.hideHB, v=>{ L3.hideHB = !v; }],
@@ -27174,7 +27175,7 @@ function renderLeft3D(){
     '<div class="slider" style="margin-top:14px"><label>Temperature</label><span class="val" id="l3TempVal">'+kelvin()+' K \u00b7 '+(kelvin()-273)+' \u00b0C</span>'+
       '<input type="range" class="temp-range" id="l3Temp" min="'+T_MIN+'" max="'+T_MAX+'" value="'+P.temp+'"></div>'+
     '<details class="l3-sec l3-show" data-sec="show"'+(open.show === 0 ? '' : ' open')+'><summary title="'+L3_SEC_HINT.show+'"><span class="sec-t">Show on the molecules</span></summary><div class="l3-sec-in">'+
-      (()=>{ const first = ['dip','q','shape','lp'], sw = ([k, t, d, get])=>'<button type="button" class="switch'+(get() ? ' on' : '')+'" role="switch" aria-checked="'+!!get()+'" data-l3show="'+k+'" title="'+d+'"><span>'+t+'</span><span class="track"></span></button>';
+      (()=>{ const first = ['dip','q','ionq','shape','lp'], sw = ([k, t, d, get])=>'<button type="button" class="switch'+(get() ? ' on' : '')+'" role="switch" aria-checked="'+!!get()+'" data-l3show="'+k+'" title="'+d+'"><span>'+t+'</span><span class="track"></span></button>';
         const main = L3_SHOWS.filter(x=>first.includes(x[0]) || L3.showMore), rest = L3_SHOWS.filter(x=>!first.includes(x[0]));
         return main.map(sw).join('')+(L3.showMore ? '<button type="button" class="l3-show-more" data-l3showmore="1">Fewer labels \u25b4</button>' : '<button type="button" class="l3-show-more" data-l3showmore="1">More labels: '+rest.length+' more ('+rest.filter(x=>x[3]()).length+' on) \u25be</button>'); })()+
     '</div></details>'+
@@ -27546,7 +27547,7 @@ function l3Build(){
   const dispMenu = L3.menu === 'disp' ? '<div class="l3-pop" data-pop="disp">'+
       '<span class="eyebrow">Style</span><div class="l3-seg">'+Object.keys(L3_VIEWS).map(k=>'<button type="button" data-l3view="'+k+'"'+((L3.view||'ball') === k ? ' class="on"' : '')+'>'+L3_VIEWS[k]+'</button>').join('')+'</div>'+
       '<span class="eyebrow">Show</span>'+
-      tg('q', L3.showQ, 'δ charges')+tg('lp', L3.showLP, 'Lone pairs')+tg('names', L3.names, 'Atom names')+tg('molnames', SHOW.molnames, 'Molecule names')+tg('shape', L3.showShape, 'Shapes & angles')+tg('dip', L3.showDip, 'Dipole arrows')+tg('groups', L3.showGroups, 'Functional groups')+tg('ox', L3.showOx, 'Oxidation numbers')+tg('hyb', L3.showHyb, 'Hybridisation')+tg('blen', L3.showBL, 'Bond lengths')+tg('scale', L3.showScale, 'Scale bar')+tg('hb', !L3.hideHB, 'Hydrogen bonds')+
+      tg('q', L3.showQ, 'δ charges')+tg('ionq', !L3.hideIonQ, 'Ion charges')+tg('lp', L3.showLP, 'Lone pairs')+tg('names', L3.names, 'Atom names')+tg('molnames', SHOW.molnames, 'Molecule names')+tg('shape', L3.showShape, 'Shapes & angles')+tg('dip', L3.showDip, 'Dipole arrows')+tg('groups', L3.showGroups, 'Functional groups')+tg('ox', L3.showOx, 'Oxidation numbers')+tg('hyb', L3.showHyb, 'Hybridisation')+tg('blen', L3.showBL, 'Bond lengths')+tg('scale', L3.showScale, 'Scale bar')+tg('hb', !L3.hideHB, 'Hydrogen bonds')+
     '</div>' : '';
   const moreMenu = L3.menu === 'more' ? '<div class="l3-pop right" data-pop="more">'+
       '<button type="button" class="l3-item" data-l3="water">Add 12 waters</button>'+
@@ -27592,6 +27593,7 @@ function l3Build(){
     else if(b.dataset.l3 === 'shape'){ l3ShowSet('shape'); }
     else if(b.dataset.l3 === 'dip'){ l3ShowSet('dip'); if(L3.showDip) say('Each arrow points from the positive end of a molecule to its negative end, with its dipole moment in debye. No arrow means the pulls cancel: nonpolar.', 'bench'); }
     else if(b.dataset.l3 === 'hb'){ l3ShowSet('hb'); }
+    else if(b.dataset.l3 === 'ionq'){ l3ShowSet('ionq'); }
     else if(b.dataset.l3 === 'groups'){ l3ShowSet('groups'); }
     else if(b.dataset.l3 === 'install'){ L3.menu = null; l3Build(); installApp(); }
     else if(b.dataset.l3 === 'sound'){ SFX.on = !SFX.on; try{ localStorage.setItem('bondingbench.sound', SFX.on ? '1' : '0'); }catch(e){} l3Build(); if(SFX.on) sfx('start'); }
@@ -28307,8 +28309,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 214;
+const VERSION = 215;
 const CHANGELOG = [
+  [215, 'A switch for the charge badges on ions (the +, 2+ and \u00bd\u2212 bubbles): Ion charge badges under Show on the molecules, and Ion charges in the Display menu. Off, an ion keeps only its soft red or blue tint.'],
   [214, 'Fixed a crash in the new gravity when three metal atoms clumped together.'],
   [213, 'Gravity that sorts things by density. Before, gravity pulled every atom down at the same speed, so nothing ever separated. Now each piece of matter gets what Archimedes gives it, its weight less the weight of what it pushes aside: the water and everything dissolved in it collect as a pool on the floor; a solid denser than water sinks through it (copper 8.96 g/cm\u00b3, CuO 6.3, Cu(OH)\u2082 3.4, silver chloride 5.6); a bubble of a gas that does not dissolve (NO\u2082, H\u2082, O\u2082) rises out and collects above; an oil floats (hexane 0.66) and bromine (3.1) sinks; sodium (0.97) floats. A drop up in the air falls until it joins the pool. Gases above do not layer: they mix, as in a real jar. Stirring keeps a solid or an oil stirred through the liquid (gentle partly, vigorous all but completely) and it settles again when you stop; bubbles still rise out. On by default in Mix, with an On/Off switch under Conditions. Also: in water a bond overstretched for a moment is judged at the bath temperature (a nitrate was being torn as ions crowded on the beaker floor), and an ion that is part of a solid is no longer taken as a ligand (Zn\u00b2\u207a pulled an oxide out of CuO).'],
   [212, 'The same audit, run over every Mix lab. Nitric acid no longer flickers between HNO\u2083 and hydronium: the bench gave H\u2083O\u207a a pKa of \u22121.7 (the table figure, which counts water as a 55 mol/L solute), so nitric acid at \u22121.4 came out weaker than hydronium and its proton went back and forth for ever; against the water round it hydronium is 0, and nitric acid is the strong acid it is. Heat that was wrong: sodium in water gave out 2.5 times the data book (now \u2212732 kJ for 4 Na, book \u2212736); ammonia and hydrogen chloride gas used the in-water figure (now \u2212176 kJ/mol for solid NH\u2084Cl); and a hydrogen or methane flame booked nearly twice its heat, because each radical step (OH + H\u2082 \u2192 H\u2082O + H, hundreds of them) was counted from a table figure rather than the bonds as they really changed. Ethene and bromine at 423 K fell into radicals and even broke a C\u2013C bond: the bromines are now added anti, on opposite faces, as through the real bromonium ion (both on one face sat them eclipsed and flung them apart), the new molecule settles into shape without being shaken apart, and the heat of a bond forming in a gas goes into the whole molecule, not two atoms. In hot alkali, copper that is still dissolved, or holding one OH\u207b, now finds its second hydroxide through the water between, so step 3 of the copper cycle turns it all black.'],
