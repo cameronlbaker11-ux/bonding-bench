@@ -23226,6 +23226,43 @@ function l3Step(dt){
   const SINK = new Set();
   for(const b of L3.bonds) if(b.type === 'ionic'){ const p = l3Find(b.a), q = l3Find(b.b); if(l3Ppt(p, q) && ((p.nW||0) + (q.nW||0) > 0.5)){ SINK.add(p); SINK.add(q); } }
   const mts = A.length > 150, SITE = A.filter(a=>a.site);
+  /* the forces between molecules (London, dipole, hydrogen bond) for a pair that is not bonded: f pulls p toward q */
+  const imf = (p, q, d, d2, dx, dy, dz, contact, hb, s) => {
+        /* the forces between molecules. f pulls p toward q when positive. */
+        let f = 0;
+        /* London dispersion: a shallow well just past contact, deeper for the
+           more polarizable, since it comes from electron clouds that slosh */
+        /* Inside the minimum the well is a soft Gaussian (a true 1/r^12 wall outruns the
+           time step); outside it falls away as London forces really do, as 1/r^6
+           (the Lennard-Jones form, joined smoothly at the bottom). Without that
+           tail two butanes or two benzenes, with dozens of atom pairs 400 to 600 pm
+           apart, held each other about half as strongly as they should. */
+        const r0 = contact*IMF.r0, w = IMF.w, eD = fVDW*IMF.disp*Math.sqrt(l3Eps(p)*l3Eps(q))*L3_KJ;
+        if(d <= r0 || !IMF.tail){ const xD = (d - r0)/w; f += eD*2*xD/w*Math.exp(-xD*xD); }
+        else { const s2 = r0*r0/d2, s6 = s2*s2*s2; f += eD*12/d*(s6 - s6*s6); }
+        /* dipole-dipole: Coulomb between the partial charges, 1389 kJ/mol*A per e^2 */
+        const s14 = EX14.get(p.id);
+        if(p.q && q.q && !(s14 && s14.has(q) && !(p.ion || q.ion))){
+          const de = Math.max(d, 140);
+          /* whole charges (NH4+ and Cl-, acetate and Na+) pull as ions do; partial ones as dipoles */
+          /* two plain ions already feel their full Coulomb pull above; this is for
+             charges that sit in molecules (NH4+, acetate) meeting ions or each other */
+          const whole = (p.ion || p.fq) && (q.ion || q.fq) && !(p.ion && q.ion);
+          /* whole charges pull hard, but not harder once touching: measured from
+             the contact distance, so a chloride pressed on H3O+ does not tear it */
+          const dw = whole ? Math.max(d, (EL[p.e].rv + EL[q.e].rv)*0.75) : de;
+          const oneIon = !whole && (!!(p.ion || p.fq) !== !!(q.ion || q.fq));
+          f -= fES*(whole ? IMF.ion : oneIon ? IMF.iond : IMF.coul)*138900*p.q*q.q*L3_KJ/(dw*dw)*(L3.solvent && whole ? 1/78 : 1)/(whole ? 1 + 0.6*((p.nW||0) + (q.nW||0)) : 1);
+        }
+        /* hydrogen bond: an H on N, O or F, lined up on a lone pair of another N, O or F */
+        if(hb){
+          const xH = (d - IMF.hbR)/45;
+          const k = fHB*IMF.hb*L3_KJ*hb.ang;
+          f += k*2*xH/45*Math.exp(-xH*xH);
+          if(s===0 && d < 260 && hb.ang > 0.45) L3.hb.push({h:hb.h, a:hb.acc, ang:hb.ang});
+        }
+        p.fx += f*dx/d; p.fy += f*dy/d; p.fz += f*dz/d; q.fx -= f*dx/d; q.fy -= f*dy/d; q.fz -= f*dz/d;
+  };
   for(let s=0;s<subs;s++){
     A.forEach(a=>{ a.fx = a.fy = a.fz = 0; });
     for(const a of SINK) a.fy += L3_SINK*l3Mass(a);
@@ -23270,6 +23307,14 @@ function l3Step(dt){
       if(d2 > 360000 || (d2 > farCut && !p._far && !q._far)) continue;
       if(close(p, q)) continue;
       const d = Math.sqrt(d2)||1;
+      /* Most pairs in a big beaker are two atoms that can neither bond nor react (water against water):
+         they only push at contact and feel the forces between molecules, so they skip the chemistry below */
+      if(!p._may && !q._may && !p.ion && !q.ion && !p._met && !q._met){
+        const hb = l3HBond(p, q) || l3HBond(q, p), contact = hb ? IMF.hbC : (EL[p.e].rv + EL[q.e].rv)*0.8;
+        if(d < contact){ const f = -kR*(contact - d)/d; p.fx += f*dx; p.fy += f*dy; p.fz += f*dz; q.fx -= f*dx; q.fy -= f*dy; q.fz -= f*dz; }
+        if(d >= contact*0.9 && !((p.steam || q.steam) && p.steam !== q.steam)) imf(p, q, d, d2, dx, dy, dz, contact, hb, s);
+        continue;
+      }
       /* two opposite ions that meet pair up again as an ionic bond */
       const sitePair = ionSite(p, q) && !l3Bare(p) && !l3Bare(q);
       const pairIons = ((p.ion||0)*(q.ion||0) < 0 || sitePair) && !nb.get(p.id).includes(q) && !l3Bare(p) && !l3Bare(q);   /* H+ makes a real bond instead (l3AcidBase) */
@@ -23486,42 +23531,7 @@ function l3Step(dt){
       /* a molecule that has boiled off is steam: far from its neighbours, as in a real gas, it feels
          no pull from the liquid, only the push of a collision (a bench-sized box is far too small
          for steam's real spacing, so this stands in for the distance) */
-      if(d >= contact*0.9 && !((p.steam || q.steam) && p.steam !== q.steam)){
-        /* the forces between molecules. f pulls p toward q when positive. */
-        let f = 0;
-        /* London dispersion: a shallow well just past contact, deeper for the
-           more polarizable, since it comes from electron clouds that slosh */
-        /* Inside the minimum the well is a soft Gaussian (a true 1/r^12 wall outruns the
-           time step); outside it falls away as London forces really do, as 1/r^6
-           (the Lennard-Jones form, joined smoothly at the bottom). Without that
-           tail two butanes or two benzenes, with dozens of atom pairs 400 to 600 pm
-           apart, held each other about half as strongly as they should. */
-        const r0 = contact*IMF.r0, w = IMF.w, eD = fVDW*IMF.disp*Math.sqrt(l3Eps(p)*l3Eps(q))*L3_KJ;
-        if(d <= r0 || !IMF.tail){ const xD = (d - r0)/w; f += eD*2*xD/w*Math.exp(-xD*xD); }
-        else { const s2 = r0*r0/d2, s6 = s2*s2*s2; f += eD*12/d*(s6 - s6*s6); }
-        /* dipole-dipole: Coulomb between the partial charges, 1389 kJ/mol*A per e^2 */
-        const s14 = EX14.get(p.id);
-        if(p.q && q.q && !(s14 && s14.has(q) && !(p.ion || q.ion))){
-          const de = Math.max(d, 140);
-          /* whole charges (NH4+ and Cl-, acetate and Na+) pull as ions do; partial ones as dipoles */
-          /* two plain ions already feel their full Coulomb pull above; this is for
-             charges that sit in molecules (NH4+, acetate) meeting ions or each other */
-          const whole = (p.ion || p.fq) && (q.ion || q.fq) && !(p.ion && q.ion);
-          /* whole charges pull hard, but not harder once touching: measured from
-             the contact distance, so a chloride pressed on H3O+ does not tear it */
-          const dw = whole ? Math.max(d, (EL[p.e].rv + EL[q.e].rv)*0.75) : de;
-          const oneIon = !whole && (!!(p.ion || p.fq) !== !!(q.ion || q.fq));
-          f -= fES*(whole ? IMF.ion : oneIon ? IMF.iond : IMF.coul)*138900*p.q*q.q*L3_KJ/(dw*dw)*(L3.solvent && whole ? 1/78 : 1)/(whole ? 1 + 0.6*((p.nW||0) + (q.nW||0)) : 1);
-        }
-        /* hydrogen bond: an H on N, O or F, lined up on a lone pair of another N, O or F */
-        if(hb){
-          const xH = (d - IMF.hbR)/45;
-          const k = fHB*IMF.hb*L3_KJ*hb.ang;
-          f += k*2*xH/45*Math.exp(-xH*xH);
-          if(s===0 && d < 260 && hb.ang > 0.45) L3.hb.push({h:hb.h, a:hb.acc, ang:hb.ang});
-        }
-        p.fx += f*dx/d; p.fy += f*dy/d; p.fz += f*dz/d; q.fx -= f*dx/d; q.fy -= f*dy/d; q.fz -= f*dz/d;
-      }
+      if(d >= contact*0.9 && !((p.steam || q.steam) && p.steam !== q.steam)) imf(p, q, d, d2, dx, dy, dz, contact, hb, s);
     }
     /* Ions reach further than the pair list (600 pm): Coulomb falls off slowly, and
        that long, water-screened pull is what draws Ag+ and Cl- together through a
@@ -28309,8 +28319,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 215;
+const VERSION = 216;
 const CHANGELOG = [
+  [216, 'Big mixes run far faster (a 450-atom beaker went from about 18 to 67 frames a second). Most neighbouring pairs in a beaker are two atoms that can neither bond nor react, water against water, and each was still taken through every reaction check; they now go straight to the forces between molecules. The chemistry is unchanged.'],
   [215, 'A switch for the charge badges on ions (the +, 2+ and \u00bd\u2212 bubbles): Ion charge badges under Show on the molecules, and Ion charges in the Display menu. Off, an ion keeps only its soft red or blue tint.'],
   [214, 'Fixed a crash in the new gravity when three metal atoms clumped together.'],
   [213, 'Gravity that sorts things by density. Before, gravity pulled every atom down at the same speed, so nothing ever separated. Now each piece of matter gets what Archimedes gives it, its weight less the weight of what it pushes aside: the water and everything dissolved in it collect as a pool on the floor; a solid denser than water sinks through it (copper 8.96 g/cm\u00b3, CuO 6.3, Cu(OH)\u2082 3.4, silver chloride 5.6); a bubble of a gas that does not dissolve (NO\u2082, H\u2082, O\u2082) rises out and collects above; an oil floats (hexane 0.66) and bromine (3.1) sinks; sodium (0.97) floats. A drop up in the air falls until it joins the pool. Gases above do not layer: they mix, as in a real jar. Stirring keeps a solid or an oil stirred through the liquid (gentle partly, vigorous all but completely) and it settles again when you stop; bubbles still rise out. On by default in Mix, with an On/Off switch under Conditions. Also: in water a bond overstretched for a moment is judged at the bath temperature (a nitrate was being torn as ions crowded on the beaker floor), and an ion that is part of a solid is no longer taken as a ligand (Zn\u00b2\u207a pulled an oxide out of CuO).'],
