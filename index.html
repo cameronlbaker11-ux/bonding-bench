@@ -16695,11 +16695,12 @@ function labRender(){
       '<div class="mx-rows">'+MIX.rows.map(([n, k], i)=>'<div class="mx-row">'+((MIX.unit||'n') === 'n' ? '<input type="number" min="1" max="80" value="'+k+'" placeholder="?" data-mxk="'+i+'" aria-label="how many">' : '<span class="mx-amt"><input type="number" min="0" step="any" value="'+k+'" placeholder="?" data-mxk="'+i+'" aria-label="how much"><small>'+(MIX.unit === 'g' ? 'g' : 'mol')+'</small></span>')+'<input type="text" list="mxNames" value="'+esc(n)+'" placeholder="a substance: water, HCl, copper nitrate\u2026" data-mxn="'+i+'" spellcheck="false" autocomplete="off"><button type="button" class="mx-x" data-lb="mxrm:'+i+'" aria-label="remove">\u2715</button></div>').join('')+'</div>'+
       ((MIX.unit||'n') !== 'n' ? '<p class="mx-scale" id="mxScale">'+mixScaleNote()+'</p>' : '')+
       (MIX.goal ? '' : '<button type="button" class="mx-addrow" data-lb="mxadd">+ Add another</button>'))+
-      '<details class="mx-cond"'+(MIX.condOpen ? ' open' : '')+'><summary>Conditions <span>'+(MIX.crowd === 'custom' ? 'custom spacing' : MIX_CROWD[MIX.crowd||'normal'][0].toLowerCase())+' \u00b7 '+(MIX.stir ? (MIX.pow||'gentle')+' stir' : 'no stirring')+'</span></summary>'+
+      '<details class="mx-cond"'+(MIX.condOpen ? ' open' : '')+'><summary>Conditions <span>'+(MIX.crowd === 'custom' ? 'custom spacing' : MIX_CROWD[MIX.crowd||'normal'][0].toLowerCase())+' \u00b7 '+(MIX.stir ? (MIX.pow||'gentle')+' stir' : 'no stirring')+(MIX.grav === false ? ' \u00b7 no gravity' : '')+'</span></summary>'+
       '<div class="mx-unit"><span title="How close together the molecules start: closer means more meetings, so faster reactions">Crowding</span>'+Object.entries(MIX_CROWD).map(([k2, v])=>'<button type="button" data-lb="mxc:'+k2+'" title="'+v[2]+'" class="'+((MIX.crowd||'normal') === k2 ? 'on' : '')+'">'+v[0]+'</button>').join('')+'<button type="button" data-lb="mxc:custom" class="'+(MIX.crowd === 'custom' ? 'on' : '')+'">Custom</button></div>'+
       (MIX.crowd === 'custom' ? mixCusHTML('crowd') : '')+
       ((MIX.unit||'n') !== 'n' ? '<div class="mx-unit"><span title="How far real amounts are scaled down: more molecules, steadier numbers, slower to run">Molecules</span>'+Object.entries(MIX_SIZE).map(([k2, v])=>'<button type="button" data-lb="mxs:'+k2+'" class="'+((MIX.size||'normal') === k2 ? 'on' : '')+'">'+v[0]+'</button>').join('')+'<button type="button" data-lb="mxs:custom" class="'+(MIX.size === 'custom' ? 'on' : '')+'">Custom</button></div>'+(MIX.size === 'custom' ? mixCusHTML('size') : '') : '')+
       '<div class="mx-unit"><span title="Stirring carries whole molecules round so they meet new partners. It adds no heat.">Stir</span>'+[['off','Off'],['gentle','Gentle'],['vigorous','Vigorous']].map(([k2, l])=>'<button type="button" data-lb="mxst:'+k2+'" class="'+((k2 === 'off' ? !MIX.stir : MIX.stir && (MIX.pow||'gentle') === k2) ? 'on' : '')+'">'+l+'</button>').join('')+'</div></details>'+
+      '<div class="mx-unit"><span title="Gravity with buoyancy: solids sink, bubbles rise out of the liquid, oils float. Off, nothing has an up or a down.">Gravity</span>'+[['on','On'],['off','Off']].map(([k2, l])=>'<button type="button" data-lb="mxg:'+k2+'" class="'+((k2 === 'on') === (MIX.grav !== false) ? 'on' : '')+'">'+l+'</button>').join('')+'</div>'+
       '<label class="lb-sl">Temperature<input type="range" id="mxK" min="100" max="2000" step="10" value="'+MIX.K+'"><b id="mxKv" style="font-family:var(--font-mono);font-size:12px;min-width:56px;text-align:right">'+MIX.K+' K</b></label>'+
       '<div class="gm-row">'+(MIX.mode === 'multi' && !MIX.goal ? '<button type="button" class="gm-btn gm-go mx-go" data-lb="mxplanrun">'+(MIX.started && MIX.route ? 'Start over' : 'Run step 1')+'</button>' : '<button type="button" class="gm-btn gm-go mx-go" data-lb="mxreact">'+(MIX.started ? 'React again' : 'React')+'</button>')+
         '<button type="button" class="gm-btn" data-lb="mxspark" title="A burst of energy through the box, to get a slow reaction going">Spark</button>'+
@@ -16838,6 +16839,7 @@ function labInit(){
     else if(k.startsWith('mxu:')){ const u = k.slice(4); if(u !== (MIX.unit||'n')){ MIX.unit = u; if(u === 'n') MIX.rows.forEach(r=>{ r[1] = Math.max(1, Math.min(80, Math.round(+r[1] || 1))); }); } labRender(); }
     else if(k === 'mxguess'){ MIX.guess = t.dataset.k; const tl = el('mxTally'); if(tl){ tl._h = ''; labTick(); } }
     else if(k === 'mxadd'){ MIX.rows.push(['', 4]); labRender(); }
+    else if(k.startsWith('mxg:')){ MIX.grav = k.slice(4) !== 'off'; labRender(); }
     else if(k.startsWith('mxst:')){ const v = k.slice(5); MIX.stir = v !== 'off'; if(MIX.stir) MIX.pow = v; if(MIX.started || L3.mix) try{ l3MixToggle(MIX.stir, MIX.stir ? v : null); }catch(e){} labRender(); }
     else if(k.indexOf('mxrm:') === 0){ MIX.rows.splice(+k.slice(5), 1); if(!MIX.rows.length) MIX.rows.push(['', 4]); labRender(); }
     else if(k === 'mxcustom'){ MIX.rows = [['', ''], ['', '']]; MIX.note = 'Your own mix: type any substances (names, formulas or ions, like ethanol, H2O2 or NH4+) and how much of each.'; MIX.custom = true; MIX.started = false; labRender(); const f = document.querySelector('#labCard [data-mxn="0"]'); if(f) f.focus(); }
@@ -22578,6 +22580,7 @@ function l3AcidBase(dt){
       if(l3Bonds(acc).some(b=>l3Other(b, acc.id) === don.id)) continue;
       { const cd = L3.datCD && L3.datCD.get(Math.min(acc.id, don.id)+'|'+Math.max(acc.id, don.id)); if(cd != null && (L3.simT||0) - cd < 2.5) continue; }
       if(metalIon && l3Bonds(don).some(b=>b.type === 'dative')) continue;   /* one metal per donor atom */
+      if(metalIon && l3Bonds(don).some(b=>b.type === 'ionic' && l3Ppt(l3Find(l3Other(b, don.id)), don))) continue;   /* an ion of a solid is not a ligand (Zn2+ took an oxide out of CuO, and kept it as "ZnO") */
       if(metalIon && l3Ppt(acc, don)) continue;   /* Ag+ and Cl- come out as solid AgCl, not a complex */
       if(metalIon && L3_CN2[es.sym] && (don.fq||0) < 0) continue;   /* silver takes water or ammonia, not nitrate */
       /* in water, nitrate and sulfate leave the metal ion to its water: Cu2+ + SO4 2- -> CuSO4 flickered on and off */
@@ -23028,6 +23031,94 @@ function l3FuncGroups(){
 }
 function l3FocusTidy(){ if(L3.focus && !L3.atoms.some(a=>L3.focus.has(a.id))) L3.focus = null; }
 function l3Pins(){ for(const a of L3.atoms){ if(!a.pin) continue; if(L3.drag && L3.drag.atom === a){ a.pin.x = a.x; a.pin.y = a.y; a.pin.z = a.z; } else { a.x = a.pin.x; a.y = a.pin.y; a.z = a.pin.z; } a.vx = a.vy = a.vz = 0; } }
+/* ---------- Gravity, with buoyancy ----------
+   At this scale real gravity is nothing next to the molecules' jostling, and every atom here also feels a drag from an
+   unseen bath, so a plain downward pull (as before) moved everything down at the same speed and nothing separated. So each
+   piece of matter gets what Archimedes gives it: g(1 - rho_medium/rho), its weight less the weight of what it pushes aside.
+   The medium is the liquid round it if there is one, otherwise the gas. Water and what is dissolved in it fall until they
+   are in the liquid, so a pool collects on the floor; a solid denser than water (copper 8.96, CuO 6.3, Cu(OH)2 3.4) sinks
+   through it; a bubble of an insoluble gas (NO2, H2, O2) rises out of it; an oil floats on it and bromine sinks. Gases do
+   not layer in the gas above: they mix by diffusion, as in a real jar. Sodium (0.97) floats. */
+const L3_RHO_EL = {Li:0.53, Na:0.97, K:0.86, Rb:1.53, Cs:1.93, Be:1.85, Mg:1.74, Ca:1.55, Sr:2.64, Ba:3.51, Al:2.70, Ti:4.51, V:6.0, Cr:7.19, Mn:7.21, Fe:7.87, Co:8.90, Ni:8.91,
+  Cu:8.96, Zn:7.14, Ga:5.91, Ag:10.49, Cd:8.65, Sn:7.29, Pb:11.34, Pt:21.45, Au:19.3, Hg:13.53, Pd:12.0, W:19.25, Bi:9.78, Si:2.33, C:2.2, S:2.07, P:1.82, I:4.93, U:19.1};
+/* solids that come out of water (the PPT keys), g/cm3 */
+const L3_RHO_PPT = {'Cu|OH':3.37, 'Cu|O':6.31, 'Ag|Cl':5.56, 'Ag|Br':6.47, 'Ag|I':5.68, 'Ba|SO4':4.50, 'Ba|CO3':4.29, 'Ca|CO3':2.71, 'Ca|SO4':2.96, 'Ca|F':3.18, 'Ca|OH':2.21,
+  'Pb|I':6.16, 'Pb|Cl':5.85, 'Pb|SO4':6.29, 'Fe|OH':3.40, 'Mg|OH':2.34, 'Al|OH':2.42, 'Zn|OH':3.05, 'Ni|OH':4.1, 'Co|OH':3.6, 'Mn|OH':3.26, 'Sr|SO4':3.96, 'Ag|CO3':6.08, 'Cu|CO3':3.9};
+/* small molecules: boiling point (K), density as a liquid (g/cm3), and whether it mixes with or dissolves in water */
+const L3_PHASE = {'H2|0':[20,0.07,0], 'O2|0':[90,1.14,0], 'N2|0':[77,0.81,0], 'NO2|0':[294,1.44,0], 'N2O4|0':[294,1.44,0], 'CO2|0':[195,1.10,0], 'CO|0':[82,0.79,0],
+  'CH4|0':[112,0.42,0], 'C2H6|0':[184,0.55,0], 'C2H4|0':[169,0.57,0], 'C2H2|0':[189,0.62,0], 'C3H8|0':[231,0.58,0], 'C4H10|0':[273,0.60,0], 'NO|0':[121,1.27,0], 'N2O|0':[185,1.23,0], 'Cl2|0':[239,1.56,0],
+  'F2|0':[85,1.51,0], 'He|0':[4,0.13,0], 'Ne|0':[27,1.21,0], 'Ar|0':[87,1.40,0], 'O3|0':[161,1.35,0], 'H2S|0':[213,0.99,0], 'NH3|0':[240,0.68,1], 'ClH|0':[188,1.19,1], 'BrH|0':[206,2.60,1],
+  'HI|0':[238,2.80,1], 'O2S|0':[263,1.46,1], 'H2O|0':[373,1.00,1], 'Br2|0':[332,3.10,0], 'I2|0':[457,4.93,0], 'CCl4|0':[350,1.59,0], 'CHCl3|0':[334,1.49,0], 'CH2Cl2|0':[313,1.33,0],
+  'C6H6|0':[353,0.88,0], 'C6H14|0':[342,0.66,0], 'C8H18|0':[399,0.70,0], 'C7H8|0':[384,0.87,0], 'C2H5Br|0':[311,1.46,0], 'C2H4Br2|0':[404,2.18,0], 'C2H5Cl|0':[285,0.92,0],
+  'CH4O|0':[338,0.79,1], 'C2H6O|0':[351,0.79,1], 'C2H4O2|0':[391,1.05,1], 'C3H6O|0':[329,0.78,1], 'H2O2|0':[423,1.45,1], 'HNO3|0':[356,1.51,1], 'H2O4S|0':[610,1.83,1],
+  'C4H10O|0':[308,0.71,0], 'C4H8O2|0':[350,0.90,0], 'C6H12O6|0':[600,1.54,1], 'CH2O|0':[254,0.82,1], 'C3H8O3|0':[563,1.26,1], 'CH3Br|0':[277,1.73,0], 'CH3Cl|0':[249,0.91,0]};
+const L3_G_MIX = 360;   /* pm/s2: enough that copper crosses the beaker in a few seconds; its weight over the beaker is thousands of kT */
+function l3GravOn(){
+  if(typeof LAB !== 'undefined' && LAB.kind === 'mix' && typeof MIX !== 'undefined' && MIX.started) return MIX.grav === false ? 0 : L3_G_MIX;
+  return (P.gravity||0)*8;
+}
+function l3GravPrep(dt){
+  const g = l3GravOn();
+  if(!g){ if(L3.gOn){ for(const a of L3.atoms) a.gA = 0; L3.gOn = false; } return; }
+  L3.gOn = true; L3.gClock = (L3.gClock||0) + dt; if(L3.gClock < 0.1 && L3.gN === L3.atoms.length) return; L3.gClock = 0; L3.gN = L3.atoms.length;
+  const A = L3.atoms, sym = a => EL[a.e].sym, T = kelvin();
+  const chg = a => (a.ion||0) + (a.fq||0);
+  const isW = o => sym(o) === 'O' && !chg(o) && (()=>{ const cv = l3Bonds(o).filter(b=>b.type === 'covalent'); return cv.length === 2 && cv.every(b=>sym(l3Find(l3Other(b, o.id))) === 'H'); })();
+  const wO = A.filter(isW);
+  /* pieces: joined by covalent bonds, a ligand, a metal's own bonds, or a contact inside a precipitate */
+  const seen = new Set(), units = [];
+  for(const a of A){ if(seen.has(a.id)) continue; const u = [a], q = [a]; seen.add(a.id);
+    while(q.length){ const x = q.pop(); for(const b of l3Bonds(x)){ const o = l3Find(l3Other(b, x.id)); if(!o || seen.has(o.id)) continue;
+      const join = b.type === 'covalent' || b.type === 'metallic' || (b.type === 'dative' && !(l3Metal(x) || l3Metal(o)) ) || (b.type === 'ionic' && l3Ppt(x, o));
+      if(join){ seen.add(o.id); u.push(o); q.push(o); } } }
+    units.push(u); }
+  /* the liquid: water molecules joined up within 350 pm into bodies. A body touching the floor is the pool, resting on it;
+     any other is a drop, and falls (a drop's own molecules are "in liquid", so judged one by one it hung in the air) */
+  const B = L3.box, par = new Map(); wO.forEach(o=>par.set(o.id, o.id));
+  const find = i => { while(par.get(i) !== i){ par.set(i, par.get(par.get(i))); i = par.get(i); } return i; };
+  for(let i=0;i<wO.length;i++) for(let j=i+1;j<wO.length;j++){ const p = wO[i], r = wO[j]; if(Math.abs(p.x - r.x) > 350) continue; if(Math.hypot(p.x - r.x, p.y - r.y, p.z - r.z) < 350) par.set(find(p.id), find(r.id)); }
+  const pool = new Set(); wO.forEach(o=>{ if(o.y > B - 150) pool.add(find(o.id)); });
+  /* how wet a piece is (water molecules within 350 pm, not its own: liquid water has four or five) and whether that water is the pool */
+  const wetAt = (u) => { const own = new Set(u.map(x=>x.id)); let n = 0, k = 0, inP = false;
+    for(const x of u.length > 6 ? u.filter((_, i)=>i % Math.ceil(u.length/6) === 0) : u){ k++; for(const o of wO){ if(own.has(o.id)) continue; const dx = o.x - x.x; if(dx > 350 || dx < -350) continue; if(Math.hypot(dx, o.y - x.y, o.z - x.z) < 350){ n++; if(pool.has(find(o.id))) inP = true; } } }
+    for(const x of u) if(par.has(x.id) && pool.has(find(x.id))) inP = true;
+    return [k ? n/k : 0, inP]; };
+  const solvent = !!L3.solvent;
+  const stir = !L3.mix ? 0 : L3.mixPow === 'vigorous' ? 0.05 : L3.mixPow === 'custom' ? Math.min(1, Math.max(0.03, 0.3/Math.max(0.1, l3StirS()))) : 0.3;
+  for(const u of units){
+    let a = 0;
+    const [nWet, inP0] = wetAt(u), inL = solvent || nWet >= 1.5 || (u.length === 3 && par.has(u.find(x=>sym(x) === 'O').id) && nWet >= 1), inPool = solvent || inP0, rhoM = inL ? 1.0 : 0.0012;
+    const q = u.reduce((t, x)=>t + chg(x), 0);
+    const pp = u.length > 1 ? (()=>{ for(const x of u) for(const b of l3Bonds(x)){ if(b.type !== 'ionic') continue; const o = l3Find(l3Other(b, x.id)); const k = o && l3Ppt(x, o); if(k) return k; } return null; })() : null;
+    let rho = null, kind = '';
+    if(u.every(x=>l3Metal(x) && !x.ion)){ rho = u.reduce((t, x)=>t + (L3_RHO_EL[sym(x)] || 7), 0)/u.length; kind = 'solid'; }
+    else if(pp){ rho = L3_RHO_PPT[pp.k] || 3.5; kind = 'solid'; }
+    else if(q !== 0 || u.some(x=>x.ion)){
+      /* an ion: in water it is dissolved and goes with the water; a dry salt is a solid */
+      const dryIonic = !inL && u.some(x=>l3Bonds(x).some(b=>b.type === 'ionic'));
+      rho = inL ? rhoM : dryIonic ? 2.2 : 1.0; kind = inL ? 'dissolved' : 'liquid';
+    } else if(!L3_PHASE[l3FCanon(species3D(u[0]).k)] && u.some(x=>l3Free(x) > 0)){ rho = rhoM; kind = 'fragment'; }   /* a radical mid-reaction (H, OH, CH3) is left where it is; NO2 and O2 are known gases */
+    else {
+      const k = l3FCanon(species3D(u[0]).k); let ph = L3_PHASE[k];
+      if(!ph){ /* unknown: one that can hydrogen-bond mixes with water; otherwise an oil, its boiling point and density guessed from its mass */
+        const M = u.reduce((t, x)=>t + l3Mass(x), 0), hal = u.filter(x=>/^(F|Cl|Br|I)$/.test(sym(x))).reduce((t, x)=>t + l3Mass(x), 0);
+        const hb = u.some(x=>/^(O|N)$/.test(sym(x)) && l3Bonds(x).some(b=>b.type === 'covalent' && sym(l3Find(l3Other(b, x.id))) === 'H'));
+        ph = [60 + 3.3*M, hb ? 1.0 : 0.68 + 1.6*hal/M, hb ? 1 : 0]; }
+      const [bp, rl, sol] = ph;
+      if(k === 'H2O|0'){ rho = T > 373 ? rhoM : 1.0; kind = 'water'; }
+      else if(T > bp){ rho = sol && inL ? rhoM : 0.0012; kind = sol && inL ? 'dissolved' : 'gas'; if(!inL) rho = rhoM; }   /* a gas in the gas just mixes */
+      else { rho = sol && inL ? rhoM : rl; kind = sol && inL ? 'dissolved' : 'liquid'; }
+    }
+    /* the liquid itself, and what is dissolved in it, rests in the pool; outside the pool (a drop, a lone vapour molecule) it falls */
+    if(kind === 'water' || kind === 'dissolved') a = T > 373 && kind === 'water' && !inL ? 0 : inPool ? 0 : g;
+    else a = g*(1 - rhoM/rho);
+    /* stirring: in the liquid, the swirl keeps a solid or an oil stirred through it (a gentle stir partly, a vigorous one
+       all but completely), and it settles again when the stirring stops. Bubbles still rise out; the liquid stays in the beaker */
+    if(stir && inL && (kind === 'solid' || kind === 'liquid')) a *= stir;
+    a = Math.max(-2.5*g, Math.min(g, a));   /* a bubble rises fast, but not out of all proportion */
+    for(const x of u) x.gA = a;
+  }
+}
 function l3Step(dt){
   const A = L3.atoms;
   if(!A.length || !(dt > 0)) return;
@@ -23040,6 +23131,7 @@ function l3Step(dt){
     for(const a of A) if(a.fq || a.ion) sg = (sg*31 + a.id + (a.fq||0)*17 + (a.ion||0)*29) | 0;
     if(sg !== L3.tsig){ L3.tsig = sg; L3.tv = (L3.tv||0) + 1; } }
   const mixFlow = L3.mix ? l3MixFlow(dt) : null;
+  l3GravPrep(dt);
   /* when the stir stops, its swirl stops with it (as if the stirrer were lifted out and the
      liquid settled at once): the swirl is taken off each molecule, so it never turns into heat */
   if(!mixFlow && L3.mixed){ for(const a of A){ const f = a.flow; if(f){ a.vx -= f.x; a.vy -= f.y; a.vz -= f.z; } a.flow = null; } } L3.mixed = !!mixFlow;
@@ -23607,7 +23699,7 @@ function l3Step(dt){
       if(zHot && a.y > B - 170){ kTa = zHot; gma = Math.max(gm, 5); } else if(zCold && a.y < -B + 170){ kTa = zCold; gma = Math.max(gm, 5); }
       const m = l3Mass(a), sig = Math.sqrt(2*gma*kTa/(m*h)), ux = fl ? fl.x : 0, uy = fl ? fl.y : 0, uz = fl ? fl.z : 0;
       a.vx += (a.fx/m - gma*(a.vx - ux) + sig*gaussQ())*h;
-      a.vy += (a.fy/m + gy - gma*(a.vy - uy) + sig*gaussQ())*h;          /* gravity pulls toward the floor */
+      a.vy += (a.fy/m + (a.gA||0) - gma*(a.vy - uy) + sig*gaussQ())*h;   /* gravity, net of buoyancy (l3GravPrep): +y is the floor */
       a.vz += (a.fz/m - gma*(a.vz - uz) + sig*gaussQ())*h;
       const v = Math.hypot(a.vx, a.vy, a.vz);
       if(v > 3000){ a.vx *= 3000/v; a.vy *= 3000/v; a.vz *= 3000/v; }
@@ -23650,7 +23742,9 @@ function l3Step(dt){
         const held = L3.drag && (L3.drag.atom === p || L3.drag.atom === q);
         /* "strong" against the heat there: a bond of E lasts about 1e13 x exp(-E/RT) per second, so one above 30RT (74 kJ/mol at
            room temperature, 300 at 1200 K) should not fall apart within a second. A flat 250 let nitrate's 170 kJ N-O go at 297 K */
-        const Tl = Math.max(kelvin(), ((p.Ts||0) + (q.Ts||0))/2);
+        /* in water, at the bath's temperature: the liquid takes up a jolt at once (a nitrate N-O, 170, was torn by a local
+           spike as ions crowded together on the floor of the beaker) */
+        const Tl = wetB ? kelvin() : Math.max(kelvin(), ((p.Ts||0) + (q.Ts||0))/2);
         if(!held && b.energy > 0.25*Tl){
           const [lt, hv] = l3Mass(p) <= l3Mass(q) ? [p, q] : [q, p], ux = (lt.x - hv.x)/d, uy = (lt.y - hv.y)/d, uz = (lt.z - hv.z)/d, Lb = l3Len(p, q, b.order||1);
           lt.x = hv.x + ux*Lb; lt.y = hv.y + uy*Lb; lt.z = hv.z + uz*Lb; lt.vx = hv.vx; lt.vy = hv.vy; lt.vz = hv.vz; continue; } }
@@ -28213,8 +28307,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 212;
+const VERSION = 213;
 const CHANGELOG = [
+  [213, 'Gravity that sorts things by density. Before, gravity pulled every atom down at the same speed, so nothing ever separated. Now each piece of matter gets what Archimedes gives it, its weight less the weight of what it pushes aside: the water and everything dissolved in it collect as a pool on the floor; a solid denser than water sinks through it (copper 8.96 g/cm\u00b3, CuO 6.3, Cu(OH)\u2082 3.4, silver chloride 5.6); a bubble of a gas that does not dissolve (NO\u2082, H\u2082, O\u2082) rises out and collects above; an oil floats (hexane 0.66) and bromine (3.1) sinks; sodium (0.97) floats. A drop up in the air falls until it joins the pool. Gases above do not layer: they mix, as in a real jar. Stirring keeps a solid or an oil stirred through the liquid (gentle partly, vigorous all but completely) and it settles again when you stop; bubbles still rise out. On by default in Mix, with an On/Off switch under Conditions. Also: in water a bond overstretched for a moment is judged at the bath temperature (a nitrate was being torn as ions crowded on the beaker floor), and an ion that is part of a solid is no longer taken as a ligand (Zn\u00b2\u207a pulled an oxide out of CuO).'],
   [212, 'The same audit, run over every Mix lab. Nitric acid no longer flickers between HNO\u2083 and hydronium: the bench gave H\u2083O\u207a a pKa of \u22121.7 (the table figure, which counts water as a 55 mol/L solute), so nitric acid at \u22121.4 came out weaker than hydronium and its proton went back and forth for ever; against the water round it hydronium is 0, and nitric acid is the strong acid it is. Heat that was wrong: sodium in water gave out 2.5 times the data book (now \u2212732 kJ for 4 Na, book \u2212736); ammonia and hydrogen chloride gas used the in-water figure (now \u2212176 kJ/mol for solid NH\u2084Cl); and a hydrogen or methane flame booked nearly twice its heat, because each radical step (OH + H\u2082 \u2192 H\u2082O + H, hundreds of them) was counted from a table figure rather than the bonds as they really changed. Ethene and bromine at 423 K fell into radicals and even broke a C\u2013C bond: the bromines are now added anti, on opposite faces, as through the real bromonium ion (both on one face sat them eclipsed and flung them apart), the new molecule settles into shape without being shaken apart, and the heat of a bond forming in a gas goes into the whole molecule, not two atoms. In hot alkali, copper that is still dissolved, or holding one OH\u207b, now finds its second hydroxide through the water between, so step 3 of the copper cycle turns it all black.'],
   [211, 'The copper cycle, used as a test of the whole bench, and what it found. Step 3 now turns all the copper into black CuO: a Cu-OH that came out of solution while hot takes the OH\u207b still in the water (CuOH\u207a + OH\u207b \u2192 CuO + H\u2082O), a copper ion still dissolved in the hot alkali goes straight to CuO (Cu\u00b2\u207a + 2OH\u207b \u2192 CuO + H\u2082O, the reason it turns black, not blue), there is never more oxide than copper, and a spare oxide takes a proton from water (O\u00b2\u207b + H\u2082O \u2192 2OH\u207b). Step 1 now uses nitric acid in excess, so no copper is left as Cu\u207a. Bigger fixes underneath: an ion pair in water was judged dry when it formed (giving out 374 kJ/mol as heat) but wet when it broke (costing 1), so copper and nitrate made and broke contacts hundreds of times a second, each lap heat from nothing; now both ways are judged in water. That heat was what split nitrate into NO\u2082 and a stray O\u207b, and pulled an O-H off a water on a zinc ion: when something is stretched too far, the weakest link (an ionic contact or a ligand) now gives way first, and a bond too strong for the heat around it (over 30RT: 74 kJ/mol at room temperature) that gets overstretched is put back rather than broken; dragging, a flame or a hot enough bench still tears it. Strong acid and hydroxide now neutralise through the water between them, so no OH\u207b is left beside nitric acid; the last zinc dissolves, reaching the second proton along the water; step 4 warms gently so the CuO dissolves; and the coordination notes say Cu\u00b2\u207a and Zn\u00b2\u207a, not Cu\u207a.'],
   [210, 'The copper cycle, the classic lab, as a ready-made multi-step plan in Mix: copper metal goes round five reactions and comes back. (1) Cu + 4HNO\u2083 \u2192 Cu(NO\u2083)\u2082 + 2NO\u2082 + 2H\u2082O; (2) sodium hydroxide gives pale blue Cu(OH)\u2082; (3) heat it to 360 K and it turns into black CuO, a new rule: a heated hydroxide gives off water and leaves the oxide; (4) pour off the liquid (it takes the nitrate away) and add sulfuric acid: blue CuSO\u2084; (5) zinc brings red-brown copper back; (6) more acid dissolves the zinc left over as hydrogen; (7) the plan tells you how much copper you got back. Along the way: copper(II) oxide is a new solid that water does not slake but acid dissolves; Mix counts a precipitate as a whole (3 Cu\u00b2\u207a holding 1, 2 and 3 OH\u207b is 3 Cu(OH)\u2082, not loose ions); insoluble pairs snap together faster; a metal in water stands for a piece of metal, so nitric acid, zinc and acid reach it through a water molecule; zinc and magnesium in water take two protons at once, giving H\u2082 straight away, with no stray H atoms left behind; zinc no longer reacts with plain water; a hydroxo ligand on a metal ion takes a proton back from an acid; and "Cu atoms" in an a\u00b7x amount counts every copper atom, whatever it is part of.'],
