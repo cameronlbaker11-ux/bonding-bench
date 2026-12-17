@@ -1861,6 +1861,7 @@ abbr.gl{text-decoration:none;border-bottom:1px dotted currentColor;cursor:help}
 .tc-exp:nth-child(4n+1),.ac-asg:nth-child(4n+1){background:var(--t6)}.tc-exp:nth-child(4n+2),.ac-asg:nth-child(4n+2){background:var(--t4)}
 .tc-exp:nth-child(4n+3),.ac-asg:nth-child(4n+3){background:var(--t2)}.tc-exp:nth-child(4n+4),.ac-asg:nth-child(4n+4){background:var(--t7)}
 .tc-step{background:var(--t7)}
+.mx-box{flex-wrap:wrap}.mx-boxnm{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--muted)}.mx-boxnm input{width:58px}
 .tc-tpls{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;margin:6px 0 4px}
 .tc-tpl{display:flex;flex-direction:column;gap:3px;padding:10px 12px;border:1px solid var(--line);border-radius:11px}
 .tc-tpl:nth-child(6n+1){background:var(--t1)}.tc-tpl:nth-child(6n+2){background:var(--t3)}.tc-tpl:nth-child(6n+3){background:var(--t4)}.tc-tpl:nth-child(6n+4){background:var(--t5)}.tc-tpl:nth-child(6n+5){background:var(--t6)}.tc-tpl:nth-child(6n+6){background:var(--t8)}
@@ -15172,6 +15173,7 @@ function labCloseIn(list, gap){
   if(!nT) return;
   const target = Math.max(300, Math.round(Math.cbrt(nT*1.15)*(dSum/nT + gap)/2 + 60));
   if(target < L3.box - 20){ L3.boxTo = target; MIX.closing = true; MIX.closeAt = (L3.simT||0) + 1; }
+  mixBoxHold();
 }
 /* ---------- Flame colours ----------
    A metal in a flame lights it with its own colour. The heat lifts an electron to a higher
@@ -15674,7 +15676,7 @@ const MIX_PRESETS = [
 /* how closely the molecules are dealt out: the gap (pm) left round each one */
 const MIX_CROWD = {spread:['Spread', 300, 'like a gas: few meetings'], normal:['Normal', 150, 'close enough for most reactions'], crowd:['Crowded', 70, 'packed like a liquid: the most meetings']};
 const MIX_SIZE = {few:['Fewer', 0.5], normal:['Normal', 1], more:['More', 2]};
-const MIX = {crowd:'normal', size:'normal', rows:[['hydrochloric acid', 6], ['sodium hydroxide', 6], ['water', 30]], K:298, stir:true, pow:'gentle', start:null, names:new Map(), started:false};
+const MIX = {boxSz:(()=>{ try{ return +localStorage.getItem('bondingbench.mixbox') || 0; }catch(e){ return 0; } })(), crowd:'normal', size:'normal', rows:[['hydrochloric acid', 6], ['sodium hydroxide', 6], ['water', 30]], K:298, stir:true, pow:'gentle', start:null, names:new Map(), started:false};
 /* what a typed substance is called in the library: a name already is; a formula (NaOH,
    H2SO4, CH3COOH), an ion (NH4+, OH-) or SMILES is looked up the way Analysis mode does */
 function mixCanon(name){
@@ -15739,6 +15741,7 @@ function mixReact(){
   if(MIX.stir){ try{ l3MixToggle(true, MIX.pow || 'gentle'); }catch(e){} }
   MIX.water = 0; MIX.wMade = 0; MIX.wArm = 0; MIX.steps = []; MIX.route = null; MIX.shelf = [];
   { const nU = mixUnits().length; MIX.kBox = (L3.boxTo || L3.box)/Math.cbrt(Math.max(1, nU)); }
+  mixBoxHold();
   MIX.start = mixTally(); MIX.started = true; MIX.t0 = performance.now(); MIX.guess = null; MIX.seen = new Map(); MIX.ustart = mixUnitTally(); MIX.hist = []; MIX.histS = L3.simT || 0; MIX.goalDone = false;
   try{ renderLeft3D(); l3Build(); l3FitView(true); }catch(e){}
   const names = list.map(x=>String(x[2].n).toLowerCase());
@@ -15800,7 +15803,7 @@ function mixWater(dir){
     const out = free.sort(()=>Math.random() - 0.5).slice(0, take), ids = new Set(out.flat().map(a=>a.id));
     L3.bonds = L3.bonds.filter(b=>!ids.has(b.a) && !ids.has(b.b)); L3.atoms = L3.atoms.filter(a=>!ids.has(a.id)); L3.bv = (L3.bv||0) + 1;
     done = out.length;
-    const N0 = units.length; if(N0 > done){ L3.boxTo = Math.max(300, L3.box*Math.cbrt((N0 - done)/N0)); MIX.closing = true; MIX.closeAt = L3.simT||0; }
+    const N0 = units.length; if(N0 > done && !mixBoxHold()){ L3.boxTo = Math.max(300, L3.box*Math.cbrt((N0 - done)/N0)); MIX.closing = true; MIX.closeAt = L3.simT||0; }
   }
   if(!done) return;
   /* the water is an input: move the start of the tally with it */
@@ -15864,7 +15867,18 @@ function mixStepLog(eq, then){
 /* the box for this many molecules at the crowding the mix started with: scaling by the change alone
    blew a filtered-down bench (one solid left) up threefold when water and acid were added, so thin
    that HCl hardly ever met a water molecule */
+/* the box size chosen in Conditions: 0 is automatic (the box fits what is in it); otherwise the half-width in pm,
+   and nothing the lab does shrinks it. Too small a box for what is in it is grown at once */
+const MIX_BOXES = [[0, 'Auto'], [600, 'Small'], [1000, 'Medium'], [1500, 'Large'], [2500, 'Huge']];
+function mixBoxHold(){
+  const b = +MIX.boxSz || 0; if(!(b > 0)) return false;
+  if(L3.box <= b){ L3.box = L3.boxTo = b; L3.dist = b*3.8; MIX.closing = false; }
+  else { L3.boxTo = b; MIX.closing = true; MIX.closeAt = L3.simT || 0; }
+  try{ renderLeft3D(); }catch(e){}
+  return true;
+}
 function mixBoxFit(N){
+  if(mixBoxHold()) return;
   const k = MIX.kBox || 120, to = clamp(k*Math.cbrt(Math.max(1, N)), 300, 3500);
   L3.boxTo = to; if(to > L3.box) L3.box = to; else { MIX.closing = true; MIX.closeAt = L3.simT || 0; }
 }
@@ -16859,12 +16873,15 @@ function labRender(){
       '<div class="mx-rows">'+MIX.rows.map(([n, k], i)=>'<div class="mx-row">'+((MIX.unit||'n') === 'n' ? '<input type="number" min="1" max="80" value="'+k+'" placeholder="?" data-mxk="'+i+'" aria-label="how many">' : '<span class="mx-amt"><input type="number" min="0" step="any" value="'+k+'" placeholder="?" data-mxk="'+i+'" aria-label="how much"><small>'+(MIX.unit === 'g' ? 'g' : 'mol')+'</small></span>')+'<input type="text" list="mxNames" value="'+esc(n)+'" placeholder="a substance: water, HCl, copper nitrate\u2026" data-mxn="'+i+'" spellcheck="false" autocomplete="off"><button type="button" class="mx-x" data-lb="mxrm:'+i+'" aria-label="remove">\u2715</button></div>').join('')+'</div>'+
       ((MIX.unit||'n') !== 'n' ? '<p class="mx-scale" id="mxScale">'+mixScaleNote()+'</p>' : '')+
       (MIX.goal ? '' : '<button type="button" class="mx-addrow" data-lb="mxadd">+ Add another</button>'))+
-      '<details class="mx-cond"'+(MIX.condOpen ? ' open' : '')+'><summary>Conditions <span>'+(MIX.crowd === 'custom' ? 'custom spacing' : MIX_CROWD[MIX.crowd||'normal'][0].toLowerCase())+' \u00b7 '+(MIX.stir ? (MIX.pow||'gentle')+' stir' : 'no stirring')+(MIX.grav === false ? ' \u00b7 no gravity' : '')+'</span></summary>'+
+      '<details class="mx-cond"'+(MIX.condOpen ? ' open' : '')+'><summary>Conditions <span>'+(MIX.crowd === 'custom' ? 'custom spacing' : MIX_CROWD[MIX.crowd||'normal'][0].toLowerCase())+' \u00b7 '+(MIX.stir ? (MIX.pow||'gentle')+' stir' : 'no stirring')+(MIX.grav === false ? ' \u00b7 no gravity' : '')+((+MIX.boxSz||0) > 0 ? ' \u00b7 box '+(2*MIX.boxSz/1000).toFixed(1)+' nm' : '')+'</span></summary>'+
       '<div class="mx-unit"><span title="How close together the molecules start: closer means more meetings, so faster reactions">Crowding</span>'+Object.entries(MIX_CROWD).map(([k2, v])=>'<button type="button" data-lb="mxc:'+k2+'" title="'+v[2]+'" class="'+((MIX.crowd||'normal') === k2 ? 'on' : '')+'">'+v[0]+'</button>').join('')+'<button type="button" data-lb="mxc:custom" class="'+(MIX.crowd === 'custom' ? 'on' : '')+'">Custom</button></div>'+
       (MIX.crowd === 'custom' ? mixCusHTML('crowd') : '')+
       ((MIX.unit||'n') !== 'n' ? '<div class="mx-unit"><span title="How far real amounts are scaled down: more molecules, steadier numbers, slower to run">Molecules</span>'+Object.entries(MIX_SIZE).map(([k2, v])=>'<button type="button" data-lb="mxs:'+k2+'" class="'+((MIX.size||'normal') === k2 ? 'on' : '')+'">'+v[0]+'</button>').join('')+'<button type="button" data-lb="mxs:custom" class="'+(MIX.size === 'custom' ? 'on' : '')+'">Custom</button></div>'+(MIX.size === 'custom' ? mixCusHTML('size') : '') : '')+
       '<div class="mx-unit"><span title="Stirring carries whole molecules round so they meet new partners. It adds no heat.">Stir</span>'+[['off','Off'],['gentle','Gentle'],['vigorous','Vigorous']].map(([k2, l])=>'<button type="button" data-lb="mxst:'+k2+'" class="'+((k2 === 'off' ? !MIX.stir : MIX.stir && (MIX.pow||'gentle') === k2) ? 'on' : '')+'">'+l+'</button>').join('')+'</div></details>'+
       '<div class="mx-unit"><span title="Gravity with buoyancy: solids sink, bubbles rise out of the liquid, oils float. Off, nothing has an up or a down.">Gravity</span>'+[['on','On'],['off','Off']].map(([k2, l])=>'<button type="button" data-lb="mxg:'+k2+'" class="'+((k2 === 'on') === (MIX.grav !== false) ? 'on' : '')+'">'+l+'</button>').join('')+'</div>'+
+      '<div class="mx-unit mx-box"><span title="Auto fits the box to what is in it. Pick a size and the lab keeps the box that size: it never shrinks it.">Box</span>'+
+        MIX_BOXES.map(([b, l])=>'<button type="button" data-lb="mxbox:'+b+'" class="'+((+MIX.boxSz||0) === b ? 'on' : '')+'" title="'+(b ? (2*b/1000).toFixed(1)+' nm across' : 'fits what is in it')+'">'+l+'</button>').join('')+
+        '<label class="mx-boxnm" title="Your own size: the width of the box in nanometres">'+'<input type="number" min="0.6" max="7" step="0.1" id="mxBoxNm" value="'+((+MIX.boxSz||0) > 0 && !MIX_BOXES.some(x=>x[0] === +MIX.boxSz) ? (2*MIX.boxSz/1000).toFixed(1) : '')+'" placeholder="nm"> nm</label></div>'+
       '<label class="lb-sl">Temperature<input type="range" id="mxK" min="100" max="2000" step="10" value="'+MIX.K+'"><b id="mxKv" style="font-family:var(--font-mono);font-size:12px;min-width:56px;text-align:right">'+MIX.K+' K</b></label>'+
       '<div class="gm-row">'+(MIX.mode === 'multi' && !MIX.goal ? '<button type="button" class="gm-btn gm-go mx-go" data-lb="mxplanrun">'+(MIX.started && MIX.route ? 'Start over' : 'Run step 1')+'</button>' : '<button type="button" class="gm-btn gm-go mx-go" data-lb="mxreact">'+(MIX.started ? 'React again' : 'React')+'</button>')+
         '<button type="button" class="gm-btn" data-lb="mxspark" title="A burst of energy through the box, to get a slow reaction going">Spark</button>'+
@@ -16886,6 +16903,7 @@ function labRender(){
     c.querySelectorAll('[data-pltk]').forEach(inp=>{ inp.oninput = ()=>{ const st = MIX.plan.steps[+inp.dataset.pltk]; st.K = +inp.value; st.say = null; }; });
     c.querySelectorAll('[data-plspark]').forEach(cb=>{ cb.onchange = ()=>{ const st = MIX.plan.steps[+cb.dataset.plspark]; st.spark = cb.checked; st.say = null; }; });
     { const nx = el('mxNextName'); if(nx) nx.onkeydown = ev=>{ if(ev.key === 'Enter' && nx.value.trim()) mixAddNext(nx.value, mixAmtN(nx.value, (el('mxNextN')||{}).value || 4)); }; }
+    { const bn = el('mxBoxNm'); if(bn) bn.onchange = ()=>{ const w = +bn.value; if(!(w > 0)) return; MIX.boxSz = clamp(Math.round(w*500), 300, 3500); try{ localStorage.setItem('bondingbench.mixbox', String(MIX.boxSz)); }catch(e){} if(MIX.started) mixBoxHold(); labRender(); }; }
     c.querySelectorAll('[data-mxn]').forEach(inp=>{ inp.oninput = ()=>{ MIX.rows[+inp.dataset.mxn][0] = inp.value; }; inp.onkeydown = ev=>{ if(ev.key === 'Enter') mixReact(); }; });
     c.querySelectorAll('[data-mxk]').forEach(inp=>{ inp.oninput = ()=>{ MIX.rows[+inp.dataset.mxk][1] = +inp.value; const sc = el('mxScale'); if(sc) sc.innerHTML = mixScaleNote(); }; });
     c.querySelectorAll('[data-mxn]').forEach(inp=>{ inp.addEventListener('change', ()=>{ const sc = el('mxScale'); if(sc) sc.innerHTML = mixScaleNote(); }); });
@@ -17004,6 +17022,7 @@ function labInit(){
     else if(k === 'mxguess'){ MIX.guess = t.dataset.k; const tl = el('mxTally'); if(tl){ tl._h = ''; labTick(); } }
     else if(k === 'mxadd'){ MIX.rows.push(['', 4]); labRender(); }
     else if(k.startsWith('mxg:')){ MIX.grav = k.slice(4) !== 'off'; labRender(); }
+    else if(k.startsWith('mxbox:')){ MIX.boxSz = +k.slice(6) || 0; try{ localStorage.setItem('bondingbench.mixbox', String(MIX.boxSz)); }catch(e){} if(MIX.started){ if(!mixBoxHold()){ const nU = mixUnits().length; mixBoxFit(nU); } } labRender(); }
     else if(k.startsWith('mxst:')){ const v = k.slice(5); MIX.stir = v !== 'off'; if(MIX.stir) MIX.pow = v; if(MIX.started || L3.mix) try{ l3MixToggle(MIX.stir, MIX.stir ? v : null); }catch(e){} labRender(); }
     else if(k.indexOf('mxrm:') === 0){ MIX.rows.splice(+k.slice(5), 1); if(!MIX.rows.length) MIX.rows.push(['', 4]); labRender(); }
     else if(k === 'mxcustom'){ MIX.rows = [['', ''], ['', '']]; MIX.note = 'Your own mix: type any substances (names, formulas, ions or SMILES, like ethanol, H2O2, NH4+ or CC(=O)O) and how much of each.'; MIX.custom = true; MIX.started = false; labRender(); const f = document.querySelector('#labCard [data-mxn="0"]'); if(f) f.focus(); }
@@ -23304,10 +23323,18 @@ function l3GravPrep(dt){
     return [k ? n/k : 0, inP]; };
   const solvent = !!L3.solvent;
   const hasOH = A.some(o=>{ if(sym(o) !== 'O' || o.fq !== -1 || o.ion) return false; const cv = l3Bonds(o).filter(b=>b.type === 'covalent'); return cv.length === 1 && sym(l3Find(l3Other(cv[0], o.id))||o) === 'H'; });
+  /* the liquid's surface: below it, anything is pushed up by the water around it, even a layer that has
+     no water of its own (an oil or salt that reached the floor first is not stuck under the water) */
+  const wyS = T < 373 && wO.length >= 8 ? wO.map(o=>o.y).sort((p, r)=>p - r) : null, yS = wyS ? wyS[Math.floor(wyS.length*0.5)] : Infinity;
+  /* salting out: a strong brine (about one ion to every eight waters or more) takes the water that held a
+     mid-sized organic (acetone, propanol) in solution, and it comes out as its own layer */
+  const brine = wO.length >= 8 && A.filter(x=>x.ion).length/wO.length >= 0.12;
   const stir = !L3.mix ? 0 : L3.mixPow === 'vigorous' ? 0.05 : L3.mixPow === 'custom' ? Math.min(1, Math.max(0.03, 0.3/Math.max(0.1, l3StirS()))) : 0.3;
   for(const u of units){
     let a = 0;
-    const [nWet, inP0] = wetAt(u), inL = solvent || nWet >= 1.5 || (u.length === 3 && u.some(x=>par.has(x.id)) && nWet >= 1), inPool = solvent || inP0, rhoM = inL ? 1.0 : 0.0012;
+    const [nWet, inP0] = wetAt(u), inL = solvent || nWet >= 1.5 || (u.length === 3 && u.some(x=>par.has(x.id)) && nWet >= 1), inPool = solvent || inP0;
+    const under = !inL && u.reduce((t, x)=>t + x.y, 0)/u.length > yS + 60, rhoM = inL ? 1.0 : 0.0012;
+    let rhoU = rhoM;   /* the buoyancy for a neutral molecule: lifted by the water above it even when it has none of its own */
     const q = u.reduce((t, x)=>t + chg(x), 0);
     const pp = u.length > 1 ? (()=>{ for(const x of u) for(const b of l3Bonds(x)){ if(b.type !== 'ionic') continue; const o = l3Find(l3Other(b, x.id)); const k = o && l3Ppt(x, o); if(k) return k; } return null; })() : null;
     let rho = null, kind = '';
@@ -23325,6 +23352,7 @@ function l3GravPrep(dt){
         const hb = u.some(x=>/^(O|N)$/.test(sym(x)) && l3Bonds(x).some(b=>b.type === 'covalent' && sym(l3Find(l3Other(b, x.id))) === 'H'));
         ph = [60 + 3.3*M, hb ? 1.0 : 0.68 + 1.6*hal/M, hb ? 1 : 0]; }
       let [bp, rl, sol] = ph;
+      if(sol && brine && !q && u.filter(x=>sym(x) === 'C').length >= 3) sol = 0;
       /* an alkali soaks up carbon dioxide (CO2 + OH- -> HCO3-): with hydroxide in the water, CO2 is drawn into it, as when it is bubbled through limewater */
       const absorbed = k === 'CO2|0' && hasOH;
       if(k === 'H2O|0'){ rho = T > 373 ? rhoM : 1.0; kind = 'water'; }
@@ -23333,11 +23361,13 @@ function l3GravPrep(dt){
       else if(absorbed){ rho = rhoM; kind = 'dissolved'; }   /* drawn down into the alkali, and held there */
       else if(T > bp){ const stays = sol && inL && !(T >= 330 && T > bp + 80);
         rho = stays ? rhoM : 0.0012; kind = stays ? 'dissolved' : 'gas'; if(!inL) rho = rhoM; }   /* a gas in the gas just mixes */
-      else { rho = sol && inL ? rhoM : rl; kind = sol && inL ? 'dissolved' : 'liquid'; }
+      /* a liquid that mixes with water (acetone, ethanol) dissolves as soon as it touches the water; it does not float as a layer first */
+      else { const wet = inL || (sol && rl < 1 && (nWet >= 0.5 || inP0)); rho = sol && wet ? 1.0 : rl; kind = sol && wet ? 'dissolved' : 'liquid'; }
+      if(under && (kind === 'liquid' || kind === 'gas')) rhoU = 1.0;
     }
     /* the liquid itself, and what is dissolved in it, rests in the pool; outside the pool (a drop, a lone vapour molecule) it falls */
     if(kind === 'water' || kind === 'dissolved') a = T > 373 && kind === 'water' && !inL ? 0 : inPool ? 0 : g;
-    else a = g*(1 - rhoM/rho);
+    else a = g*(1 - rhoU/rho);
     /* stirring: in the liquid, the swirl keeps a solid or an oil stirred through it (a gentle stir partly, a vigorous one
        all but completely), and it settles again when the stirring stops. Bubbles still rise out; the liquid stays in the beaker */
     if(stir && inL && (kind === 'solid' || kind === 'liquid')) a *= stir;
@@ -24321,7 +24351,8 @@ const L3_LIB = {
 const L3_ALIAS = {'acetaminophen':'paracetamol', 'tylenol':'paracetamol', 'epinephrine':'adrenaline', 'vitamin c':'ascorbic acid',
   'alcohol':'ethanol', 'vinegar':'acetic acid', 'ether':'diethyl ether', 'sugar':'sucrose', 'table sugar':'sucrose', 'dextrose':'glucose',
   'ethene':'ethylene', 'ethyne':'acetylene', 'glycerine':'glycerol', 'antifreeze':'ethylene glycol', 'propanone':'acetone',
-  'methanal':'formaldehyde', 'ethanal':'acetaldehyde', 'ethanoic acid':'acetic acid', 'methanoic acid':'formic acid'};
+  'methanal':'formaldehyde', 'ethanal':'acetaldehyde', 'ethanoic acid':'acetic acid', 'methanoic acid':'formic acid',
+  'salt':'sodium chloride', 'table salt':'sodium chloride', 'rock salt':'sodium chloride', 'nail polish remover':'acetone', 'rubbing alcohol':'isopropanol', 'isopropyl alcohol':'isopropanol', 'baking soda':'sodium bicarbonate', 'bleach':'sodium hypochlorite', 'lye':'sodium hydroxide', 'chalk':'calcium carbonate', 'limestone':'calcium carbonate'};
 /* The molecule library, by family: every name here can also be typed into
    either bench's Build box. A value is SMILES, or [SMILES, formula] where the
    formula is better written the way chemists do (H2SO3, not H2O3S; Na2SO4). */
@@ -28586,8 +28617,10 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 222;
+const VERSION = 224;
 const CHANGELOG = [
+  [224, 'Choose the size of the box in Mix and react: Conditions → Box has Auto (fits what is in it, as before), Small, Medium, Large, Huge, or your own width in nanometres. Once you pick a size the lab keeps it: adding, taking out or reacting never shrinks the box. The choice is remembered.'],
+  [223, 'Salting out works. Acetone mixes into water; add plenty of salt and the brine pushes it out as its own layer, floating on top. Gravity also fixes a trap: a light liquid that reached the floor before the water (or got pushed there) used to stay stuck under it, and now the water around it pushes it back up.'],
   [222, 'Labs take any formula or SMILES. Formulas work in any case, so h2so4, H2so4 (as a phone keyboard capitalises it) and co2 all find the right molecule, and SMILES strings like CCO, C=C, CC(=O)O or c1ccccc1 build exactly the molecule they describe.'],
   [221, 'Every ready-made assignment checked against the bench. Hot and cold packs now point students at the Calorimetry line (the thermostat holds the bench temperature, so the thermometer barely moves) and ask how far the water would cool. HBr addition steps wait until the product actually forms instead of a fixed 20 s, since HBr adds slowly. Metals and acids no longer asks whether zinc is slower than magnesium (the bench does not show it reliably); it asks which metals react. The hydrogen-bond step asks about what you can see: cold molecules huddle, hot ones fly apart.'],
   [220, 'The Molecular shapes assignment now has students cool the bench to 20 K or below before reading each bond angle, so the angle holds still instead of jiggling by ±7°. The "Look closely and give a number" step does the same.'],
