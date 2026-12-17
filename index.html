@@ -15716,7 +15716,7 @@ function mixReact(){
   MIX.per = SC ? SC.per : null;
   for(let ri=0; ri<MIX.rows.length; ri++){ const nm = MIX.rows[ri][0], k = SC ? SC.n[ri] : MIX.rows[ri][1]; if(!String(nm).trim() || !(k > 0)) continue; const T = mixTemplate(nm); if(!T){ bad.push(nm); continue; } const n = Math.min(80, Math.round(k)); total += n; list.push([T.name, n, T]); }
   const msg = el('mxMsg');
-  if(bad.length){ if(msg) msg.innerHTML = '<b>Not found:</b> '+bad.join(', ').replace(/[<&]/g, '')+'. Try a name like water, methane or sodium hydroxide, or a formula like HCl.'; return; }
+  if(bad.length){ if(msg) msg.innerHTML = '<b>Not found:</b> '+bad.join(', ').replace(/[<&]/g, '')+'. Try a name (water, sodium hydroxide), a formula (HCl, h2so4) or SMILES (CCO, c1ccccc1).'; return; }
   if(!list.length){ if(msg) msg.textContent = 'Add at least one molecule and an amount.'; return; }
   if(total > 400){ if(msg) msg.textContent = 'That is '+total+' molecules: keep it to 400 or fewer so it runs smoothly.'; return; }
   /* the box starts small and grows just enough to deal them out at the chosen spacing */
@@ -16181,7 +16181,7 @@ function mixPhoneScroll(){
 }
 function mixPick(v){
   MIX.pick = v; MIX.started = false;
-  if(v === 'c'){ MIX.rows = [['', ''], ['', '']]; MIX.note = 'Your own mix: type any substances (names, formulas or ions, like ethanol, copper nitrate or NH4+) and how much of each.'; MIX.custom = true; labRender(); const f = document.querySelector('#labCard [data-mxn="0"]'); if(f) f.focus(); return; }
+  if(v === 'c'){ MIX.rows = [['', ''], ['', '']]; MIX.note = 'Your own mix: type any substances (names, formulas, ions or SMILES, like ethanol, copper nitrate, NH4+ or CC(=O)O) and how much of each.'; MIX.custom = true; labRender(); const f = document.querySelector('#labCard [data-mxn="0"]'); if(f) f.focus(); return; }
   if(/^p:/.test(v)){ const p = MIX_PRESETS[+v.slice(2)]; if(!p) return; MIX.custom = false; MIX.rows = p[1].map(r=>r.slice()); MIX.K = p[2]; MIX.note = p[3]; }
   else if(/^m:/.test(v)){ const p = mixMine()[+v.slice(2)]; if(!p) return; MIX.rows = p.rows.map(r=>r.slice()); MIX.unit = p.unit || 'n'; if(p.K) MIX.K = p.K; MIX.note = ''; MIX.custom = false; }
   labRender();
@@ -17006,7 +17006,7 @@ function labInit(){
     else if(k.startsWith('mxg:')){ MIX.grav = k.slice(4) !== 'off'; labRender(); }
     else if(k.startsWith('mxst:')){ const v = k.slice(5); MIX.stir = v !== 'off'; if(MIX.stir) MIX.pow = v; if(MIX.started || L3.mix) try{ l3MixToggle(MIX.stir, MIX.stir ? v : null); }catch(e){} labRender(); }
     else if(k.indexOf('mxrm:') === 0){ MIX.rows.splice(+k.slice(5), 1); if(!MIX.rows.length) MIX.rows.push(['', 4]); labRender(); }
-    else if(k === 'mxcustom'){ MIX.rows = [['', ''], ['', '']]; MIX.note = 'Your own mix: type any substances (names, formulas or ions, like ethanol, H2O2 or NH4+) and how much of each.'; MIX.custom = true; MIX.started = false; labRender(); const f = document.querySelector('#labCard [data-mxn="0"]'); if(f) f.focus(); }
+    else if(k === 'mxcustom'){ MIX.rows = [['', ''], ['', '']]; MIX.note = 'Your own mix: type any substances (names, formulas, ions or SMILES, like ethanol, H2O2, NH4+ or CC(=O)O) and how much of each.'; MIX.custom = true; MIX.started = false; labRender(); const f = document.querySelector('#labCard [data-mxn="0"]'); if(f) f.focus(); }
     else if(k === 'mxsave'){ MIX.saving = !MIX.saving; labRender(); if(MIX.saving){ const f = el('mxSaveName'); if(f){ f.focus(); f.select(); } } }
     else if(k === 'mxsavego'){ const name = ((el('mxSaveName')||{}).value || '').trim() || mixDefaultName(), rows = MIX.rows.filter(r=>String(r[0]).trim() && +r[1] > 0).map(r=>[String(r[0]).trim(), +r[1]]);
       const m = el('mxMsg'); if(!rows.length){ if(m) m.textContent = 'Add at least one substance with an amount first.'; return; }
@@ -25436,11 +25436,50 @@ function l3Template(name){
   else if(nm){ const g = l3ParseSmiles(L3_LIB[nm]); syms = []; bl = []; label = nm;
     g.atoms.forEach(a=>{ syms.push(a.sym); iso.push(a.iso||0); chg.push(a.q||0); }); g.bonds.forEach(b=>bl.push({a:b.a, b:b.b, o:b.o}));
     g.atoms.forEach((a, k)=>{ for(let j=0;j<(a.h||0);j++){ syms.push('H'); iso.push(0); chg.push(0); bl.push({a:k, b:syms.length-1, o:1}); } }); }
-  else { const card = LIBRARY.find(m=>m.n.toLowerCase() === key) || LIBRARY.find(m=>m.f === String(name).replace(/\s/g, '')); if(!card) return null; label = card.n.toLowerCase();
+  else { const card = LIBRARY.find(m=>m.n.toLowerCase() === key) || LIBRARY.find(m=>m.f === String(name).replace(/\s/g, '')); if(!card) return l3TemplateAlt(name); label = card.n.toLowerCase();
     syms = card.atoms.map(r=>r[0]); chg = card.atoms.map(r=>r[3]||0); iso = card.atoms.map(r=>r[4]||0); bl = (card.bonds||[]).map(b=>({a:b[0], b:b[1], o:b[2]||1})); }
   const P = syms.length > 1 ? l3Embed(syms, bl) : [[0, 0, 0]];
   const c = [0, 1, 2].map(k=>P.reduce((t, p)=>t + p[k], 0)/P.length);
   return {syms, bl, iso, chg, label, P:P.map(p=>[p[0]-c[0], p[1]-c[1], p[2]-c[2]])};
+}
+/* what l3Template could not find by name or exact formula: a formula typed in the wrong case
+   (h2so4, H2so4 from a phone keyboard, co2), or a SMILES string (CCO, C=C, c1ccccc1) */
+function l3TemplateAlt(name){
+  const raw = String(name||'').trim(); if(!raw || l3TemplateAlt._in) return null;
+  l3TemplateAlt._in = true;
+  try{
+    if(/^[A-Za-z0-9()]+$/.test(raw) && /[a-z]/.test(raw)){
+      for(const f of formulaRecase(raw)){ if(f === raw) continue; let t = l3Template(f); if(!t){ let c = null; try{ c = mixCanon(f); }catch(e){} if(c && c !== f) t = l3Template(c); } if(t) return t; }
+    }
+    /* lowercase (aromatic) atoms only inside a ring, so a mistyped word is not read as SMILES */
+    const bare = raw.replace(/\[[^\]]*\]/g, '').replace(/Cl|Br/g, '');
+    if(/^[A-Za-z0-9@+\-\[\]()=#%.\/\\:]+$/.test(raw) && /[A-Za-z]/.test(raw) && (!/[a-z]/.test(bare) || /\d/.test(bare))){
+      let g = null; try{ g = l3ParseSmiles(raw); }catch(e){ g = null; }
+      if(g && g.atoms.length && g.atoms.length <= 120 && g.atoms.every(a=>BY_SYM[a.sym])){
+        const syms = [], iso = [], chg = [], bl = [];
+        g.atoms.forEach(a=>{ syms.push(a.sym); iso.push(a.iso||0); chg.push(a.q||0); }); g.bonds.forEach(b=>bl.push({a:b.a, b:b.b, o:b.o}));
+        g.atoms.forEach((a, k)=>{ for(let j=0;j<(a.h||0);j++){ syms.push('H'); iso.push(0); chg.push(0); bl.push({a:k, b:syms.length-1, o:1}); } });
+        if(syms.length > 1 || bl.length){
+          const P = l3Embed(syms, bl), c = [0, 1, 2].map(k=>P.reduce((t, p)=>t + p[k], 0)/P.length);
+          return {syms, bl, iso, chg, label:raw, P:P.map(p=>[p[0]-c[0], p[1]-c[1], p[2]-c[2]])};
+        }
+      }
+    }
+  } finally { l3TemplateAlt._in = false; }
+  return null;
+}
+/* every way to read letters as element symbols: co2 -> CO2, Co2; nacl -> NaCl. One-letter
+   symbols first, so the common molecule (CO2) is tried before the odd one (Co2) */
+function formulaRecase(str){
+  const out = [], s = String(str);
+  const go = (i, acc)=>{ if(out.length > 24) return; if(i >= s.length){ out.push(acc); return; }
+    const ch = s[i];
+    if(!/[A-Za-z]/.test(ch)){ go(i+1, acc+ch); return; }
+    const one = ch.toUpperCase();
+    if(BY_SYM[one]) go(i+1, acc+one);
+    if(i+1 < s.length && /[A-Za-z]/.test(s[i+1])){ const two = one + s[i+1].toLowerCase(); if(BY_SYM[two]) go(i+2, acc+two); }
+  };
+  go(0, ''); return out;
 }
 function l3Bulk(list, quiet, gap){
   const T = list.map(([n, k])=>[l3Template(n), k]).filter(([t, k])=>t && k > 0);
@@ -28547,8 +28586,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 221;
+const VERSION = 222;
 const CHANGELOG = [
+  [222, 'Labs take any formula or SMILES. Formulas work in any case, so h2so4, H2so4 (as a phone keyboard capitalises it) and co2 all find the right molecule, and SMILES strings like CCO, C=C, CC(=O)O or c1ccccc1 build exactly the molecule they describe.'],
   [221, 'Every ready-made assignment checked against the bench. Hot and cold packs now point students at the Calorimetry line (the thermostat holds the bench temperature, so the thermometer barely moves) and ask how far the water would cool. HBr addition steps wait until the product actually forms instead of a fixed 20 s, since HBr adds slowly. Metals and acids no longer asks whether zinc is slower than magnesium (the bench does not show it reliably); it asks which metals react. The hydrogen-bond step asks about what you can see: cold molecules huddle, hot ones fly apart.'],
   [220, 'The Molecular shapes assignment now has students cool the bench to 20 K or below before reading each bond angle, so the angle holds still instead of jiggling by ±7°. The "Look closely and give a number" step does the same.'],
   [219, 'A better teacher experience. Nine ready-made assignments (molecular shapes, polar molecules, metals and acids, precipitates, hydrogen bonds, alkene addition, displacement, exo- and endothermic, acids and water): try one as a student, copy it to change it, or assign it straight to a class. New in every step: Redo bench (students put the bench back as the step started, keeping their answers), a hint they can open, and an explanation shown once the step is done; you see who opened hints and redid the bench. A new requirement asks for a number within a margin, like a bond angle. Add a step from presets (build a molecule, watch a reaction, heat it, measure an angle), copy an experiment or a step, and set a due date that students see.'],
