@@ -23299,6 +23299,7 @@ const L3_PHASE = {'H2|0':[20,0.07,0], 'O2|0':[90,1.14,0], 'N2|0':[77,0.81,0], 'N
   'C6H6|0':[353,0.88,0], 'C6H14|0':[342,0.66,0], 'C8H18|0':[399,0.70,0], 'C7H8|0':[384,0.87,0], 'C2H5Br|0':[311,1.46,0], 'C2H4Br2|0':[404,2.18,0], 'C2H5Cl|0':[285,0.92,0],
   'CH4O|0':[338,0.79,1], 'C2H6O|0':[351,0.79,1], 'C2H4O2|0':[391,1.05,1], 'C3H6O|0':[329,0.78,1], 'H2O2|0':[423,1.45,1], 'HNO3|0':[356,1.51,1], 'H2O4S|0':[610,1.83,1],
   'C4H10O|0':[308,0.71,0], 'C4H8O2|0':[350,0.90,0], 'C6H12O6|0':[600,1.54,1], 'CH2O|0':[254,0.82,1], 'C3H8O3|0':[563,1.26,1], 'CH3Br|0':[277,1.73,0], 'CH3Cl|0':[249,0.91,0]};
+const L3_G_POOL = 0.2;
 const L3_G_MIX = 360;   /* pm/s2: enough that copper crosses the beaker in a few seconds; its weight over the beaker is thousands of kT */
 function l3GravOn(){
   if(typeof LAB !== 'undefined' && LAB.kind === 'mix' && typeof MIX !== 'undefined' && MIX.started) return MIX.grav === false ? 0 : L3_G_MIX;
@@ -23334,13 +23335,13 @@ function l3GravPrep(dt){
   const hasOH = A.some(o=>{ if(sym(o) !== 'O' || o.fq !== -1 || o.ion) return false; const cv = l3Bonds(o).filter(b=>b.type === 'covalent'); return cv.length === 1 && sym(l3Find(l3Other(cv[0], o.id))||o) === 'H'; });
   /* the liquid's surface: below it, anything is pushed up by the water around it, even a layer that has
      no water of its own (an oil or salt that reached the floor first is not stuck under the water) */
-  const wyS = T < 373 && wO.length >= 8 ? wO.map(o=>o.y).sort((p, r)=>p - r) : null, yS = wyS ? wyS[Math.floor(wyS.length*0.5)] : Infinity;
-  /* salting out: a strong brine (about one ion to every eight waters or more) takes the water that held a
+  const wyS = T < 373 && wO.length >= 8 ? wO.map(o=>o.y).sort((p, r)=>p - r) : null, yS = wyS ? wyS[Math.floor(wyS.length*0.5)] : Infinity, yTop = wyS ? wyS[Math.floor(wyS.length*0.1)] : -Infinity;
+  /* salting out: a strong brine (about one ion to every sixteen waters or more) takes the water that held a
      mid-sized organic (acetone, propanol) in solution, and it comes out as its own layer */
-  const brine = wO.length >= 8 && A.filter(x=>x.ion).length/wO.length >= 0.12;
+  const brine = wO.length >= 8 && A.filter(x=>x.ion).length/wO.length >= 0.06;
   const stir = !L3.mix ? 0 : L3.mixPow === 'vigorous' ? 0.05 : L3.mixPow === 'custom' ? Math.min(1, Math.max(0.03, 0.3/Math.max(0.1, l3StirS()))) : 0.3;
   for(const u of units){
-    let a = 0;
+    let a = 0, saltOut = false, insol = false;
     const [nWet, inP0] = wetAt(u), inL = solvent || nWet >= 1.5 || (u.length === 3 && u.some(x=>par.has(x.id)) && nWet >= 1), inPool = solvent || inP0;
     const under = !inL && u.reduce((t, x)=>t + x.y, 0)/u.length > yS + 60, rhoM = inL ? 1.0 : 0.0012;
     let rhoU = rhoM;   /* the buoyancy for a neutral molecule: lifted by the water above it even when it has none of its own */
@@ -23361,7 +23362,8 @@ function l3GravPrep(dt){
         const hb = u.some(x=>/^(O|N)$/.test(sym(x)) && l3Bonds(x).some(b=>b.type === 'covalent' && sym(l3Find(l3Other(b, x.id))) === 'H'));
         ph = [60 + 3.3*M, hb ? 1.0 : 0.68 + 1.6*hal/M, hb ? 1 : 0]; }
       let [bp, rl, sol] = ph;
-      if(sol && brine && !q && u.filter(x=>sym(x) === 'C').length >= 3) sol = 0;
+      if(sol && brine && !q && u.filter(x=>sym(x) === 'C').length >= 3){ sol = 0; saltOut = rl < 1; }
+      insol = !sol;
       /* an alkali soaks up carbon dioxide (CO2 + OH- -> HCO3-): with hydroxide in the water, CO2 is drawn into it, as when it is bubbled through limewater */
       const absorbed = k === 'CO2|0' && hasOH;
       if(k === 'H2O|0'){ rho = T > 373 ? rhoM : 1.0; kind = 'water'; }
@@ -23375,11 +23377,17 @@ function l3GravPrep(dt){
       if(under && (kind === 'liquid' || kind === 'gas')) rhoU = 1.0;
     }
     /* the liquid itself, and what is dissolved in it, rests in the pool; outside the pool (a drop, a lone vapour molecule) it falls */
-    if(kind === 'water' || kind === 'dissolved') a = T > 373 && kind === 'water' && !inL ? 0 : inPool ? 0 : g;
+    if(kind === 'water' || kind === 'dissolved') a = T > 373 && kind === 'water' && !inL ? 0 : inPool ? g*(L3.gPool != null ? L3.gPool : L3_G_POOL) : g;   /* the solution has weight too: it settles into a compact liquid, so what floats on it has a top to float to */
     else a = g*(1 - rhoU/rho);
     /* stirring: in the liquid, the swirl keeps a solid or an oil stirred through it (a gentle stir partly, a vigorous one
        all but completely), and it settles again when the stirring stops. Bubbles still rise out; the liquid stays in the beaker */
     if(stir && inL && (kind === 'solid' || kind === 'liquid')) a *= stir;
+    /* salted out: the brine's water is taken up by the ions, so nothing holds the acetone in it. Anywhere in or under the
+       water it rises firmly, stirred or not (a shake makes droplets, but they gather on top), and it collects as a layer */
+    if(saltOut && kind === 'liquid' && (inL || under)) a = -0.6*g;
+    /* a light liquid lying on the water floats there: it rests on the surface instead of falling in and being pushed out
+       again over and over (each round trip put heat into the box) */
+    else if(insol && kind === 'liquid' && !inL && rho < 1 && a > 0 && wyS){ const cy = u.reduce((t, x)=>t + x.y, 0)/u.length; if(cy > yTop - 350) a = 0; }
     a = Math.max(-2.5*g, Math.min(g, a));   /* a bubble rises fast, but not out of all proportion */
     for(const x of u) x.gA = a;
   }
@@ -28626,8 +28634,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 225;
+const VERSION = 226;
 const CHANGELOG = [
+  [226, 'Acetone, water and salt now really separate. A solution has weight, so water settles into a compact liquid on the floor with room above it. Acetone mixes into the water; add salt (about one ion per sixteen waters) and the brine pushes it out: stop stirring and within half a minute it is a layer floating on the salty water. Stirring shakes it back into droplets, as it would in a real flask. Oils like hexane now float on the surface calmly instead of bobbing in and out, which used to warm the box.'],
   [225, 'Scale any lab: Conditions \u2192 Scale multiplies every amount by \u00d7\u00bd, \u00d72, \u00d73 or your own number. It works on your own mixes, the ready-made ones, every step of the multi-step routes (the copper cycle, limestone, ammonia) and anything you add along the way, keeping the ratios. Remembered between visits.'],
   [224, 'Choose the size of the box in Mix and react: Conditions → Box has Auto (fits what is in it, as before), Small, Medium, Large, Huge, or your own width in nanometres. Once you pick a size the lab keeps it: adding, taking out or reacting never shrinks the box. The choice is remembered.'],
   [223, 'Salting out works. Acetone mixes into water; add plenty of salt and the brine pushes it out as its own layer, floating on top. Gravity also fixes a trap: a light liquid that reached the floor before the water (or got pushed there) used to stay stuck under it, and now the water around it pushes it back up.'],
