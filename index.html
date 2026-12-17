@@ -15676,7 +15676,7 @@ const MIX_PRESETS = [
 /* how closely the molecules are dealt out: the gap (pm) left round each one */
 const MIX_CROWD = {spread:['Spread', 300, 'like a gas: few meetings'], normal:['Normal', 150, 'close enough for most reactions'], crowd:['Crowded', 70, 'packed like a liquid: the most meetings']};
 const MIX_SIZE = {few:['Fewer', 0.5], normal:['Normal', 1], more:['More', 2]};
-const MIX = {boxSz:(()=>{ try{ return +localStorage.getItem('bondingbench.mixbox') || 0; }catch(e){ return 0; } })(), crowd:'normal', size:'normal', rows:[['hydrochloric acid', 6], ['sodium hydroxide', 6], ['water', 30]], K:298, stir:true, pow:'gentle', start:null, names:new Map(), started:false};
+const MIX = {xs:(()=>{ try{ return +localStorage.getItem('bondingbench.mixxs') || 1; }catch(e){ return 1; } })(), boxSz:(()=>{ try{ return +localStorage.getItem('bondingbench.mixbox') || 0; }catch(e){ return 0; } })(), crowd:'normal', size:'normal', rows:[['hydrochloric acid', 6], ['sodium hydroxide', 6], ['water', 30]], K:298, stir:true, pow:'gentle', start:null, names:new Map(), started:false};
 /* what a typed substance is called in the library: a name already is; a formula (NaOH,
    H2SO4, CH3COOH), an ion (NH4+, OH-) or SMILES is looked up the way Analysis mode does */
 function mixCanon(name){
@@ -15716,7 +15716,7 @@ function mixReact(){
   const SC = (MIX.unit||'n') !== 'n' ? mixScale() : null;
   if(SC && SC.err){ const m0 = el('mxMsg'); if(m0) m0.innerHTML = SC.err; return; }
   MIX.per = SC ? SC.per : null;
-  for(let ri=0; ri<MIX.rows.length; ri++){ const nm = MIX.rows[ri][0], k = SC ? SC.n[ri] : MIX.rows[ri][1]; if(!String(nm).trim() || !(k > 0)) continue; const T = mixTemplate(nm); if(!T){ bad.push(nm); continue; } const n = Math.min(80, Math.round(k)); total += n; list.push([T.name, n, T]); }
+  for(let ri=0; ri<MIX.rows.length; ri++){ const nm = MIX.rows[ri][0], k = SC ? SC.n[ri] : MIX.rows[ri][1]; if(!String(nm).trim() || !(k > 0)) continue; const T = mixTemplate(nm); if(!T){ bad.push(nm); continue; } const n = Math.min(240, SC ? Math.round(k) : Math.max(1, Math.round(k*mixXs()))); total += n; list.push([T.name, n, T]); }
   const msg = el('mxMsg');
   if(bad.length){ if(msg) msg.innerHTML = '<b>Not found:</b> '+bad.join(', ').replace(/[<&]/g, '')+'. Try a name (water, sodium hydroxide), a formula (HCl, h2so4) or SMILES (CCO, c1ccccc1).'; return; }
   if(!list.length){ if(msg) msg.textContent = 'Add at least one molecule and an amount.'; return; }
@@ -15869,6 +15869,10 @@ function mixStepLog(eq, then){
    that HCl hardly ever met a water molecule */
 /* the box size chosen in Conditions: 0 is automatic (the box fits what is in it); otherwise the half-width in pm,
    and nothing the lab does shrinks it. Too small a box for what is in it is grown at once */
+/* scale a whole lab: every amount (the reactants, each later step of a route or plan, what you add) is multiplied.
+   Amounts given as so many per molecule already on the bench follow by themselves */
+const MIX_XS = [[0.5, '\u00d7\u00bd'], [1, '\u00d71'], [2, '\u00d72'], [3, '\u00d73']];
+const mixXs = () => clamp(+MIX.xs || 1, 0.1, 5);
 const MIX_BOXES = [[0, 'Auto'], [600, 'Small'], [1000, 'Medium'], [1500, 'Large'], [2500, 'Huge']];
 function mixBoxHold(){
   const b = +MIX.boxSz || 0; if(!(b > 0)) return false;
@@ -15922,7 +15926,7 @@ function mixTake(what){
 }
 function mixAddNext(name, k){
   const msg = el('mxMsg'); if(!MIX.started){ if(msg) msg.textContent = 'Press React first.'; return false; }
-  name = String(name||'').trim(); k = Math.max(1, Math.min(60, Math.round(+k || 0)));
+  name = String(name||'').trim(); k = Math.max(1, Math.min(240, Math.round(+k || 0)));
   const T = mixTemplate(name); if(!T){ if(msg) msg.innerHTML = '<b>Not found:</b> '+escH(name)+'. Try a name like silver nitrate, hydrochloric acid or oxygen.'; return false; }
   if(L3.atoms.length > 1400){ if(msg) msg.textContent = 'The box is full: take something out first.'; return false; }
   l3Push(); const eq = mixStepEq(), N0 = Math.max(1, mixUnits().length);
@@ -16121,7 +16125,7 @@ function mixCountOf(ref){
 /* an amount typed in moles or grams, as molecules at the scale the first step was dealt out at */
 function mixAmtN(name, v){
   const u = MIX.unit || 'n'; v = +v; if(!(v > 0)) return 0;
-  if(u === 'n' || !MIX.per) return Math.round(v);
+  if(u === 'n' || !MIX.per) return Math.max(1, Math.round(v*mixXs()));
   const mol = u === 'g' ? v/(mixMolar(name) || NaN) : v;
   return isFinite(mol) ? Math.max(1, Math.round(mol/MIX.per)) : 0;
 }
@@ -16403,7 +16407,7 @@ function mixMolar(name){
   try{ const t = l3Template(T.name); return t.syms.reduce((m, sym)=>m + ((BY_SYM[sym] || {}).mass || 0), 0); }catch(e){ return 0; }
 }
 function mixScale(){
-  const u = MIX.unit || 'n', SZ = MIX.size === 'custom' ? (MIX.sizeC || 1) : MIX_SIZE[MIX.size || 'normal'][1], CAP = Math.min(400, Math.round(240*SZ)), mol = [], bad = [];
+  const u = MIX.unit || 'n', SZ = (MIX.size === 'custom' ? (MIX.sizeC || 1) : MIX_SIZE[MIX.size || 'normal'][1])*mixXs(), CAP = Math.min(600, Math.round(240*SZ)), mol = [], bad = [];
   /* a catalyst is one particle however much is asked for: it takes no part in the scaling */
   const cat = MIX.rows.map(([nm, v])=>{ if(!String(nm).trim() || !(+v > 0)) return false; let T = null; try{ T = mixTemplate(nm); }catch(e){} return !!(T && T.atom && CAT_METALS[T.name]); });
   MIX.rows.forEach(([nm, v], i)=>{ v = +v; if(!String(nm).trim() || !(v > 0) || cat[i]){ mol[i] = 0; return; }
@@ -16873,12 +16877,15 @@ function labRender(){
       '<div class="mx-rows">'+MIX.rows.map(([n, k], i)=>'<div class="mx-row">'+((MIX.unit||'n') === 'n' ? '<input type="number" min="1" max="80" value="'+k+'" placeholder="?" data-mxk="'+i+'" aria-label="how many">' : '<span class="mx-amt"><input type="number" min="0" step="any" value="'+k+'" placeholder="?" data-mxk="'+i+'" aria-label="how much"><small>'+(MIX.unit === 'g' ? 'g' : 'mol')+'</small></span>')+'<input type="text" list="mxNames" value="'+esc(n)+'" placeholder="a substance: water, HCl, copper nitrate\u2026" data-mxn="'+i+'" spellcheck="false" autocomplete="off"><button type="button" class="mx-x" data-lb="mxrm:'+i+'" aria-label="remove">\u2715</button></div>').join('')+'</div>'+
       ((MIX.unit||'n') !== 'n' ? '<p class="mx-scale" id="mxScale">'+mixScaleNote()+'</p>' : '')+
       (MIX.goal ? '' : '<button type="button" class="mx-addrow" data-lb="mxadd">+ Add another</button>'))+
-      '<details class="mx-cond"'+(MIX.condOpen ? ' open' : '')+'><summary>Conditions <span>'+(MIX.crowd === 'custom' ? 'custom spacing' : MIX_CROWD[MIX.crowd||'normal'][0].toLowerCase())+' \u00b7 '+(MIX.stir ? (MIX.pow||'gentle')+' stir' : 'no stirring')+(MIX.grav === false ? ' \u00b7 no gravity' : '')+((+MIX.boxSz||0) > 0 ? ' \u00b7 box '+(2*MIX.boxSz/1000).toFixed(1)+' nm' : '')+'</span></summary>'+
+      '<details class="mx-cond"'+(MIX.condOpen ? ' open' : '')+'><summary>Conditions <span>'+(MIX.crowd === 'custom' ? 'custom spacing' : MIX_CROWD[MIX.crowd||'normal'][0].toLowerCase())+' \u00b7 '+(MIX.stir ? (MIX.pow||'gentle')+' stir' : 'no stirring')+(MIX.grav === false ? ' \u00b7 no gravity' : '')+(mixXs() !== 1 ? ' \u00b7 scale \u00d7'+mixXs() : '')+((+MIX.boxSz||0) > 0 ? ' \u00b7 box '+(2*MIX.boxSz/1000).toFixed(1)+' nm' : '')+'</span></summary>'+
       '<div class="mx-unit"><span title="How close together the molecules start: closer means more meetings, so faster reactions">Crowding</span>'+Object.entries(MIX_CROWD).map(([k2, v])=>'<button type="button" data-lb="mxc:'+k2+'" title="'+v[2]+'" class="'+((MIX.crowd||'normal') === k2 ? 'on' : '')+'">'+v[0]+'</button>').join('')+'<button type="button" data-lb="mxc:custom" class="'+(MIX.crowd === 'custom' ? 'on' : '')+'">Custom</button></div>'+
       (MIX.crowd === 'custom' ? mixCusHTML('crowd') : '')+
       ((MIX.unit||'n') !== 'n' ? '<div class="mx-unit"><span title="How far real amounts are scaled down: more molecules, steadier numbers, slower to run">Molecules</span>'+Object.entries(MIX_SIZE).map(([k2, v])=>'<button type="button" data-lb="mxs:'+k2+'" class="'+((MIX.size||'normal') === k2 ? 'on' : '')+'">'+v[0]+'</button>').join('')+'<button type="button" data-lb="mxs:custom" class="'+(MIX.size === 'custom' ? 'on' : '')+'">Custom</button></div>'+(MIX.size === 'custom' ? mixCusHTML('size') : '') : '')+
       '<div class="mx-unit"><span title="Stirring carries whole molecules round so they meet new partners. It adds no heat.">Stir</span>'+[['off','Off'],['gentle','Gentle'],['vigorous','Vigorous']].map(([k2, l])=>'<button type="button" data-lb="mxst:'+k2+'" class="'+((k2 === 'off' ? !MIX.stir : MIX.stir && (MIX.pow||'gentle') === k2) ? 'on' : '')+'">'+l+'</button>').join('')+'</div></details>'+
       '<div class="mx-unit"><span title="Gravity with buoyancy: solids sink, bubbles rise out of the liquid, oils float. Off, nothing has an up or a down.">Gravity</span>'+[['on','On'],['off','Off']].map(([k2, l])=>'<button type="button" data-lb="mxg:'+k2+'" class="'+((k2 === 'on') === (MIX.grav !== false) ? 'on' : '')+'">'+l+'</button>').join('')+'</div>'+
+      '<div class="mx-unit mx-box"><span title="Multiplies every amount in the lab: the reactants, each step of a route, and anything you add. Ratios stay the same.">Scale</span>'+
+        MIX_XS.map(([x, l])=>'<button type="button" data-lb="mxxs:'+x+'" class="'+(mixXs() === x ? 'on' : '')+'">'+l+'</button>').join('')+
+        '<label class="mx-boxnm" title="Your own scale">\u00d7<input type="number" min="0.1" max="5" step="0.1" id="mxXsIn" value="'+(MIX_XS.some(x=>x[0] === mixXs()) ? '' : mixXs())+'" placeholder="1.5"></label></div>'+
       '<div class="mx-unit mx-box"><span title="Auto fits the box to what is in it. Pick a size and the lab keeps the box that size: it never shrinks it.">Box</span>'+
         MIX_BOXES.map(([b, l])=>'<button type="button" data-lb="mxbox:'+b+'" class="'+((+MIX.boxSz||0) === b ? 'on' : '')+'" title="'+(b ? (2*b/1000).toFixed(1)+' nm across' : 'fits what is in it')+'">'+l+'</button>').join('')+
         '<label class="mx-boxnm" title="Your own size: the width of the box in nanometres">'+'<input type="number" min="0.6" max="7" step="0.1" id="mxBoxNm" value="'+((+MIX.boxSz||0) > 0 && !MIX_BOXES.some(x=>x[0] === +MIX.boxSz) ? (2*MIX.boxSz/1000).toFixed(1) : '')+'" placeholder="nm"> nm</label></div>'+
@@ -16903,6 +16910,7 @@ function labRender(){
     c.querySelectorAll('[data-pltk]').forEach(inp=>{ inp.oninput = ()=>{ const st = MIX.plan.steps[+inp.dataset.pltk]; st.K = +inp.value; st.say = null; }; });
     c.querySelectorAll('[data-plspark]').forEach(cb=>{ cb.onchange = ()=>{ const st = MIX.plan.steps[+cb.dataset.plspark]; st.spark = cb.checked; st.say = null; }; });
     { const nx = el('mxNextName'); if(nx) nx.onkeydown = ev=>{ if(ev.key === 'Enter' && nx.value.trim()) mixAddNext(nx.value, mixAmtN(nx.value, (el('mxNextN')||{}).value || 4)); }; }
+    { const xi = el('mxXsIn'); if(xi) xi.onchange = ()=>{ const v = +xi.value; if(!(v > 0)) return; MIX.xs = clamp(v, 0.1, 5); try{ localStorage.setItem('bondingbench.mixxs', String(MIX.xs)); }catch(e){} labRender(); }; }
     { const bn = el('mxBoxNm'); if(bn) bn.onchange = ()=>{ const w = +bn.value; if(!(w > 0)) return; MIX.boxSz = clamp(Math.round(w*500), 300, 3500); try{ localStorage.setItem('bondingbench.mixbox', String(MIX.boxSz)); }catch(e){} if(MIX.started) mixBoxHold(); labRender(); }; }
     c.querySelectorAll('[data-mxn]').forEach(inp=>{ inp.oninput = ()=>{ MIX.rows[+inp.dataset.mxn][0] = inp.value; }; inp.onkeydown = ev=>{ if(ev.key === 'Enter') mixReact(); }; });
     c.querySelectorAll('[data-mxk]').forEach(inp=>{ inp.oninput = ()=>{ MIX.rows[+inp.dataset.mxk][1] = +inp.value; const sc = el('mxScale'); if(sc) sc.innerHTML = mixScaleNote(); }; });
@@ -17022,6 +17030,7 @@ function labInit(){
     else if(k === 'mxguess'){ MIX.guess = t.dataset.k; const tl = el('mxTally'); if(tl){ tl._h = ''; labTick(); } }
     else if(k === 'mxadd'){ MIX.rows.push(['', 4]); labRender(); }
     else if(k.startsWith('mxg:')){ MIX.grav = k.slice(4) !== 'off'; labRender(); }
+    else if(k.startsWith('mxxs:')){ MIX.xs = +k.slice(5) || 1; try{ localStorage.setItem('bondingbench.mixxs', String(MIX.xs)); }catch(e){} labRender(); const sc = el('mxScale'); if(sc) sc.innerHTML = mixScaleNote(); }
     else if(k.startsWith('mxbox:')){ MIX.boxSz = +k.slice(6) || 0; try{ localStorage.setItem('bondingbench.mixbox', String(MIX.boxSz)); }catch(e){} if(MIX.started){ if(!mixBoxHold()){ const nU = mixUnits().length; mixBoxFit(nU); } } labRender(); }
     else if(k.startsWith('mxst:')){ const v = k.slice(5); MIX.stir = v !== 'off'; if(MIX.stir) MIX.pow = v; if(MIX.started || L3.mix) try{ l3MixToggle(MIX.stir, MIX.stir ? v : null); }catch(e){} labRender(); }
     else if(k.indexOf('mxrm:') === 0){ MIX.rows.splice(+k.slice(5), 1); if(!MIX.rows.length) MIX.rows.push(['', 4]); labRender(); }
@@ -28617,8 +28626,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 224;
+const VERSION = 225;
 const CHANGELOG = [
+  [225, 'Scale any lab: Conditions \u2192 Scale multiplies every amount by \u00d7\u00bd, \u00d72, \u00d73 or your own number. It works on your own mixes, the ready-made ones, every step of the multi-step routes (the copper cycle, limestone, ammonia) and anything you add along the way, keeping the ratios. Remembered between visits.'],
   [224, 'Choose the size of the box in Mix and react: Conditions → Box has Auto (fits what is in it, as before), Small, Medium, Large, Huge, or your own width in nanometres. Once you pick a size the lab keeps it: adding, taking out or reacting never shrinks the box. The choice is remembered.'],
   [223, 'Salting out works. Acetone mixes into water; add plenty of salt and the brine pushes it out as its own layer, floating on top. Gravity also fixes a trap: a light liquid that reached the floor before the water (or got pushed there) used to stay stuck under it, and now the water around it pushes it back up.'],
   [222, 'Labs take any formula or SMILES. Formulas work in any case, so h2so4, H2so4 (as a phone keyboard capitalises it) and co2 all find the right molecule, and SMILES strings like CCO, C=C, CC(=O)O or c1ccccc1 build exactly the molecule they describe.'],
