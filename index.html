@@ -15900,12 +15900,20 @@ function mixTakeUnits(pred){
   mixBoxFit(Math.max(1, N0 - out.length));
   return out.length;
 }
+/* where the water layer starts (its top, as y grows downward): what lies below it drains out of a separating funnel with the
+   water, even a molecule that belongs in the top layer but is still dissolved in the bottom one */
+function mixWaterTop(){
+  if(mixWaterTop._t === L3.simT && mixWaterTop._v != null) return mixWaterTop._v;
+  const w = mixUnits().filter(u=>mixKey(u) === 'H2O|0').map(u=>u.reduce((t, a)=>t + a.y, 0)/u.length).sort((p, q)=>p - q);
+  mixWaterTop._t = L3.simT; return mixWaterTop._v = w.length ? w[Math.floor(w.length*0.15)] : Infinity;
+}
 const MIX_TAKE = {
   gas:['Let the gas off', u=>mixKind(mixKey(u), u) === 'gas', 'The gas bubbles out of the box and away'],
   solid:['Filter off the solid', u=>mixKind(mixKey(u), u) === 'solid', 'The solid stays in the filter paper and is taken away'],
   keepsolid:['Keep only the solid', u=>mixKind(mixKey(u), u) !== 'solid', 'Filtered: the solution runs through and is thrown away, the solid stays'],
   keepgas:['Collect the gas', u=>mixKind(mixKey(u), u) !== 'gas', 'Only the gas is kept, collected in a gas jar; the rest is poured away'],
-  solution:['Pour off the solution', u=>{ const k = mixKind(mixKey(u), u); return k === 'ion' || k === 'water'; }, 'The liquid with everything dissolved in it is poured off']
+  solution:['Pour off the solution', u=>{ const k = mixKind(mixKey(u), u); return k === 'ion' || k === 'water'; }, 'The liquid with everything dissolved in it is poured off'],
+  brine:['Run off the bottom layer', u=>{ const k = mixKind(mixKey(u), u); if(k === 'ion' || k === 'water') return true; const top = mixWaterTop(); return u.reduce((t, a)=>t + a.y, 0)/u.length > top; }, 'The separating funnel\u2019s tap is opened: the salty water runs out of the bottom, and the layer floating on it stays behind']
 };
 function mixTake(what){
   const msg = el('mxMsg'); if(!MIX.started || !L3.atoms.length){ if(msg) msg.textContent = 'Press React first.'; return; }
@@ -16043,12 +16051,19 @@ const MIX_ROUTES = [
      {say:'(2) collect the gas and meet it with hydrogen chloride: NH₃ + HCl → NH₄Cl, the white smoke you see when the two bottles are opened side by side', take:'keepgas', K:298, add:[['hydrogen chloride', 1, 'NH3']]},
      {say:'(3) dissolve the ammonium chloride, add sodium hydroxide and warm it: ammonia comes off again. Nothing was lost: the same nitrogen went round', add:[['water', 24], ['sodium hydroxide', 1, 'N atoms']], K:350}],
    end:()=>{ let nh3 = 0, nh4 = 0; mixUnits().forEach(u=>{ const k = mixKey(u); if(k === 'NH3|0' || k === 'H3N|0') nh3++; if(/^(ClH4N|H4N|NH4)/.test(k)) nh4++; });
-     return 'Ammonia on the bench at the end: '+nh3+(nh4 ? ', and '+nh4+' ammonium still to react' : '')+'. NH₄⁺ + OH⁻ → NH₃ + H₂O both times, and NH₃ + HCl → NH₄Cl between.'; }}
+     return 'Ammonia on the bench at the end: '+nh3+(nh4 ? ', and '+nh4+' ammonium still to react' : '')+'. NH₄⁺ + OH⁻ → NH₃ + H₂O both times, and NH₃ + HCl → NH₄Cl between.'; }},
+  {name:'Salting out: get acetone back from water', intro:'Acetone and water mix completely, so you cannot simply pour one off the other. Dissolve enough salt in it and the water is taken up holding the ions: the acetone is pushed out and floats as its own layer, ready to run off in a separating funnel. Chemists use the same trick to pull a product out of a water solution.',
+   steps:[{say:'(1) acetone and water, stirred: they mix completely. Acetone\u2019s C=O oxygen takes hydrogen bonds from water, so it dissolves in any amount and there is no layer', rows:[['acetone', 10], ['water', 40]], K:298, stir:true},
+     {say:'(2) dissolve salt in it and stop the stirrer. Na\u207a and Cl\u207b each hold a shell of water molecules; with enough of them there is too little free water left to hold the acetone, so it is pushed out and floats on the brine (acetone 0.79 g/cm\u00b3, salty water about 1.1). Give it half a minute to settle', add:[['sodium chloride', 4]], stir:false},
+     {say:'(3) open the tap of the separating funnel: the salty water runs out of the bottom and the acetone layer stays behind', take:'brine'}],
+   end:()=>{ let ac = 0, w = 0; mixUnits().forEach(u=>{ const k = mixKey(u); if(k === 'C3H6O|0') ac++; else if(k === 'H2O|0') w++; });
+     const n0 = Math.round(10*mixXs());
+     return 'Acetone recovered: '+ac+' of '+n0+(w ? ', with '+w+' water still mixed in it (real salted-out acetone keeps a few percent of water too)' : ', with no water in it')+'. Without the salt, running off the bottom would have taken the acetone with it.'; }}
 ];
 /* ---------- A plan of steps, your own or one of the routes ----------
    Step 1 is what goes in; each step after it says what comes out (a gas, a solid, the solution),
    what goes in next, and whether to spark it. Run step 1, then press Step 2, 3... when it settles. */
-const MIX_TAKE_OPTS = [['', 'nothing taken out'], ['gas', 'let the gas off'], ['keepgas', 'keep only the gas'], ['solid', 'take out the solid'], ['keepsolid', 'keep only the solid (filter)'], ['solution', 'pour off the solution']];
+const MIX_TAKE_OPTS = [['', 'nothing taken out'], ['gas', 'let the gas off'], ['keepgas', 'keep only the gas'], ['solid', 'take out the solid'], ['keepsolid', 'keep only the solid (filter)'], ['solution', 'pour off the solution'], ['brine', 'run off the bottom layer (separating funnel)']];
 const mixPlanBlank = () => ({name:'Your own plan', own:true, steps:[{rows:[['', 4], ['', 4]]}, {take:'', add:[['', 4]], spark:false}]});
 /* x in "a \u00d7 x": how many of a product are on the bench right now (molecules or formula units).
    The product can be named as it is in the tally (H2, Cu(OH)2, Cl-) or by name (hydrogen). */
@@ -16132,7 +16147,7 @@ function mixAmtN(name, v){
 function mixRoutePick(i){
   const R = MIX_ROUTES[i]; if(!R) return;
   MIX.unit = 'n';
-  MIX.plan = {name:R.name, intro:R.intro, end:R.end, from:i, steps:R.steps.map((st, i)=>({rows:st.rows ? st.rows.map(r=>r.slice()) : undefined, take:st.take || '', add:(st.add || []).map(r=>r.slice()), spark:!!st.spark, K:st.K, temp:i && st.K ? (st.K > 298 ? 'heat' : 'cool') : '', say:st.say}))};
+  MIX.plan = {name:R.name, intro:R.intro, end:R.end, from:i, steps:R.steps.map((st, i)=>({rows:st.rows ? st.rows.map(r=>r.slice()) : undefined, take:st.take || '', add:(st.add || []).map(r=>r.slice()), spark:!!st.spark, K:st.K, temp:i && st.K ? (st.K > 298 ? 'heat' : 'cool') : '', say:st.say, stir:st.stir}))};
 }
 function mixPlanSay(st, i){
   if(st.say) return st.say;
@@ -16184,6 +16199,7 @@ function mixPlanRun(){
   if(!rows.length){ if(msg) msg.textContent = 'Step 1 needs at least one substance and an amount.'; return; }
   MIX.rows = rows.map(r=>r.slice(0, 2)); if(s0.K) MIX.K = s0.K; else if(P.from != null) MIX.K = 298; MIX.goal = null;   /* a ready-made route starts at room temperature */ MIX.custom = false; MIX.started = false;
   if(MIX.crowd === 'crowd') MIX.crowd = 'normal';   /* dealt out that tight, the collisions split water into radicals */
+  if(s0.stir != null) MIX.stir = !!s0.stir;
   mixReact(); if(!MIX.started) return;
   MIX.route = {name:P.name, intro:P.intro, end:P.end, steps:P.steps.map((st, i)=>Object.assign({}, st, {add:keep(st.add), say:mixPlanSay(st, i)}))};
   MIX.rstep = 0; MIX.steps = []; MIX.shelf = [];
@@ -16216,6 +16232,7 @@ function mixRouteNext(){
       if(N > 0){ if(mixAddNext(n, N) !== false) MIX.chain = true; } else none.push(ref != null ? 'no '+ref+(md === 'made' ? ' made in step '+sN : '')+' to multiply, so no '+n : 'no '+n); }); } finally { MIX.chain = false; }
   if(st.temp && st.K){ MIX.chain = !!(st.take || (st.add || []).length); try{ mixSetTemp(st.K); } finally { MIX.chain = false; } }
   if(st.spark) L3.sparkAt = (L3.simT||0) + 1.2;   /* on the bench's own clock, once what was added has settled in */
+  if(st.stir != null){ MIX.stir = !!st.stir; try{ l3MixToggle(!!st.stir, MIX.pow || 'gentle'); }catch(e){} }   /* a step can start or stop the stirrer: layers only form when it stops */
   labRender(); const m = el('mxMsg'); if(m) m.innerHTML = '<b>Step '+(MIX.rstep + 1)+':</b> '+st.say+'.'+(MIX._xs.length ? ' <span class="mx-xnote">'+MIX._xs.join('; ')+'</span>' : '')+(none.length ? ' ('+escH(none.join('; '))+' added.)' : '');
 }
 /* a spark in the middle of the box: a hot spot that splits a few molecules into radicals */
@@ -28634,8 +28651,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 226;
+const VERSION = 227;
 const CHANGELOG = [
+  [227, 'New lab: Salting out. Labs \u2192 Mix and react \u2192 Several steps \u2192 Salting out: acetone mixes completely into water; dissolve salt and stop the stirrer, and it floats out as a layer; then open the separating funnel to run off the brine and see how much acetone you got back. Route steps can now switch the stirrer, and there is a new take-out step, Run off the bottom layer.'],
   [226, 'Acetone, water and salt now really separate. A solution has weight, so water settles into a compact liquid on the floor with room above it. Acetone mixes into the water; add salt (about one ion per sixteen waters) and the brine pushes it out: stop stirring and within half a minute it is a layer floating on the salty water. Stirring shakes it back into droplets, as it would in a real flask. Oils like hexane now float on the surface calmly instead of bobbing in and out, which used to warm the box.'],
   [225, 'Scale any lab: Conditions \u2192 Scale multiplies every amount by \u00d7\u00bd, \u00d72, \u00d73 or your own number. It works on your own mixes, the ready-made ones, every step of the multi-step routes (the copper cycle, limestone, ammonia) and anything you add along the way, keeping the ratios. Remembered between visits.'],
   [224, 'Choose the size of the box in Mix and react: Conditions → Box has Auto (fits what is in it, as before), Small, Medium, Large, Huge, or your own width in nanometres. Once you pick a size the lab keeps it: adding, taking out or reacting never shrinks the box. The choice is remembered.'],
