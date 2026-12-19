@@ -2324,6 +2324,7 @@ html body .bar button.ghost-btn,html body .bar #labBtn,html body .bar #showBtn{b
 .mg-into{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:9px 0}.mg-into i{font-style:normal;font-size:12.5px;color:var(--ink-2)}.mg-into b{padding:5px 11px;border-radius:999px;background:var(--sunk);color:var(--muted);font:600 12.5px var(--font-ui);transition:background .2s,color .2s}
 #mgFast.on{background:#DCE8FD;color:#2B4FBF}#mgFree.on{background:#FBD9BC;color:#A24E12}
 @media (max-width:820px){.gl .mg-msg{min-height:0;margin-bottom:6px}.gl .mg-into{margin:6px 0}}
+.mx-top{margin-bottom:8px}.mx-top label{display:flex;align-items:center;gap:8px;width:100%;font-size:13px;color:var(--ink-2)}.mx-top select{flex:1;min-width:0}
 </style>
 
 <div class="app">
@@ -16533,9 +16534,7 @@ function mixPlanHTML(){
       (ax ? '<div class="mx-ratio"><span>x = '+(md === 'made' ? 'the' : 'amount of')+'</span><input type="text" list="mxNames" value="'+escH(r[2] || '')+'" placeholder="product: H2, AgCl\u2026" data-plref="'+si+':'+ri+'" spellcheck="false" autocomplete="off" title="'+(md === 'made' ? 'x is how much of this product that step made' : 'x is how much of this product there is when the step runs')+'">'+(md === 'made' ? '<span>made in</span>'+stepSel(si, ri, r, si) : '<span>now</span>')+'</div>'
         : md === 'back' ? '<div class="mx-ratio"><span>taken out in</span>'+stepSel(si, ri, r, si + 1)+'</div>' : ''); };
   const live = MIX.started && MIX.route ? MIX.rstep : -1;
-  return '<div class="mx-pick"><label>Start from<select id="mxPlanPick" aria-label="Start from a route"><option value="own"'+(P.from == null ? ' selected' : '')+'>your own plan</option>'+
-      MIX_ROUTES.map((r, i)=>'<option value="'+i+'"'+(P.from === i ? ' selected' : '')+'>'+escH(r.name)+'</option>').join('')+'</select></label></div>'+
-    (P.intro ? '<p class="gm-hint" style="margin:4px 0 2px">'+P.intro+'</p>' : '<p class="gm-hint" style="margin:4px 0 2px">Plan each step: what goes in first, then what to take out and add before the next reaction. Each added amount can be <b>fixed</b>, <b>a\u00b7x</b> (a multiple of a product now, or of what an earlier step made, such as 0.5 \u00d7 the H2) or <b>\u21a9 put back</b> (what an earlier step took out).</p>')+
+  return (P.intro ? '<p class="gm-hint" style="margin:4px 0 2px">'+P.intro+'</p>' : '<p class="gm-hint" style="margin:4px 0 2px">Plan each step: what goes in first, then what to take out and add before the next reaction. Each added amount can be <b>fixed</b>, <b>a\u00b7x</b> (a multiple of a product now, or of what an earlier step made, such as 0.5 \u00d7 the H2) or <b>\u21a9 put back</b> (what an earlier step took out).</p>')+
     '<div class="mx-plan">'+P.steps.map((st, si)=>'<div class="mx-pstep'+(si === live ? ' now' : si < live ? ' done' : '')+'"><div class="mx-phead"><b>'+(si + 1)+'</b><span>'+(si ? 'Then' : 'Mix')+'</span>'+(si === live ? '<em>running</em>' : si < live ? '<em>done</em>' : '')+(si > 1 || (si === 1 && P.steps.length > 2) ? '<button type="button" class="mx-x" data-lb="pl:rmstep:'+si+'" aria-label="Remove this step" title="Remove this step">✕</button>' : '')+'</div>'+
       (si ? '<div class="mx-ptake"><select data-pltake="'+si+'" aria-label="What to take out">'+MIX_TAKE_OPTS.map(([v, l])=>'<option value="'+v+'"'+(st.take === v ? ' selected' : '')+'>'+l+'</option>').join('')+'</select>'+
         '<label class="mx-pspark"><input type="checkbox" data-plspark="'+si+'"'+(st.spark ? ' checked' : '')+'> spark</label></div>'+
@@ -16566,7 +16565,10 @@ function mixPhoneScroll(){
   if(!matchMedia('(max-width:760px)').matches || !MIX.started) return;
   const c = el('labCard'), row = c && c.querySelector('.gm-row'); if(row){ const head = c.querySelector('.gm-top'); c.scrollTo({top:Math.max(0, row.offsetTop - (head ? head.offsetHeight : 0) - 8), behavior:'smooth'}); }
 }
+const mixSaveRow = () => '<div class="mx-saverow"><input type="text" id="mxSaveName" maxlength="40" value="'+escH(mixDefaultName())+'" aria-label="Name for this mix"><button type="button" class="gm-btn gm-go" data-lb="mxsavego">Save</button><button type="button" class="gm-btn" data-lb="mxsave">Cancel</button></div>';
 function mixPick(v){
+  if(v.indexOf('r:') === 0){ MIX.mode = 'multi'; MIX.started = false; mixRoutePick(+v.slice(2)); labRender(); return; }
+  MIX.mode = 'one';
   MIX.pick = v; MIX.started = false;
   if(v === 'c'){ MIX.rows = [['', ''], ['', '']]; MIX.note = 'Your own mix: type any substances (names, formulas, ions or SMILES, like ethanol, copper nitrate, NH4+ or CC(=O)O) and how much of each.'; MIX.custom = true; labRender(); const f = document.querySelector('#labCard [data-mxn="0"]'); if(f) f.focus(); return; }
   if(/^p:/.test(v)){ const p = MIX_PRESETS[+v.slice(2)]; if(!p) return; MIX.custom = false; MIX.rows = p[1].map(r=>r.slice()); MIX.K = p[2]; MIX.note = p[3]; }
@@ -17227,7 +17229,10 @@ function labRender(){
     const opt = (lab, tip, list, cur, extra) => '<label class="mx-opt"><span title="'+tip+'">'+lab+'</span><select data-lbsel>'+list.map(([v, l])=>'<option value="'+v+'"'+(v === cur ? ' selected' : '')+'>'+l+'</option>').join('')+'</select></label>'+(extra || '');
     const xsIn = MIX_XS.some(x=>x[0] === mixXs()) && !MIX.xsCus ? mixXs()+'' : 'cus', bxIn = MIX_BOXES.some(x=>x[0] === (+MIX.boxSz||0)) && !MIX.bxCus ? (+MIX.boxSz||0)+'' : 'cus';
     const names = '<datalist id="mxNames">'+['water','hydrogen','oxygen','nitrogen','methane','ethane','propane','ethene','ethanol','ammonia','hydrogen chloride','hydrochloric acid','hydrogen bromide','bromine','chlorine','carbon dioxide','carbon monoxide','sodium hydroxide','sodium chloride','silver nitrate','copper(II) sulfate','copper nitrate','acetic acid','sulfuric acid','nitric acid','glucose','ozone','hydrogen peroxide','sodium','zinc','magnesium','copper','iron'].map(n=>'<option value="'+n+'">').join('')+'</datalist>';
-    const setup = (MIX.goal ? mixGoalCardHTML() : '')+
+    const pickHTML = MIX.goal ? '' : '<div class="mx-pick mx-top"><label>Start from<select id="mxPick" aria-label="Start from an example"><option value="">pick an example\u2026</option><optgroup label="Several steps">'+MIX_ROUTES.map((r, i)=>'<option value="r:'+i+'"'+(multi && MIX.plan && MIX.plan.from === i ? ' selected' : '')+'>'+escH(r.name)+'</option>').join('')+'</optgroup><optgroup label="One reaction">'+MIX_PRESETS.map((p, i)=>'<option value="p:'+i+'"'+(!multi && MIX.pick === 'p:'+i ? ' selected' : '')+'>'+escH(p[0])+'</option>').join('')+'</optgroup>'+
+      (mixMine().length ? '<optgroup label="Your saved mixes">'+mixMine().map((p, i)=>'<option value="m:'+i+'"'+(!multi && MIX.pick === 'm:'+i ? ' selected' : '')+'>\u2605 '+escH(p.name)+'</option>').join('')+'</optgroup>' : '')+
+      '<option value="c"'+(!multi && MIX.pick === 'c' ? ' selected' : '')+'>Start empty</option></select></label>'+(!multi && /^m:/.test(MIX.pick||'') ? '<button type="button" class="mx-del" data-lb="mxdel:'+MIX.pick.slice(2)+'" title="Delete this saved mix">Delete</button>' : '')+'</div>';
+    const setup = (MIX.goal ? mixGoalCardHTML() : '')+pickHTML+
       (multi ? mixPlanHTML() :
       (MIX.note ? '<p class="gm-hint">'+MIX.note+'</p>' : '')+
       '<div class="mx-rows">'+MIX.rows.map(([n, k], i)=>'<div class="mx-row">'+((MIX.unit||'n') === 'n' ? '<input type="number" min="1" max="80" value="'+k+'" placeholder="?" data-mxk="'+i+'" aria-label="how many">' : '<span class="mx-amt"><input type="number" min="0" step="any" value="'+k+'" placeholder="?" data-mxk="'+i+'" aria-label="how much"><small>'+(MIX.unit === 'g' ? 'g' : 'mol')+'</small></span>')+'<input type="text" list="mxNames" value="'+esc(n)+'" placeholder="a substance: water, HCl, copper nitrate\u2026" data-mxn="'+i+'" spellcheck="false" autocomplete="off"><button type="button" class="mx-x" data-lb="mxrm:'+i+'" aria-label="remove">\u2715</button></div>').join('')+'</div>'+
@@ -17237,12 +17242,7 @@ function labRender(){
       '<label class="lb-sl">Temperature<input type="range" id="mxK" min="100" max="2000" step="10" value="'+MIX.K+'"><b id="mxKv">'+MIX.K+' K</b></label>';
     const options = '<details class="mx-cond" data-mxd="cond"'+(MIX.condOpen ? ' open' : '')+'><summary>More options</summary>'+
       (MIX.goal ? '' : opt('Type', 'One reaction, or a plan of several steps', [['mxmode:one', 'One reaction'], ['mxmode:multi', 'Several steps']], 'mxmode:'+(multi ? 'multi' : 'one')))+
-      (multi || MIX.goal ? '' : '<div class="mx-pick"><label>Start from<select id="mxPick" aria-label="Start from a preset"><option value="">choose a mix\u2026</option><optgroup label="Reactions">'+MIX_PRESETS.map((p, i)=>'<option value="p:'+i+'"'+(MIX.pick === 'p:'+i ? ' selected' : '')+'>'+escH(p[0])+'</option>').join('')+'</optgroup>'+
-        (mixMine().length ? '<optgroup label="Your saved mixes">'+mixMine().map((p, i)=>'<option value="m:'+i+'"'+(MIX.pick === 'm:'+i ? ' selected' : '')+'>\u2605 '+escH(p.name)+'</option>').join('')+'</optgroup>' : '')+
-        '<option value="c"'+(MIX.pick === 'c' ? ' selected' : '')+'>Custom: start empty</option></select></label>'+
-        (/^m:/.test(MIX.pick||'') ? '<button type="button" class="mx-del" data-lb="mxdel:'+MIX.pick.slice(2)+'" title="Delete this saved mix">Delete</button>' : '')+
-        (MIX.saving ? '' : '<button type="button" class="mx-savelink" data-lb="mxsave" title="Save this mix as one of your presets">\u2605 Save</button>')+'</div>'+
-        (MIX.saving ? '<div class="mx-saverow"><input type="text" id="mxSaveName" maxlength="40" value="'+escH(mixDefaultName())+'" aria-label="Name for this mix"><button type="button" class="gm-btn gm-go" data-lb="mxsavego">Save</button><button type="button" class="gm-btn" data-lb="mxsave">Cancel</button></div>' : ''))+
+      (multi || MIX.goal || MIX.saving ? '' : '<button type="button" class="mx-savelink" data-lb="mxsave">\u2605 Save this mix</button>')+(MIX.saving && !multi ? mixSaveRow() : '')+
       (MIX.goal ? '' : opt('Amounts in', 'Count molecules, or use real amounts', [['mxu:n', 'molecules'], ['mxu:mol', 'moles'], ['mxu:g', 'grams']], 'mxu:'+(MIX.unit||'n')))+
       opt('Crowding', 'How close together the molecules start: closer means more meetings, so faster reactions', Object.entries(MIX_CROWD).map(([k2, v])=>['mxc:'+k2, v[0]+': '+v[2]]).concat([['mxc:custom', 'Custom']]), 'mxc:'+(MIX.crowd||'normal'), MIX.crowd === 'custom' ? mixCusHTML('crowd') : '')+
       (!unitN ? opt('Molecules', 'How far real amounts are scaled down: more molecules, steadier numbers, slower to run', Object.entries(MIX_SIZE).map(([k2, v])=>['mxs:'+k2, v[0]]).concat([['mxs:custom', 'Custom']]), 'mxs:'+(MIX.size||'normal'), MIX.size === 'custom' ? mixCusHTML('size') : '') : '')+
@@ -17266,7 +17266,6 @@ function labRender(){
     c.querySelectorAll('[data-lbsel]').forEach(x=>{ x.onchange = ()=>{ const b = document.createElement('button'); b.type = 'button'; b.hidden = true; b.dataset.lb = x.value; c.appendChild(b); b.click(); }; });
     { const pk = el('mxPick'); if(pk) pk.onchange = ()=>mixPick(pk.value); }
     c.querySelectorAll('[data-mxd]').forEach(dt=>{ dt.ontoggle = ()=>{ MIX[dt.dataset.mxd+'Open'] = dt.open; }; });
-    { const rp = el('mxPlanPick'); if(rp) rp.onchange = ()=>{ if(rp.value === 'own') MIX.plan = mixPlanBlank(); else mixRoutePick(+rp.value); labRender(); }; }
     c.querySelectorAll('[data-pln]').forEach(inp=>{ inp.oninput = ()=>{ const [si, ri] = inp.dataset.pln.split(':').map(Number), st = MIX.plan.steps[si]; (si ? st.add : st.rows)[ri][0] = inp.value; st.say = null; }; });
     c.querySelectorAll('[data-plk]').forEach(inp=>{ inp.oninput = ()=>{ const [si, ri] = inp.dataset.plk.split(':').map(Number), st = MIX.plan.steps[si]; (si ? st.add : st.rows)[ri][1] = +inp.value; st.say = null; }; });
     c.querySelectorAll('[data-plmode]').forEach(sel=>{ sel.onchange = ()=>{ const [si, ri] = sel.dataset.plmode.split(':').map(Number), st = MIX.plan.steps[si], r = st.add[ri], m = sel.value;
@@ -25755,12 +25754,15 @@ function l3GravPrep(dt){
 /* Ions that make an insoluble solid attract each other across the water, and a halogen meets many halide ions a second.
    A small box shows too few chance meetings, so partners that really react are drawn together, whole molecules at a time. */
 function l3Seek(dt){
-  L3.seekT = (L3.seekT||0) + dt; if(L3.seekT < 0.05) return; const h = L3.seekT; L3.seekT = 0; if(L3.atoms.length > 1400) return;
+  /* Who is drawn to whom is worked out twenty times a second; the movement itself is spread over every frame, as one eased
+     glide for each molecule. Moved in shoves of 6 pm, one for every partner, molecules buzzed. What is held in place stays. */
+  const ez = 1 - Math.exp(-dt/0.15); for(const a of L3.atoms){ const k = a._sk; if(!k) continue; k[3] += (k[0] - k[3])*ez; k[4] += (k[1] - k[4])*ez; k[5] += (k[2] - k[5])*ez; if(!a.site){ a.x += k[3]*dt; a.y += k[4]*dt; a.z += k[5]*dt; } if(!k[0] && !k[1] && !k[2] && Math.abs(k[3]) + Math.abs(k[4]) + Math.abs(k[5]) < 1) a._sk = null; }
+  L3.seekT = (L3.seekT||0) + dt; if(L3.seekT < 0.05) return; L3.seekT = 0; for(const a of L3.atoms) if(a._sk) a._sk[0] = a._sk[1] = a._sk[2] = 0; if(L3.atoms.length > 1400) return;
   const C = [], N = [], X = [], sym = a => EL[a.e].sym;
   for(const a of L3.atoms){ if(a.ion > 0 && isMetal(EL[a.e]) && a.ion > 0) C.push(a); if(a.ion < 0 || a.asite) N.push(a); }
   for(const b of L3.bonds) if(b.type === 'covalent'){ const p = l3Find(b.a), q = l3Find(b.b); if(p && q && HAL_E[sym(p)] && HAL_E[sym(q)] && l3Bonds(p).length === 1 && l3Bonds(q).length === 1) X.push([p, q, b]); }
   const grab = a => { const seen = new Set([a.id]), out = [a], qq = [a]; while(qq.length && out.length < 12){ const x = qq.pop(); for(const b of l3Bonds(x)){ if(b.type !== 'covalent') continue; const o = l3Find(l3Other(b, x.id)); if(o && !seen.has(o.id)){ seen.add(o.id); out.push(o); qq.push(o); } } } return out; };
-  const pull = (a, b, v) => { const dx = b.x-a.x, dy = b.y-a.y, dz = b.z-a.z, d = Math.hypot(dx, dy, dz)||1, k = v*h/d, A = grab(a), B = grab(b); for(const o of A){ o.x += dx*k; o.y += dy*k; o.z += dz*k; } for(const o of B){ o.x -= dx*k; o.y -= dy*k; o.z -= dz*k; } };
+  const pull = (a, b, v) => { const dx = b.x-a.x, dy = b.y-a.y, dz = b.z-a.z, d = Math.hypot(dx, dy, dz)||1, k = v/d; const add = (o, s) => { const q = o._sk || (o._sk = [0, 0, 0, 0, 0, 0]); q[0] += dx*k*s; q[1] += dy*k*s; q[2] += dz*k*s; const m = Math.hypot(q[0], q[1], q[2]); if(m > 220){ q[0] *= 220/m; q[1] *= 220/m; q[2] *= 220/m; } }; for(const o of grab(a)) add(o, 1); for(const o of grab(b)) add(o, -1); };
   /* 0. a metal and something it can give electrons to: a nobler metal's ion, or the H of an acid in water */
   if((L3.waterO||[]).length >= 6 || C.length){ const M = L3.atoms.filter(m=>L3_EPOT[sym(m)] != null && !m.cat && !m.ads && (l3Metal(m) || (m.ion > 0 && isMetal(EL[m.e]) && m.ion < (EL[m.e].gcol === 1 ? 1 : EL[m.e].gcol === 13 ? 3 : 2) && !l3Bonds(m).some(b=>b.type === 'covalent')))); if(M.length && M.length <= 60){ const AC = [];
     for(const o of L3.atoms) if(sym(o) === 'O' && (o.fq||0) > 0) AC.push(o);
@@ -31134,8 +31136,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 242;
+const VERSION = 243;
 const CHANGELOG = [
+  [243, 'Fixed magnesium and acid buzzing in Rates of reaction. Examples, with the copper cycle and other several-step routes, are back on the first screen of Make your own experiment.'],
   [242, 'Atoms that change partners in a reaction now travel there instead of vanishing and reappearing. The Electrodes demonstration pulls ions across calmly instead of catching fire.'],
   [241, 'Fixed molecules bending and warping on the bench, a fault in the last update.'],
   [240, 'New experiment: Melting and boiling. Hold the flame on a block of ice, watch the thermometer stick, and see where the heat goes.'],
