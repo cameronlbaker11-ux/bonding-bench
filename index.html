@@ -13873,9 +13873,9 @@ const SHOWCASE = [
   {g:'Matter and energy', t:'Light breaks a bond', d:'Ultraviolet photons split chlorine and set off a chain reaction with hydrogen.', go:()=>{ showEmpty3D(298); for(let i=0;i<4;i++){ l3BuildAny('chlorine'); l3BuildAny('hydrogen'); } L3.nm = 330; l3AddGear('lamp'); showFit(); },
     watch:'A 330 nm photon carries 363 kJ/mol, more than the Cl–Cl bond’s 243, so it splits chlorine into atoms. Each chlorine atom takes a hydrogen from H₂ and frees another atom to carry on: HCl builds up.',
     tries:[['Red light (700 nm): too weak', ()=>{ L3.nm = 700; renderLeft3D(); }], ['Back to ultraviolet', ()=>{ L3.nm = 330; renderLeft3D(); }]]},
-  {g:'Matter and energy', t:'Electrodes', d:'Two charged plates pull ions across a salt solution.', go:()=>{ showScene('saltaq'); L3.volts = 150; l3AddGear('anode'); l3AddGear('cathode'); },
+  {g:'Matter and energy', t:'Electrodes', d:'Two charged plates pull ions across a salt solution.', go:()=>{ showScene('saltaq'); L3.volts = 30; l3AddGear('anode'); l3AddGear('cathode'); },
     watch:'Na⁺ drifts towards the cathode (−) and Cl⁻ towards the anode (+), and the waters turn to face the field. That migration is how a current flows through a solution.',
-    tries:[['Full voltage', ()=>{ L3.volts = 200; renderLeft3D(); }], ['Switch them off', ()=>{ L3.gear.forEach(g=>g.on = false); renderLeft3D(); }]]},
+    tries:[['More voltage', ()=>{ L3.volts = 50; renderLeft3D(); }], ['Switch them off', ()=>{ L3.gear.forEach(g=>g.on = false); renderLeft3D(); }]]},
   /* nuclear */
   {g:'Nuclear', t:'A chain reaction', d:'One neutron splits uranium-235, which frees more neutrons.', go:()=>showNuc('chain'),
     watch:'Each fission splits a U-235 into two lighter nuclei and two or three neutrons, which split more uranium. The energy per fission is about 200 MeV, millions of times a chemical bond.',
@@ -15652,7 +15652,7 @@ function meltSync(c){
   }
   /* steam takes room: at constant pressure the box grows as the water boils */
   const want = MELT.box + (MELT.boxSteam - MELT.box)*c.fb;
-  if(Math.abs(L3.boxTo - want) > 8){ L3.boxTo = want; if(want > L3.box) L3.box = want; }
+  if(Math.abs(L3.boxTo - want) > 8){ L3.boxTo = want; }
 }
 function labStart(kind){
   if(!labOpen()) return;
@@ -28966,7 +28966,7 @@ function l3Draw(){
       continue;
     }
     if(it.bond){
-      const {p, q, bond} = it, A1 = l3Find(bond.a), A2 = l3Find(bond.b);
+      const {p, q, bond} = it, A1 = l3Find(bond.a), A2 = l3Find(bond.b); if(!A1 || !A2 || A1._far !== A2._far && (A1._far || A2._far)) continue;
       const dx = q.x-p.x, dy = q.y-p.y, L = Math.hypot(dx,dy)||1, ux = dx/L, uy = dy/L, nx = -uy, ny = ux;
       /* from surface to surface, not centre to centre */
       if(L3.view === 'space') continue;               /* hidden inside the overlapping spheres */
@@ -31134,8 +31134,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 241;
+const VERSION = 242;
 const CHANGELOG = [
+  [242, 'Atoms that change partners in a reaction now travel there instead of vanishing and reappearing. The Electrodes demonstration pulls ions across calmly instead of catching fire.'],
   [241, 'Fixed molecules bending and warping on the bench, a fault in the last update.'],
   [240, 'New experiment: Melting and boiling. Hold the flame on a block of ice, watch the thermometer stick, and see where the heat goes.'],
   [239, 'Explore: Showcase and Learn are now one place. Watch something, see why it happens, try changing it, or go through it one step at a time. Experiments, Class, More and the tool box have a cleaner look, and Learn fits phones properly.'],
@@ -31419,6 +31420,23 @@ function renderVersions(){
     (v===VERSION-1?' <em style="color:var(--muted);font-style:normal">— bundled, one click away</em>':'')+
     '</span></div>').join('');
 }
+
+/* In a reaction an atom changes owner, and the engine sets it down by its new partner in a single step: on screen it
+   vanished and turned up somewhere else. Such an atom, and only such an atom, is drawn flying there instead. Its
+   real position is never touched, and every other atom is drawn exactly where it is. */
+const HOP_MIN = 28;
+l3Step = (f => function(){
+  const A = L3.atoms, was = new Map(); for(const x of A) was.set(x, [x.x, x.y, x.z]);
+  const r = f.apply(this, arguments), now = performance.now();
+  for(const x of L3.atoms){ const w = was.get(x); if(!w) continue; const dx = w[0] - x.x, dy = w[1] - x.y, dz = w[2] - x.z; if(Math.abs(dx) + Math.abs(dy) + Math.abs(dz) < HOP_MIN || Math.hypot(dx, dy, dz) < HOP_MIN) continue;
+    const o = l3HopOff(x, now) || [0, 0, 0], v = [dx + o[0], dy + o[1], dz + o[2]], d = Math.hypot(...v); x._hop = {v, t:now, ms:Math.min(520, 200 + d*0.9)}; }
+  return r;
+})(l3Step);
+function l3HopOff(x, now){ const h = x._hop; if(!h) return null; const u = (now - h.t)/h.ms; if(!(u < 1)){ x._hop = null; return null; } const k = 1 - u*u*(3 - 2*u); return [h.v[0]*k, h.v[1]*k, h.v[2]*k]; }
+l3Draw = (f => function(){
+  const now = performance.now(), M = []; for(const x of L3.atoms){ if(!x._hop) continue; const o = l3HopOff(x, now); if(!o) continue; M.push([x, x.x, x.y, x.z]); x._far = Math.hypot(...o) > 70; x.x += o[0]; x.y += o[1]; x.z += o[2]; }
+  try{ return f.apply(this, arguments); }finally{ for(const [x, a, b, c] of M){ x.x = a; x.y = b; x.z = c; x._far = false; } }
+})(l3Draw);
 
 /* ============================== loop & boot ============================== */
 let last=performance.now(), timeScale=1, lastChart=0;
