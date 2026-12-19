@@ -2224,6 +2224,14 @@ body.exp-lock .l3-cleartop,body.learning .l3-cleartop,body.analysing .l3-clearto
 .cls-row{text-align:left;border:1px solid var(--line);border-radius:12px;background:#fff;padding:13px 15px;cursor:pointer}
 .cls-row:hover{background:var(--t6)}.cls-row b{display:block;font:600 15px var(--font-ui)}.cls-row span{font-size:13px;color:var(--ink-2)}
 @media (max-width:820px){ .l3-bar{right:92px!important} .l3-cleartop{right:8px;top:8px;min-height:34px} .l3-pop.vl{width:min(370px,calc(100vw - 24px))} }
+
+.ana-hero .ana-lewis{margin:0 0 10px;padding:18px 14px 12px;background:#fff;text-align:center}
+.ana-hero .ana-lewis svg{margin:0 auto;max-height:330px}
+svg.lewis .lw-b line{stroke:#000;stroke-width:2.1;stroke-linecap:butt}
+svg.lewis .lw-a text,svg.lewis .lw-q{font-family:"Times New Roman",Times,serif;font-weight:700;fill:#000}
+svg.lewis .lw-d circle,svg.lewis .lw-d circle.lw-odd{fill:#000}
+svg.lewis .lw-br{stroke:#000;stroke-width:2.2}
+.lw-cap{margin:10px auto 6px;max-width:46ch;font-size:13px;line-height:1.5;color:var(--ink-2)}
 </style>
 
 <div class="app">
@@ -10178,7 +10186,7 @@ function anaUV(M){
 }
 /* ---------- reading what was typed ---------- */
 function anaResolve(str){
-  str = String(str||'').trim(); if(!str) return null;
+  str = String(str||'').trim().replace(/ ions$/i, ' ion'); if(!str) return null;
   const ion = ionTyped(str);
   if(ion && ion.err) return {err:ion.err};
   if(ion) return {q:str, sm:ion.sm, lib:ion.name || '', label:ion.name || str};
@@ -10767,17 +10775,22 @@ const ANA_EXAMPLES = [
   ['Compare', [['ethanol', 'dimethyl ether'], ['butane', 'isobutane'], ['water', 'hydrogen sulfide'], ['benzene', 'cyclohexane'], ['acetic acid', 'ethanol', 'phenol']]],
   ['React', [['hydrogen chloride', 'ammonia'], ['acetic acid', 'sodium hydroxide'], ['silver ion', 'chloride'], ['ethene', 'hydrogen bromide'], ['boron trifluoride', 'ammonia'], ['zinc', 'copper(II) ion'], ['methane', 'oxygen'], ['copper', 'hydrogen chloride'], ['copper', 'nitric acid'], ['gold', 'nitric acid', 'hydrogen chloride']]]
 ];
-const anaSec = (k, title, inner, note) => '<details class="ana-sec" data-sec="'+k+'"'+(ANA.open[k] === false ? '' : ' open')+'><summary>'+title+(note ? '<em>'+note+'</em>' : '')+'</summary><div class="ana-in">'+inner+'</div></details>';
+const anaSec = (k, title, inner, note) => '<details class="ana-sec" data-sec="'+k+'"'+(ANA.open[k] ? ' open' : '')+'><summary>'+title+(note ? '<em>'+note+'</em>' : '')+'</summary><div class="ana-in">'+inner+'</div></details>';
 const anaDL = rows => '<dl class="ana-dl">'+rows.filter(Boolean).map(([k, v])=>'<dt>'+k+'</dt><dd>'+v+'</dd>').join('')+'</dl>';
 const anaTbl = (head, rows, cls) => '<div class="ana-tw"><table class="ana-t'+(cls ? ' '+cls : '')+'"><thead><tr>'+head.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>';
 const anaHL = ids => ' data-hl="'+[...new Set(ids)].join(' ')+'"';
+function anaLewisHTML(g){
+  const c = lewisSVG(g, null, {count:true}), q = g.chg.reduce((t, x)=>t + x, 0), odd = c.UP.reduce((t, x)=>t + x, 0), total = 2*(c.ord.reduce((t, x)=>t + x, 0) + c.LP.reduce((t, x)=>t + x, 0)) + odd, hasFc = g.syms.some((_, i)=>g.chg[i] && g.bl.some(b=>b.a === i || b.b === i)), F = lewisForms(g), arom = g.bl.some(b=>b.o > 1.2 && b.o < 1.8), ions = !g.bl.length && q;
+  return '<div class="ana-lewis">'+lewisSVG(g, null, {fc:ANA.fc})+'<p class="lw-cap">'+(total === 1 ? 'One outer electron.' : total ? total+' outer electrons: '+(g.bl.length ? 'each line is a shared pair, each pair of dots a lone pair.' : 'each pair of dots is a lone pair.') : (q > 0 ? 'It has given its outer electrons away, so there are no dots to draw.' : 'Transition metals are not usually drawn with dots.'))+(odd ? ' The single dot is an unpaired electron.' : '')+(F ? ' This is one of '+F.w+' drawings that mean the same thing: really, every '+F.c+'\u2013'+F.s+' bond here is alike.' : arom ? ' The ring can be drawn two ways: really, its bonds are all alike.' : '')+'</p>'+(hasFc ? '<button type="button" class="ana-tg'+(ANA.fc ? ' on' : '')+'" data-a="fc">Formal charges</button>' : '')+'</div>';
+}
 function anaCompoundHTML(i){
   const R = anaReport(i), e = ANA.list[i];
   if(!R || R.err) return '<p class="ana-note">'+anaEsc(R ? R.err : 'Nothing to analyse.')+'</p>';
   const M = R.M, B = R.bonds, F = R.forces, P = R.pol, AB = R.ab, E = R.energy, I = R.id;
   const T = kelvin(), ph = R.phase, state = K => !ph ? null : ph[0] == null ? (K < ph[1] ? 'solid' : 'gas') : K < ph[0] ? 'solid' : ph[1] == null || K < ph[1] ? 'liquid' : 'gas';
-  /* header */
-  let h = '<div class="ana-hero"><div class="ana-pic">'+thumbSVG(R.g, {w:440, h:170, L:36, fs:15, sw:1.6})+'</div>'+
+  /* the Lewis structure comes first */
+  let lg = null; try{ const sm = e.sm || LEWIS_SM[(e.lib||'').toLowerCase()]; lg = sm ? l3SmilesGraph(sm) : R.g; }catch(x){ lg = R.g; } const lwOK = lg && lg.syms.length <= 40;
+  let h = '<div class="ana-hero">'+(lwOK ? anaLewisHTML(lg) : '<div class="ana-pic">'+thumbSVG(R.g, {w:440, h:170, L:36, fs:15, sw:1.6})+'</div><p class="ana-note">Too many atoms for a readable Lewis structure, so this is its skeleton.</p>')+
     '<div class="ana-id"><b class="ana-f">'+M.f+'</b><span class="ana-n">'+anaEsc(M.name || e.label)+'</span>'+(e.note ? '<span class="ana-note">'+anaEsc(e.note)+'</span>' : '')+'</div>'+
     '<div class="ana-facts">'+[
       ['Molar mass', anaRnd(M.mass, 2)+' g/mol'], ['Atoms', M.atoms.length+(M.heavy.length !== M.atoms.length ? ' ('+M.heavy.length+' heavy)' : '')],
@@ -10816,14 +10829,12 @@ function anaCompoundHTML(i){
       ['Volume', anaRnd(R.size.vol*1000, 1)+' \u00c5\u00b3 ('+anaRnd(R.size.vol, 4)+' nm\u00b3), the room its van der Waals spheres fill'], ['Surface', anaRnd(R.size.area, 2)+' nm\u00b2 of outer surface, where other molecules touch it'],
       ['A mole of it', 'at least '+anaRnd(R.size.molar, 1)+' cm\u00b3 of molecules alone; packed as a liquid or solid (about two thirds full) roughly '+anaRnd(R.size.molar/0.66, 0)+' cm\u00b3, so a density near '+anaRnd(M.mass/(R.size.molar/0.66), 2)+' g/cm\u00b3']]) : ''), S.length ? S.reduce((t, r)=>t + r.n, 0)+' centres' : '');
   /* electrons */
-  const EE = R.el, lewisOK = M.atoms.length <= 40;
-  h += anaSec('elec', 'Electrons, Lewis structure and oxidation states', anaDL([
+  const EE = R.el;
+  h += anaSec('elec', 'Electrons and oxidation states', anaDL([
       ['Valence electrons', EE.val+(M.q ? ' (charge '+(M.q > 0 ? '+' : '−')+Math.abs(M.q)+' included)' : '')],
       ['In bonds', (EE.bp*2)+' ('+EE.bp+' pairs)'], ['As lone pairs', (EE.lp*2)+' ('+EE.lp+' pairs)'], EE.rad ? ['Unpaired', EE.rad+': a radical, reactive'] : null,
       ['Formal charges', EE.fq.length ? EE.fq.map(([l, q])=>l+' '+(q > 0 ? '+' : '−')+Math.abs(q)).join(', ') : 'none: every atom has its usual number of bonds'],
       ['Octets', EE.octet.length ? EE.octet.map(([l, n, want])=>l+' has '+n+' (not '+want+'): '+(n > want ? 'an expanded octet, possible from period 3 on' : 'electron-deficient, so it is a Lewis acid')).join('; ') : 'every atom has a full shell']])+
-    (lewisOK ? '<div class="ana-lewis">'+lewisSVG(R.g, R.lone)+'<p class="lw-check"><b>Check</b> '+(EE.bp*2)+' in bonds + '+(EE.lp*2)+' as lone pairs'+(EE.rad ? ' + '+EE.rad+' unpaired' : '')+' = '+(EE.bp*2 + EE.lp*2 + EE.rad)+(Math.abs(EE.bp*2 + EE.lp*2 + EE.rad - EE.val) < 0.6 ? ' \u2713 matches the '+EE.val+' valence electrons' : ' (of '+EE.val+' valence electrons)')+'</p>'+
-      '<span class="ana-note">Each line is a shared pair of electrons (two lines, a double bond; three, a triple), each pair of dots a lone pair'+(EE.rad ? ', a single dot an unpaired electron' : '')+(EE.fq.length ? ', a circled sign a formal charge' : '')+(M.q ? ', and the brackets hold an ion with its overall charge' : '')+'.'+(M.arom && (M.arom.length || M.arom.size) ? ' The ring is drawn in one of its resonance forms: really its electrons are shared evenly all the way round.' : '')+'</span></div>' : '')+
     (R.mo ? '<div class="ana-mo">'+anaMOSvg(R.mo, M)+'<div><b>Molecular orbitals</b><p class="ana-note">'+R.mo.e+' '+(R.mo.levels[0].n.includes('1s') ? '' : 'valence ')+'electrons fill the orbitals from the bottom, one per orbital across a pair before any pair up (Hund). Bond order = (bonding − antibonding)/2 = <b>'+R.mo.bo+'</b>. It is <b>'+R.mo.mag+'</b>.'+(R.mo.unp && M.f === 'O₂' ? ' This is why liquid oxygen sticks between the poles of a magnet, something a Lewis structure with every electron paired cannot explain.' : '')+(R.mo.heavy === false && R.mo.levels.length > 2 ? ' For lighter atoms the σ2p orbital sits above the π2p pair, because 2s and 2p mix.' : '')+'</p></div></div>' : '')+
     '<b class="ana-sub">Oxidation states</b>'+anaTbl(['Element','State','Atoms'], R.ox.map(r=>'<tr><td><b>'+r.sym+'</b></td><td>'+(r.ox > 0 ? '+' : r.ox < 0 ? '−' : '')+Math.abs(r.ox)+'</td><td>'+r.n+' ('+r.labs.slice(0, 6).join(', ')+(r.labs.length > 6 ? '…' : '')+')</td></tr>'))+
     '<p class="ana-note">Each bond’s electrons are given to its more electronegative atom; the oxidation state is how many electrons an atom has then lost (+) or gained (−). They add up to the overall charge, '+M.q+'.</p>');
@@ -11094,6 +11105,7 @@ function wireAna(){
     else if(k === 'unramp'){ ANA.ramp = null; ANA.shown = ''; setSlider('temp', crsK(30)); renderAna(true); }
     else if(k === 'n-' || k === 'n+'){ const e = ANA.list[+i]; e.n = clamp((e.n||1) + (k === 'n+' ? 1 : -1), 1, 12); e.nSet = true; ANA.run = null; anaSave(); renderAna(true); }
     else if(k === 'view'){ L3.view = b.dataset.v; L3.dirty = true; renderAna(true); }
+    else if(k === 'fc'){ ANA.fc = !ANA.fc; renderAna(true); }
     else if(k === 'lp'){ L3.showLP = !L3.showLP; L3.dirty = true; renderAna(true); }
     else if(k === 'dq'){ L3.showQ = !L3.showQ; L3.dirty = true; renderAna(true); }
     else if(k === 'heat'){ setSlider('temp', kelvin() > 600 ? crsK(30) : crsK(2400)); renderAna(true); }
@@ -13246,6 +13258,16 @@ function thumbLayout(n, adj){
    square brackets with its overall charge. Aromatic rings are drawn with alternating
    double bonds, one of their resonance forms. */
 const LEWIS_COL = {O:'#C8402F', N:'#2F5BEA', S:'#A57A00', P:'#C0641A', F:'#2E8B4F', Cl:'#2E8B4F', Br:'#9A4A26', I:'#7A48B8', B:'#B0603A', Si:'#7A6A55', Se:'#A57A00'};
+/* the recipe cards that carry no structure string of their own */
+const LEWIS_SM = {'carbon dioxide':'O=C=O', 'oxygen':'O=O', 'nitrogen':'N#N', 'hydrogen':'[H][H]', 'chlorine':'ClCl', 'hydrogen sulfide':'S', 'ozone':'[O-][O+]=O', 'carbon monoxide':'[C-]#[O+]', 'hydrogen cyanide':'C#N', 'carbon tetrachloride':'ClC(Cl)(Cl)Cl', 'ammonia borane adduct':'[NH3+][B-](F)(F)F'};
+const lewisVal = s => { const e = BY_SYM[s]; return !e ? 0 : s === 'He' ? 2 : e.gcol <= 2 ? e.gcol : e.gcol >= 13 ? e.gcol - 10 : 0; };
+/* several drawings of the same thing: how many ways the double bonds can sit among matching end atoms */
+function lewisForms(g){
+  const L = lewisSVG(g, null, {count:true}), deg = new Array(g.syms.length).fill(0); g.bl.forEach(b=>{ deg[b.a]++; deg[b.b]++; }); let best = null;
+  g.syms.forEach((c, i)=>{ if(deg[i] < 2) return; const by = {}; g.bl.forEach((b, k)=>{ const j = b.a === i ? b.b : b.b === i ? b.a : -1; if(j < 0 || deg[j] !== 1 || g.syms[j] === 'H') return; (by[g.syms[j]] = by[g.syms[j]] || []).push(L.ord[k]); });
+    for(const s of Object.keys(by)){ const n = by[s].length, d = by[s].filter(x=>x > 1).length; if(!d || d === n) continue; let w = 1; for(let t=0;t<d;t++) w = w*(n - t)/(t + 1); if(!best || w > best.w) best = {w:Math.round(w), c, s}; } });
+  return best;
+}
 function lewisSVG(g, lone, o){
   o = o || {};
   const N = g.syms.length, adj = Array.from({length:N}, ()=>[]), ord = new Map();
@@ -13262,16 +13284,12 @@ function lewisSVG(g, lone, o){
     go(0); aro.forEach(b=>ord.set(key(b.a, b.b), pick.has(key(b.a, b.b)) ? 2 : 1));
   }
   /* electrons on each atom */
-  const valOf = s => { try{ return l3Valence(BY_SYM[s]); }catch(e){ return 0; } };
   const metal = s => { try{ return !!BY_SYM[s].metal || /^(Li|Na|K|Rb|Cs|Be|Mg|Ca|Sr|Ba|Al|Zn|Fe|Cu|Ag|Ni|Co|Mn|Cr|Ti|Pb|Sn|Hg|Au|Pt)$/.test(s); }catch(e){ return false; } };
+  /* counted from the structure itself: valence electrons, less the charge, less one for each bond line */
   const LP = new Array(N).fill(0), UP = new Array(N).fill(0);
-  for(let i=0;i<N;i++){
-    const s = g.syms[i], q = g.chg[i] || 0, bsum = adj[i].reduce((t, j)=>t + Math.round(ord.get(key(i, j))||1), 0);
-    if(!adj[i].length){ const e = Math.max(0, valOf(s) - q); if(metal(s) && q > 0){ LP[i] = 0; continue; } LP[i] = Math.floor(e/2); UP[i] = e % 2; if(s === 'H' || s === 'He') { LP[i] = e >= 2 ? 1 : 0; UP[i] = e === 1 ? 1 : 0; } continue; }
-    LP[i] = lone ? lone[i]||0 : 0;
-    const left = valOf(s) - q - bsum - 2*LP[i];
-    UP[i] = left > 0 && left < 3 ? left : 0;
-  }
+  for(let i=0;i<N;i++){ const s2 = g.syms[i], q = Math.round(g.chg[i]||0); if(metal(s2) && (q || adj[i].length)) continue;
+    const left = Math.max(0, lewisVal(s2) - q - adj[i].reduce((t, j)=>t + Math.round(ord.get(key(i, j))||1), 0)); LP[i] = Math.floor(left/2); UP[i] = left % 2; }
+  if(o.count) return {LP, UP, ord:g.bl.map(b=>ord.get(key(b.a, b.b)) || 1)};
   /* components */
   const comp = new Array(N).fill(-1); let nc = 0;
   for(let s=0;s<N;s++){ if(comp[s] >= 0) continue; const q = [s]; comp[s] = nc; for(let k=0;k<q.length;k++) for(const v of adj[q[k]]) if(comp[v] < 0){ comp[v] = nc; q.push(v); } nc++; }
@@ -13293,8 +13311,8 @@ function lewisSVG(g, lone, o){
       const free = (x, y) => { for(const [, p] of pos) if(Math.hypot(p[0]-x, p[1]-y) < 0.8) return false; return true; };
       for(let k=0;k<q.length && ok;k++){
         const [u, from] = q[k], [ux, uy] = pos.get(u);
-        const kids = adj[u].filter(v=>!pos.has(v)).sort((a, b)=>(size.get(b)||1) - (size.get(a)||1) || (g.syms[a] === 'H') - (g.syms[b] === 'H'));
-        const pref = from == null ? (kids.length === 2 && LP[u] === 0 ? [0, 180] : kids.length === 3 && LP[u] === 0 ? [0, 180, -90] : DEG)
+        const kids = adj[u].filter(v=>!pos.has(v)).sort((a, b)=>(size.get(b)||1) - (size.get(a)||1) || (ord.get(key(u, b))||1) - (ord.get(key(u, a))||1) || (g.syms[a] === 'H') - (g.syms[b] === 'H'));
+        const pref = from == null ? (kids.length === 2 && LP[u] === 0 ? [0, 180] : kids.length === 3 ? (LP[u] ? [0, 180, 90] : [0, 180, -90]) : DEG)
           : [from + 180, from + 90, from - 90, from + 135, from - 135, from + 45, from - 45].map(d=>((d % 360) + 540) % 360 - 180);
         const big = kids.length + (from == null ? 0 : 1) > 4;
         for(const v of kids){
@@ -13327,14 +13345,14 @@ function lewisSVG(g, lone, o){
     x0 += hi - lo + 1.9;
   }
   /* scale */
-  const B = o.bond || 54, fs = o.fs || 19, pad = 30;
+  const B = o.bond || 64, fs = o.fs || 25, pad = 30;
   const xs = P.map(p=>p[0]), ys = P.map(p=>p[1]);
   const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
   let S = B; const maxW = (o.w || 560) - 2*pad - 40; if((maxX - minX)*S > maxW) S = maxW/(maxX - minX);
-  const fsz = Math.max(11, Math.min(fs, S*0.36));
-  const W = Math.max(160, (maxX - minX)*S + 2*pad + 40), H = Math.max(110, (maxY - minY)*S + 2*pad + 30);
+  const fsz = Math.max(11, Math.min(fs, S*0.39));
+  const W = Math.max(160, (maxX - minX)*S + 2*pad + 40 + (g.chg.some(q=>q) ? fsz*1.4 : 0)), H = Math.max(110, (maxY - minY)*S + 2*pad + 30);
   const X = i => pad + 20 + (P[i][0] - minX)*S, Y = i => pad + 12 + (P[i][1] - minY)*S;
-  const col = s => LEWIS_COL[s] || 'var(--ink)';
+  const col = () => '#000';
   let bonds = '', atoms = '', dots = '', extra = '';
   const rA = i => fsz*(g.syms[i].length > 1 ? 0.62 : 0.46);
   /* bonds */
@@ -13357,6 +13375,7 @@ function lewisSVG(g, lone, o){
     const base = used.length ? used[0] : 0, cand = [base + 180, base + 90, base - 90, base].map(d=>((d % 360) + 540) % 360 - 180);
     /* the open sides first, the side opposite a lone bond first of all */
     const order = cand.filter(d=>!used.some(u=>near(u, d) < 50)).sort((a, b)=>Math.min(...used.map(u=>near(u, b)), 999) - Math.min(...used.map(u=>near(u, a)), 999));
+    if(used.length === 1 && want === 2) order.sort((a, b)=>Math.abs(near(used[0], a) - 90) - Math.abs(near(used[0], b) - 90));
     order.forEach(d=>{ if(slots.length < want) slots.push(d); });
     while(slots.length < want){ let best = 0, bs = -1; for(let a=-180;a<180;a+=15){ const all = used.concat(slots); const sc = all.length ? Math.min(...all.map(u=>near(u, a))) : 0; if(sc > bs){ bs = sc; best = a; } } slots.push(best); }
     const R = (s.length > 1 ? fsz*0.78 : fsz*0.62) + 1.5, sep = fsz*0.15, dr = Math.max(1.6, fsz*0.095);
@@ -13365,7 +13384,7 @@ function lewisSVG(g, lone, o){
       if(k < LP[i]) dots += '<circle cx="'+(cx - uy*sep).toFixed(1)+'" cy="'+(cy + ux*sep).toFixed(1)+'" r="'+dr.toFixed(1)+'"/><circle cx="'+(cx + uy*sep).toFixed(1)+'" cy="'+(cy - ux*sep).toFixed(1)+'" r="'+dr.toFixed(1)+'"/>';
       else dots += '<circle cx="'+cx.toFixed(1)+'" cy="'+cy.toFixed(1)+'" r="'+dr.toFixed(1)+'" class="lw-odd"/>';
     });
-    if(q && !(groups.find(gr=>gr.includes(i)).length === 1)){
+    if(o.fc && q && !(groups.find(gr=>gr.includes(i)).length === 1)){
       const taken = used.concat(slots); let best = -45, bs = -1;
       for(const d of [-45, -135, 45, 135, -90, 0, 90, 180]){ const sc = taken.length ? Math.min(...taken.map(u=>near(u, d))) : 99; if(sc > bs + 10){ bs = sc; best = d; } }
       const cx = x + Math.cos(rad(best))*fsz*0.95, cy = y + Math.sin(rad(best))*fsz*0.95, r = fsz*0.32;
@@ -26682,7 +26701,7 @@ const libAdd = (cat, name, sm, pri, f, expect) => {
   pyG.forEach(([g, gs, base], gi)=>[2,3,4].forEach(pos=>{
     const name = base === 'pyridinol' ? 'pyridin-'+pos+'-ol' : base === 'pyridinecarboxylic acid' ? 'pyridine-'+pos+'-carboxylic acid' : base === 'aminopyridine' ? 'pyridin-'+pos+'-amine' : pos+'-'+base;
     libAdd('aromatic', name, gs+pyR(pos), pri + gi*3 + pos); }));
-  const nG = [['methyl','C','methylnaphthalene'],['chloro','Cl','chloronaphthalene'],['bromo','Br','bromonaphthalene'],['nitro','[N+](=O)[O-]','nitronaphthalene'],['hydroxy','O','naphthol'],['amino','N','naphthylamine'],['carboxy','C(=O)O','naphthoic acid']];
+  const nG = [['methyl','C','methylnaphthalene'],['chloro','Cl','chloronaphthalene'],['bromo','Br','bromonaphthalene'],['nitro','[O-][N+](=O)','nitronaphthalene'],['hydroxy','O','naphthol'],['amino','N','naphthylamine'],['carboxy','C(=O)O','naphthoic acid']];
   nG.forEach(([g, gs, base], gi)=>[1,2].forEach(pos=>{
     const name = base === 'naphthol' ? 'naphthalen-'+pos+'-ol' : base === 'naphthylamine' ? 'naphthalen-'+pos+'-amine' : base === 'naphthoic acid' ? 'naphthalene-'+pos+'-carboxylic acid' : pos+'-'+base;
     libAdd('aromatic', name, gs+(pos === 1 ? 'c1cccc2ccccc12' : 'c1ccc2ccccc2c1'), pri + 20 + gi*2 + pos); }));
@@ -30733,8 +30752,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 234;
+const VERSION = 235;
 const CHANGELOG = [
+  [235, 'Analyse opens with a proper Lewis structure, drawn the way textbooks do: lone pairs as dots, full brackets and the charge at the top right. Formal charges are one click away.'],
   [234, 'A much simpler site. The top bar is now Make your own experiment, Experiments, Explore, Class, Record and More. The browser\u2019s Back button goes to the screen you were on before. Labels all live in View & labels, Clear has its own corner, and + 5 waters is on the toolbar. The course, spectra, beaker view, Bond and Break tools and several unfinished experiments are gone while the rest is made better.'],
   [233, 'Labs, redesigned: every experiment is a tile in a short grouped list, the escape room is there too, and the last lab you used is one tap away. Every lab now has the same header, with a way back and a way to close it.'],
   [232, 'Fixes from a full check. Reactions now happen: molecules start close together and find the partners they really react with. The box you pick in Mix and react no longer changes every other lab. Cold packs get cold and hot packs get hot. Vinegar fizzes on baking soda, chlorine pushes out bromine, limewater turns milky and solids form. Clicking atoms in any order builds the molecule you mean. Salts, metals and everyday names are read correctly. Gas laws waits for a steady reading.'],
