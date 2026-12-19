@@ -2195,6 +2195,35 @@ body.presenting #labCard,body.presenting #expCard{top:60px;max-height:calc(100vh
 #labCard .lb-foot{margin-top:9px}
 #labCard .lb-foot .gm-btn{flex:1}
 @media (max-width:820px){ #labCard.lm-on{width:auto} .lm-t{display:grid;grid-template-columns:auto 1fr;column-gap:9px;align-items:start} .lm-t i{grid-row:1/3;margin:0} .lm-t{min-height:58px} .lm-again{min-height:44px} #labCard .lb-top button{min-height:38px;min-width:38px} }
+
+/* simpler top bar and toolbar */
+#helpBtn,#courseBtn,#shareBtn,#acctBtn:not(.on){display:none!important}
+.make-btn{background:var(--r4)!important;color:var(--r4d)!important;font-weight:600}
+#labBtn{background:var(--r5)!important;color:var(--r5d)!important}
+#showBtn{background:var(--r2)!important;color:var(--r2d)!important}
+.rec-btn{display:inline-flex;align-items:center;gap:7px;background:var(--r1)!important;color:var(--r1d)!important;font-weight:600}
+.rec-btn i{width:9px;height:9px;border-radius:50%;background:#D8412F}
+.rec-btn.on{background:#D8412F!important;color:#fff!important}.rec-btn.on i{background:#fff;border-radius:2px}
+.l3-cleartop{position:absolute;right:12px;top:12px;z-index:5;display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid var(--hair);border-radius:9px;background:rgba(255,255,255,.96);box-shadow:var(--shadow-s);font:600 12.5px var(--font-ui);color:var(--ink);cursor:pointer}
+.l3-cleartop:hover{background:var(--r1);color:var(--r1d)}
+body.exp-lock .l3-cleartop,body.learning .l3-cleartop,body.analysing .l3-cleartop,body.coursing .l3-cleartop{display:none}
+.l3-bar{right:104px!important}.l3-bar:has(.l3-pop){z-index:14}
+.l3-bar .l3-dd > button.open{background:var(--ink)!important;color:#fff!important}
+.l3-bar .l3-speed input{width:64px}
+#showBtn::before,#teachBtn::before{display:none!important}#showBtn,#teachBtn{margin-left:0}
+.l3-bar .l3-water{background:var(--r6)!important;color:var(--r6d)}
+.l3-pop.vl{width:370px;padding:13px 14px;border-radius:14px;font-size:13px}
+.l3-pop.vl .l3-seg{grid-template-columns:repeat(auto-fit,minmax(74px,1fr));margin-bottom:8px}
+.l3-bar .l3-pop.vl .l3-seg button{font-size:12.5px;padding:7px 6px}
+.vl-g{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
+.l3-bar .l3-pop.vl .l3-tog{width:100%;font-size:13px;padding:7px 5px;white-space:normal}
+.cls-seg{display:flex;gap:4px;padding:4px;border-radius:11px;background:var(--sunk);max-width:320px;margin:0 auto 14px}
+.cls-seg button{flex:1;border:0;background:none;border-radius:8px;padding:9px;font:600 14px var(--font-ui);color:var(--ink-2);cursor:pointer}
+.cls-seg button.on{background:#fff;color:var(--ink);box-shadow:var(--shadow-s)}
+.cls-rows{display:grid;gap:9px;max-width:520px;margin:0 auto 14px}.cls-rows.two{max-width:none;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.cls-row{text-align:left;border:1px solid var(--line);border-radius:12px;background:#fff;padding:13px 15px;cursor:pointer}
+.cls-row:hover{background:var(--t6)}.cls-row b{display:block;font:600 15px var(--font-ui)}.cls-row span{font-size:13px;color:var(--ink-2)}
+@media (max-width:820px){ .l3-bar{right:92px!important} .l3-cleartop{right:8px;top:8px;min-height:34px} .l3-pop.vl{width:min(370px,calc(100vw - 24px))} }
 </style>
 
 <div class="app">
@@ -2214,16 +2243,18 @@ body.presenting #labCard,body.presenting #expCard{top:60px;max-height:calc(100vh
     <span class="chip" id="benchTemp">298 K</span>
     <span class="chip" id="benchRT">RT 2.48 kJ/mol</span>
     <button class="ghost-btn help-btn" id="helpBtn" type="button" title="Find any feature: type what you want to do (press /)">How do I&hellip;?</button>
-    <button class="ghost-btn show-btn" id="showBtn" type="button" title="One-click demonstrations of everything the bench can do">Showcase</button>
+    <button class="ghost-btn make-btn" id="makeBtn" type="button" title="Choose any substances and amounts, and see what happens">Make your own experiment</button>
     <button class="ghost-btn play-btn" id="playBtn" type="button" title="Games: predict what a reaction does, or build molecules from atoms against the clock">Games</button>
-    <button class="ghost-btn lab-btn" id="labBtn" type="button" title="Experiments to run yourself (mix and react, a titration, the gas laws, conductivity) and Analyse, for looking at compounds in depth">Labs</button>
+    <button class="ghost-btn lab-btn" id="labBtn" type="button" title="Ready-made experiments to run and measure">Experiments</button>
+    <button class="ghost-btn show-btn" id="showBtn" type="button" title="See what this lab can do, and why it works">Explore</button>
     <button class="ghost-btn course-btn" id="courseBtn" type="button" aria-haspopup="true" aria-expanded="false" title="The chemistry course, Learn mode (one reaction at a time) and practice questions">Course ▾</button>
     <button class="ghost-btn ana-btn" id="anaBtn" type="button" title="Look at one to four compounds in depth: structure, bonds, shape, electrons, polarity, acids and bases, spectra, and how they react together">Analyse</button>
     <button class="ghost-btn learn-btn" id="learnBtn" type="button" title="A quieter view for watching one reaction at a time">Learn</button>
-    <button class="ghost-btn teach-btn" id="teachBtn" type="button" title="Teacher tools: experiments in steps for a class, links that open a bench as you set it up">Teach</button>
+    <button class="ghost-btn teach-btn" id="teachBtn" type="button" title="For students and teachers: share a bench, join a class, build lessons">Class</button>
     <button class="ghost-btn" id="shareBtn" type="button" title="Share this bench as a link">Share</button>
     <button class="ghost-btn" id="clearBtn" type="button" title="Clear everything off the bench (Undo brings it back)">Clear</button>
     <button class="ghost-btn acct-btn" id="acctBtn" type="button" hidden>Sign in</button>
+    <button class="ghost-btn rec-btn" id="recBtn" type="button" title="Record the bench as a short video"><i></i><span>Record</span></button>
     <span class="more-wrap"><button class="ghost-btn" id="moreBtn" type="button" aria-haspopup="true" aria-expanded="false">More ▾</button><div id="moreMenu" hidden role="menu"></div></span>
   </header>
 
@@ -2705,13 +2736,13 @@ body.presenting #labCard,body.presenting #expCard{top:60px;max-height:calc(100vh
     </div>
     <p class="show-intro">A chemistry lab where you can see the atoms: real shapes, real forces, real reactions. Pick a place to start, or close this and explore.</p>
     <div class="wel-grid" id="welGrid"></div>
-    <p class="wel-foot">Want to know where everything is? <button type="button" id="welTour">Take the one-minute tour</button>. Stuck later? Press <b>How do I…?</b> at the top.</p>
+    <p class="wel-foot">Want to know where everything is? <button type="button" id="welTour">Take the one-minute tutorial</button>. You can redo it any time from <b>More</b>.</p>
   </div>
 </div>
 <div id="showcase" hidden role="dialog" aria-modal="true" aria-label="Showcase">
   <div class="sheet">
     <div class="sheet-head">
-      <h3>What the bench can do</h3>
+      <h3>See what this lab can do</h3>
       <button class="close-x" id="closeShow" type="button" aria-label="Close">
         <svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M2 2l9 9M11 2l-9 9"/></svg>
       </button>
@@ -2734,10 +2765,10 @@ body.presenting #labCard,body.presenting #expCard{top:60px;max-height:calc(100vh
     <div id="acctBody"></div>
   </div>
 </div>
-<div id="teach" hidden role="dialog" aria-modal="true" aria-label="Teacher tools">
+<div id="teach" hidden role="dialog" aria-modal="true" aria-label="Class">
   <div class="sheet">
     <div class="sheet-head">
-      <h3>Teacher tools</h3>
+      <h3>Class</h3>
       <button class="close-x" id="closeTeach" type="button" aria-label="Close">
         <svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M2 2l9 9M11 2l-9 9"/></svg>
       </button>
@@ -2812,6 +2843,13 @@ body.presenting #labCard,body.presenting #expCard{top:60px;max-height:calc(100vh
 <div id="ghost" hidden></div>
 
 <script>
+/* ---------- the shelf ----------
+   Features that are switched off but kept whole. Turn one to true and it comes back:
+   light: spectra in Analyse, the Light tab, the lamp, the light tool, its demonstration
+   beaker: Beaker view; labs: the experiments waiting to be rebuilt (any of the keys in SHELF_LABS) */
+const SHELF = {light:false, beaker:false, labs:false};
+const SHELF_LABS = ['eqm', 'myst', 'flame', 'chrom', 'dist', 'melt', 'life', 'oops', 'esc', 'guide'];
+const labShelved = k => !SHELF.labs && SHELF_LABS.includes(k);
 'use strict';
 /* ==========================================================================
    All 118 elements. Columns: Z, symbol, name, category, Pauling
@@ -6381,7 +6419,7 @@ function loadState(data){
 /* ============================== tabs ============================== */
 const TAB_GROUPS = [
   {k:'bench',    label:'Bench',    panes:[['bench','Bench']]},
-  {k:'study',    label:'Study',    panes:[['atom','Atom'],['light','Light'],['lab','Lab'],['rates','Rates'],['nuclear','Nuclear'],['physics','Physics']]},
+  {k:'study',    label:'Study',    panes:[['atom','Atom'],['light','Light'],['lab','Lab'],['rates','Rates'],['nuclear','Nuclear'],['physics','Physics']].filter(x=>SHELF.light || x[0] !== 'light')},
   {k:'learn',    label:'Learn',    panes:[['guide','Guide'],['log','Notebook']]},
   {k:'forces',   label:'Forces',   panes:[['forces','Forces']]},
   {k:'progress', label:'Progress', panes:[['goals','Goals']]}
@@ -10766,8 +10804,8 @@ function anaCompoundHTML(i){
   /* elements */
   h += anaSec('elems', 'The elements in it', '<div class="ana-els">'+comp.map(x=>'<div class="ana-el" style="--ec:'+x.e.col+'"><b>'+x.s+'</b><span>'+x.e.name+'</span><dl><dt>Z</dt><dd>'+x.e.z+'</dd><dt>config.</dt><dd>'+x.cfg+'</dd><dt>EN</dt><dd>'+(x.e.en != null ? x.e.en : '—')+'</dd><dt>radius</dt><dd>'+x.e.rc+' pm</dd><dt>IE₁</dt><dd>'+(x.ie ? x.ie+' kJ/mol' : '—')+'</dd><dt>valence e⁻</dt><dd>'+l3Valence(x.e)+'</dd></dl></div>').join('')+'</div>');
   /* bonds */
-  h += anaSec('bonds', 'Bonds', anaTbl(['Bond','×','Length','Enthalpy','ΔEN','Character','IR'], B.list.map(r=>'<tr'+anaHL(r.ids)+'><td><b>'+r.k+'</b></td><td>'+r.n+'</td><td>'+Math.round(r.d)+' pm'+(r.ref ? '<small>table '+Math.round(r.ref)+'</small>' : '')+'</td><td>'+(r.E ? Math.round(r.E)+' kJ/mol' : '—')+'</td><td>'+r.den.toFixed(2)+'</td><td>'+r.kind+'</td><td>'+(r.ir && r.ir.wn ? r.ir.wn : r.ir ? 'inactive' : '—')+'</td></tr>'))+
-    (B.total ? '<p class="ana-note">Breaking every covalent bond (atomising one molecule’s worth, per mole) takes <b>'+Math.round(B.total)+' kJ/mol</b>.'+(B.weakest ? ' The weakest is <b>'+B.weakest.k+'</b> at '+Math.round(B.weakest.E)+' kJ/mol: heat it and that one breaks first, and light shorter than <b>'+Math.round(119627/B.weakest.E)+' nm</b> carries enough energy per photon to split it.' : '')+' Measured lengths are from the molecule on the bench, after it relaxed; “table” is the sum of covalent radii.</p>' : ''), B.list.reduce((t, r)=>t + r.n, 0)+' bonds');
+  h += anaSec('bonds', 'Bonds', anaTbl(['Bond','×','Length','Enthalpy','ΔEN','Character'].concat(SHELF.light ? ['IR'] : []), B.list.map(r=>'<tr'+anaHL(r.ids)+'><td><b>'+r.k+'</b></td><td>'+r.n+'</td><td>'+Math.round(r.d)+' pm'+(r.ref ? '<small>table '+Math.round(r.ref)+'</small>' : '')+'</td><td>'+(r.E ? Math.round(r.E)+' kJ/mol' : '—')+'</td><td>'+r.den.toFixed(2)+'</td><td>'+r.kind+'</td>'+(SHELF.light ? '<td>'+(r.ir && r.ir.wn ? r.ir.wn : r.ir ? 'inactive' : '—')+'</td>' : '')+'</tr>'))+
+    (B.total ? '<p class="ana-note">Breaking every covalent bond (atomising one molecule’s worth, per mole) takes <b>'+Math.round(B.total)+' kJ/mol</b>.'+(B.weakest ? ' The weakest is <b>'+B.weakest.k+'</b> at '+Math.round(B.weakest.E)+' kJ/mol: heat it and that one breaks first'+(SHELF.light ? ', and light shorter than <b>'+Math.round(119627/B.weakest.E)+' nm</b> carries enough energy per photon to split it' : '')+'.' : '')+' Measured lengths are from the molecule on the bench, after it relaxed; “table” is the sum of covalent radii.</p>' : ''), B.list.reduce((t, r)=>t + r.n, 0)+' bonds');
   /* shape */
   const S = R.shape;
   h += anaSec('shape', 'Shape and hybridisation', (S.length ? anaTbl(['Centre','×','Bonds + lone pairs','Electron geometry','Shape','Hybrid','Ideal','Measured'], S.slice(0, 14).map(r=>'<tr'+anaHL(r.ids)+'><td><b>'+r.what+'</b><small>'+r.labs.slice(0, 3).join(', ')+(r.labs.length > 3 ? '…' : '')+'</small></td><td>'+r.n+'</td><td>'+r.bonds+' + '+r.lp+'</td><td>'+r.egeom+'</td><td>'+r.shape+'</td><td>'+r.hyb+'</td><td>'+(r.ideal ? r.ideal+'°' : '')+'</td><td>'+r.mean+'°'+(r.max - r.min > 4 ? '<small>'+r.min+'–'+r.max+'°</small>' : '')+'</td></tr>'))+
@@ -10834,6 +10872,7 @@ function anaCompoundHTML(i){
   /* spectra */
   const irB = B.bands.filter(r=>r.ir.wn).sort((a, b)=>b.ir.wn - a.ir.wn);
   const ms = R.ms, uv = R.uv;
+  if(!SHELF.light) return h;
   h += anaSec('ir', 'Infrared spectrum', (irB.length ? anaIRSvg(B)+anaTbl(['Band','cm⁻¹','What it means'], irB.map(r=>'<tr'+anaHL(r.ids)+'><td><b>'+r.ir.lab+'</b></td><td>'+r.ir.wn+'</td><td>'+(r.ir.note || '')+'</td></tr>')) : '<p class="ana-note">No bond here changes its dipole when it stretches, so it absorbs no infrared.</p>')+
     '<p class="ana-note">Each bond stretches at its own frequency, set by its stiffness and the masses on its ends: light bonds to hydrogen high up, heavy atoms low. Peaks point down (light absorbed).</p>');
   if(R.nmr.length) h += anaSec('nmr', 'Proton NMR', anaNMRSvg(R.nmr)+'<div class="ana-nmrpic">'+thumbSVG(R.g, {w:440, h:150, L:34, fs:13, sw:1.4, tags:R.tags})+'</div>'+
@@ -10932,7 +10971,7 @@ function anaHomeHTML(){
 }
 function anaHTML(){
   const L = ANA.list;
-  let h = '<div class="ana-head"><div><span class="eyebrow">Analysis</span><b class="ana-title">'+(L.length ? L.map(e=>anaEsc(e.label)).join(ANA.tab === 'rx' ? ' + ' : ', ') : 'Look closely')+'</b></div><span class="ana-acts">'+(ANA.fromLab && !SIDE ? '<button type="button" class="ld-exit" data-a="labs">Labs \u2039</button>' : '')+'<button type="button" class="ld-exit" data-a="exit">Exit ✕</button></span>'+sideBackHTML('data-a="side"')+'</div>'+
+  let h = '<div class="ana-head"><div><span class="eyebrow">Analysis</span><b class="ana-title">'+(L.length ? L.map(e=>anaEsc(e.label)).join(ANA.tab === 'rx' ? ' + ' : ', ') : 'Look closely')+'</b></div><span class="ana-acts">'+(false && ANA.fromLab && !SIDE ? '<button type="button" class="ld-exit" data-a="labs">Labs \u2039</button>' : '')+'<button type="button" class="ld-exit" data-a="exit">Exit ✕</button></span>'+sideBackHTML('data-a="side"')+'</div>'+
     '<div class="ana-pick"><div class="ana-tabs">'+L.map((e, i)=>'<span class="ana-chip'+(ANA.tab === i ? ' on' : '')+'"><button type="button" data-a="tab" data-i="'+i+'">'+anaEsc(e.label)+'</button><button type="button" class="x" data-a="rm" data-i="'+i+'" aria-label="Remove">×</button></span>').join('')+
     (L.length >= 2 ? '<button type="button" class="ana-chip t'+(ANA.tab === 'cmp' ? ' on' : '')+'" data-a="tab" data-i="cmp">Compare</button>' : '')+
     (L.length >= 1 ? '<button type="button" class="ana-chip t'+(ANA.tab === 'rx' ? ' on' : '')+'" data-a="tab" data-i="rx">'+(L.length >= 2 ? 'React' : 'Heat it alone')+'</button>' : '')+'</div>'+
@@ -13694,8 +13733,8 @@ const SHOWCASE = [
     watch:'Hydrogen-2 and hydrogen-3 come close enough for the strong force to win over their repulsion: they fuse to helium-4 and a fast neutron, giving out 17.6 MeV. This is the reaction fusion reactors aim for.',
     tries:[['Again', ()=>showNuc('fusion')]]},
   /* looking closer */
-  {g:'Look closer', t:'Take a molecule apart', d:'Caffeine in depth: bonds, shape, polarity, and simulated IR, NMR and mass spectra.', go:()=>anaStart(['caffeine'], 0),
-    watch:'Analysis builds caffeine on the 3D bench and measures everything from it: every bond length and energy, its shape and dipole, its acids and bases, and spectra worked out from its structure.',
+  {g:'Look closer', t:'Take a molecule apart', d:'Caffeine in depth: its Lewis structure, bonds, shape and polarity.', go:()=>anaStart(['caffeine'], 0),
+    watch:'Analysis builds caffeine on the 3D bench and measures everything from it: every bond length and energy, its shape and dipole, its acids and bases.',
     tries:[['Compare ethanol with dimethyl ether', ()=>anaStart(['ethanol', 'dimethyl ether'], 0)], ['Aspirin', ()=>anaStart(['aspirin'], 0)]]},
   {g:'Look closer', t:'Predict a reaction', d:'Will it react, and why? With the equation, energy and a stoichiometry calculator.', go:()=>anaStart(['copper', 'nitric acid'], 'rx'),
     watch:'The prediction gives the balanced equation, the electrode potentials behind it and the energy, then runs the reaction on the bench to check.',
@@ -13710,6 +13749,7 @@ const SHOWCASE = [
   {g:'Learn chemistry', t:'The course', d:'Thirteen units of chemistry, taught on the bench with hands-on tasks.', go:()=>{ if(ANA.on) anaExit(); if(LEARN.on) learnMode(false); const b = el('courseBtn'); if(b) b.click(); },
     watch:'Lessons mix reading, worked examples, things to do on the bench (checked as you do them) and quizzes.', tries:[]},
 ];
+{ const drop = ['The course'].concat(SHELF.light ? [] : ['Light breaks a bond']); for(let i = SHOWCASE.length - 1; i >= 0; i--) if(drop.includes(SHOWCASE[i].t)) SHOWCASE.splice(i, 1); }
 function showcaseHTML(){
   const groups = [...new Set(SHOWCASE.map(x=>x.g))];
   return '<p class="show-intro">One click sets each one up. A card then says what to watch and what to try next, and Next walks you through the rest.</p>'+
@@ -13749,9 +13789,9 @@ function renderDemoCard(){
 const WELCOME = [
   ['⚗', '#C2402F', 'Watch a reaction', 'Acid meets base, sodium in water: one click and it happens.', ()=>showDemo(0)],
   ['\u2605', '#B5651D', 'Play a game', 'Build molecules from atoms against the clock. How many stars can you get?', ()=>gameStart()],
-  ['\u2697', '#2A7A78', 'Run an experiment', 'A titration with a live pH curve, or the gas laws from your own measurements.', ()=>labMenu()],
-  ['✎', '#2F5BEA', 'Build your own', 'Type a name like caffeine, or click atoms together.', ()=>{ if(!L3.on) set3D(true); setTimeout(()=>{ const f = el('l3Formula'); if(f) f.focus(); }, 60); say('Type a name, a formula or click an element on the left, then press Build.', 'bench'); }],
-  ['▤', '#A98411', 'Take the course', 'Thirteen units of chemistry with things to do on the bench.', ()=>{ const b = el('courseBtn'); if(b) b.click(); }],
+  ['\u2697', '#2A7A78', 'Make your own experiment', 'Choose any substances and amounts, and press React.', ()=>mixOpen()],
+  ['✎', '#2F5BEA', 'Build a molecule', 'Type a name like caffeine, or click atoms together.', ()=>{ if(!L3.on) set3D(true); setTimeout(()=>{ const f = el('l3Formula'); if(f) f.focus(); }, 60); say('Type a name, a formula or click an element on the left, then press Build.', 'bench'); }],
+  ['▤', '#A98411', 'Run an experiment', 'Measure rates, acids, batteries and gases for yourself.', ()=>labMenu()],
   ['★', '#6B7A8A', 'See everything it can do', 'Every demonstration in one place, with a note on what to watch.', ()=>openShowcase()]
 ];
 function openWelcome(){
@@ -13767,7 +13807,7 @@ function welcomeInit(){
   let seen = false; try{ seen = !!localStorage.getItem('bondingbench.welcomed') || !!localStorage.getItem('bondingbench.showseen'); }catch(e){ seen = true; }
   /* a shared link or a lesson in progress is not a first visit */
   let toured = false; try{ toured = !!localStorage.getItem('bondingbench.tour'); }catch(e){ toured = true; }
-  walkInit(); finderInit(); gameInit(); labInit(); expInit(); moreInit(); moveCardsInit(); popSizeInit(); accInit(); eduInit(); schoolInit(); nlInit(); eduFiveInit(); eduSixInit(); benchToolsInit(); eduEightInit();
+  walkInit(); finderInit(); gameInit(); labInit(); expInit(); moreInit(); moveCardsInit(); popSizeInit(); accInit(); eduInit(); schoolInit(); nlInit(); eduFiveInit(); eduSixInit(); benchToolsInit(); eduEightInit(); clsInit(); navInit();
   if(location.hash || (typeof CRS !== 'undefined' && CRS.on) || (typeof LEARN !== 'undefined' && LEARN.on)) return;
   if(!seen) setTimeout(openWelcome, 350);
 }
@@ -13803,13 +13843,13 @@ const GAME_PACKS = [
     ['water', 'O', 'Add an O, click it on the bench to select it, then click H twice in the table. Or use Add H on it.'],
     ['ammonia', 'N', 'Nitrogen makes three bonds.'],
     ['methane', 'C', 'Add a C, click it to select it, then click H four times in the table.'],
-    ['carbon dioxide', 'O=C=O', 'O=C=O: click a bond again with the Bond tool to make it double.'],
+    ['carbon dioxide', 'O=C=O', 'O=C=O: click C, then O twice.'],
     ['hydrogen peroxide', 'OO', 'Two oxygens joined, each with one H.'],
     ['ethene', 'C=C', 'A C=C double bond, then fill the rest with H.'],
     ['ethanol', 'CCO', 'C–C–O in a chain, then double-click with Add H.'],
-    ['hydrogen cyanide', 'C#N', 'H–C≡N: a triple bond. Bond the C and N three times.'],
+    ['hydrogen cyanide', 'C#N', 'H\u2013C\u2261N, with a triple bond. Click C, N, then H.'],
     ['formaldehyde', 'C=O', 'C=O with two hydrogens on the carbon.'],
-    ['acetic acid', 'CC(=O)O', 'A carbon with C=O and O–H on it, joined to a CH₃.']]},
+    ['acetic acid', 'CC(=O)O', 'Make CH\u2083 first. Join a C to it, put two O on that C, then one H on an O.']]},
   {k:'small', name:'Small molecules', d:'Diatomics, halogens and a few surprises.', rounds:[
     ['hydrogen chloride', 'Cl', 'One H on a chlorine.'],
     ['hydrogen fluoride', 'F', 'One H on a fluorine.'],
@@ -13825,13 +13865,13 @@ const GAME_PACKS = [
     ['methanol', 'CO', 'The smallest alcohol: C–O, then fill with H.'],
     ['ethane', 'CC', 'Two carbons, six hydrogens.'],
     ['ethyne', 'C#C', 'A carbon–carbon triple bond.'],
-    ['propane', 'CCC', 'Three carbons in a row.'],
-    ['propene', 'CC=C', 'Three carbons, one double bond.'],
-    ['dimethyl ether', 'COC', 'An oxygen between two carbons: ethanol’s isomer.'],
+    ['propane', 'CCC', 'Three carbons in a row. Fill each one with H before you add the next.'],
+    ['propene', 'CC=C', 'Make CH\u2083 first. Join CH to it, then CH\u2082: the double bond forms by itself.'],
+    ['dimethyl ether', 'COC', 'CH\u2083, then O, then another CH\u2083: ethanol\u2019s isomer.'],
     ['methylamine', 'CN', 'C–N, then fill with H.'],
-    ['acetaldehyde', 'CC=O', 'A C=O on the end of a two-carbon chain.'],
+    ['acetaldehyde', 'CC=O', 'Make CH\u2083 first. Join a C to it, then give that C one O and one H.'],
     ['formic acid', 'OC=O', 'One carbon with C=O and O–H.'],
-    ['acetone', 'CC(C)=O', 'A C=O carbon between two CH₃ groups.']]}
+    ['acetone', 'CC(C)=O', 'Make CH\u2083 first. Join a C to it, give that C an O, then another C with three H.']]}
 ];
 const GAME = {on:false, i:0, t0:0, res:[], won:false, timer:null, rounds:[], pack:null, best:{}};
 try{ GAME.best = JSON.parse(localStorage.getItem('bondingbench.gamebest2')||'{}') || {}; }catch(e){ GAME.best = {}; }
@@ -14087,7 +14127,7 @@ const EXP_SHOWS = [['dip','Dipole arrows'],['q','Partial charges'],['shape','Sha
 const EXP_REQS = [['pred','Predict first (the bench waits for it)'],['lab','Do a lab and bring back the results'],['safe','Safety check'],['myst','Identify a mystery substance (a different one for each student)'],['build','Build a molecule'],['made','Wait for a product to form'],['gone','Wait until a substance is used up'],['temp','Reach a temperature'],['select','Click on a molecule or an element'],['show','Switch on a label'],['time','Watch for a while'],['num','Give a number (within a margin)'],['mc','Answer a multiple-choice question'],['text','Write an answer']];
 const EXP_SETUPS = [['keep','Leave the bench as it is'],['clear','An empty bench'],['mix','A mix of molecules'],['scene','A ready-made reaction'],['snap','The bench as it is right now']];
 const EXP_NUM = ['n','K','K2','hold','sec','min','r','must','h','a','tol','v'];
-const EXP_BASE_TOOLS = ['move','measure','focus'], EXP_BUILD_TOOLS = ['bond','break','remove','addh','eplus','eminus'];
+const EXP_BASE_TOOLS = ['move','measure','focus'], EXP_BUILD_TOOLS = ['remove','addh','eplus','eminus'];
 const TEACH = {exps:[], cur:-1};
 const escH = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 function expReqNew(k){
@@ -14176,7 +14216,7 @@ function teachRender(){
     else if(q.k === 'select') b = fl('Molecule, or an element symbol', inp('g', 'text', ' list="mxNames2" placeholder="e.g. water, or Cl"'));
     else if(q.k === 'show') b = fl('Label', '<select'+at('s')+'>'+opt(EXP_SHOWS, q.s)+'</select>');
     else if(q.k === 'time') b = fl('Seconds of watching', inp('sec', 'number', ' min="3" max="600"'));
-    else if(q.k === 'lab') b = '<div class="tc-2">'+fl('Lab', '<select'+at('g')+'>'+opt(Object.keys(LAB_GOALS).map(k=>[k, LAB_NAME[k]]), q.g)+'</select>')+fl('They must', '<select'+at('s')+'>'+opt(LAB_GOALS[q.g].map(g=>[g[0], g[1]]), labGoalOf(q)[0])+'</select>')+'</div><p class="tc-hint">Their graph and table come back with them and stay in sight for the next steps, so you can ask about what they measured.</p>';
+    else if(q.k === 'lab') b = '<div class="tc-2">'+fl('Lab', '<select'+at('g')+'>'+opt(Object.keys(LAB_GOALS).filter(k=>!labShelved(k) || k === q.g).map(k=>[k, LAB_NAME[k]]), q.g)+'</select>')+fl('They must', '<select'+at('s')+'>'+opt(LAB_GOALS[q.g].map(g=>[g[0], g[1]]), labGoalOf(q)[0])+'</select>')+'</div><p class="tc-hint">Their graph and table come back with them and stay in sight for the next steps, so you can ask about what they measured.</p>';
     else if(q.k === 'myst') b = '<p class="tc-hint">Each student gets an unlabelled sample, one of '+MYS.length+', and nine tests to find out what it is. Neighbours usually have different ones. It is marked for you.</p>';
     else if(q.k === 'safe') b = fl('Substances, separated by commas', inp('g', 'text', ' placeholder="e.g. hydrochloric acid, zinc"'))+'<p class="tc-hint">'+(()=>{ const z = hazRows(hazList(q.g)); return (z.out.length ? 'Students read the hazards of '+z.out.map(h=>escH(h[1])).join(', ')+', then choose the right precautions ('+hazNeeds(q.g).map(k=>HAZ_NEED[k].toLowerCase()).join(', ')+').' : 'Type what they would handle in a real lab.')+(z.unk.length ? ' Not in our list: '+z.unk.map(escH).join(', ')+'.' : ''); })()+'</p>';
     else if(q.k === 'mc' || q.k === 'pred') b = fl('Question', inp('q', 'text', ' placeholder="'+(q.k === 'pred' ? 'What do you think will happen?' : 'Ask something about what they see')+'"'))+
@@ -14193,7 +14233,7 @@ function teachRender(){
     const a = st.al, at = f => ' data-eal="'+i+':'+f+'"', chk = (f, t) => '<label class="tc-chk"><input type="checkbox"'+at(f)+(a[f] ? ' checked' : '')+'>'+t+'</label>';
     return '<div class="tc-al"><label class="tc-f">Students can use<select'+at('m')+'>'+opt([['auto','Only what this step needs'],['pick','What I choose (plus what the step needs)'],['all','Everything on the bench']], a.m)+'</select></label>'+
       (a.m === 'pick' ? '<div class="tc-allow"><label class="tc-f">Elements<input type="text"'+at('e')+' value="'+escH(a.e)+'" placeholder="e.g. C H O, or all"></label>'+
-        chk('o', 'Building tools (bond, break, delete, add H)')+chk('b', 'The Build box (type a name)')+chk('t', 'Temperature')+chk('l', 'Labels')+chk('g', 'Equipment (electrodes, lamp)')+'</div>' : '')+
+        chk('o', 'Building tools (delete, add H, add or take electrons)')+chk('b', 'The Build box (type a name)')+chk('t', 'Temperature')+chk('l', 'Labels')+chk('g', 'Equipment (electrodes, lamp)')+'</div>' : '')+
       '<p class="tc-hint">'+expAllowText(expAllowOf(expStepForLink(st)))+'</p></div>';
   };
   host.innerHTML =
@@ -15159,9 +15199,9 @@ function accInit(){
 /* ---------- More, in the header ---------- */
 function moreRender(){
   const m = el('moreMenu'); if(!m) return;
-  m.innerHTML = '<button type="button" data-mo="games">Games<small>Predict a reaction, build against the clock</small></button>'+
-    '<button type="button" data-mo="clip">Record a clip<small>Up to 15 seconds of the bench, as a video</small></button>'+
-    '<button type="button" data-mo="clear">Clear the bench<small>Undo brings it back</small></button><hr>'+
+  m.innerHTML = '<button type="button" data-mo="ana">Analyse<small>Lewis structure, bonds and shape of any compound</small></button>'+
+    '<button type="button" data-mo="games">Games<small>Predict a reaction, build against the clock</small></button>'+
+    '<button type="button" data-mo="tour">Redo the tutorial</button><hr>'+
     '<button type="button" data-mo="prefs">Settings<small>Language, slow computers, colours, text size</small></button>'+
     '<button type="button" data-mo="install">Install as an app</button>'+
     '<button type="button" data-mo="sound">Sounds: '+(SFX.on ? 'on' : 'off')+'</button>'+
@@ -15172,7 +15212,7 @@ function moreToggle(open){ const m = el('moreMenu'); if(!m) return; const on = o
 function moreInit(){
   const b = el('moreBtn'); if(!b) return;
   b.onclick = ev=>{ ev.stopPropagation(); moreToggle(); };
-  el('moreMenu').addEventListener('click', ev=>{ const t = ev.target.closest('[data-mo]'); if(!t) return; const k = t.dataset.mo; if(k === 'about') return; moreToggle(false); if(k === 'games'){ gameStart(); return; }
+  el('moreMenu').addEventListener('click', ev=>{ const t = ev.target.closest('[data-mo]'); if(!t) return; const k = t.dataset.mo; if(k === 'about') return; moreToggle(false); if(k === 'games'){ gameStart(); return; } if(k === 'tour'){ labStop(); navLeave(); walkOpen(); return; }
     if(k === 'ana') el('anaBtn').click(); else if(k === 'learn') el('learnBtn').click(); else if(k === 'clear') el('clearBtn').click();
     else if(k === 'prefs') prefsOpen(); else if(k === 'install') installApp(); else if(k === 'versions') el('versions').hidden = false;
     else if(k === 'sound'){ SFX.on = !SFX.on; try{ localStorage.setItem('bondingbench.sound', SFX.on ? '1' : '0'); }catch(e){} say(SFX.on ? 'Sounds on.' : 'Sounds off.', 'bench'); } });
@@ -15230,7 +15270,7 @@ const LAB_IND = {
   none:{name:'No indicator', col:()=>null, note:'watch the pH meter instead'}
 };
 function labOpen(){
-  if(CRS.on || LEARN.on || ANA.on){ say('Leave '+(CRS.on ? 'the course' : ANA.on ? 'Analyse' : 'Learn mode')+' first, then press Labs again.', 'bench'); return false; }
+  navLeave();
   try{ closeShowcase(); closeWelcome(true); closeFinder(); }catch(e){}
   try{ SHOWC.i = -1; renderDemoCard(); }catch(e){}
   if(GAME.on){ GAME.on = false; clearInterval(GAME.timer); el('gameCard').hidden = true; }
@@ -17081,7 +17121,7 @@ function labRender(){
 }
 function mixOpen(){ if(!labOpen()) return; LAB.on = true; LAB.kind = 'mix'; MIX.started = false; clearInterval(LAB.timer); LAB.timer = setInterval(labTick, 700); labRender(); }
 function labInit(){
-  const b = el('labBtn'); if(b) b.onclick = labMenu;
+  const b = el('labBtn'); if(b) b.onclick = labMenu; const mk = el('makeBtn'); if(mk) mk.onclick = ()=>{ if(LAB.on && LAB.kind && LAB.kind !== 'mix') labStop(); mixOpen(); };
   el('labCard').addEventListener('keydown', ev=>ev.stopPropagation());
   el('labCard').addEventListener('click', ev=>{
     const im = ev.target.closest('[data-lbind]'); if(im){ LAB.ind = im.dataset.lbind; LAB.turned = false; labRender(); return; }
@@ -17220,7 +17260,7 @@ function expReportOpen(){ if(!EXP.x) return; repOpen((EXP.x.t || 'Experiment')+'
 /* ---- a lab report from whichever lab is open ---- */
 const LAB_AIM = {titr:'To find how much sodium hydroxide neutralises the hydrochloric acid.', cond:'To find which substances make water conduct electricity.', calor:'To measure the enthalpy of neutralisation.', elec:'To split water with an electric current and compare the gases.',
   gas:'To find how the pressure of a gas depends on its volume or temperature.', melt:'To follow the temperature of water as it is heated from ice to steam.', flame:'To identify metals by the colour of their flames.', vol:'To find the concentration of hydrochloric acid by titrating it against a sodium carbonate solution of known concentration.'};
-const LAB_NAME = {titr:'Titration', cond:'Does it conduct?', calor:'Calorimetry', elec:'Electrolysis of water', gas:'Gas laws', melt:'Heating curve', flame:'Flame tests', mix:'Mix and react', vol:'Weigh, measure, titrate'};
+const LAB_NAME = {titr:'Titration', cond:'Does it conduct?', calor:'Calorimetry', elec:'Electrolysis of water', gas:'Gas laws', melt:'Heating curve', flame:'Flame tests', mix:'Make your own experiment', vol:'Weigh, measure, titrate'};
 function labData(){
   const thin = (a, n) => { if(a.length <= n) return a; const o = []; for(let i=0;i<n;i++) o.push(a[Math.round(i*(a.length - 1)/(n - 1))]); return o; };
   if(LAB.kind === 'titr') return {h:['Drops of NaOH', 'pH'], r:(LAB.trace||[]).map(p=>[p[0], +p[1].toFixed(1)])};
@@ -17354,7 +17394,7 @@ const REAL = {
   'Salting out: get acetone back from water':{ok:'Salt really does push acetone out of water into a layer of its own that floats.', no:'Ordinary salt does this only partly: much of the acetone stays dissolved. Potassium carbonate works far better, and a real top layer still holds some water.'}
 };
 const realFor = k => REAL[k] || (MIX_ROUTES.some(r=>r.name === k) ? REAL.mix : null);
-const realHTML = k => { const n = realFor(k); return n ? '<details class="hr"'+(REAL_UI.open ? ' open' : '')+'><summary>How real is this?</summary><p><b>True to life.</b> '+n.ok+'</p><p><b>Simplified.</b> '+n.no+'</p></details>' : ''; };
+const realHTML = () => '';
 const REAL_UI = {open:false, safe:false};
 
 /* ---------- repeat trials ----------
@@ -17394,7 +17434,7 @@ function labExtras(){
   d.innerHTML = (mix && MIX.mode !== 'multi' && !MIX.goal ? '<details class="hr"'+(TRI.open || TRI.on ? ' open' : '')+' data-hr="tri"><summary>Repeat trials</summary><div id="lbTri"></div></details>' : '')+
     (mix && names.length ? '<details class="hr"'+(REAL_UI.safe ? ' open' : '')+' data-hr="safe"><summary>Safety in a real lab</summary>'+hazHTML([...new Set(names)], true)+'</details>' : '')+
     realHTML(mix && MIX.mode === 'multi' && MIX.plan && REAL[MIX.plan.name] ? MIX.plan.name : LAB.kind)+
-    '<div class="gm-row"><button type="button" class="gm-btn" data-lbx="report">Lab report</button><button type="button" class="gm-btn" data-lbx="beaker">'+(BKR.on ? 'Hide beaker' : 'Beaker view')+'</button></div>';
+    '<div class="gm-row"><button type="button" class="gm-btn" data-lbx="report">Lab report</button>'+(SHELF.beaker ? '<button type="button" class="gm-btn" data-lbx="beaker">'+(BKR.on ? 'Hide beaker' : 'Beaker view')+'</button>' : '')+'</div>';
   c.appendChild(d); trialPaint();
   d.querySelectorAll('details').forEach(x=>{ x.ontoggle = ()=>{ if(x.dataset.hr === 'tri') TRI.open = x.open; else if(x.dataset.hr === 'safe') REAL_UI.safe = x.open; else REAL_UI.open = x.open; }; });
 }
@@ -18682,14 +18722,14 @@ function clipStart(){
   const loop = () => { if(C.off) return; paint(); requestAnimationFrame(loop); }; requestAnimationFrame(loop); mr.start(500); C.tm = setInterval(()=>{ if((performance.now() - C.t0)/1000 >= CLIP.max) clipStop(); else clipBar(); }, 250); sfx('start'); clipBar();
 }
 function clipStop(){ const C = CLIP.rec; if(C && C.mr.state !== 'inactive') C.mr.stop(); }
-function clipBar(){ let b = el('clipBar'); if(!CLIP.rec){ if(b) b.remove(); return; } if(!b){ b = document.createElement('button'); b.type = 'button'; b.id = 'clipBar'; b.onclick = clipStop; (el('lab3d') || document.body).appendChild(b); } const s = Math.floor((performance.now() - CLIP.rec.t0)/1000); b.innerHTML = '<i></i>'+s+' s <span>Stop</span>'; b.setAttribute('aria-label', 'Recording, '+s+' seconds. Stop'); }
+function clipBar(){ const rb = el('recBtn'); if(rb){ rb.classList.toggle('on', !!CLIP.rec); rb.querySelector('span').textContent = CLIP.rec ? 'Stop '+Math.floor((performance.now() - CLIP.rec.t0)/1000)+' s' : 'Record'; } let b = el('clipBar'); if(!CLIP.rec){ if(b) b.remove(); return; } if(!b){ b = document.createElement('button'); b.type = 'button'; b.id = 'clipBar'; b.onclick = clipStop; (el('lab3d') || document.body).appendChild(b); } const s = Math.floor((performance.now() - CLIP.rec.t0)/1000); b.innerHTML = '<i></i>'+s+' s <span>Stop</span>'; b.setAttribute('aria-label', 'Recording, '+s+' seconds. Stop'); }
 function clipShow(blob){
   const ext = /mp4/.test(blob.type) ? 'mp4' : 'webm', url = URL.createObjectURL(blob), name = 'bonding-sandbox.'+ext, d = document.createElement('div'); let file = null; try{ file = new File([blob], name, {type:blob.type}); }catch(e){} const can = !!(file && navigator.canShare && navigator.canShare({files:[file]}));
   d.id = 'clipSheet'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Your clip'); d.innerHTML = '<div class="clip-in"><video controls loop muted playsinline autoplay></video><p class="gm-hint">'+(blob.size/1e6).toFixed(1)+' MB, kept on this device until you save it.</p><div class="vt-acts"><button type="button" class="vt-go" data-cl="save">Save</button>'+(can ? '<button type="button" data-cl="share">Share</button>' : '')+'<button type="button" data-cl="again">Record again</button><button type="button" data-cl="x">Close</button></div></div>';
   d.querySelector('video').src = url; const end = ()=>{ d.remove(); URL.revokeObjectURL(url); }; d.addEventListener('keydown', ev=>{ ev.stopPropagation(); if(ev.key === 'Escape') end(); }); d.addEventListener('click', async ev=>{ const b = ev.target.closest('[data-cl]'); if(!b){ if(ev.target === d) end(); return; } const k = b.dataset.cl; if(k === 'save') saveFile(name, blob.type, blob); else if(k === 'share'){ try{ await navigator.share({files:[file]}); }catch(e){} } else { end(); if(k === 'again') clipStart(); } }); document.body.appendChild(d); d.querySelector('button').focus();
 }
 function eduSixInit(){
-  el('gameCard').addEventListener('click', ev=>{ if(ev.target.closest('[data-esc]')) labStart('esc'); }); el('moreMenu').addEventListener('click', ev=>{ if(ev.target.closest('[data-mo=clip]')) clipStart(); });
+  el('gameCard').addEventListener('click', ev=>{ if(ev.target.closest('[data-esc]')) labStart('esc'); }); el('recBtn') && (el('recBtn').onclick = clipStart);
   /* links from the page for teachers: one click opens a working lesson */
   const go = () => { const m = /^#try=(.+)$/.exec(location.hash); if(!m) return; const k = decodeURIComponent(m[1]); try{ closeWelcome(true); }catch(e){} try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){} if(k === 'vote') voteOpen(); else if(k === 'data') poolOpen(); else if(NLAB[k] || LAB_NAME[k]) labStart(k); else { const t = expTemplates().find(q=>fileSlug(q.title) === k); if(t) expRun(expForLink(expMigrate(t)), false); } };
   setTimeout(go, 700); window.addEventListener('hashchange', go);
@@ -18781,10 +18821,58 @@ expStop = (f => function(){ if(EXP.lab){ EXP.lab = null; labStop(); } EXP.labKey
 expRun = (f => function(){ EXP.lab = null; EXP.labKey = null; EXP.mine = true; return f.apply(this, arguments); })(expRun);
 function eduEightInit(){ document.addEventListener('click', ev=>{ const b = ev.target.closest && ev.target.closest('[data-exlab],[data-exlabback]'); if(!b) return; if(b.dataset.exlab != null) expLabOpen(+b.dataset.exlab); else if(EXP.lab) expLabBack(); else labMenu(); }); }
 
+expTemplates = (f => function(){ return f().filter(t=>!t.steps.some(st=>(st.reqs||[]).some(q=>q.k === 'myst' && labShelved('myst') || q.k === 'lab' && labShelved(q.g)))); })(expTemplates);
+
+/* ---------- Class: a student side and a teacher side ---------- */
+const clsSide = () => TEACH.side || (ACC.me ? ACC.me.role : null) || (TEACH.exps.length ? 'teacher' : 'student');
+tcHome = (f => function(host){
+  const S = clsSide(), on = accOn(), seg = '<div class="cls-seg" role="tablist">'+[['student', 'Student'], ['teacher', 'Teacher']].map(([k, n])=>'<button type="button" role="tab" aria-selected="'+(S === k)+'" class="'+(S === k ? 'on' : '')+'" data-cls="'+k+'">'+n+'</button>').join('')+'</div>';
+  const share = '<button type="button" class="cls-row" data-cls="share"><b>Share this bench</b><span>A link that opens it exactly as it is now. No account needed.</span></button>';
+  const acct = !on ? '' : '<button type="button" class="cls-row" data-cls="acct"><b>'+(ACC.me ? (ACC.me.role === 'teacher' ? 'My classes' : 'My class') : 'Sign in or make an account')+'</b><span>'+(S === 'teacher' ? 'Set work, see who has done it, and leave comments.' : 'Join with your class code, then see your work and comments.')+'</span></button>';
+  if(S === 'student'){ host.innerHTML = seg+'<div class="cls-rows">'+acct+share+'</div>'; return; }
+  f(host); host.insertAdjacentHTML('afterbegin', seg+'<div class="cls-rows two">'+acct+share+'</div>'); const d = host.querySelector('[data-tc=share]'); if(d) d.remove();
+})(tcHome);
+function clsInit(){ el('teachBody').addEventListener('click', ev=>{ const b = ev.target.closest('[data-cls]'); if(!b) return; const k = b.dataset.cls; if(k === 'share'){ closeTeach(); openShare(); } else if(k === 'acct'){ closeTeach(); accOpen(); } else { TEACH.side = k; teachRender(); } }); }
+
+/* ---------- Back ----------
+   Every screen is a page as far as the browser's Back button is concerned. A watcher notices which
+   screen is up; a new one is added to the history, and Back (or a phone's back swipe) returns to the last. */
+const NAV = {stack:['home'], i:0, skip:0, on:false};
+const navUp = id => { const n = el(id); return !!n && !n.hidden; };
+const NAV_SHEETS = [['share', closeShare], ['acct', accClose], ['teach', closeTeach], ['showcase', ()=>closeShowcase()], ['library', ()=>closeLib()], ['browser', ()=>{ el('browser').hidden = true; }], ['versions', ()=>{ el('versions').hidden = true; }], ['conceptView', ()=>{ el('conceptView').hidden = true; }]];
+function navKey(){
+  for(const [id] of NAV_SHEETS) if(navUp(id)) return id === 'teach' && TEACH.cur >= 0 ? 'teach:edit' : id;
+  return ANA.on ? 'ana' : LEARN.on ? (LEARN.phase === 'pick' ? 'learn' : 'learn:'+(LEARN.topic ? LEARN.topic.k : LEARN.phase)) : EXP.on ? (EXP.lab ? 'lesson:lab' : 'lesson') : LAB.on ? (LAB.kind ? 'lab:'+LAB.kind : 'labs') : GAME.on ? 'games' : SHOWC.i >= 0 ? 'demo:'+SHOWC.i : 'home';
+}
+/* step out of the full-screen modes, so any top-bar button works from anywhere */
+function navLeave(){ if(CRS.on) courseExit(); if(ANA.on) anaExit(); if(LEARN.on) learnMode(false); }
+function navGo(k){
+  const [a, b] = k.split(':');
+  NAV_SHEETS.forEach(([id, f])=>{ if(id !== a && navUp(id)) try{ f(); }catch(e){} }); if(a === 'teach' && TEACH.cur >= 0 && b !== 'edit'){ TEACH.cur = -1; teachRender(); return; }
+  if(navKey() === k) return;
+  if(EXP.on && a !== 'lesson'){ const x = document.querySelector('#expCard [data-ex=exit],#expCard [data-ex=close],#expCard [data-ex=stop]'); if(x) x.click(); else expStop(); if(EXP.on) return; }
+  if(EXP.on && EXP.lab && k === 'lesson'){ expLabBack(); return; }
+  if(LEARN.on && k === 'learn'){ learnMode(false); learnMode(true); return; }
+  navLeave(); if(GAME.on) gameStop(); if(LAB.on && a !== 'lab') labStop(); if(SHOWC.i >= 0){ SHOWC.i = -1; renderDemoCard(); }
+  if(a === 'ana') anaStart(); else if(a === 'learn'){ learnMode(true); if(b && LEARN_TOPICS.some(t=>t.k === b)) learnStart(b); } else if(a === 'labs') labMenu(); else if(a === 'lab'){ if(b === 'mix') mixOpen(); else labStart(b); }
+  else if(a === 'games') gameStart(); else if(a === 'demo') showDemo(+b); else if(a === 'teach') openTeach(); else if(a === 'showcase') openShowcase(); else if(a === 'library') openLib(); else if(a === 'acct') accOpen(); else if(a === 'versions') el('versions').hidden = false;
+}
+function navWatch(){
+  if(!NAV.on || NAV.skip > performance.now()) return; const k = navKey(); if(k === NAV.stack[NAV.i]) return;
+  let j = NAV.i - 1; while(j >= 0 && NAV.stack[j] !== k) j--;
+  try{ if(j >= 0){ NAV.skip = performance.now() + 600; const d = j - NAV.i; NAV.i = j; NAV.quiet = true; history.go(d); }
+    else { NAV.stack.length = NAV.i + 1; NAV.stack.push(k); NAV.i++; history.pushState({bs:NAV.i}, ''); } }catch(e){ NAV.on = false; }
+}
+function navInit(){
+  try{ history.replaceState({bs:0}, ''); NAV.stack = [navKey()]; NAV.i = 0; NAV.on = true; }catch(e){ return; }
+  window.addEventListener('popstate', ev=>{ const st = ev.state; if(NAV.quiet){ NAV.quiet = false; NAV.skip = 0; return; } if(!st || st.bs == null || NAV.stack[st.bs] == null) return; NAV.i = st.bs; NAV.skip = performance.now() + 400; try{ navGo(NAV.stack[NAV.i]); }catch(e){ console.error(e); } const k = navKey(); if(k !== NAV.stack[NAV.i]) NAV.stack[NAV.i] = k; });
+  setInterval(navWatch, 250);
+}
+
 /* ---------- the Labs menu and the header every lab shares ----------
    Tiles in groups, one short line each. t is the tint: the same one marks the lab's own header. */
 const LM = [
-  ['Start with anything', 4, [['mix', 'Mix and react', 'Any substances, any amounts', '<path d="M9 3h6M10 3v6L5 18a2 2 0 0 0 1.8 3h10.4A2 2 0 0 0 19 18l-5-9V3"/><path d="M7.5 14h9"/>'], ['ana', 'Analyse', 'Structure, shape and spectra', '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5.5 5.5M8 10.5h5M10.5 8v5"/>'], ['guide', 'Guided experiments', 'Step by step, marked for you', '<path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 1.6-2M4 12l1 1 1.6-2M4 18l1 1 1.6-2"/>']]],
+  ['Start with anything', 4, [['mix', 'Make your own experiment', 'Any substances, any amounts', '<path d="M9 3h6M10 3v6L5 18a2 2 0 0 0 1.8 3h10.4A2 2 0 0 0 19 18l-5-9V3"/><path d="M7.5 14h9"/>'], ['ana', 'Analyse', 'Structure, shape and spectra', '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5.5 5.5M8 10.5h5M10.5 8v5"/>'], ['guide', 'Guided experiments', 'Step by step, marked for you', '<path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 1.6-2M4 12l1 1 1.6-2M4 18l1 1 1.6-2"/>']]],
   ['Reactions and amounts', 2, [['rate', 'Rates of reaction', 'Race the gas syringe', '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9M10 2.5h4M12 2.5V6"/>'], ['eqm', 'Equilibrium', 'Push it and it pushes back', '<path d="M4 9h15l-4-4M20 15H5l4 4"/>'], ['titr', 'Titration', 'Find the end point, drop by drop', '<path d="M12 3s5.5 6.6 5.5 11a5.5 5.5 0 0 1-11 0C6.5 9.6 12 3 12 3z"/>'], ['vol', 'Weigh and titrate', 'Read real scales yourself', '<path d="M12 4v16M7 20h10M4 8h16M4 8l-2 6h5zM20 8l2 6h-5z" /><circle cx="12" cy="5" r="1.2"/>'], ['calor', 'Calorimetry', 'Measure the heat given out', '<path d="M10 4a2 2 0 0 1 4 0v9.500a4 4 0 1 1-4 0z"/><path d="M12 9v8"/>']]],
   ['Ions and electricity', 6, [['cell', 'Batteries', 'Two metals make a voltage', '<rect x="3" y="7" width="15" height="10" rx="2"/><path d="M21 10.500v3M8 10v4M6 12h4M13 12h2.5"/>'], ['elec', 'Electrolysis', 'Split water with a current', '<path d="M13 2.500L5.5 13.500H11l-1 8 8-11.500h-5.500z"/>'], ['cond', 'Does it conduct?', 'Light a bulb with a solution', '<path d="M9 17.500a6.5 6.5 0 1 1 6 0M9.5 17.500h5M10 21h4"/>']]],
   ['Identify and separate', 7, [['myst', 'Mystery substance', 'A jar with no label', '<path d="M8 3h8v3H8zM7 8h10v11a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2z"/><path d="M10.5 12a1.6 1.6 0 1 1 2 1.600c-.4.2-.5.5-.5.900M12 17.200v.1"/>'], ['flame', 'Flame tests', 'Name a metal by its colour', '<path d="M12 3c1 3.5 5.5 5.5 5.5 11a5.5 5.5 0 0 1-11 0c0-2.5 1.5-4 2.5-5.5.5 1.5 1 2 1.5 2C11.5 8 11 5.5 12 3z"/>'], ['chrom', 'Chromatography', 'Separate the dyes in a colour', '<rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M8 17h8"/><circle cx="9" cy="12" r="1.2"/><circle cx="12" cy="8" r="1.2"/><circle cx="15" cy="10" r="1.2"/>'], ['dist', 'Distillation', 'Boil ethanol out of water', '<circle cx="7" cy="15" r="4.5"/><path d="M7 10.500V4l11 8v4M15.5 16h5v4h-5z"/>']]],
@@ -18792,15 +18880,15 @@ const LM = [
   ['Stories and puzzles', 8, [['life', 'Real life', 'Cakes, kettles and cold packs', '<path d="M4 11l8-7 8 7v9H4zM10 20v-5h4v5"/>'], ['oops', 'Lab disasters', 'Find out what went wrong', '<path d="M12 4l9 16H3zM12 10v4.500M12 17.300v.1"/>'], ['esc', 'Escape room', 'Five locks against the clock', '<rect x="5" y="11" width="14" height="9.5" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3M12 15v2"/>']]]];
 const lmIcon = p => '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>', lmOf = k => { for(const [, t, L] of LM){ const r = L.find(x=>x[0] === k); if(r) return {t, r}; } return null; };
 function labMenuHTML(){
-  let last = null; try{ last = JSON.parse(localStorage.getItem('bondingbench.lablast')||'null'); }catch(e){} const names = benchNames(), R = last && lmOf(last);
-  return '<div class="gm-top lb-top"><span>Labs</span><button type="button" data-lb="close" aria-label="Close labs">\u2715</button></div>'+sideBackHTML('data-lb="side"')+(R ? '<button type="button" class="lm-again" data-lb="'+last+'" style="--lt:var(--r'+R.t+');--ld:var(--r'+R.t+'d)"><i>'+lmIcon(R.r[3])+'</i><span>Last time: <b>'+R.r[1]+'</b></span><em>Open</em></button>' : '')+
-    LM.map(([n, t, L])=>'<section class="lm-g" style="--lt:var(--r'+t+');--ld:var(--r'+t+'d)"><h4>'+n+'</h4><div class="lm-grid">'+L.map(([k, b, s, p])=>'<button type="button" class="lm-t" data-lb="'+k+'"><i>'+lmIcon(p)+'</i><b>'+b+'</b><span>'+(k === 'ana' && names.length ? 'Starts with '+escH(names.slice(0, 2).join(' and ')) : s)+'</span></button>').join('')+'</div></section>').join('');
+  const G = LM.map(([n, t, L])=>[n, t, L.filter(x=>x[0] !== 'mix' && x[0] !== 'ana' && !labShelved(x[0]))]).filter(g=>g[2].length);
+  return '<div class="gm-top lb-top"><span>Experiments</span><button type="button" data-lb="close" aria-label="Close">\u2715</button></div>'+sideBackHTML('data-lb="side"')+
+    G.map(([n, t, L])=>'<section class="lm-g" style="--lt:var(--r'+t+');--ld:var(--r'+t+'d)"><h4>'+n+'</h4><div class="lm-grid">'+L.map(([k, b, s2, p])=>'<button type="button" class="lm-t" data-lb="'+k+'"><i>'+lmIcon(p)+'</i><b>'+b+'</b><span>'+s2+'</span></button>').join('')+'</div></section>').join('');
 }
 labRender = (f => function(){
   const c = el('labCard'); if(!c) return; if(!LAB.kind){ c.hidden = false; c._lk = null; c.classList.add('lm-on'); c.innerHTML = labMenuHTML(); L3.shiftX = 0; return; }
   c.classList.remove('lm-on'); const r = f.apply(this, arguments), M = lmOf(LAB.kind), top = c.querySelector('.gm-top'); if(!top || (EXP.on && EXP.lab)) return r;
-  if(M){ c.style.setProperty('--lt', 'var(--r'+M.t+')'); c.style.setProperty('--ld', 'var(--r'+M.t+'d)'); } try{ localStorage.setItem('bondingbench.lablast', JSON.stringify(LAB.kind)); }catch(e){}
-  top.classList.add('lb-top'); top.innerHTML = '<button type="button" class="lb-back" data-lb="menu" aria-label="All labs">\u2039 Labs</button><span class="lb-nm">'+(M ? '<i>'+lmIcon(M.r[3])+'</i>'+M.r[1] : (LAB_NAME[LAB.kind]||'Lab'))+'</span><button type="button" data-lb="close" aria-label="Close this lab">\u2715</button>';
+  if(M){ c.style.setProperty('--lt', 'var(--r'+M.t+')'); c.style.setProperty('--ld', 'var(--r'+M.t+'d)'); }
+  top.classList.add('lb-top'); top.innerHTML = (LAB.kind === 'mix' ? '' : '<button type="button" class="lb-back" data-lb="menu" aria-label="All experiments">\u2039 All</button>')+'<span class="lb-nm">'+(M ? '<i>'+lmIcon(M.r[3])+'</i>'+M.r[1] : (LAB_NAME[LAB.kind]||'Lab'))+'</span><button type="button" data-lb="close" aria-label="Close this lab">\u2715</button>';
   const x = c.querySelector('.lb-extra .gm-row'); if(x) x.classList.add('lb-foot'); return r;
 })(labRender);
 
@@ -18871,6 +18959,7 @@ expStepOfKind = (f => function(k){
   if(k === 'myst') return S({text:'Test the jar until you know what is in it.', reqs:[{k:'myst'}]});
   return f(k);
 })(expStepOfKind);
+if(!SHELF.labs) TC_KINDS.splice(TC_KINDS.findIndex(x=>x[0] === 'myst'), 1);
 const tcChips = st => (st.reqs||[]).map(q=>({pred:'predict', safe:'safety', myst:'mystery', build:'build '+q.g, made:'make '+q.g, gone:'use up '+q.g, temp:'temperature', select:'find '+q.g, show:'labels', time:'watch', num:q.v ? 'own numbers' : 'number', mc:'question', text:'writing', lab:'lab: '+(LAB_NAME[q.g]||'')})[q.k]||q.k);
 const tcChipHTML = st => { const c = tcChips(st); return c.length ? '<span class="tc-chips">'+c.map(t=>'<i>'+escH(t)+'</i>').join('')+'</span>' : ''; };
 const tcTake = (t, i, go) => '<ol class="tc-take">'+t.steps.map((st, j)=>'<li><div><span>'+escH(st.text)+'</span>'+tcChipHTML(st)+'</div><button type="button" class="ghost-btn" data-tc="take:'+i+':'+j+'">'+go+'</button></li>').join('')+'</ol>';
@@ -19038,7 +19127,7 @@ function finderInit(){
   const f = el('finder'); if(!f) return;
   el('helpBtn').onclick = openFinder; el('closeFinder').onclick = closeFinder;
   /* the slash key opens it from anywhere, as long as nothing is being typed */
-  document.addEventListener('keydown', ev=>{ if(ev.key === '/' && !ev.metaKey && !ev.ctrlKey && !ev.altKey && el('finder').hidden && !/INPUT|TEXTAREA|SELECT/.test((ev.target||{}).tagName||'') && !(ev.target||{}).isContentEditable){ ev.preventDefault(); openFinder(); } });
+  document.addEventListener('keydown', ev=>{ if(false && ev.key === '/' && !ev.metaKey && !ev.ctrlKey && !ev.altKey && el('finder').hidden && !/INPUT|TEXTAREA|SELECT/.test((ev.target||{}).tagName||'') && !(ev.target||{}).isContentEditable){ ev.preventDefault(); openFinder(); } });
   el('finderQ').oninput = ()=>{ FIND.cur = 0; finderRender(); };
   f.addEventListener('click', ev=>{ const b = ev.target.closest('[data-fd]'); if(b){ finderGo(+b.dataset.fd); return; } if(ev.target === f) closeFinder(); });
   f.addEventListener('keydown', ev=>{ ev.stopPropagation();
@@ -19055,14 +19144,15 @@ const WALK = { on:false, i:0, steps:[
   {q:()=>document.querySelector('#left3d .l3-table'), t:'Every element', d:'Click an element, then click the bench to drop an atom. Put atoms near each other and they bond according to their valence: no rules to type in.'},
   {q:()=>document.querySelector('#left3d .l3-build'), t:'Build by name', d:'Type a name or formula, such as caffeine, aspirin or H2SO4, and press Build. More than 22,000 molecules are in the library behind this box.'},
   {q:()=>el('l3Temp') && el('l3Temp').closest('.slider'), t:'Temperature', d:'Slide to heat or cool the bench. Liquids boil, gases condense and reactions speed up, because the molecules really do move faster.'},
-  {q:()=>document.querySelector('#left3d details[data-sec="show"]'), t:'Show on the molecules', d:'Switch on dipole arrows, partial charges, shapes and angles, lone pairs and hydrogen bonds. Each switch says what it draws.'},
+  {q:()=>document.querySelector('#l3bar [data-l3="menu-disp"]'), t:'View & labels', d:'Switch on dipole arrows, charges, shapes and angles, lone pairs and names.'},
   {q:()=>document.querySelector('#left3d details[data-sec="rx"] summary'), t:'Ready-made reactions', d:'Open this for one-click reactions: acid and base, a metal in acid, precipitation, combustion and more. The sections below it hold air samples, common molecules, crystals and equipment.'},
-  {q:()=>el('l3tools'), t:'Tools', d:'Move, bond, break, delete, add hydrogens, heat and cool. More tools opens the rest: measure, add or take electrons, shine light, an electric field. Hover over any tool for what it does and its key.'},
+  {q:()=>el('l3tools'), t:'Tools', d:'Move, delete, add hydrogens, heat and cool. More tools opens the rest, such as measuring a bond. Hover over any tool to see what it does.'},
   {q:()=>document.querySelector('.panel.right'), t:'What you are looking at', d:'Click any atom and this panel names the molecule and gives its shape, bond angles, polarity and the forces holding it to its neighbours.'},
-  {q:()=>el('helpBtn'), t:'How do I\u2026?', d:'Lost? Click here and type what you want, such as dipole, heat or measure an angle. It finds the feature, switches it on and shows you where it lives.'},
-  {q:()=>el('showBtn'), t:'Showcase', d:'One-click demonstrations with a short explanation each: molecule shapes, polarity, why water boils at 100 °C, golden rain, chain reactions.'},
-  {q:()=>[el('courseBtn'), el('teachBtn')], t:'For lessons', d:'Course is thirteen units of chemistry with tasks on the bench and questions. Teach lets a teacher build an experiment in steps and send it to a class as one link. Analyse and Learn mode are under More.'},
-  {t:'That is the tour', d:'Pick somewhere to start. You can replay this tour at any time from the welcome card, which opens from the Showcase.', last:true}
+  {q:()=>el('makeBtn'), t:'Make your own experiment', d:'Pick any substances, say how much of each, and press React.'},
+  {q:()=>[el('labBtn'), el('showBtn')], t:'Experiments and Explore', d:'Experiments are ready-made labs where you measure something. Explore shows what this lab can do, and why it works.'},
+  {q:()=>[el('teachBtn'), el('recBtn')], t:'Class and Record', d:'Class is for students and teachers, and it is where you share a bench. Record saves what is happening as a video.'},
+  {q:()=>el('moreBtn'), t:'Forgotten something?', d:'Open More and press \u201cRedo the tutorial\u201d to see this again.'},
+  {t:'That is the tutorial', d:'Pick somewhere to start. You can redo this tutorial any time from More.', last:true}
 ]};
 function walkRect(st){
   let t = null; try{ t = st.q ? st.q() : null; }catch(e){}
@@ -22508,7 +22598,7 @@ const LESSONS = {
      check:()=>onBench(['Na','Cl'])},
     {t:'Sodium sits at 0.93 and chlorine at 3.16, so the gap is 2.23 — well past the 1.7 mark. Chlorine does not share; it takes.',
      task:'Let them meet and form an ionic bond',
-     hint:'Drag one onto the other, or use the bond tool.',
+     hint:'Drag one onto the other.',
      check:()=>bondTypeOn('ionic')},
     {t:'Look at the shells. Sodium lost one and dropped a whole layer; chlorine gained one and filled up. What holds them now is plain electrostatic attraction.',
      task:'Now clear the bench and put two chlorine atoms down',
@@ -28139,7 +28229,7 @@ function l3Nuclear(dt){
    A burner under the floor and a condenser across the top set up a hot bottom and a
    cold top, which is all a distillation is. The three meters only read: temperature at
    three heights, the mass of everything on the bench, and a rough pH. */
-const L3_GEAR = ['anode','cathode','lamp'];
+const L3_GEAR = ['anode','cathode'].concat(SHELF.light ? ['lamp'] : []);
 const L3_GEAR_NOTE = {lamp:'Shines light of a wavelength you choose; only molecules that absorb that colour are affected', burner:'Heats whatever is near the floor of the box', condenser:'Chills whatever reaches the top of the box', thermo:'Reads the temperature at the top, middle and bottom',
   balance:'Weighs everything on the bench', phmeter:'Estimates pH from the hydronium and hydroxide ions in the water', anode:'The positive plate, on the left wall', cathode:'The negative plate, on the right wall', lamp:'Shines light of a wavelength you choose'};
 const L3_GEAR_SAY = {
@@ -29439,7 +29529,7 @@ function l3ShowSet(k, v){
   dirty = true;
 }
 const L3_SEC_HINT = {show:'arrows, charges, shapes and labels', rx:'ready-made reactions to watch', air:'a sample of real air', mol:'common molecules and the library',
-  vault:'compounds you have kept', crys:'salt crystals and metal lattices', box:'box size, piston and pressure', gear:'two electrodes and a lamp', nuc:'isotopes, decay and fission', more:'box and pressure, air, crystals and metals, nuclear'};
+  vault:'compounds you have kept', crys:'salt crystals and metal lattices', box:'box size, piston and pressure', gear:'a positive and a negative plate', nuc:'isotopes, decay and fission', more:'box and pressure, air, crystals and metals, nuclear'};
 try{ const tm = localStorage.getItem('bondingbench.l3table'); if(tm === 'common' || tm === 'all') L3.tmode = tm; }catch(e){}
 /* dragging the panel narrower or wider swaps the table over, unless a view has been chosen */
 function l3TableAuto(){ try{ if(!L3.on || L3.tmode) return; const h = el('left3d'), w = h && h.clientWidth; if(w && (w < 300) !== !!L3._tnarrow) renderLeft3D(); }catch(e){} }
@@ -29494,15 +29584,10 @@ function renderLeft3D(){
     '<div class="l3-build" style="margin-top:10px"><input id="l3Formula" type="text" placeholder="Build: caffeine, H2SO4, H+, SO4 2-…" spellcheck="false" autocomplete="off"><button type="button" data-l3build="1">Build</button><button type="button" class="ghost-sm" data-l3undo="1" title="Undo (Ctrl/Cmd + Z)">Undo</button></div>'+
     '<div class="slider" style="margin-top:14px"><label>Temperature</label><span class="val" id="l3TempVal">'+kelvin()+' K \u00b7 '+(kelvin()-273)+' \u00b0C</span>'+
       '<input type="range" class="temp-range" id="l3Temp" min="'+T_MIN+'" max="'+T_MAX+'" value="'+P.temp+'"></div>'+
-    '<details class="l3-sec l3-show" data-sec="show"'+(open.show === 0 ? '' : ' open')+'><summary title="'+L3_SEC_HINT.show+'"><span class="sec-t">Show on the molecules</span></summary><div class="l3-sec-in">'+
-      (()=>{ const first = ['dip','q','ionq','shape','lp'], sw = ([k, t, d, get])=>'<button type="button" class="switch'+(get() ? ' on' : '')+'" role="switch" aria-checked="'+!!get()+'" data-l3show="'+k+'" title="'+d+'"><span>'+t+'</span><span class="track"></span></button>';
-        const main = L3_SHOWS.filter(x=>first.includes(x[0]) || L3.showMore), rest = L3_SHOWS.filter(x=>!first.includes(x[0]));
-        return main.map(sw).join('')+(L3.showMore ? '<button type="button" class="l3-show-more" data-l3showmore="1">Fewer labels \u25b4</button>' : '<button type="button" class="l3-show-more" data-l3showmore="1">More labels: '+rest.length+' more ('+rest.filter(x=>x[3]()).length+' on) \u25be</button>'); })()+
-    '</div></details>'+
     sec('mol', 'Molecules', '<div class="l3-pres">'+Object.keys(L3_PRESETS).map(k=>'<button type="button" data-l3pre="'+k+'">'+k+'</button>').join('')+'</div>'+
       '<div class="btn-row" style="margin-top:8px"><button class="ghost-btn" type="button" data-l3lib="1">Molecule library</button><button class="ghost-btn" type="button" data-l3poly="1">Polymerise the alkenes</button></div>', Object.keys(L3_PRESETS).length)+
     sec('rx', 'Reactions', '<button type="button" class="mx-open" data-l3mix="1">Mix your own: choose molecules and amounts \u2192</button>'+rx, SCENES.length)+
-    sec('gear', 'Equipment', '<div class="l3-gear-add">'+gearRow+'</div>'+cards+(L3.gear.length ? '' : '<p class="vault-tip">Two electrodes and a lamp.</p>'), L3.gear.length || '')+
+    sec('gear', 'Equipment', '<div class="l3-gear-add">'+gearRow+'</div>'+cards+(L3.gear.length ? '' : '<p class="vault-tip">A positive and a negative plate.</p>'), L3.gear.length || '')+
     sec('more', 'More to try', ''+
       sub('Box and pressure', '<div class="l3-pres">'+
       [['Small',540],['Medium',820],['Large',1150],['Huge',2000],['Giant',3500]].map(([l,bx])=>'<button type="button" data-l3box="'+bx+'"'+(L3.boxTo===bx?' style="background:var(--ink);color:#fff"':'')+'>'+l+'</button>').join('')+'</div>'+
@@ -29602,7 +29687,7 @@ function l3PanelMode(on){
 }
 /* ---------- the tool rail for the 3D bench ----------
    The same tools as the flat bench where they make sense in three dimensions. */
-const L3_TOOLS = ['move','bond','break','remove','addh','eplus','eminus','copy','pin','spark','cool','measure','focus','photon','field','neutron'];
+const L3_TOOLS = ['move','remove','addh','spark','cool','measure','eplus','eminus','copy','pin','focus','field','neutron'].concat(SHELF.light ? ['photon'] : []);
 const L3_SVG = {
   addh:'<circle cx="5.2" cy="8.6" r="3.4"/><path d="M8.2 6.8l2.2-1.6"/><circle cx="11.6" cy="4.2" r="1.6"/>',
   eplus:'<circle cx="7.5" cy="7.5" r="5.2"/><path d="M5 7.5h5M7.5 5v5"/>',
@@ -29618,13 +29703,19 @@ const L3_TIPS = {focus:'Fade everything but one molecule: click it; click empty 
   copy:'Copy a whole molecule: click any atom in it', pin:'Pin an atom in place: click it, click again to free it', cool:'Take energy away where you click (click empty space to cool everything)',
   move:'Move atoms, turn the view', bond:'Force a bond: click two atoms', break:'Break a bond: click it',
   remove:'Remove an atom: click it; double-click to remove its whole molecule', spark:'Add energy where you click', measure:'Measure: two atoms for a distance, three for an angle',
-  photon:'Shine light at an atom, at the lamp\u2019s wavelength: it acts only if that molecule absorbs that colour', field:'Electric field: drag its direction; click, or press 8 again, to switch it off',
+  photon:'Shine light at an atom, at the lamp\u2019s wavelength: it acts only if that molecule absorbs that colour', field:'Electric field: drag its direction; choose the tool again to switch it off',
   neutron:'Fire a neutron at an atom', catalyst:'Catalyst patch: click to place, click it again to lift'};
 /* the rail in groups; the specialist tools fold away under More tools */
-const L3_TOOL_GROUPS = [['Build', ['move','bond','break','remove','addh']], ['Energy', ['spark','cool']],
-  ['More', ['copy','eplus','eminus','measure','focus','pin','photon','field','neutron']]];
-const L3_TOOLS_MORE = ['copy','eplus','eminus','measure','focus','pin','photon','field','neutron'];
+const L3_TOOL_GROUPS = [['Build', ['move','remove','addh']], ['Energy', ['spark','cool']],
+  ['More', ['copy','eplus','eminus','measure','focus','pin','field','neutron'].concat(SHELF.light ? ['photon'] : [])]];
+const L3_TOOLS_MORE = L3_TOOL_GROUPS[2][1];
 try{ L3.toolsMore = localStorage.getItem('bondingbench.toolsmore') === '1'; }catch(e){}
+/* Clear sits by itself in the top right corner of the view, away from everything else */
+function l3ClearBtn(){
+  const host = el('lab3d'); if(!host || el('l3ClearTop')) return; const b = document.createElement('button'); b.type = 'button'; b.id = 'l3ClearTop'; b.className = 'l3-cleartop'; b.title = 'Clear everything off the bench (Undo brings it back)';
+  b.innerHTML = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4"/></svg>Clear';
+  b.onclick = ()=>{ if(!L3.atoms.length){ say('The bench is already empty.', 'bench'); return; } L3.menu = null; l3Push(); l3Clear(); l3Build(); say('Bench cleared. Undo (\u2318Z / Ctrl+Z) brings it all back.', 'bench'); }; host.appendChild(b);
+}
 function l3BuildTools(){
   const wrap = el('l3tools'); if(!wrap) return;
   const more = !!L3.toolsMore || L3_TOOLS_MORE.includes(L3.tool) || (typeof CRS !== 'undefined' && CRS.on) || (typeof LEARN !== 'undefined' && LEARN.on) || (typeof EXP !== 'undefined' && EXP.on);
@@ -29885,34 +29976,20 @@ function l3Build(){
   const bar = el('l3bar');
   /* the elements, molecules and equipment live in the left panel; the bar keeps the view controls */
   /* one row: the display settings and the odd jobs each fold into a menu */
-  const tg = (k, on, label) => '<button type="button" class="l3-tog'+(on ? ' on' : '')+'" data-l3="'+k+'"><i></i>'+label+'</button>';
-  const dispMenu = L3.menu === 'disp' ? '<div class="l3-pop" data-pop="disp">'+
-      '<span class="eyebrow">Style</span><div class="l3-seg">'+Object.keys(L3_VIEWS).map(k=>'<button type="button" data-l3view="'+k+'"'+((L3.view||'ball') === k ? ' class="on"' : '')+'>'+L3_VIEWS[k]+'</button>').join('')+'</div>'+
-      '<span class="eyebrow">Show</span>'+
-      tg('q', L3.showQ, 'δ charges')+tg('ionq', !L3.hideIonQ, 'Ion charges')+tg('lp', L3.showLP, 'Lone pairs')+tg('names', L3.names, 'Atom names')+tg('molnames', SHOW.molnames, 'Molecule names')+tg('shape', L3.showShape, 'Shapes & angles')+tg('dip', L3.showDip, 'Dipole arrows')+tg('groups', L3.showGroups, 'Functional groups')+tg('ox', L3.showOx, 'Oxidation numbers')+tg('hyb', L3.showHyb, 'Hybridisation')+tg('blen', L3.showBL, 'Bond lengths')+tg('scale', L3.showScale, 'Scale bar')+tg('hb', !L3.hideHB, 'Hydrogen bonds')+
-    '</div>' : '';
-  const moreMenu = L3.menu === 'more' ? '<div class="l3-pop right" data-pop="more">'+
-      '<button type="button" class="l3-item" data-l3="water">Add 12 waters</button>'+
-      '<button type="button" class="l3-item" data-l3="fit">Fit everything in view <kbd>F</kbd></button>'+
-      '<button type="button" class="l3-item" data-l3="keys">Keyboard shortcuts <kbd>?</kbd></button>'+
-      '<button type="button" class="l3-item" data-l3="snap">Save a snapshot</button>'+
-      '<button type="button" class="l3-item" data-bt="clip">'+(CLIP.rec ? 'Stop recording' : 'Record a clip')+'</button>'+
-      '<button type="button" class="l3-item" data-bt="safe">Safety in a real lab</button>'+
-      '<button type="button" class="l3-item" data-bt="report">Write a report</button>'+
-      '<button type="button" class="l3-item" data-l3="present">Present full screen</button>'+
-      '<button type="button" class="l3-item" data-l3="spin">'+(L3.spin ? 'Stop turning' : 'Turn the view slowly')+'</button>'+
-      '<button type="button" class="l3-item danger" data-l3="clear">Clear the 3D bench</button>'+
-    '</div>' : '';
+  const VL = [['Charge and polarity', ['dip','q','ionq','ox']], ['Shape', ['shape','hyb','blen']], ['Electrons and attractions', ['lp','hb']], ['Names', ['molnames','names','groups','scale']]];
+  const dispMenu = L3.menu === 'disp' ? '<div class="l3-pop vl" data-pop="disp"><span class="eyebrow">Style</span><div class="l3-seg">'+Object.keys(L3_VIEWS).map(k=>'<button type="button" data-l3view="'+k+'"'+((L3.view||'ball') === k ? ' class="on"' : '')+'>'+L3_VIEWS[k]+'</button>').join('')+'</div>'+
+      '<div class="vl-g">'+VL.map(([h, ks])=>'<div><span class="eyebrow">'+h+'</span>'+ks.map(k=>{ const [, t, d, get] = L3_SHOWS.find(x=>x[0] === k), on = !!get(); return '<button type="button" class="l3-tog'+(on ? ' on' : '')+'" role="switch" aria-checked="'+on+'" data-l3="'+k+'" data-l3show="'+k+'" title="'+d+'"><i></i><span>'+t+'</span></button>'; }).join('')+'</div>').join('')+'</div></div>' : '';
   bar.innerHTML = 
     '<span class="l3-dd"><button type="button" data-l3="menu-disp" class="'+(L3.menu === 'disp' ? 'open' : '')+'" aria-expanded="'+(L3.menu === 'disp')+'">View &amp; labels ▾</button>'+dispMenu+'</span>'+
     '<button type="button" class="l3-step'+(STEP.on ? ' on' : '')+'" data-steptoggle="1" title="Slow reactions down and stop after each step">'+(STEP.on ? 'Stepping ✓' : 'Step through')+'</button>'+
     '<button type="button" class="l3-mix'+(L3.mix ? ' on' : '')+(L3.mix && l3StirS() > 1.4 ? ' vig' : '')+'" data-l3="mix" title="Stir the box so new partners meet. Click to go: off, gentle, vigorous, off. Adds no heat. (M)">'+(!L3.mix ? 'Stir' : L3.mixPow === 'custom' ? '<i class="l3-mix-spin">⟳</i> Stirring \u00d7'+(+l3StirS().toFixed(1)) : L3.mixPow === 'vigorous' ? '<i class="l3-mix-spin">⟳</i> Stirring hard' : '<i class="l3-mix-spin">⟳</i> Stirring')+'</button>'+
-    '<button type="button" class="l3-step'+(BKR.on ? ' on' : '')+'" data-bt="beaker" aria-pressed="'+BKR.on+'" title="What this would look like in a real beaker">Beaker</button>'+
+    (SHELF.beaker ? '<button type="button" class="l3-step'+(BKR.on ? ' on' : '')+'" data-bt="beaker" aria-pressed="'+BKR.on+'" title="What this would look like in a real beaker">Beaker</button>' : '')+
+    '<button type="button" class="l3-water" data-l3="water5" title="Add five water molecules">+ 5 waters</button>'+
     '<label class="l3-speed" title="How fast time runs on the 3D bench: 0.1x (slow motion) to 3x. Double-click for 1x.">Speed'+
       '<input type="range" id="l3Speed" min="-1" max="0.477" step="0.01" value="'+Math.log10(L3.speed||1).toFixed(2)+'">'+
-      '<b id="l3SpeedVal">'+l3SpeedText()+'</b></label>'+
-    '<button type="button" class="l3-clear" data-l3="clearnow" title="Clear everything off the bench (Undo brings it back)" aria-label="Clear the bench"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4"/></svg>Clear</button>'+
-    '<span class="l3-dd"><button type="button" data-l3="menu-more" class="l3-more'+(L3.menu === 'more' ? ' open' : '')+'" title="More" aria-label="More">⋯</button>'+moreMenu+'</span>';
+      '<b id="l3SpeedVal">'+l3SpeedText()+'</b></label>';
+  l3ClearBtn();
+  { const pop = bar.querySelector('.l3-pop'); if(pop && pop.getBoundingClientRect && window.innerWidth <= 1000){ const r = bar.getBoundingClientRect(); pop.style.position = 'fixed'; pop.style.left = Math.max(12, Math.round(r.left))+'px'; pop.style.top = Math.round(r.top + 44)+'px'; pop.style.animation = 'none'; pop.style.overflow = 'auto'; const want = r.top + 46, off = pop.getBoundingClientRect().top - want; pop.style.top = Math.round(r.top + 44 - off)+'px'; pop.style.maxHeight = Math.max(200, Math.round(Math.min(window.innerHeight, el('lab3d').getBoundingClientRect().bottom) - want - 10))+'px'; } }
   if(!l3Build._outside){ l3Build._outside = true;
     document.addEventListener('pointerdown', ev=>{ if(L3.menu && !ev.target.closest('.l3-dd')){ L3.menu = null; l3Build(); } }); }
   const spIn = el('l3Speed');
@@ -29927,6 +30004,7 @@ function l3Build(){
     else if(b.dataset.l3 === 'exit') set3D(false);
     else if(b.dataset.l3 === 'send2d') sendTo2D();
     else if(b.dataset.l3 === 'clear'){ L3.menu = null; l3Clear(); l3Build(); }
+    else if(b.dataset.l3 === 'water5'){ if(L3.atoms.length > 2400){ say('The bench is nearly full.', 'bench'); return; } l3Push(); l3Bulk([['water', 5]], true); say('Added five waters.', 'bench'); }
     else if(b.dataset.l3 === 'clearnow'){ if(!L3.atoms.length){ say('The bench is already empty.', 'bench'); return; } L3.menu = null; l3Push(); l3Clear(); l3Build(); say('Bench cleared. Undo (\u2318Z / Ctrl+Z) brings it all back.', 'bench'); }
     else if(b.dataset.l3 === 'mix') l3StirCycle();
     else if(b.dataset.l3 === 'q'){ l3ShowSet('q'); }
@@ -30655,8 +30733,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 233;
+const VERSION = 234;
 const CHANGELOG = [
+  [234, 'A much simpler site. The top bar is now Make your own experiment, Experiments, Explore, Class, Record and More. The browser\u2019s Back button goes to the screen you were on before. Labels all live in View & labels, Clear has its own corner, and + 5 waters is on the toolbar. The course, spectra, beaker view, Bond and Break tools and several unfinished experiments are gone while the rest is made better.'],
   [233, 'Labs, redesigned: every experiment is a tile in a short grouped list, the escape room is there too, and the last lab you used is one tap away. Every lab now has the same header, with a way back and a way to close it.'],
   [232, 'Fixes from a full check. Reactions now happen: molecules start close together and find the partners they really react with. The box you pick in Mix and react no longer changes every other lab. Cold packs get cold and hot packs get hot. Vinegar fizzes on baking soda, chlorine pushes out bromine, limewater turns milky and solids form. Clicking atoms in any order builds the molecule you mean. Salts, metals and everyday names are read correctly. Gas laws waits for a steady reading.'],
   [231, 'New lessons, each built around a real question: battery building, a suspicious sweet, why fridges work and more. A lesson can now send you into a lab and ask about your own results. Teacher tools are simpler: your lessons come first, you can take any single step from an example, and the editor opens one step at a time.'],
