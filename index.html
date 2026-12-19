@@ -18268,21 +18268,14 @@ function rateBench(){
   try{ showEmpty3D(A.T + 273, A.rx === 'mg' ? 700 : 420);
     if(A.rx === 'mg'){
       const q = 316, cube = (n, c)=>{ const P = []; for(let i=0;i<n[0];i++) for(let j=0;j<n[1];j++) for(let k=0;k<n[2];k++) P.push([c[0] + (i - (n[0]-1)/2)*q, c[1] + (j - (n[1]-1)/2)*q, c[2] + (k - (n[2]-1)/2)*q]); return P; };
-      const pts = A.f === 'ribbon' ? cube([3, 2, 2], [0, 0, 0]) : A.f === 'turn' ? [].concat(...[[-60, -330, 0], [60, 330, 0]].map(c=>cube([3, 1, 2], c))) : [].concat(...[[-330, -340, -300], [330, -340, 300], [-330, 340, 300], [330, 340, -300], [0, 0, 400], [0, 0, -400]].map(c=>cube([2, 1, 1], c)));
+      const pts = A.f === 'ribbon' ? cube([2, 2, 2], [0, 0, 0]) : A.f === 'turn' ? [].concat(...[[-60, -330, 0], [60, 330, 0]].map(c=>cube([2, 1, 2], c))) : [-1, 1].flatMap(x=>[-1, 1].flatMap(y=>[-1, 1].map(z=>[x*340, y*340, z*340])));
       const mg = pts.map(p=>{ const a = l3Add('Mg', p[0], p[1], p[2]); a.site = {x:a.x, y:a.y, z:a.z}; a.cool = 1; return a; });
+      /* acid enough for every atom of the metal (two each) and some over, all there from the start: nothing is taken away or put in during a run */
       /* each into the emptiest spot left, so nothing starts pressed against anything else */
-      for(let i=0;i<Math.round(A.c*12);i++){ l3BuildAny('[OH3+]'); l3BuildAny('[Cl-]'); } for(let i=0;i<26;i++) l3BuildAny('water');
-      A.nMg = mg.length; L3.rateHit = true; A.hits = 0; A.reacted = 0; A.want = 0; A.wait = 0; A.gone = [];
+      for(let i=0;i<Math.round(A.c*18);i++){ l3BuildAny('[OH3+]'); l3BuildAny('[Cl-]'); } for(let i=0;i<26;i++) l3BuildAny('water');
+      A.nMg = mg.length; L3.rateHit = true; A.hits = 0; A.reacted = 0; A.want = 0; A.wait = 0;
     } else { l3Bulk([['water', 30]], true); for(let i=0;i<Math.round(A.c*66);i++) l3BuildAny('OO'); if(A.f === 'ki') for(let i=0;i<2;i++){ l3BuildAny('[K+]'); l3BuildAny('[I-]'); } labCloseIn([['water', 44]], 90); }
     try{ l3MixToggle(true); }catch(e){} renderLeft3D(); l3Build(); l3FitView(true); }catch(e){ console.error(e); } finally{ L3.quiet--; LAB._in = was; }
-}
-/* The bench is a close-up of a beaker with far more acid in it. A dissolved magnesium ion drifts off into the
-   rest, and fresh acid takes its place: two waters away from the metal become two hydroniums, charge for charge. */
-function rateFresh(){
-  const A = LAB.rt, t = L3.simT||0; if(!A.gone || !A.gone.length || t - A.gone[0][0] < 1.2) return; const id = A.gone.shift()[1], m = l3Find(id), sites = L3.atoms.filter(a=>a.site); if(!m || m.ion !== 2) return;
-  const far = l3Molecules().filter(u=>u.length === 3 && /^H2O\|0$/.test(mixKey(u)) && !u.some(a=>l3Bonds(a).some(b=>b.type !== 'covalent'))).map(u=>[sites.length ? Math.min(...sites.map(z=>Math.hypot(z.x - u[0].x, z.y - u[0].y, z.z - u[0].z))) : 1, u]).sort((p, q)=>q[0] - p[0]).slice(0, 2).map(z=>z[1]); if(far.length < 2) return;
-  const ids = new Set([id, ...far.flat().map(a=>a.id)]); L3.bonds = L3.bonds.filter(b=>!ids.has(b.a) && !ids.has(b.b)); L3.atoms = L3.atoms.filter(a=>!ids.has(a.id)); L3.bv = (L3.bv||0) + 1; L3.idx = null; if(L3.sel && ids.has(L3.sel.id)) L3.sel = null;
-  L3.quiet = (L3.quiet||0) + 1; const was = LAB._in; LAB._in = true; try{ l3BuildAny('[OH3+]'); l3BuildAny('[OH3+]'); }catch(e){} finally{ L3.quiet--; LAB._in = was; }
 }
 /* an acid hydrogen near a magnesium atom: is it a hit, and is it one of those that react? */
 function rateHit(m, x, d){
@@ -18291,7 +18284,7 @@ function rateHit(m, x, d){
   if(d > reach) return false;
   if(x._hitT == null || t - x._hitT > 1.2){ x._hitT = t; if(A.run){ A.hits++; if(!due) (L3.hitFx = L3.hitFx || []).push({x:(m.x + x.x)/2, y:(m.y + x.y)/2, z:(m.z + x.z)/2, t:performance.now()}); } }
   if(!due) return false;
-  A.reacted++; A.wait = 0; m.site = null; A.gone.push([t, m.id]); (L3.hitFx = L3.hitFx || []).push({x:m.x, y:m.y, z:m.z, t:performance.now(), go:true}); return true;
+  A.reacted++; A.wait = 0; m.site = null; (L3.hitFx = L3.hitFx || []).push({x:m.x, y:m.y, z:m.z, t:performance.now(), go:true}); return true;
 }
 /* cubic centimetres a second, when V has been collected */
 function rateNow(r, V){
@@ -18311,7 +18304,7 @@ function rateTick(){
     if(r.V >= r.Vm*0.997 || r.t >= 900){ r.done = true; r.pts.push([+r.t.toFixed(2), r.V]); } }
   /* peroxide: the same share of the molecules on the bench has broken down */
   if(r.rx === 'per'){ const tot = Math.floor(Math.round(r.c*66)/2), want = Math.floor(tot*r.V/r.Vm + 0.02); if(A.conv < want){ A.conv++; rateSwap(); } }
-  if(r.rx === 'mg'){ rateFresh(); A.want = Math.min(A.nMg||0, Math.floor((A.nMg||0)*r.V/r.Vm + 0.05)); A.wait = A.reacted < A.want ? (A.wait||0) + d : 0; const h = el('rtH'), q = el('rtR'); if(h) h.textContent = A.hits; if(q) q.textContent = A.reacted; }
+  if(r.rx === 'mg'){ A.want = Math.min(A.nMg||0, Math.floor((A.nMg||0)*r.V/r.Vm + 0.05)); A.wait = A.reacted < A.want ? (A.wait||0) + d : 0; const h = el('rtH'), q = el('rtR'); if(h) h.textContent = A.hits; if(q) q.textContent = A.reacted; }
   const v = el('rtV'), t = el('rtT'); if(v) v.textContent = r.V.toFixed(1)+' cm\u00b3'; if(t) t.textContent = Math.floor(r.t)+' s';
   if(r.done){ A.run = null; A.at = Math.min(A.at, Math.round(r.t)); sfx('turn'); if(!A.free) rateGuideEnd(r); labRender(); } else labDraw();
 }
@@ -18383,7 +18376,7 @@ function rateGuide(c){
   c.hidden = false; c.innerHTML = '<div class="gm-top"><span>Lab \u00b7 rates of reaction</span><button type="button" data-lb="menu">Labs \u2039</button></div><div class="gl">'+guideDots(4, at)+
     (st === 'ask' ? '<h3>What makes a reaction go faster?</h3><p>Magnesium fizzes in acid and gives off hydrogen. The quicker the gas comes, the faster the reaction.</p>'+guideAsk('Your guess: which of these speeds it up most?', Object.entries(RATE_WAYS).map(([k, w])=>[k, w[0], w[1]]), 'data-rt')
     : st === 'ready' ? '<h3>First, a run to compare with</h3><p>One strip of magnesium, in acid at 20 \u00b0C. Watch the metal on the bench.</p><button type="button" class="mx-big" data-rt="way:">Start the reaction</button>'
-    : st === 'run' ? '<h3>'+(G.way ? RATE_WAYS[G.way][0] : 'The first run')+'</h3><p>Grey rings are hits that bounce off. Orange rings are hits that react.</p>'+live+read
+    : st === 'run' ? '<h3>'+(G.way ? RATE_WAYS[G.way][0] : 'The first run')+'</h3><p>Grey rings are hits that bounce off. Orange rings are hits that react: that magnesium shrinks into a dissolved ion, marked 2+.</p>'+live+read
     : st === 'pick' ? '<h3>'+(G.last ? RATE_WAYS[G.last][0]+': '+X(G.res[G.last])+' the speed' : 'Now change one thing')+'</h3><p>'+(G.last ? RATE_WAYS[G.last][3] : 'Keep everything else the same, so you know what made the difference.')+'</p>'+(G.last ? read : '')+'<div class="gl-opts">'+Object.entries(RATE_WAYS).map(([k, w])=>'<button type="button" data-rt="way:'+k+'"'+(G.res[k] ? ' class="did"' : '')+'><b>'+w[0]+'</b><i>'+(G.res[k] ? X(G.res[k]) : w[1])+'</i></button>').join('')+'</div>'
     : '<h3>'+RATE_WAYS[best[0]][0]+' won, at '+X(best[1])+'</h3><p>'+(G.guess === best[0] ? 'You guessed it.' : 'You guessed '+RATE_WAYS[G.guess][0].toLowerCase()+', which came out at '+X(G.res[G.guess])+'.')+'</p>'+read+'<ul class="gl-why">'+Object.entries(RATE_WAYS).map(([k, w])=>'<li><b>'+w[0]+' <i>'+X(G.res[k])+'</i></b>'+w[3]+'</li>').join('')+'</ul><p class="gl-sum">A reaction goes faster when there are <b>more hits</b>, or when <b>more of the hits are hard enough</b>.</p><button type="button" class="mx-big" data-rt="free">Change more things</button><button type="button" class="mx-small" data-rt="restart">\u21ba Start again</button>')+
     (st === 'ask' ? '<button type="button" class="mx-small" data-rt="free">Skip to the full lab</button>' : st === 'done' || st === 'pick' && G.last ? '<p class="gl-fine">The gas is worked out from the rate equation for 0.08 g of magnesium. The bench shows a few of its atoms, slowed down.</p>' : '')+'</div>';
@@ -23511,7 +23504,7 @@ const PYY = {H:[32,32,32], B:[85,78,73], C:[75,67,60], N:[71,60,54], O:[63,57,53
 /* lone pairs: what the valence electrons leave after bonds and charge, less any pair already lent to a metal ion */
 const l3Lone = a => Math.max(0, Math.floor((l3Valence(EL[a.e]) - l3UsedLP(a) - (a.ion||0) - (a.fq||0))/2) - l3Bonds(a).filter(b=>b.type === 'dative' && b.dat === a.id).length);
 const l3UsedLP = a => l3Bonds(a).filter(b=>b.type !== 'dative').reduce((t,b)=>t+b.order, 0);
-function l3SetIon(a, z){ a.ion = z; a.charge = z + (a.fq||0); L3.bv = (L3.bv||0) + 1; }
+function l3SetIon(a, z){ if(a._seen && (a.ion||0) !== z && EL[a.e].z > 1 && !a._ct) a._ct = {t:performance.now(), ion:a.ion||0}; a.ion = z; a.charge = z + (a.fq||0); L3.bv = (L3.bv||0) + 1; }
 /* a formal charge on an atom that stays bonded, as in NH4+, H3O+, OH-, BF4- */
 function l3SetFq(a, z){ a.fq = z; a.charge = (a.ion||0) + z; L3.bv = (L3.bv||0) + 1; L3.dirty = true; }
 const l3Metal = a => { const e = EL[a.e]; if(e._metal === undefined) e._metal = !!isMetal(e); return e._metal && !a.ion; };
@@ -24054,13 +24047,13 @@ function l3Redox(dt){
         /* in water, a metal that gives two electrons takes two protons at once when two are in reach:
            Zn + 2H+ -> Zn2+ + H2, straight to hydrogen gas. One at a time left Zn+ and a stray H atom,
            which wandered off and stuck to a hydrogen sulfate ion */
-        let x2 = null, y2 = null;
+        let x2 = null, y2 = null, d2 = 1e9;
         if(reach && capOf(m) - (m.ion||0) >= 2) for(const z of A){
           if(z === x || EL[z.e].sym !== 'H') continue; const zb = l3Bonds(z).filter(b=>b.type === 'covalent'); if(zb.length !== 1) continue;
           const w = l3Find(l3Other(zb[0], z.id)); if(!w || w === y || !(((w.fq||0) > 0 && EL[w.e].sym === 'O') || ['Cl','Br','I'].includes(EL[w.e].sym) || (EL[w.e].sym === 'O' && (l3AcidPKa(z, w) ?? 99) <= 2.5))) continue;
           /* the second comes along the water's hydrogen-bond chain (a proton relays far faster than an ion swims):
              a last zinc with one acid beside it and the next 700 pm off never dissolved */
-          if(Math.hypot(z.x-m.x, z.y-m.y, z.z-m.z) > (EL[m.e].rv + 120)*0.95 + reach + 350) continue; x2 = z; y2 = w; break; }
+          const dz = Math.hypot(z.x-m.x, z.y-m.y, z.z-m.z); if(dz > (EL[m.e].rv + 120)*0.95 + reach + 350 || dz >= d2) continue; d2 = dz; x2 = z; y2 = w; }   /* the nearest one */
         if(reach && capOf(m) - (m.ion||0) >= 2 && !x2) continue;   /* wait until two are in reach */
         L3.bonds.splice(L3.bonds.indexOf(hb[0]), 1); L3.bv = (L3.bv||0) + 1;
         L3.bonds = L3.bonds.filter(b=>!(b.type === 'metallic' && (b.a === m.id || b.b === m.id)));
@@ -28728,7 +28721,10 @@ const L3_VIEWS = {ball:'Ball & stick', space:'Space-filling', stick:'Sticks', es
 /* an ion's drawn size on the 3D bench: its ionic radius (radPm, with the sign of its
    charge), an anion softened halfway towards its atom as on the flat bench */
 const l3IonDrawR = a => { const r = radPm({e:a.e, charge:a.ion}), r0 = EL[a.e].rc || 120; return a.ion < 0 ? Math.sqrt(r*r0) : r; };
-const l3R = (a, s) => a.ion > 0 && EL[a.e].z === 1 && L3.view !== 'stick' ? Math.max(6, 14*s)   /* a bare proton: far too small to see at its true size, so drawn as a bright speck */
+/* an atom that gains or loses electrons changes size and, for a metal, colour: it is drawn easing from one to the other, not swapped */
+const ION_MS = 900, l3IonU = a => { if(!a._ct) return 1; const u = (performance.now() - a._ct.t)/ION_MS; if(u >= 1){ a._ct = null; return 1; } return u*u*(3 - 2*u); };
+const l3R = (a, s) => { const r = l3R0(a, s), c = a._ct; if(!c) return r; const u = l3IonU(a); if(u >= 1) return r; const z = a.ion; a.ion = c.ion; const r0 = l3R0(a, s); a.ion = z; return r0 + (r - r0)*u; };
+const l3R0 = (a, s) => a.ion > 0 && EL[a.e].z === 1 && L3.view !== 'stick' ? Math.max(6, 14*s)   /* a bare proton: far too small to see at its true size, so drawn as a bright speck */
                     : L3.view === 'space' ? Math.max(5, EL[a.e].rv*0.92*s)
                     : L3.view === 'stick' || L3.view === 'esp' ? Math.max(2.5, 16*s)
                     : a.ion ? Math.max(4, l3IonDrawR(a)*0.5*s)   /* an ion at its own size: Na+ small, Cl- larger */
@@ -29026,7 +29022,8 @@ function l3Draw(){
       /* the sphere, shading and all, stamped from its sprite (see l3Sprite),
          then the far side's haze and a hot atom's glow laid over it */
       { const sp = l3Sprite(shiny ? l3Look(a) : e.col, r, shiny, r > 9 && L3.view !== 'stick' && !L3.hideLabels ? e.sym : ''), k = r/Math.max(2, Math.round(r));
-        g.drawImage(sp.cv, p.x - sp.half*k, p.y - sp.half*k, sp.half*2*k, sp.half*2*k);
+        g.drawImage(sp.cv, p.x - sp.half*k, p.y - sp.half*k, sp.half*2*k, sp.half*2*k); a._seen = true;
+        if(a._ct && !shiny && !a._ct.ion && isMetal(e)){ const u = l3IonU(a), m = l3Sprite(l3Look(a), r, true, ''), km = r/Math.max(2, Math.round(r)), ga = g.globalAlpha; g.globalAlpha = ga*(1 - u); g.drawImage(m.cv, p.x - m.half*km, p.y - m.half*km, m.half*2*km, m.half*2*km); g.globalAlpha = ga; }
         const fz = fog(p.z);
         if(glowC){ const gc = rgb3(glowC); g.fillStyle = 'rgba('+gc[0]+','+gc[1]+','+gc[2]+','+(0.25 + hotU*0.5).toFixed(3)+')'; g.beginPath(); g.arc(p.x, p.y, r, 0, TAU); g.fill(); }
         if(fz > 0.01){ g.fillStyle = 'rgba(238,240,238,'+fz.toFixed(3)+')'; g.beginPath(); g.arc(p.x, p.y, r, 0, TAU); g.fill(); } }
@@ -31136,8 +31133,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 243;
+const VERSION = 244;
 const CHANGELOG = [
+  [244, 'In Rates of reaction the magnesium no longer disappears: each atom shrinks into a dissolved ion and stays on the bench.'],
   [243, 'Fixed magnesium and acid buzzing in Rates of reaction. Examples, with the copper cycle and other several-step routes, are back on the first screen of Make your own experiment.'],
   [242, 'Atoms that change partners in a reaction now travel there instead of vanishing and reappearing. The Electrodes demonstration pulls ions across calmly instead of catching fire.'],
   [241, 'Fixed molecules bending and warping on the bench, a fault in the last update.'],
@@ -31432,7 +31430,7 @@ l3Step = (f => function(){
   const A = L3.atoms, was = new Map(); for(const x of A) was.set(x, [x.x, x.y, x.z]);
   const r = f.apply(this, arguments), now = performance.now();
   for(const x of L3.atoms){ const w = was.get(x); if(!w) continue; const dx = w[0] - x.x, dy = w[1] - x.y, dz = w[2] - x.z; if(Math.abs(dx) + Math.abs(dy) + Math.abs(dz) < HOP_MIN || Math.hypot(dx, dy, dz) < HOP_MIN) continue;
-    const o = l3HopOff(x, now) || [0, 0, 0], v = [dx + o[0], dy + o[1], dz + o[2]], d = Math.hypot(...v); x._hop = {v, t:now, ms:Math.min(520, 200 + d*0.9)}; }
+    const o = l3HopOff(x, now) || [0, 0, 0], v = [dx + o[0], dy + o[1], dz + o[2]], d = Math.hypot(...v); x._hop = {v, t:now, ms:Math.min(1100, 220 + d*1.2)}; }
   return r;
 })(l3Step);
 function l3HopOff(x, now){ const h = x._hop; if(!h) return null; const u = (now - h.t)/h.ms; if(!(u < 1)){ x._hop = null; return null; } const k = 1 - u*u*(3 - 2*u); return [h.v[0]*k, h.v[1]*k, h.v[2]*k]; }
