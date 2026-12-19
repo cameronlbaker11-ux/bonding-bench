@@ -1,7 +1,7 @@
 /* Bonding Sandbox: lets the installed app open offline.
    Pages are fetched fresh when there is a connection (so updates arrive at once) and
    the last copy is used when there is not. */
-const CACHE = 'bonding-sandbox-v1';
+const CACHE = 'bonding-sandbox-v2';
 const CORE = ['/', '/index.html', '/about.html', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png'];
 
 self.addEventListener('install', e=>{
@@ -17,10 +17,13 @@ self.addEventListener('fetch', e=>{
   const same = url.origin === self.location.origin;
   const font = /fonts\.(googleapis|gstatic)\.com$/.test(url.hostname);
   if(!same && !font) return;
-  e.respondWith(
-    fetch(req).then(res=>{
-      if(res && (res.ok || res.type === 'opaque')){ const copy = res.clone(); caches.open(CACHE).then(c=>c.put(req, copy)); }
-      return res;
-    }).catch(()=>caches.match(req, {ignoreSearch:true}).then(hit=>hit || (req.mode === 'navigate' ? caches.match('/index.html') : undefined)))
-  );
+  const saved = () => caches.match(req, {ignoreSearch:true}).then(hit=>hit || (req.mode === 'navigate' ? caches.match('/index.html') : undefined));
+  const fresh = fetch(req).then(res=>{
+    if(res && (res.ok || res.type === 'opaque')){ const copy = res.clone(); e.waitUntil(caches.open(CACHE).then(c=>c.put(req, copy)).catch(()=>{})); }
+    return res;
+  });
+  /* on a very slow connection a page opens from the last copy after six seconds; the new one is kept for next time */
+  const slow = new Promise(done=>{ if(req.mode === 'navigate') setTimeout(()=>saved().then(hit=>{ if(hit) done(hit); }), 6000); });
+  e.waitUntil(fresh.catch(()=>{}));
+  e.respondWith(Promise.race([fresh, slow]).catch(()=>saved().then(hit=>hit || Response.error())));
 });
