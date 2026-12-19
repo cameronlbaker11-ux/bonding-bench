@@ -14534,7 +14534,7 @@ function teachRender(){
         '<label class="tc-chk"><input type="checkbox" data-es="'+i+':rs"'+(st.rs ? ' checked' : '')+'>Students can redo the bench: put it back as this step started (answers they gave are kept)</label>'+
       '</details></div>')+'</div>').join('')+
     tcPick(x)+
-    '<datalist id="mxNames2">'+['water','hydrogen','oxygen','nitrogen','methane','ethane','ethene','ethanol','ammonia','hydrogen chloride','hydrochloric acid','sodium hydroxide','sodium chloride','carbon dioxide','acetic acid','glucose','ozone','hydrogen peroxide','benzene','acetone','sodium','zinc','magnesium'].map(n=>'<option value="'+n+'">').join('')+'</datalist>';
+    '<datalist id="mxNames2">'+['water','cellulose','starch','protein','DNA','polyethylene','nylon','olive oil','soap','hydrogen','oxygen','nitrogen','methane','ethane','ethene','ethanol','ammonia','hydrogen chloride','hydrochloric acid','sodium hydroxide','sodium chloride','carbon dioxide','acetic acid','glucose','ozone','hydrogen peroxide','benzene','acetone','sodium','zinc','magnesium'].map(n=>'<option value="'+n+'">').join('')+'</datalist>';
 }
 function teachInput(ev){
   const t = ev.target, x = TEACH.exps[TEACH.cur]; if(!x) return;
@@ -16253,7 +16253,7 @@ function mixReact(){
   MIX.per = SC ? SC.per : null;
   for(let ri=0; ri<MIX.rows.length; ri++){ const nm = MIX.rows[ri][0], k = SC ? SC.n[ri] : MIX.rows[ri][1]; if(!String(nm).trim() || !(k > 0)) continue; const T = mixTemplate(nm); if(!T){ bad.push(nm); continue; } const n = Math.min(240, SC ? Math.round(k) : Math.max(1, Math.round(k*mixXs()))); total += n; list.push([T.name, n, T, MIX.rows[ri][2] === 'lump' ? mixSolidKind(nm) : '']); }
   const msg = el('mxMsg');
-  if(bad.length){ if(msg) msg.innerHTML = '<b>Not found:</b> '+bad.join(', ').replace(/[<&]/g, '')+'. Try a name (water, sodium hydroxide), a formula (HCl, h2so4) or SMILES (CCO, c1ccccc1).'; return; }
+  if(bad.length){ if(msg) msg.innerHTML = giantSays(bad[0]) || '<b>Not found:</b> '+bad.join(', ').replace(/[<&]/g, '')+'. Try a name (water, sodium hydroxide), a formula (HCl, h2so4) or SMILES (CCO, c1ccccc1).'; return; }
   if(!list.length){ if(msg) msg.textContent = 'Add at least one molecule and an amount.'; return; }
   if(total > 400){ if(msg) msg.textContent = 'That is '+total+' molecules: keep it to 400 or fewer so it runs smoothly.'; return; }
   /* the box starts small and grows just enough to deal them out at the chosen spacing */
@@ -16483,7 +16483,7 @@ function mixTake(what){
 function mixAddNext(name, k, lump){
   const msg = el('mxMsg'); if(!MIX.started){ if(msg) msg.textContent = 'Press React first.'; return false; }
   name = String(name||'').trim(); k = Math.max(1, Math.min(240, Math.round(+k || 0)));
-  const T = mixTemplate(name); if(!T){ if(msg) msg.innerHTML = '<b>Not found:</b> '+escH(name)+'. Try a name like silver nitrate, hydrochloric acid or oxygen.'; return false; }
+  const T = mixTemplate(name); if(!T){ if(msg) msg.innerHTML = giantSays(name) || '<b>Not found:</b> '+escH(name)+'. Try a name like silver nitrate, hydrochloric acid or oxygen.'; return false; }
   if(L3.atoms.length > 1400){ if(msg) msg.textContent = 'The box is full: take something out first.'; return false; }
   l3Push(); const eq = mixStepEq(), N0 = Math.max(1, mixUnits().length);
   L3.quiet = (L3.quiet||0) + 1; let done = 0; const had = new Set(L3.atoms.map(a=>a.id));
@@ -17012,7 +17012,7 @@ function mixScale(){
   MIX.rows.forEach(([nm, v], i)=>{ v = +v; if(!String(nm).trim() || !(v > 0) || cat[i]){ mol[i] = 0; return; }
     const M = mixMolar(nm); if(!M){ bad.push(nm); mol[i] = 0; return; }
     mol[i] = u === 'g' ? v/M : v; });
-  if(bad.length) return {err:'<b>Not found:</b> '+bad.join(', ').replace(/[<&]/g, '')+'.'};
+  if(bad.length) return {err:giantSays(bad[0]) || '<b>Not found:</b> '+bad.join(', ').replace(/[<&]/g, '')+'.'};
   const pos = mol.filter(x=>x > 0); if(!pos.length) return {err:'Add at least one amount.'};
   const lo = Math.min(...pos);
   let best = null;
@@ -17464,7 +17464,7 @@ function labRender(){
     /* a row of the options: a name on the left, one dropdown on the right */
     const opt = (lab, tip, list, cur, extra) => '<label class="mx-opt"><span title="'+tip+'">'+lab+'</span><select data-lbsel>'+list.map(([v, l])=>'<option value="'+v+'"'+(v === cur ? ' selected' : '')+'>'+l+'</option>').join('')+'</select></label>'+(extra || '');
     const xsIn = MIX_XS.some(x=>x[0] === mixXs()) && !MIX.xsCus ? mixXs()+'' : 'cus', bxIn = MIX_BOXES.some(x=>x[0] === (+MIX.boxSz||0)) && !MIX.bxCus ? (+MIX.boxSz||0)+'' : 'cus';
-    const names = '<datalist id="mxNames">'+['water','hydrogen','oxygen','nitrogen','methane','ethane','propane','ethene','ethanol','ammonia','hydrogen chloride','hydrochloric acid','hydrogen bromide','bromine','chlorine','carbon dioxide','carbon monoxide','sodium hydroxide','sodium chloride','silver nitrate','copper(II) sulfate','copper nitrate','acetic acid','sulfuric acid','nitric acid','glucose','ozone','hydrogen peroxide','sodium','zinc','magnesium','copper','iron'].map(n=>'<option value="'+n+'">').join('')+'</datalist>';
+    const names = '<datalist id="mxNames">'+['water','cellulose','starch','protein','DNA','polyethylene','nylon','olive oil','soap','hydrogen','oxygen','nitrogen','methane','ethane','propane','ethene','ethanol','ammonia','hydrogen chloride','hydrochloric acid','hydrogen bromide','bromine','chlorine','carbon dioxide','carbon monoxide','sodium hydroxide','sodium chloride','silver nitrate','copper(II) sulfate','copper nitrate','acetic acid','sulfuric acid','nitric acid','glucose','ozone','hydrogen peroxide','sodium','zinc','magnesium','copper','iron'].map(n=>'<option value="'+n+'">').join('')+'</datalist>';
     const pickHTML = MIX.goal ? '' : '<div class="mx-pick mx-top"><label>Start from<select id="mxPick" aria-label="Start from an example"><option value="">pick an example\u2026</option><optgroup label="Several steps">'+MIX_ROUTES.map((r, i)=>'<option value="r:'+i+'"'+(multi && MIX.plan && MIX.plan.from === i ? ' selected' : '')+'>'+escH(r.name)+'</option>').join('')+'</optgroup><optgroup label="One reaction">'+MIX_PRESETS.map((p, i)=>'<option value="p:'+i+'"'+(!multi && MIX.pick === 'p:'+i ? ' selected' : '')+'>'+escH(p[0])+'</option>').join('')+'</optgroup>'+
       (mixMine().length ? '<optgroup label="Your saved mixes">'+mixMine().map((p, i)=>'<option value="m:'+i+'"'+(!multi && MIX.pick === 'm:'+i ? ' selected' : '')+'>\u2605 '+escH(p.name)+'</option>').join('')+'</optgroup>' : '')+
       '<option value="c"'+(!multi && MIX.pick === 'c' ? ' selected' : '')+'>Start empty</option></select></label>'+(!multi && /^m:/.test(MIX.pick||'') ? '<button type="button" class="mx-del" data-lb="mxdel:'+MIX.pick.slice(2)+'" title="Delete this saved mix">Delete</button>' : '')+'</div>';
@@ -25111,6 +25111,7 @@ function l3Organic(dt){
     for(let k=0;k<3;k++){ const nx = []; for(const x of edge) for(const y of nbrs(x)) if(!seen.has(y.id)){ seen.add(y.id); nx.push(y); } edge = nx; }
     return seen.has(b.id); };
   for(const c of A){
+    if(T < 350) break;   /* cold, an acid and an amine only swap a proton */
     if(sym(c) !== 'C' || c.ion || (c.fq||0)) continue;
     if(!l3Bonds(c).some(b=>b.order === 2 && sym(l3Find(l3Other(b, c.id))) === 'O')) continue;
     const o1 = nbrs(c).find(o=>sym(o) === 'O' && !(o.fq||0) && !o.ion && l3Bonds(c).some(b=>b.order === 1 && l3Other(b, c.id) === o.id) && nbrs(o).length === 2 && nbrs(o).some(x=>sym(x) === 'H'));
@@ -28162,13 +28163,50 @@ function libByFormula(f){
   return LIB_BYF.get(f) || [];
 }
 const libIsomerList = hits => hits.length <= 4 ? hits.join(' or ') : hits.slice(0, 3).join(', ')+' or '+(hits.length - 3)+' other isomers';
+const tyNorm = t => String(t||'').toLowerCase().replace(/[\s_-]+/g, ' ').trim();
 /* what people type for things the library keeps under another name */
 const TYPED = {'2,2-dimethylpropane':'neopentane', '2-methylpropene':'isobutylene', 'aminoethane':'ethylamine', 'aminomethane':'methylamine', 'phenylamine':'aniline', 'phenylethene':'styrene', 'aminobenzene':'aniline', 'ice':'water', 'steam':'water', 'water vapour':'water', 'water vapor':'water',
-  'sulphur dioxide':'sulfur dioxide', 'nitrogen monoxide':'nitric oxide', 'nitrogen oxide':'nitric oxide', 'dinitrogen monoxide':'nitrous oxide', 'laughing gas':'nitrous oxide', 'hydrofluoric acid':'hydrogen fluoride', 'caustic soda':'sodium hydroxide', 'washing soda':'sodium carbonate', 'lye':'sodium hydroxide', 'ethanedioic acid':'oxalic acid', 'polyethylene':'', 'dichloromethane':'dichloromethane'};
+  'sulphur dioxide':'sulfur dioxide', 'nitrogen monoxide':'nitric oxide', 'nitrogen oxide':'nitric oxide', 'dinitrogen monoxide':'nitrous oxide', 'laughing gas':'nitrous oxide', 'hydrofluoric acid':'hydrogen fluoride', 'caustic soda':'sodium hydroxide', 'washing soda':'sodium carbonate', 'lye':'sodium hydroxide', 'ethanedioic acid':'oxalic acid', 'dichloromethane':'dichloromethane'};
 const TYPED_SM = {'isobutylene':'CC(=C)C', 'nitric oxide':'[N]=O', 'nitrous oxide':'[N-]=[N+]=O', 'lactose':'OCC1OC(OC2C(O)C(O)C(O)OC2CO)C(O)C(O)C1O', 'maltose':'OCC1OC(OC2C(O)C(O)C(O)OC2CO)C(O)C(O)C1O', 'penicillin':'CC1(C)SC2C(NC(=O)Cc3ccccc3)C(=O)N2C1C(=O)O', 'neopentane':'CC(C)(C)C', 'heavy water':'[2H]O[2H]', 'sulfur dioxide':'O=S=O', 'sulfur trioxide':'O=S(=O)=O', 'hydrogen fluoride':'F'};
-const GIANT = {starch:'a chain of thousands of glucose units', cellulose:'a chain of thousands of glucose units', diamond:'one giant network of carbon atoms, with no separate molecules', graphite:'stacked sheets of carbon atoms, with no separate molecules', plastic:'long chain molecules: try \u201cethene\u201d, then Polymerise', glass:'a giant network of silicon and oxygen', dna:'a chain of millions of units'};
+const GIANT = {glass:'a giant network of silicon and oxygen with no pattern to it', chlorophyll:'a ring around a magnesium atom, which the bench cannot build yet', heme:'a ring around an iron atom, which the bench cannot build yet', lignin:'a tangle of many different linked rings, with no one structure'};
+['diamond', 'graphite', 'graphene'].forEach(k=>{ GIANT[k] = {diamond:'one giant network of carbon atoms, with no separate molecules', graphite:'stacked sheets of carbon atoms, with no separate molecules', graphene:'one endless sheet of carbon atoms'}[k]; });
+['sand', 'quartz', 'silica', 'silicon dioxide'].forEach(k=>{ GIANT[k] = 'one giant network of silicon and oxygen, with no separate molecules'; });
+const giantSays = t => { const g = GIANT[tyNorm(t)]; return g ? escH(String(t).trim().replace(/^./, c=>c.toUpperCase()))+' is '+g+', so there is no single molecule to build.' : ''; };
+/* ---------- long chains by name: cellulose, nylon, DNA ----------
+   The real thing is thousands of units long, so a short piece of it is built, with ends
+   capped the way the chain's own ends are, and its name says how long it is. */
+{ const sugar = (n, c2, d = 1) => 'OC'+d+'OC(CO)C('+(n > 1 ? sugar(n - 1, c2, d + 1) : 'O')+')C(O)C'+d+c2, x = (u, n) => u.repeat(n);
+  const piece = (name, what, sm, also) => { const full = name+' ('+what+')'; TYPED_SM[full] = sm; [name, full, ...also].forEach(a=>{ TYPED[tyNorm(a)] = full; }); };
+  piece('cellulose', '3 unit piece', sugar(3, 'O'), ['cotton', 'paper', 'wood', 'plant fiber', 'plant fibre']);
+  piece('starch', '4 unit piece', sugar(4, 'O'), ['amylose', 'corn starch', 'cornstarch', 'glycogen', 'amylopectin', 'flour']);
+  piece('chitin', '3 unit piece', sugar(3, 'NC(C)=O'), []);
+  piece('protein', '3 amino acid piece', 'NCC(=O)NC(C)C(=O)NC(CO)C(=O)O', ['peptide', 'polypeptide']);
+  piece('silk', '6 amino acid piece', 'NCC(=O)NC(C)C(=O)NCC(=O)NC(C)C(=O)NCC(=O)NC(CO)C(=O)O', []);
+  piece('collagen', '3 amino acid piece', 'NCC(=O)N1CCCC1C(=O)N2CC(O)CC2C(=O)O', ['gelatin', 'gelatine']);
+  piece('DNA', '2 base piece', 'OCC1OC(CC1OP(=O)(O)OCC2OC(CC2O)N3C=C(C)C(=O)NC3=O)N4C=NC5=C4N=CN=C5N', ['deoxyribonucleic acid']);
+  piece('RNA', '2 base piece', 'OCC1OC(C(O)C1OP(=O)(O)OCC2OC(C(O)C2O)N3C=CC(=O)NC3=O)N4C=NC5=C4N=CN=C5N', ['ribonucleic acid']);
+  piece('polyethylene', '11 unit piece', x('CC', 11), ['polythene', 'polyethene', 'plastic', 'hdpe', 'ldpe', 'poly(ethylene)']);
+  piece('polypropylene', '6 unit piece', x('CC(C)', 6), ['polypropene']);
+  piece('polystyrene', '4 unit piece', x('CC(c1ccccc1)', 4), ['styrofoam']);
+  piece('PVC', '6 unit piece', x('CC(Cl)', 6), ['polyvinyl chloride', 'vinyl']);
+  piece('Teflon', '5 unit piece', 'F'+x('C(F)(F)', 10)+'F', ['ptfe', 'polytetrafluoroethylene', 'polytetrafluoroethene']);
+  piece('acrylic', '4 unit piece', x('CC(C)(C(=O)OC)', 4), ['pmma', 'plexiglass', 'perspex', 'polymethyl methacrylate']);
+  piece('rubber', '4 unit piece', x('CC(C)=CC', 4), ['natural rubber', 'latex', 'polyisoprene']);
+  piece('nylon', '2 unit piece', 'NCCCCCCNC(=O)CCCCC(=O)NCCCCCCNC(=O)CCCCC(=O)O', ['nylon 6,6', 'nylon 66', 'polyamide']);
+  piece('polyester', '2 unit piece', 'OCCOC(=O)c1ccc(cc1)C(=O)OCCOC(=O)c2ccc(cc2)C(=O)O', ['pet', 'polyethylene terephthalate']);
+  piece('Kevlar', '2 unit piece', 'Nc1ccc(cc1)NC(=O)c2ccc(cc2)C(=O)Nc3ccc(cc3)NC(=O)c4ccc(cc4)C(=O)O', ['aramid']);
+  piece('PLA', '5 unit piece', x('OC(C)C(=O)', 5)+'O', ['polylactic acid', 'polylactide']);
+  piece('silicone', '5 unit piece', 'C[Si](C)(C)O'+x('[Si](C)(C)O', 3)+'[Si](C)(C)C', ['pdms', 'polydimethylsiloxane']);
+  /* everyday mixtures: the molecule most like them */
+  TYPED_SM.triolein = 'CCCCCCCCC=CCCCCCCCC(=O)OCC(COC(=O)CCCCCCCC=CCCCCCCCC)OC(=O)CCCCCCCC=CCCCCCCCC';
+  TYPED_SM['sodium stearate'] = '[Na+].CCCCCCCCCCCCCCCCCC(=O)[O-]';
+  TYPED_SM.gypsum = '[Ca+2].[O-]S(=O)(=O)[O-].O.O';
+  TYPED_SM.icosane = x('C', 20); TYPED_SM.hexadecane = x('C', 16); TYPED_SM.dodecane = x('C', 12);
+  for(const [to, from] of [['isooctane', ['gasoline', 'petrol']], ['hexadecane', ['diesel']], ['dodecane', ['kerosene', 'paraffin oil', 'jet fuel']], ['icosane', ['wax', 'candle wax', 'paraffin', 'paraffin wax']],
+    ['tristearin', ['fat', 'animal fat', 'lard', 'butter', 'triglyceride', 'lipid']], ['triolein', ['oil', 'olive oil', 'vegetable oil', 'cooking oil']], ['sodium stearate', ['soap']]]) from.forEach(a=>{ TYPED[a] = to; });
+}
 let TYPED_IN = false;
-const tyNorm = t => String(t||'').toLowerCase().replace(/[\s_-]+/g, ' ').trim(); let TYPED_N = null;
+let TYPED_N = null;
 function typedName(key){ if(TYPED_IN) return null; if(!TYPED_N){ TYPED_N = {}; [COMMON, TYPED].forEach(o=>Object.keys(o).forEach(x=>{ if(o[x]) TYPED_N[tyNorm(x)] = o[x]; })); } const k = tyNorm(key); TYPED_IN = true;
   try{ const c = TYPED_N[k] || (/sulph/.test(k) ? k.replace(/sulph/g, 'sulf') : ''); if(c && c !== k){ const r = libLookup(c); if(r) return r; if(TYPED_SM[c]){ L3_LIB[c] = TYPED_SM[c]; return c; } } if(TYPED_SM[k]){ L3_LIB[k] = TYPED_SM[k]; return k; } }finally{ TYPED_IN = false; } return null; }
 libLookup = (f => function(key){ return f(key) || typedName(key); })(libLookup);
@@ -28817,7 +28855,7 @@ function l3BuildAny(str){
   str = str.trim(); const key = str.toLowerCase().replace(/[\s_-]+/g, ' ').trim();
   /* mixtures by name: aqua regia is one part nitric acid to three of hydrochloric */
   if(key === 'aqua regia'){ l3Bulk([['nitric acid', 3], ['hydrogen chloride', 9]]); say('Aqua regia: three nitric acid and nine hydrogen chloride molecules, the classic 1:3 mixture. Neither acid dissolves gold alone; together they do.', 'bench'); return L3.atoms.slice(-1); }
-  if(GIANT[key]){ say(str+' is '+GIANT[key]+', so there is no single molecule to build.', 'bench'); return null; }
+  if(GIANT[key]){ say(giantSays(str), 'bench'); return null; }
   const ion = ionTyped(str);
   if(ion){ if(ion.err){ say(ion.err,'bench'); return null; } return l3BuildSmiles(ion.sm, ion.name || undefined); }
   /* an element by name, or a metal by its symbol: one neutral atom (Zn used to build the ion, zinc nothing at all) */
@@ -31771,8 +31809,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 259;
+const VERSION = 260;
 const CHANGELOG = [
+  [260, 'Type the name of a long-chain material, like cellulose, starch, protein, DNA, nylon, rubber or polyethylene, and a short piece of the chain is built. Everyday names work too: gasoline, olive oil, soap, candle wax.'],
   [259, 'The graph in Mix and react is interactive. Slide along it to read the amounts at any moment, and press a substance to pick it out on the graph and in the box.'],
   [258, 'Fuels with chlorine or bromine in them burn cleanly to carbon dioxide, water and HCl. Aluminum chloride comes apart into ions in water, and fumes in a little of it. Hot platinum turns sulfur dioxide into sulfur trioxide and carbon monoxide into carbon dioxide.'],
   [257, 'Molecules react with each other properly. Sulfuric acid and hydrogen peroxide now make peroxysulfuric acid and water. About sixty more reactions were added or put right: acid gases in water (SO\u2082, SO\u2083, NO\u2082), chlorides that fume in water, making bleach, iodine from iodide, thiosulfate, sulfur from hydrogen sulfide, ammonia over iron, and more. Electric plates turn whole molecules into line now, where a strong field used to drag the hydrogens off water on bonds stretched right out of the box.'],
