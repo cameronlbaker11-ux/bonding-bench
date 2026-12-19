@@ -2317,6 +2317,13 @@ html body .bar button.ghost-btn,html body .bar #labBtn,html body .bar #showBtn{b
   #learnDock .sk-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
   #learnDock .ld-opt{min-height:44px}
 }
+.mg-hold{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;background:linear-gradient(180deg,#F0A35E,#D9692E)!important;color:#fff!important;transition:transform .1s,box-shadow .2s}
+.mg-hold.on{transform:scale(.985);background:linear-gradient(180deg,#FFC25A,#E2491F)!important;box-shadow:0 0 0 5px rgba(240,140,60,.22),0 0 26px rgba(240,120,40,.5)}
+.gl .mg-msg{min-height:42px}
+.lb-read span.stuck{background:linear-gradient(150deg,#fff,#FCEBD9)!important;box-shadow:inset 0 0 0 1.5px #E8A268}
+.mg-into{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:9px 0}.mg-into i{font-style:normal;font-size:12.5px;color:var(--ink-2)}.mg-into b{padding:5px 11px;border-radius:999px;background:var(--sunk);color:var(--muted);font:600 12.5px var(--font-ui);transition:background .2s,color .2s}
+#mgFast.on{background:#DCE8FD;color:#2B4FBF}#mgFree.on{background:#FBD9BC;color:#A24E12}
+@media (max-width:820px){.gl .mg-msg{min-height:0;margin-bottom:6px}.gl .mg-into{margin:6px 0}}
 </style>
 
 <div class="app">
@@ -2941,7 +2948,7 @@ html body .bar button.ghost-btn,html body .bar #labBtn,html body .bar #showBtn{b
    light: spectra in Analyse, the Light tab, the lamp, the light tool, its demonstration
    beaker: Beaker view; labs: the experiments waiting to be rebuilt (any of the keys in SHELF_LABS) */
 const SHELF = {light:false, beaker:false, labs:false};
-const SHELF_LABS = ['eqm', 'myst', 'flame', 'chrom', 'dist', 'melt', 'life', 'oops', 'esc', 'guide'];
+const SHELF_LABS = ['eqm', 'myst', 'flame', 'chrom', 'dist', 'life', 'oops', 'esc', 'guide'];
 const labShelved = k => !SHELF.labs && SHELF_LABS.includes(k);
 'use strict';
 /* ==========================================================================
@@ -15582,18 +15589,65 @@ function meltIce(N){
 }
 /* bring the bench into line with the curve: let go of as many molecules as have melted,
    and boil off as many as have boiled, from the outside of the droplet */
+const meltFlash = o => { (L3.hitFx = L3.hitFx || []).push({x:o.x, y:o.y, z:o.z, t:performance.now(), go:true}); };
+/* ---- the guided heating curve: hold the flame, and watch the thermometer stick ---- */
+const MELT_E1 = MELT.ci*(MELT.Tm - MELT.T0) + MELT.Hf;      /* the heat in when the last of the ice has gone */
+const MELT_ASK = {melt:[['up', 'It keeps rising'], ['flat', 'It stops rising'], ['down', 'It falls']], boil:[['melt', 'Melting the ice'], ['boil', 'Boiling the water'], ['same', 'About the same']]};
+const degC = K => String(Math.round(K - 273)).replace('-', '\u2212')+' \u00b0C';
+function meltHold(on){ const G = LAB.mg; if(!G || (G.st !== 'melt' && G.st !== 'boil')) on = false; LAB.hold = on; LAB.ramp = on; LAB.sT = L3.simT||0; const b = el('mgHold'); if(b){ b.classList.toggle('on', on); b.querySelector('span').textContent = on ? 'Heating\u2026' : 'Hold to heat'; b.setAttribute('aria-pressed', on); } }
+function meltGuideTick(c){
+  const G = LAB.mg; if(!G) return false; if(G.st === 'melt' && c.fm >= 1){ meltHold(false); LAB.Q = MELT_E1 + 0.01; G.st = 'mid'; sfx('turn'); labRender(); return true; }
+  if(G.st === 'boil' && LAB.Q >= MELT.Qmax){ meltHold(false); G.st = 'done'; sfx('win'); try{ l3FitView(true); }catch(e){} labRender(); return true; }
+  const far = c.fb >= 1 ? 3 : c.fb > 0.55 ? 2 : c.fb > 0.15 ? 1 : 0; if(far > (G.far||0)){ G.far = far; try{ l3FitView(true); }catch(e){} }   /* step back as the steam spreads out */
+  const stuck = c.st === 'melting' || c.st === 'boiling', n = (LAB.ice||[]).length, free = LAB.ice ? LAB.ice.filter(m=>c.fm < 1 ? !m.at[0].site : m.at[0].steam).length : 0, t = el('mgT'), f = el('mgF'), q = el('mgQ'), a = el('mgFast'), b = el('mgFree'), m = el('mgMsg');
+  if(t) t.textContent = degC(c.T); if(q) q.textContent = LAB.Q.toFixed(1)+' kJ'; if(f) f.textContent = free+' of '+n;
+  if(a) a.classList.toggle('on', LAB.hold && !stuck); if(b) b.classList.toggle('on', LAB.hold && stuck); const tb = t && t.closest('span'); if(tb) tb.classList.toggle('stuck', stuck);
+  const w = {solid:'The molecules shake harder in their places, so the temperature climbs.', melting:'You are still heating it, but the thermometer has stopped.', liquid:'It is climbing again. The molecules are moving faster.', boiling:'It has stopped again. Each molecule has to break away from all the others to leave.', steam:'Nothing is left to break, so the temperature shoots up.'}[c.st];
+  if(m && m.textContent !== w) m.textContent = w; return false;
+}
+function meltGuide(c){
+  const G = LAB.mg, at = {ask:0, melt:1, mid:2, boil:2, done:3}[G.st], run = G.st === 'melt' || G.st === 'boil';
+  const chart = h => '<canvas id="lbChart" class="lb-chart" style="height:'+h+'px" role="img" aria-label="A graph of temperature against the heat put in."></canvas>';
+  const ask = (k, q) => guideAsk(q, MELT_ASK[k].map(x=>[k+':'+x[0], x[1]]), 'data-mg');
+  c.hidden = false; c.innerHTML = '<div class="gm-top"><span>Lab</span></div><div class="gl">'+guideDots(4, at)+
+    (G.st === 'ask' ? '<h3>What does heat do to ice?</h3><p>You have a block of ice at \u221250 \u00b0C and a flame that gives out heat steadily.</p>'+ask('melt', 'Your guess: while the ice is melting, what does its temperature do?')
+    : run ? '<h3>'+(G.st === 'melt' ? 'Melt the ice' : 'Now boil the water')+'</h3><p id="mgMsg" class="mg-msg" aria-live="polite"></p>'+
+      '<div class="lb-read"><span><i>Temperature</i><b id="mgT"></b></span><span><i>Heat in</i><b id="mgQ"></b></span><span><i>'+(G.st === 'melt' ? 'Broken free' : 'Turned to steam')+'</i><b id="mgF"></b></span></div>'+
+      '<div class="mg-into"><i>The heat is</i><b id="mgFast">speeding them up</b><b id="mgFree">breaking them apart</b></div>'+
+      '<button type="button" class="mx-big mg-hold" id="mgHold" aria-pressed="false"><span>Hold to heat</span></button><p class="gl-fine mg-tip">A quick tap keeps the flame on. Tap again to turn it off.</p>'+chart(150)
+    : G.st === 'mid' ? '<h3>It stuck at 0 \u00b0C</h3><p>'+(G.g1 === 'flat' ? 'You guessed it. ' : 'You guessed \u201c'+MELT_ASK.melt.find(x=>x[0] === G.g1)[1].toLowerCase()+'\u201d. ')+'All that heat went into pulling molecules out of their places, not into making them move faster. Temperature only measures how fast they move.</p>'+chart(150)+ask('boil', 'Next guess: which takes more heat?')
+    : '<h3>Boiling took about 7 times the heat</h3><p>'+(G.g2 === 'boil' ? 'You guessed it.' : 'You guessed \u201c'+MELT_ASK.boil.find(x=>x[0] === G.g2)[1].toLowerCase()+'\u201d.')+' Melting only loosens the molecules. Boiling pulls every one of them completely apart.</p>'+chart(190)+
+      '<ul class="gl-why"><li><b>Melting <i>6.0 kJ</i></b>Molecules leave their places but still touch.</li><li><b>Boiling <i>40.7 kJ</i></b>Molecules break away from all the others.</li></ul><p class="gl-sum">On the flat parts, heat <b>breaks molecules apart</b>. On the slopes, it <b>makes them move faster</b>.</p>'+
+      '<button type="button" class="mx-big" data-mg="full">Change more things</button><button type="button" class="mx-small" data-mg="again">\u21ba Start again</button>')+
+    (G.st === 'ask' ? '<button type="button" class="mx-small" data-mg="full">Skip to the full lab</button>' : G.st === 'done' ? '<p class="gl-fine">The curve is worked out from measured values for a mole of ice (18 g). The bench shows 26 of its molecules, led along it.</p>' : '')+'</div>';
+  LAB.st = null; if(run) meltGuideTick(meltCurve(LAB.Q)); labDraw();
+}
+function meltGuideClick(k){
+  const G = LAB.mg; k = k.replace(/^guess:/, ''); if(k === 'again'){ labStart('melt'); return; } if(k === 'full'){ LAB.mgFull = true; labStart('melt'); return; } if(!G) return;
+  if(k.startsWith('melt:')){ G.g1 = k.slice(5); G.st = 'melt'; LAB.pow = 'low'; } else if(k.startsWith('boil:')){ G.g2 = k.slice(5); G.st = 'boil'; LAB.pow = 'high'; } labRender(); const b = el('mgHold'); if(b) b.focus({preventScroll:true});
+}
+function meltGuideInit(){
+  const c = el('labCard'); let t0 = 0, was = false; const isH = ev => ev.target.closest && ev.target.closest('#mgHold');
+  c.addEventListener('click', ev=>{ const b = ev.target.closest('[data-mg]'); if(b) meltGuideClick(b.dataset.mg); });
+  c.addEventListener('pointerdown', ev=>{ if(!isH(ev) || ev.button) return; ev.preventDefault(); was = LAB.hold; t0 = performance.now(); meltHold(true); });
+  /* let go: a press stops there, a tap leaves the flame burning */
+  const up = () => { if(!t0) return; const tap = performance.now() - t0 < 260; t0 = 0; if(LAB.kind === 'melt' && LAB.mg) meltHold(tap && !was); };
+  window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up); window.addEventListener('blur', up);
+  c.addEventListener('contextmenu', ev=>{ if(isH(ev)) ev.preventDefault(); });
+  c.addEventListener('keydown', ev=>{ if(isH(ev) && (ev.key === ' ' || ev.key === 'Enter')){ ev.preventDefault(); ev.stopPropagation(); if(!ev.repeat) meltHold(!LAB.hold); } });
+}
 function meltSync(c){
   const M = LAB.ice; if(!M) return;
   const live = M.filter(m=>m.at.every(a=>L3.atoms.includes(a)));
   const nFree = Math.round(c.fm*live.length), nSteam = Math.round(c.fb*live.length);
-  live.forEach((m, i)=>{ if(i < nFree && m.at[0].site) m.at.forEach(a=>{ a.site = null; }); });
+  live.forEach((m, i)=>{ if(i < nFree && m.at[0].site){ m.at.forEach(a=>{ a.site = null; }); meltFlash(m.o); } });
   let steam = live.filter(m=>m.at[0].steam).length;
   while(steam < nSteam){
     const liq = live.filter(m=>!m.at[0].steam && !m.at[0].site); if(!liq.length) break;
     const cx = liq.reduce((t, m)=>t + m.o.x, 0)/liq.length, cy = liq.reduce((t, m)=>t + m.o.y, 0)/liq.length, cz = liq.reduce((t, m)=>t + m.o.z, 0)/liq.length;
     const far = liq.reduce((b, m)=>{ const d = Math.hypot(m.o.x - cx, m.o.y - cy, m.o.z - cz); return d > b.d ? {m, d} : b; }, {m:null, d:-1}).m;
     const dx = far.o.x - cx, dy = far.o.y - cy, dz = far.o.z - cz, l = Math.hypot(dx, dy, dz) || 1, tag = L3.seq++;
-    far.at.forEach(a=>{ a.steam = tag; a.vx += dx/l*140; a.vy += dy/l*140; a.vz += dz/l*140; });
+    meltFlash(far.o); far.at.forEach(a=>{ a.steam = tag; a.vx += dx/l*140; a.vy += dy/l*140; a.vz += dz/l*140; });
     steam++;
   }
   /* steam takes room: at constant pressure the box grows as the water boils */
@@ -15614,8 +15668,8 @@ function labStart(kind){
     say('Hydrochloric acid in water, standing for 0.1 mol/L: six H₃O⁺ and six Cl⁻ among the water molecules. Add sodium hydroxide a drop at a time.', 'bench');
   } else if(kind === 'melt'){
     labTint(null); showEmpty3D(MELT.T0, MELT.box); L3.hideHB = false;
-    LAB.ice = meltIce(); LAB.Q = 0; LAB.ramp = false; LAB.pow = LAB.pow || 'low'; LAB.pts = [[0, MELT.T0]]; LAB.hbE = null; LAB.st = 'solid'; LAB.sT = null;
-    say('A crystal of ice at '+MELT.T0+' K ('+(MELT.T0 - 273)+' \u00b0C). Each water molecule hydrogen-bonds to four neighbours, which holds them in an open, six-sided lattice.', 'bench');
+    LAB.ice = meltIce(); LAB.Q = 0; LAB.ramp = false; LAB.pow = LAB.pow || 'low'; LAB.pts = [[0, MELT.T0]]; LAB.hbE = null; LAB.st = 'solid'; LAB.sT = null; LAB.mg = EXP.on || POOL.job || LAB.mgFull ? null : {st:'ask', g1:null, g2:null}; LAB.mgFull = false; LAB.hold = false;
+    if(!LAB.mg) say('A crystal of ice at '+MELT.T0+' K ('+(MELT.T0 - 273)+' \u00b0C). Each water molecule hydrogen-bonds to four neighbours, which holds them in an open, six-sided lattice.', 'bench');
   } else if(kind === 'flame'){
     labTint(null); LAB.sym = null; LAB.myst = null; LAB.solved = false; LAB.wrong = []; LAB.igAt = null;
     showEmpty3D(298, 400);
@@ -17040,28 +17094,30 @@ function labTick(){
     /* heat goes in at the burner's rate, counted in simulated seconds so a paused bench waits */
     /* the ice was cleared away (or undone): stop, and say how to start again */
     if(LAB.ice && !LAB.ice.some(m=>L3.atoms.includes(m.o))){
+      if(LAB.mg){ labStart('melt'); return; }
       LAB.ramp = false; LAB.ice = null; labRender();
       const m0 = el('lbMsg'); if(m0) m0.innerHTML = 'The ice has gone from the bench. Press <b>Freeze it again</b> for a fresh block.';
       return;
     }
     if(!LAB.ice) return;
     const sN = L3.simT || 0, dS = LAB.sT == null ? 0 : Math.max(0, Math.min(1, sN - LAB.sT)); LAB.sT = sN;
-    if(LAB.ramp && LAB.Q < MELT.Qmax){ LAB.Q = Math.min(MELT.Qmax, LAB.Q + MELT.pow[LAB.pow||'low']*dS); if(LAB.Q >= MELT.Qmax){ LAB.ramp = false; labRender(); return; } }
+    if(LAB.ramp && LAB.Q < MELT.Qmax){ LAB.Q = Math.min(MELT.Qmax, LAB.Q + MELT.pow[LAB.pow||'low']*dS); if(LAB.Q >= MELT.Qmax && !LAB.mg){ LAB.ramp = false; labRender(); return; } }
     const c = meltCurve(LAB.Q);
     if(Math.abs(kelvin() - c.T) > 0.5) showK(Math.round(c.T));
     meltSync(c);
     const last = LAB.pts[LAB.pts.length-1]; if(!last || LAB.Q - last[0] > 0.15) LAB.pts.push([LAB.Q, c.T]);
+    if(LAB.mg){ if(!meltGuideTick(c)) labDraw(); return; }
     const waters = (LAB.ice||[]).length || 1, hb = (L3.hb||[]).length/waters;
     LAB.hbE = LAB.hbE == null ? hb : LAB.hbE + (hb - LAB.hbE)*0.4;
-    const a = el('lbT'); if(a) a.innerHTML = Math.round(c.T)+' K<small>'+String(Math.round(c.T - 273)).replace('-', '\u2212')+' \u00b0C</small>';
+    const a = el('lbT'); if(a) a.innerHTML = degC(c.T)+'<small>'+Math.round(c.T)+' K</small>';
     const b = el('lbP'); if(b) b.textContent = LAB.hbE.toFixed(1);
     const sv = el('lbS'); if(sv) sv.textContent = c.st === 'melting' ? 'melting \u00b7 '+Math.round(c.fm*100)+'%' : c.st === 'boiling' ? 'boiling \u00b7 '+Math.round(c.fb*100)+'%' : c.st === 'solid' ? 'ice' : c.st === 'liquid' ? 'water' : 'steam';
     const qv = el('lbQ'); if(qv) qv.textContent = LAB.Q.toFixed(1)+' kJ';
     const st = {
       solid:'<b>Warming the ice.</b> The heat makes the molecules shake harder in their places, so the temperature climbs.',
-      melting:'<b>Stuck at 273 K.</b> The heat now goes into breaking hydrogen bonds to free molecules from the lattice, not into making them faster. It takes 6.0 kJ for a mole of ice.',
+      melting:'<b>Stuck at 0 \u00b0C.</b> The heat now goes into breaking hydrogen bonds to free molecules from the lattice, not into making them faster. It takes 6.0 kJ for a mole of ice.',
       liquid:'<b>Warming the water.</b> It climbs again, but more slowly for each kJ than the ice did: liquid water soaks up heat in its bonds forming and breaking (75 J per mole per kelvin, twice ice).',
-      boiling:'<b>Stuck at 373 K, and for much longer.</b> To leave as steam each molecule must break every hydrogen bond it still has: 40.7 kJ a mole, nearly seven times the melting heat.',
+      boiling:'<b>Stuck at 100 \u00b0C, and for much longer.</b> To leave as steam each molecule must break every hydrogen bond it still has: 40.7 kJ a mole, nearly seven times the melting heat.',
       steam:'<b>Warming the steam.</b> Nothing is left to break and a gas holds little heat, so the temperature climbs fast.'}[c.st];
     const m = el('lbMsg'); if(m && LAB.st !== c.st + (LAB.Q >= MELT.Qmax)){ LAB.st = c.st + (LAB.Q >= MELT.Qmax); m.innerHTML = st + (LAB.Q >= MELT.Qmax ? ' <b>Done:</b> the two flat parts of the curve are where the heat went into changing state.' : ''); if(c.st === 'melting' || c.st === 'boiling') sfx('turn'); }
     labDraw();
@@ -17123,11 +17179,11 @@ function labDraw(){
     g.fillStyle = '#2F5BEA'; LAB.trace.forEach(([d, p])=>{ g.beginPath(); g.arc(X(d), Y(p), 2.6, 0, 6.3); g.fill(); });
   } else if(LAB.kind === 'melt'){
     const X = q => L + clamp(q/MELT.Qmax, 0, 1)*pw, Y = t => T + (1 - clamp((t - 200)/240, 0, 1))*ph;
-    g.textAlign = 'right'; [223, 273, 373, 423].forEach(v=>g.fillText(v, L - 4, Y(v)));
+    g.textAlign = 'right'; [223, 273, 373, 423].forEach(v=>g.fillText(String(v - 273).replace('-', '\u2212'), L - 4, Y(v)));
     [[MELT.Tm, 'melts'], [MELT.Tb, 'boils']].forEach(([v, t])=>{ g.strokeStyle = '#E3E6EA'; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(L + pw, Y(v)); g.stroke(); g.setLineDash([]); });
     g.fillStyle = '#8E949C'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillText('heat put in, kJ per mole', L + pw/2, H - 5);
     g.textAlign = 'right'; g.fillText(Math.round(MELT.Qmax), L + pw, H - 5);
-    g.textAlign = 'left'; g.textBaseline = 'top'; g.fillText('temperature, K', L + 6, T + 5);
+    g.textAlign = 'left'; g.textBaseline = 'top'; g.fillText('temperature, \u00b0C', L + 6, T + 5);
     /* the flat parts, named once they are reached */
     const e1 = MELT.ci*(MELT.Tm - MELT.T0), e3 = e1 + MELT.Hf + MELT.cl*(MELT.Tb - MELT.Tm);
     g.font = '600 9px "IBM Plex Sans", system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'bottom';
@@ -17243,6 +17299,7 @@ function labRender(){
       '<div class="lb-seg">'+Object.keys(LAB_IND).map(k=>'<button type="button" data-lbind="'+k+'"'+(LAB.ind === k ? ' class="on"' : '')+' title="'+LAB_IND[k].note+'">'+LAB_IND[k].name+'</button>').join('')+'</div>'+
       '<p class="gm-hint" id="lbMsg"></p>';
   } else if(LAB.kind === 'melt'){
+    if(LAB.mg){ meltGuide(c); return; }
     const done = LAB.Q >= MELT.Qmax;
     c.innerHTML = '<div class="gm-top"><span>Lab \u00b7 heating curve</span><button type="button" data-lb="menu">Labs \u2039</button></div>'+sideBackHTML('data-lb="side"')+
       '<div class="lb-read"><span><i>Temperature</i><b id="lbT">\u2013</b></span><span><i>Now</i><b id="lbS">ice</b></span><span><i>Heat in</i><b id="lbQ">0 kJ</b></span><span title="Hydrogen bonds per molecule"><i>H-bonds</i><b id="lbP">\u2013</b></span></div>'+
@@ -17250,7 +17307,7 @@ function labRender(){
       '<div class="gm-row"><button type="button" class="gm-btn gm-go" data-lb="heat">'+(LAB.ramp ? 'Pause' : !LAB.ice ? 'Start again' : done ? 'Finished' : LAB.Q > 0 ? 'Carry on heating' : 'Start heating')+'</button><button type="button" class="gm-btn" data-lb="again" style="margin-left:auto">Freeze it again</button></div>'+
       '<div class="lb-seg"><button type="button" data-lb="mpow:low"'+((LAB.pow||'low') === 'low' ? ' class="on"' : '')+' title="0.8 kJ a second">Low flame</button><button type="button" data-lb="mpow:high"'+(LAB.pow === 'high' ? ' class="on"' : '')+' title="2 kJ a second">High flame</button></div>'+
       '<p class="gm-hint" id="lbMsg">One mole of ice (18 g) at '+(MELT.T0 - 273)+' \u00b0C, heated at a steady rate. Watch where the temperature stops climbing, and for how long.</p>'+
-      '<p class="gm-hint">A hotter flame shortens the flat parts but does not raise them: water melts at 273 K and boils at 373 K however fast you heat it.</p>';
+      '<p class="gm-hint">A hotter flame shortens the flat parts but does not raise them: ice melts at 0 \u00b0C and water boils at 100 \u00b0C however fast you heat them.</p>';
     LAB.st = null;
   } else if(LAB.kind === 'flame'){
     const my = !!LAB.myst && !LAB.solved;
@@ -17611,7 +17668,7 @@ function trialPaint(){ const h = el('lbTri'); if(h){ const t = trialHTML(); if(h
 function labExtras(){
   const c = el('labCard'); if(!c || !LAB.kind || c.hidden) return; const mix = LAB.kind === 'mix', d = document.createElement('div'); d.className = 'lb-extra';
   const names = mix ? (MIX.mode === 'multi' && MIX.plan ? [].concat(...MIX.plan.steps.map(s=>(s.rows||s.add||[]).map(r=>String(r[0])))) : MIX.rows.map(r=>String(r[0]))).map(t=>t.trim()).filter(Boolean) : [];
-  if((mix && !MIX.started && !TRI.on) || (LAB.kind === 'rate' && LAB.rt && !LAB.rt.free && LAB.rt.g.st !== 'done')) return;   /* the first view stays bare: these come with the result */
+  if((mix && !MIX.started && !TRI.on) || (LAB.kind === 'rate' && LAB.rt && !LAB.rt.free && LAB.rt.g.st !== 'done') || (LAB.kind === 'melt' && LAB.mg && LAB.mg.st !== 'done')) return;   /* the first view stays bare: these come with the result */
   d.innerHTML = (mix && MIX.mode !== 'multi' && !MIX.goal ? '<details class="hr"'+(TRI.open || TRI.on ? ' open' : '')+' data-hr="tri"><summary>Repeat trials</summary><div id="lbTri"></div></details>' : '')+
     (mix && names.length ? '<details class="hr"'+(REAL_UI.safe ? ' open' : '')+' data-hr="safe"><summary>Safety in a real lab</summary>'+hazHTML([...new Set(names)], true)+'</details>' : '')+
     realHTML(mix && MIX.mode === 'multi' && MIX.plan && REAL[MIX.plan.name] ? MIX.plan.name : LAB.kind)+
@@ -18534,6 +18591,7 @@ accLoadClass = (f => async function(){ const r = await f.apply(this, arguments);
 accRender = (f => function(){ const r = f.apply(this, arguments); voteBox(); return r; })(accRender);
 accOpen = (f => function(){ const r = f.apply(this, arguments); POOL.fresh = false; voteNudge(false); voteLook(); return r; })(accOpen);
 function schoolInit(){
+  meltGuideInit();
   el('labCard').addEventListener('change', ev=>{ const x = ev.target; if(x.matches && x.matches('[data-rtsel]')) rateClick({dataset:{rt:x.value}}); });
   ['labCard','expCard'].forEach(id=>el(id).addEventListener('click', ev=>{ const t = ev.target, r = t.closest('[data-rt]'); if(r && id === 'labCard'){ rateClick(r); return; } if(t.closest('[data-mynew]')){ myStart(); return; } myClick(ev); }));
   ['labCard','expCard'].forEach(id=>el(id).addEventListener('change', ev=>{ if(ev.target.dataset.mys){ const w = ev.target.closest('.my'), M = w.dataset.myk === 'lab' ? LAB.my : EXP.res[EXP.i].rq[+w.dataset.myk].tried; M.g = ev.target.value === '' ? null : +ev.target.value; } }));
@@ -19134,7 +19192,7 @@ const LM = [
   ['Reactions and amounts', 2, [['rate', 'Rates of reaction', 'Race the gas syringe', '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9M10 2.5h4M12 2.5V6"/>'], ['eqm', 'Equilibrium', 'Push it and it pushes back', '<path d="M4 9h15l-4-4M20 15H5l4 4"/>'], ['titr', 'Titration', 'Find the end point, drop by drop', '<path d="M12 3s5.5 6.6 5.5 11a5.5 5.5 0 0 1-11 0C6.5 9.6 12 3 12 3z"/>'], ['vol', 'Weigh and titrate', 'Read real scales yourself', '<path d="M12 4v16M7 20h10M4 8h16M4 8l-2 6h5zM20 8l2 6h-5z" /><circle cx="12" cy="5" r="1.2"/>'], ['calor', 'Calorimetry', 'Measure the heat given out', '<path d="M10 4a2 2 0 0 1 4 0v9.500a4 4 0 1 1-4 0z"/><path d="M12 9v8"/>']]],
   ['Ions and electricity', 6, [['cell', 'Batteries', 'Two metals make a voltage', '<rect x="3" y="7" width="15" height="10" rx="2"/><path d="M21 10.500v3M8 10v4M6 12h4M13 12h2.5"/>'], ['elec', 'Electrolysis', 'Split water with a current', '<path d="M13 2.500L5.5 13.500H11l-1 8 8-11.500h-5.500z"/>'], ['cond', 'Does it conduct?', 'Light a bulb with a solution', '<path d="M9 17.500a6.5 6.5 0 1 1 6 0M9.5 17.500h5M10 21h4"/>']]],
   ['Identify and separate', 7, [['myst', 'Mystery substance', 'A jar with no label', '<path d="M8 3h8v3H8zM7 8h10v11a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2z"/><path d="M10.5 12a1.6 1.6 0 1 1 2 1.600c-.4.2-.5.5-.5.900M12 17.200v.1"/>'], ['flame', 'Flame tests', 'Name a metal by its colour', '<path d="M12 3c1 3.5 5.5 5.5 5.5 11a5.5 5.5 0 0 1-11 0c0-2.5 1.5-4 2.5-5.5.5 1.5 1 2 1.5 2C11.5 8 11 5.5 12 3z"/>'], ['chrom', 'Chromatography', 'Separate the dyes in a colour', '<rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M8 17h8"/><circle cx="9" cy="12" r="1.2"/><circle cx="12" cy="8" r="1.2"/><circle cx="15" cy="10" r="1.2"/>'], ['dist', 'Distillation', 'Boil ethanol out of water', '<circle cx="7" cy="15" r="4.5"/><path d="M7 10.500V4l11 8v4M15.5 16h5v4h-5z"/>']]],
-  ['Heat and gases', 5, [['gas', 'Gas laws', 'Squeeze it, heat it, plot it', '<rect x="4" y="4" width="16" height="16" rx="2"/><circle cx="9" cy="9" r="1.3"/><circle cx="15" cy="11" r="1.3"/><circle cx="10" cy="15.5" r="1.3"/>'], ['melt', 'Heating curve', 'Ice to water to steam', '<path d="M3 20l4-4h4l4-7h4l2-5"/>']]],
+  ['Heat and gases', 5, [['gas', 'Gas laws', 'Squeeze it, heat it, plot it', '<rect x="4" y="4" width="16" height="16" rx="2"/><circle cx="9" cy="9" r="1.3"/><circle cx="15" cy="11" r="1.3"/><circle cx="10" cy="15.5" r="1.3"/>'], ['melt', 'Melting and boiling', 'Hold the flame, watch it stick', '<path d="M3 20l4-4h4l4-7h4l2-5"/>']]],
   ['Stories and puzzles', 8, [['life', 'Real life', 'Cakes, kettles and cold packs', '<path d="M4 11l8-7 8 7v9H4zM10 20v-5h4v5"/>'], ['oops', 'Lab disasters', 'Find out what went wrong', '<path d="M12 4l9 16H3zM12 10v4.500M12 17.300v.1"/>'], ['esc', 'Escape room', 'Five locks against the clock', '<rect x="5" y="11" width="14" height="9.5" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3M12 15v2"/>']]]];
 const lmIcon = p => '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>', lmOf = k => { for(const [, t, L] of LM){ const r = L.find(x=>x[0] === k); if(r) return {t, r}; } return null; };
 function labMenuHTML(){
@@ -31076,8 +31134,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 239;
+const VERSION = 240;
 const CHANGELOG = [
+  [240, 'New experiment: Melting and boiling. Hold the flame on a block of ice, watch the thermometer stick, and see where the heat goes. Atoms on the bench also tremble much less.'],
   [239, 'Explore: Showcase and Learn are now one place. Watch something, see why it happens, try changing it, or go through it one step at a time. Experiments, Class, More and the tool box have a cleaner look, and Learn fits phones properly.'],
   [238, 'Smoother stirring: molecules glide to their partners instead of shaking on the way, and dissolved ions no longer flash hot colours. Hydrogen bonds fade in and out. More colour on the bench: a gradient bar, backdrop, floor and tools, and clips and pictures now match.'],
   [237, 'Rates of reaction, rebuilt. Guess what speeds a reaction up, run it once, then change one thing at a time and see both curves together. On the bench, acid hits a block of magnesium: grey rings bounce off, orange rings react. Step through now says what happened and why in plain words, with the figures under The numbers.'],
@@ -31359,6 +31418,20 @@ function renderVersions(){
     (v===VERSION-1?' <em style="color:var(--muted);font-style:normal">— bundled, one click away</em>':'')+
     '</span></div>').join('');
 }
+
+/* What is drawn is steadier than what is worked out. Heat wags every hydrogen about 10 pm, three times a second:
+   real, but to the eye it is trembling. So each atom is drawn where it has been on average over the last
+   moment. Only the picture changes: the real positions go back as soon as it is painted. */
+function l3Steady(on){
+  const now = performance.now(), dt = clamp((now - (L3.stT||now))/1000, 0, 0.1); L3.stT = now; const T = L3.drag && L3.drag.atom ? 0.02 : 0.085, k = 1 - Math.exp(-dt/T);
+  for(const a of L3.atoms){ let d = a._dr; if(!d || Math.abs(d.x - a.x) + Math.abs(d.y - a.y) + Math.abs(d.z - a.z) > 260){ d = a._dr = {x:a.x, y:a.y, z:a.z, u:a.x, v:a.y, w:a.z}; }
+    d.u += (a.x - d.u)*k; d.v += (a.y - d.v)*k; d.w += (a.z - d.w)*k; d.x += (d.u - d.x)*k; d.y += (d.v - d.y)*k; d.z += (d.w - d.z)*k;
+    d.a = a.x; d.b = a.y; d.c = a.z; a.x = d.x; a.y = d.y; a.z = d.z; }
+}
+l3Draw = (f => function(){
+  if(!L3.on) return f.apply(this, arguments); const A = L3.atoms; l3Steady();
+  try{ return f.apply(this, arguments); }finally{ for(const a of A){ const d = a._dr; if(d){ a.x = d.a; a.y = d.b; a.z = d.c; } } }
+})(l3Draw);
 
 /* ============================== loop & boot ============================== */
 let last=performance.now(), timeScale=1, lastChart=0;
