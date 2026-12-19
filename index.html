@@ -17979,16 +17979,17 @@ togglePause = (f => function(){ const r = f.apply(this, arguments); presentPaint
 /* ---------- settings: slow computers, colours, language ---------- */
 const prefGet = (k, d) => { try{ return localStorage.getItem('bondingbench.'+k) || d; }catch(e){ return d; } }, prefSet = (k, v) => { try{ localStorage.setItem('bondingbench.'+k, v); }catch(e){} };
 const LOWP = {mode:prefGet('lowp', 'auto'), on:false, ema:0, bad:0};
-LOWP.on = LOWP.mode === 'on' || (LOWP.mode === 'auto' && prefGet('lowpauto', '') === '1');
-const benchDpr = () => LOWP.on ? 1 : Math.min(window.devicePixelRatio||1, 2);
+LOWP.on = LOWP.mode === 'on'; prefSet('lowpauto', '');   /* what Auto decided is not kept: one slow minute had left a fast computer blurred for good */
+const benchDpr = () => Math.min(window.devicePixelRatio||1, LOWP.on ? (LOWP.mode === 'on' ? 1 : 1.5) : 2);
 function lowSet(m){ LOWP.mode = m; prefSet('lowp', m); LOWP.on = m === 'on'; LOWP.bad = 0; prefSet('lowpauto', ''); L3_SPR.clear(); L3.dirty = true; }
 /* called with every frame: true when low-power mode wants this one skipped. In Auto it switches itself on after
-   several seconds of a busy bench under 20 frames a second */
+   several seconds in which the bench itself takes more than 40 ms a frame. (Judged by the time between frames, a browser
+   busy with something else, or a screen recording, counted as a slow computer) */
 function lowFrame(now){
   const d = now - (LOWP.t||0); if(LOWP.on){ if(d < 30) return true; LOWP.t = now; return false; } LOWP.t = now;
   if(LOWP.mode !== 'auto' || document.hidden || !L3.on || paused || L3.atoms.length < 30 || d > 900 || d <= 0) return false;
-  if(d > 50) LOWP.bad += d; else LOWP.bad = Math.max(0, LOWP.bad - d*1.5);
-  if(LOWP.bad > 6000){ LOWP.on = true; LOWP.bad = 0; prefSet('lowpauto', '1'); L3_SPR.clear(); say('This device was struggling, so the bench now draws more simply. Change it in More \u2192 Settings.', 'bench'); }
+  if((LOWP.work||0) > 40) LOWP.bad += d; else LOWP.bad = Math.max(0, LOWP.bad - d*1.5);
+  if(LOWP.bad > 6000){ LOWP.on = true; LOWP.bad = 0; L3_SPR.clear(); say('This device was struggling, so the bench now draws more simply. Change it in More \u2192 Settings.', 'bench'); }
   return false;
 }
 /* colours that stay apart with red-green and blue-yellow colour blindness, each also a different lightness */
@@ -25462,7 +25463,7 @@ function l3MeetSteer(groups, hop, cen, dt, S){
       if(g.length === 3 && g.every(a=>/^[HO]$/.test(EL[a.e].sym)) && g.filter(a=>EL[a.e].sym === 'H').length === 2) continue;
       if(g.some(a=>!a.ion && l3Free(a) > 0)) continue;
       let key = Infinity; for(const a of g) if(EL[a.e].sym !== 'H' || g.length < 3) key = Math.min(key, a.id);
-      G.push({g, key, still:g.length > 60}); }
+      G.push({g, key, still:g.length > 60 || !!g[0]._lump}); }   /* a solid is like a lump of metal: the others come to it */
     for(const a of L3.atoms) a._go = 0;
     M.n = G.length; M.go = []; if(G.length < 2 || G.length > 160) return;
     for(const o of G){ o.c = cen(o.g); o.r = 0; o.q = o.g.reduce((t, a)=>t + (a.ion||0) + (a.fq||0), 0); for(const a of o.g) o.r = Math.max(o.r, Math.hypot(a.x - o.c.x, a.y - o.c.y, a.z - o.c.z)); }
@@ -25500,7 +25501,9 @@ function l3MeetSteer(groups, hop, cen, dt, S){
     const s0 = g[0]._slip||0, w = goal.get(g[0].id)||0, s1 = s0 < w ? Math.min(w, s0 + dt*7) : Math.max(0, w, (full.get(g)||0) > 25 && s0 > 0 ? Math.max(Math.min(s0, 0.45), s0 - dt*1.6) : s0 - dt*1.6);
     let sv = g[0]._sv; const t = want.get(g[0].id); if(!t && !sv){ if(s1 !== s0) for(const a of g) a._slip = s1; continue; } sv = sv ? {x:sv.x, y:sv.y, z:sv.z} : {x:0, y:0, z:0};
     sv.x += ((t ? t[0] : 0) - sv.x)*ease; sv.y += ((t ? t[1] : 0) - sv.y)*ease; sv.z += ((t ? t[2] : 0) - sv.z)*ease; if(!t && Math.abs(sv.x) + Math.abs(sv.y) + Math.abs(sv.z) < 2) sv = null;
-    for(const a of g){ a._slip = s1; a._sv = sv; if(sv){ a.x = clamp(a.x + sv.x*dt, -B, B); a.y = clamp(a.y + sv.y*dt, -B, B); a.z = clamp(a.z + sv.z*dt, -B, B); } }
+    /* it stops whole at the wall: stopped atom by atom, a molecule or a solid was squashed flat against it */
+    let mx = 0, my = 0, mz = 0; if(sv){ const lim = (k, v) => { let m = v; for(const a of g) m = v > 0 ? Math.min(m, Math.max(0, B - a[k])) : Math.max(m, Math.min(0, -B - a[k])); return m; }; mx = lim('x', sv.x*dt); my = lim('y', sv.y*dt); mz = lim('z', sv.z*dt); }
+    for(const a of g){ a._slip = s1; a._sv = sv; if(sv){ a.x += mx; a.y += my; a.z += mz; } }
   }
 }
 function l3MixFlow(dt){
@@ -25567,15 +25570,25 @@ function l3MixFlow(dt){
   const roll = (n, p3) => { const ax2 = ['y','x','z'][n % 3], uu = ax2 === 'y' ? ['x','z'] : ax2 === 'x' ? ['y','z'] : ['x','y'], fl = Math.floor(n/3) % 2 ? -1 : 1, [m1, m2] = SHAPE[n % 5], mm = Math.max(m1, m2);
     const p = clamp(p3[uu[0]], -B, B) + B, q = clamp(p3[uu[1]], -B, B) + B, o = {x:0, y:0, z:0};
     o[uu[0]] = fl*U*m2/mm*Math.sin(m1*k*p)*Math.cos(m2*k*q); o[uu[1]] = -fl*U*m1/mm*Math.cos(m1*k*p)*Math.sin(m2*k*q); return o; };
-  l3MeetSteer(groups, hop, cen, dt, S);
-  for(const g of groups.values()){
+  /* A solid that has come out of the water is swept round in one piece. Carried ion by ion, its ions were dragged out of it towards
+     whatever they had not met yet, and it fell apart and came together again for as long as it was stirred */
+  const par2 = new Map(), f2 = x => { while(par2.get(x) !== x) x = par2.get(x); return x; }; let solid = false;
+  for(const b of L3.bonds){ if(b.type !== 'ionic' || !par.has(b.a) || !par.has(b.b) || !l3Ppt(l3Find(b.a), l3Find(b.b))) continue; solid = true; const ra = find(b.a), rb = find(b.b); for(const r of [ra, rb]) if(!par2.has(r)) par2.set(r, r); const p = f2(ra), q = f2(rb); if(p !== q) par2.set(Math.max(p, q), Math.min(p, q)); }
+  for(const a of A) a._lump = 0;
+  let bodies = groups, bhop = hop;
+  if(solid){ bodies = new Map(); bhop = new Map(); const hs = new Map(); for(const [r, g] of groups){ const k = par2.has(r) ? f2(r) : r; if(!bodies.has(k)) bodies.set(k, []); const B2 = bodies.get(k); for(const a of g){ B2.push(a); if(par2.has(r)) a._lump = k; } const h = hop.get(g); if(h){ const l = hs.get(k) || []; l.push(h); hs.set(k, l); } }
+    for(const [k, l] of hs) bhop.set(bodies.get(k), {x:l.reduce((t, h)=>t + h.x, 0)/l.length, y:l.reduce((t, h)=>t + h.y, 0)/l.length, z:l.reduce((t, h)=>t + h.z, 0)/l.length});
+    /* ions that have just joined take on the glide of the piece they joined */
+    for(const g of bodies.values()){ let sl = 0, sv = null; for(const a of g){ if((a._slip||0) > sl) sl = a._slip; if(a._sv) sv = a._sv; } if(g[0]._lump){ const mix = g.some(a=>(a._slip||0) !== sl || a._sv !== sv); if(mix) for(const a of g){ a._slip = sl; a._sv = sv; } } } }
+  l3MeetSteer(bodies, bhop, cen, dt, S);
+  for(const g of bodies.values()){
     let cx = 0, cy = 0, cz = 0; for(const a of g){ cx += a.x; cy += a.y; cz += a.z; }
     const c = {x:cx/g.length, y:cy/g.length, z:cz/g.length};
     const v0 = roll(n0, c), v = wNext ? (v1=>({x:v0.x + (v1.x - v0.x)*wNext, y:v0.y + (v1.y - v0.y)*wNext, z:v0.z + (v1.z - v0.z)*wNext}))(roll(n0 + 1, c)) : v0;
     /* the rolls meet in the corners, where molecules can linger: a molecule right up against
        a wall gets a small push back off it (nothing at all toward the middle otherwise) */
     for(const d of ['x','y','z']){ const e = Math.abs(c[d])/B - 0.9; if(e > 0) v[d] -= Math.sign(c[d])*U*e*1.5; }
-    const hv = hop.get(g); if(hv){ v.x += hv.x; v.y += hv.y; v.z += hv.z; }
+    const hv = bhop.get(g); if(hv){ v.x += hv.x; v.y += hv.y; v.z += hv.z; }
     for(const a of g){ flow.set(a.id, v); a.flow = v; }
   }
   return flow;
@@ -25809,7 +25822,7 @@ function l3Step(dt){
   l3GravPrep(dt);
   /* when the stir stops, its swirl stops with it (as if the stirrer were lifted out and the
      liquid settled at once): the swirl is taken off each molecule, so it never turns into heat */
-  if(!mixFlow && L3.mixed){ for(const a of A){ a._slip = 0; a._go = 0; a._sv = null; const f = a.flow; if(f){ a.vx -= f.x; a.vy -= f.y; a.vz -= f.z; } a.flow = null; } } L3.mixed = !!mixFlow;
+  if(!mixFlow && L3.mixed){ for(const a of A){ a._lump = 0; a._slip = 0; a._go = 0; a._sv = null; const f = a.flow; if(f){ a.vx -= f.x; a.vy -= f.y; a.vz -= f.z; } a.flow = null; } } L3.mixed = !!mixFlow;
   L3.bv = (L3.bv||0) + 1; L3.idx = null;
   /* the Forces tab: friction and heat flow set the bath's grip, bond stiffness
      the springs, and the three interaction sliders scale their forces */
@@ -25951,7 +25964,7 @@ function l3Step(dt){
          hard core, below: a stiff spring snapping shut there turned into heat */
       if(b.type === 'ionic' && ((p.nW||0) >= 0.5 || (q.nW||0) >= 0.5)) continue;
       /* one of the pair is being carried off by the stirrer: the old pull lets go, or it would be stretched like a catapult */
-      if(b.type === 'ionic' && (p._go || q._go || p._slip || q._slip) && !(p._go && p._go === q._go)) continue;
+      if(b.type === 'ionic' && (p._go || q._go || p._slip || q._slip) && !(p._go && p._go === q._go) && !(p._lump && p._lump === q._lump)) continue;
       const dx=q.x-p.x, dy=q.y-p.y, dz=q.z-p.z, d=Math.hypot(dx,dy,dz)||1;
       /* A Morse bond, not a spring: V = De(1 - e^(-a(r-r0)))^2. At the bottom it
          is a spring as stiff as the bond is strong, so strong bonds vibrate
@@ -25989,7 +26002,8 @@ function l3Step(dt){
       if(close(p, q)) continue;
       const d = Math.sqrt(d2)||1;
       /* carried by the stirrer to a molecule it has not met: the rest make way without a push (l3MeetSteer moves them aside) */
-      if(p._slip || q._slip){ const sl = Math.max(p._slip||0, q._slip||0); if(sl >= 0.5) continue;
+      if((p._slip || q._slip) && !(p._lump && p._lump === q._lump)){ let sl = Math.max(p._slip||0, q._slip||0); if(p._lump || q._lump) sl = Math.min(sl, 0.2);   /* nothing is carried through a solid: it goes round */
+        if(sl >= 0.5) continue;
         sk = (1 - 2*sl)*(1 - 2*sl); sp = p; sq = q; s1 = p.fx; s2 = p.fy; s3 = p.fz; s4 = q.fx; s5 = q.fy; s6 = q.fz; }
       /* Most pairs in a big beaker are two atoms that can neither bond nor react (water against water):
          they only push at contact and feel the forces between molecules, so they skip the chemistry below */
@@ -26484,6 +26498,9 @@ function l3Step(dt){
     let kie = 1;
     if(b.type === 'covalent' && (p.A !== Math.round(EL[p.e].mass) || q.A !== Math.round(EL[q.e].mass)))
       kie = Math.exp((l3ZPE(b.energy, l3Mass(p), l3Mass(q)) - l3ZPE(b.energy, EL[p.e].mass, EL[q.e].mass))/(0.008314*Tl));
+    /* an ion held by two of its oxygens does not let go of one: in a solid this insoluble it leaves whole or not at all (the contact blinked) */
+    if(b.type === 'ionic' && !L3.solvent && (l3Ppt(p, q)||{pK:0}).pK >= 8){ const c = p.ion > 0 ? p : q, an = c === p ? q : p, cb = l3Bonds(an).find(x=>x.type === 'covalent');
+      if(cb){ const ctr = l3Other(cb, an.id); if(l3Bonds(c).some(x=>x !== b && x.type === 'ionic' && l3Bonds(l3Find(l3Other(x, c.id))).some(y=>y.type === 'covalent' && l3Other(y, l3Other(x, c.id)) === ctr))) continue; } }
     if(Math.random() < 20*Math.exp(-(Eeff/3.4)/(0.008314*Tl))*kie*dt){
       if(b.order > 1){ const e0 = b.energy; b.order--; L3.bv = (L3.bv||0) + 1; b.energy = bondEnthalpy(EL[p.e].sym, EL[q.e].sym, b.order); l3Note(e0-b.energy, 'lost a pi bond', p, q); }
       else l3Break(b, b.type==='ionic' && Eeff < b.energy ? 'dissolved' : 'shaken apart');
@@ -31145,8 +31162,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 245;
+const VERSION = 246;
 const CHANGELOG = [
+  [246, 'Solids stay solid while you stir: chalk, silver chloride, copper hydroxide and the rest no longer get pulled apart and put back together over and over. The bench is sharp again on fast computers that Auto had switched to low power by mistake.'],
   [245, 'The copper cycle no longer goes haywire: water soaks up the heat of each reaction, so sulfate stays whole. Adding a salt no longer throws the water around, and what you add or take away grows in or shrinks out.'],
   [244, 'In Rates of reaction the magnesium no longer disappears: each atom shrinks into a dissolved ion and stays on the bench.'],
   [243, 'Fixed magnesium and acid buzzing in Rates of reaction. Examples, with the copper cycle and other several-step routes, are back on the first screen of Make your own experiment.'],
@@ -31466,7 +31484,8 @@ let last=performance.now(), timeScale=1, lastChart=0;
 function frame(now){
   if(lowFrame(now)){ requestAnimationFrame(frame); return; }
   if(crashed) return;
-  try{ frameBody(now); }
+  const t0 = performance.now();
+  try{ frameBody(now); LOWP.work = (LOWP.work||0)*0.9 + (performance.now() - t0)*0.1; }
   catch(err){
     frameErrors++;
     if(frameErrors>=3){ fatal(err && err.message ? err.message : String(err)); return; }
