@@ -20,15 +20,15 @@
 <style>
 :root{
   color-scheme: light;
-  --paper:#FAFAF8;
+  --paper:#FAFAFD;
   --surface:#FFFFFF;
-  --sunk:#F4F4F1;
+  --sunk:#F3F4F9;
   --ink:#14161A;
   --ink-2:#51565E;
-  --muted:#8E949C;
-  --faint:#B4B9C0;
-  --line:#E8E8E3;
-  --hair:#F0F0EB;
+  --muted:#6B727C;
+  --faint:#969DA7;
+  --line:#E6E7EE;
+  --hair:#EEEFF5;
   --accent:#2F5BEA;
   --pos:#C0503A;
   --neg:#2A7A78;
@@ -2379,6 +2379,26 @@ body.hello .hud{display:none!important}body.hello .panel,body.hello .l3-bar,body
 @media (min-width:761px){body.hello .panel:not(:hover){opacity:.4}body.hello .l3-tools:not(:hover){opacity:.4}}
 @media (max-width:760px){#hello{left:0;right:0;bottom:0;transform:none;width:auto;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}.hl-g button{padding:9px}}
 @media (prefers-reduced-motion:no-preference){#hello.in{animation:hlIn .5s .2s both cubic-bezier(.2,.8,.3,1)}@keyframes hlIn{from{opacity:0;translate:0 40px}}}
+/* ---------- colour and finish ---------- */
+#lab3d{background:radial-gradient(46% 46% at 50% 44%,#fff,rgba(255,255,255,0)),radial-gradient(70% 70% at 4% 0%,#D3E0FF,rgba(211,224,255,0)),radial-gradient(64% 64% at 100% 4%,#EADBFB,rgba(234,219,251,0)),radial-gradient(52% 46% at 100% 100%,#FFEBE6,rgba(255,235,230,0)),radial-gradient(52% 46% at 0% 100%,#DFF6F2,rgba(223,246,242,0)),#FAFBFF}
+.panel.left{background:linear-gradient(180deg,#F7F9FF,#FFF 34%,#FFF 70%,#FBF8FF)}.panel.right{background:linear-gradient(180deg,#FBF8FF,#FFF 30%)}
+/* messages: light, with a coloured edge, instead of a black slab */
+.hud{background:rgba(255,255,255,.96);color:var(--ink);border-radius:14px;padding:11px 16px 11px 18px;font-size:13px;box-shadow:0 10px 30px -10px rgba(60,60,130,.34),0 0 0 1px rgba(110,110,190,.13);overflow:hidden}
+.hud::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:linear-gradient(180deg,#7FA6F0,#B79AE6)}
+.hud .kind{opacity:1;font-size:9.5px;font-weight:600;color:var(--r6d);border-right-color:var(--line)}.hud.learn .kind{color:var(--r7d)}.hud.learn::before{background:linear-gradient(180deg,#F2C45A,#EE8E84)}
+.hud #hudLearn{background:linear-gradient(135deg,#7A5BD8,#5B7CF0);color:#fff}
+@media (min-width:761px){.hud{bottom:40px}}@media (max-width:760px){.hud{padding:8px 12px 8px 14px;font-size:12px;line-height:1.35}.hud .kind{display:none}.hud #hudText{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}}.mol-name{overflow-wrap:anywhere}.panel.right{overflow-x:hidden}
+/* main buttons: one gradient each, with a soft shadow of the same colour */
+.l3-build button:first-of-type,#build2dBtn{background:linear-gradient(135deg,#7A5BD8,#5B7CF0);color:#fff;box-shadow:0 4px 10px -5px rgba(90,90,220,.8)}.l3-build button:first-of-type:hover{filter:brightness(1.07)}
+.mx-big,.mx-big:hover{background:linear-gradient(135deg,#2F8F5B,#2A8C86);box-shadow:0 8px 18px -9px rgba(42,140,110,.85)}.mx-big:hover{filter:brightness(1.06)}
+#labCard .gm-go,#expCard .gm-go,#gameCard .gm-go{border-color:transparent!important;box-shadow:0 5px 12px -7px var(--ld,rgba(60,60,130,.7));background-image:linear-gradient(135deg,rgba(255,255,255,.17),rgba(255,255,255,0))!important}
+.mx-form button.on{background-image:linear-gradient(135deg,rgba(255,255,255,.17),rgba(255,255,255,0))}
+/* element tiles: each family in its own gradient */
+.l3-table.l3-common button:not(.empty){background:linear-gradient(160deg,color-mix(in srgb,var(--cc,#9AA0A8) 7%,#fff),color-mix(in srgb,var(--cc,#9AA0A8) 23%,#fff));border-color:color-mix(in srgb,var(--cc,#9AA0A8) 24%,transparent);box-shadow:0 1px 2px rgba(60,60,110,.07)}
+.l3-table.l3-common button:not(.empty):hover{background:linear-gradient(160deg,color-mix(in srgb,var(--cc,#9AA0A8) 16%,#fff),color-mix(in srgb,var(--cc,#9AA0A8) 38%,#fff))}
+/* the left panel's sections: a soft wash of their own colour, no ruled lines */
+#left3d .l3-sec{border:0!important;margin:0 0 7px}#left3d .l3-sec > summary{border-radius:11px;padding:10px 11px!important;background:linear-gradient(100deg,var(--sct,var(--sunk)),color-mix(in srgb,var(--sct,var(--sunk)) 35%,#fff))}
+#left3d .l3-sec > summary:hover{background:var(--sct,var(--sunk))}
 </style>
 
 <div class="app">
@@ -23831,7 +23851,7 @@ const l3BLKey = (a, b) => { const x = EL[a.e].sym, y = EL[b.e].sym; return x < y
    ozone's ends are each half negative, nitrate's oxygens two-thirds */
 function l3ShareQ(){
   if(L3._sqv === L3.tv && L3._sq) return L3._sq;
-  const m = new Map(); m.groups = [];
+  const m = new Map(); m.groups = []; m.one = new Map();   /* one: in a crowd, the whole ion's charge on one badge */
   for(const a of L3.atoms){
     const T = [];
     for(const b of l3Bonds(a)){ if(b.type !== 'covalent' || b.arom || b.order > 2) continue; const o = l3Find(l3Other(b, a.id)); if(!o) continue;
@@ -23839,6 +23859,7 @@ function l3ShareQ(){
     if(T.length < 2) continue;
     m.groups.push(T);
     const tot = T.reduce((t, o)=>t + (o.fq||0), 0);
+    if(tot){ T.forEach(o=>m.one.set(o.id, 0)); m.one.set(a.id, 0); m.one.set(T[0].id, tot + (a.fq||0)); }
     if(tot && T.some(o=>(o.fq||0) !== tot/T.length)) T.forEach(o=>m.set(o.id, tot/T.length));
   }
   L3._sq = m; L3._sqv = L3.tv; return m;
@@ -29024,17 +29045,26 @@ const L3_SPR = new Map();
 const rgb3 = col => col[0]==='#' ? [parseInt(col.slice(1,3),16), parseInt(col.slice(3,5),16), parseInt(col.slice(5,7),16)] : (col.match(/\d+/g)||[128,128,128]).map(Number);
 /* what used to be a new gradient for every atom and bond in every frame, painted once and stamped: an atom's reflection in its
    colour, the soft shadow (''), the far side's haze, and a bond's tube */
+const L3_HAZE = '#F1F3FB';
+/* An element's colour on a sphere or bond: the same hue as its letter in the table, but brighter (the table's is dark so it can be read) */
+const L3_VIV = new Map();
+function l3Vivid(e){
+  if(CB.on) return e.col; let c = L3_VIV.get(e.col); if(c) return c;
+  if(e.sym === 'H') c = 'rgb(168,178,194)'; else if(e.sym === 'C') c = 'rgb(70,77,90)';
+  else { const [r, g, b] = rgb3(e.col), m = (r + g + b)/3; c = 'rgb('+[r, g, b].map(v=>{ const x = clamp(m + (v - m)*1.22, 0, 255); return Math.round(clamp(x + (255 - x)*0.11, 0, 255)); }).join(',')+')'; }
+  L3_VIV.set(e.col, c); return c;
+}
 const L3_STAMP = new Map(), L3_TUBE = new Map();
 function l3Stamp(col){
   let cv = L3_STAMP.get(col); if(cv) return cv; if(L3_STAMP.size > 300) L3_STAMP.clear();
   cv = document.createElement('canvas'); cv.width = cv.height = 96; const g = cv.getContext('2d'), rg = g.createRadialGradient(48, 48, 0, 48, 48, 48);
   if(col === ''){ rg.addColorStop(0, 'rgba(20,22,26,1)'); rg.addColorStop(1, 'rgba(20,22,26,0)'); }
-  else { rg.addColorStop(0, col === 'haze' ? '#EEF0EE' : col); rg.addColorStop(1, col === 'haze' ? '#EEF0EE' : mix3(col, '#EEF0EE', 0.6)); }
+  else { rg.addColorStop(0, col === 'haze' ? L3_HAZE : col); rg.addColorStop(1, col === 'haze' ? L3_HAZE : mix3(col, L3_HAZE, 0.6)); }
   g.fillStyle = rg; g.beginPath(); g.arc(48, 48, 48, 0, TAU); g.fill(); L3_STAMP.set(col, cv); return cv;
 }
 function l3Tube(g, col0, fz){
   const n = Math.round(fz*50), key = col0+'|'+n; let t = L3_TUBE.get(key); if(t) return t; if(L3_TUBE.size > 1500) L3_TUBE.clear();
-  const col = mix3(col0, '#EEF0EE', n/50); t = g.createLinearGradient(0, -0.5, 0, 0.5);
+  const col = mix3(col0, L3_HAZE, n/50); t = g.createLinearGradient(0, -0.5, 0, 0.5);
   t.addColorStop(0, shade3(col, -0.45)); t.addColorStop(0.62, shade3(col, 0.38)); t.addColorStop(0.8, shade3(col, 0.12)); t.addColorStop(1, shade3(col, -0.4)); L3_TUBE.set(key, t); return t;
 }
 function l3Sprite(col, r, shiny, label){
@@ -29049,7 +29079,7 @@ function l3Sprite(col, r, shiny, label){
   ao.addColorStop(0, 'rgba(20,22,26,.16)'); ao.addColorStop(1, 'rgba(20,22,26,0)');
   g.fillStyle = ao; g.beginPath(); g.arc(x, y, r0*1.18, 0, TAU); g.fill();
   const grd = g.createRadialGradient(x-r0*0.38, y-r0*0.42, r0*0.05, x, y, r0);
-  grd.addColorStop(0, shade3(c, 0.7)); grd.addColorStop(0.35, shade3(c, 0.18)); grd.addColorStop(0.78, c); grd.addColorStop(1, shade3(c, -0.5));
+  grd.addColorStop(0, shade3(c, 0.7)); grd.addColorStop(0.35, shade3(c, 0.18)); grd.addColorStop(0.74, c); grd.addColorStop(1, shade3(c, shiny ? -0.5 : -0.36));
   g.fillStyle = grd; g.beginPath(); g.arc(x, y, r0, 0, TAU); g.fill();
   if(shiny){
     const env = g.createLinearGradient(x, y-r0, x, y+r0);
@@ -29059,7 +29089,7 @@ function l3Sprite(col, r, shiny, label){
     g.fillStyle = env; g.beginPath(); g.arc(x, y, r0, 0, TAU); g.fill();
   }
   const rim = g.createLinearGradient(x+r0*0.7, y+r0*0.7, x+r0*0.2, y+r0*0.2);
-  rim.addColorStop(0, 'rgba(190,210,255,.28)'); rim.addColorStop(1, 'rgba(190,210,255,0)');
+  rim.addColorStop(0, 'rgba(205,220,255,.42)'); rim.addColorStop(1, 'rgba(190,210,255,0)');
   g.fillStyle = rim; g.beginPath(); g.arc(x, y, r0, 0, TAU); g.fill();
   const hl = g.createRadialGradient(x-r0*0.36, y-r0*0.4, 0, x-r0*0.36, y-r0*0.4, r0*0.36);
   hl.addColorStop(0, 'rgba(255,255,255,'+(shiny ? 1 : .85)+')'); hl.addColorStop(shiny ? 0.45 : 1, 'rgba(255,255,255,0)');
@@ -29126,7 +29156,7 @@ function l3Draw(){
   if(!LOWP.on){ g.save();
   g.beginPath(); floor.forEach((p,i)=>i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y)); g.closePath(); g.clip();
   L3.atoms.map(a=>({a, p:P3({x:a.x, y:2*B - a.y, z:a.z})})).sort((u,v)=>v.p.z - u.p.z).forEach(({a, p})=>{
-    const h = (B - a.y)/(2*B), r = l3R(a, p.s), col = l3Metal(a) ? l3Look(a) : EL[a.e].col;
+    const h = (B - a.y)/(2*B), r = l3R(a, p.s), col = l3Metal(a) ? l3Look(a) : l3Vivid(EL[a.e]);
     g.globalAlpha = 0.13*(1 - h)*(1 - h); g.drawImage(l3Stamp(col), p.x - r, p.y - r, 2*r, 2*r);
   });
   g.globalAlpha = 1; g.restore(); }
@@ -29143,7 +29173,7 @@ function l3Draw(){
   pos.forEach(p=>{ z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); });
   /* depth cueing: the far side fades a little toward the background */
   const fog = z => z1 > z0 ? clamp((z - z0)/(z1 - z0), 0, 1)*0.32 : 0;
-  const fogCol = (col, z) => mix3(col, '#EEF0EE', fog(z));
+  const fogCol = (col, z) => mix3(col, L3_HAZE, fog(z));
   /* a metal's shared electrons, as a faint glow over the whole cluster */
   for(const a of L3.atoms){
     if(!l3Metal(a) || !l3Bonds(a).some(b=>b.type==='metallic')) continue;
@@ -29210,7 +29240,7 @@ function l3Draw(){
   if(L3.view !== 'space'){
     const mb = new Map();
     for(const it of items){ if(!it.bond || it.bond.type !== 'metallic') continue; const A1 = l3Find(it.bond.a); if(!A1) continue;
-      const k = EL[A1.e].col, m = mb.get(k) || {pts:[], s:0, n:0}; m.pts.push(it.p.x, it.p.y, it.q.x, it.q.y); m.s += (it.p.s + it.q.s)/2; m.n++; mb.set(k, m); }
+      const k = l3Vivid(EL[A1.e]), m = mb.get(k) || {pts:[], s:0, n:0}; m.pts.push(it.p.x, it.p.y, it.q.x, it.q.y); m.s += (it.p.s + it.q.s)/2; m.n++; mb.set(k, m); }
     mb.forEach((m, col)=>{ const lw = Math.max(2.2, 15*m.s/m.n)*0.4;
       g.save(); g.strokeStyle = shade3(col, -0.15); g.globalAlpha = 0.6; g.lineWidth = lw; g.lineCap = 'round'; g.setLineDash([lw*0.35, lw*1.2]);
       g.beginPath(); for(let i=0;i<m.pts.length;i+=4){ g.moveTo(m.pts[i], m.pts[i+1]); g.lineTo(m.pts[i+2], m.pts[i+3]); } g.stroke(); g.restore(); });
@@ -29267,8 +29297,8 @@ function l3Draw(){
         if(bond.type==='metallic') g.setLineDash([lw*0.35, lw*1.2]);
         [[x0,y0,mx,my,A1,p.z],[mx,my,x1,y1,A2,q.z]].forEach(([a0,b0,a1,b1,A,zz])=>{
           if(!dash){   /* a plain tube: one shared gradient, turned and stretched into place */
-            g.save(); g.transform(a1 - a0, b1 - b0, -nx*lw, -ny*lw, (a0 + a1)/2, (b0 + b1)/2); g.fillStyle = l3Tube(g, EL[A.e].col, fog(zz)); g.fillRect(-0.5, -0.5, 1, 1); g.restore(); return; }
-          const col = fogCol(EL[A.e].col, zz);
+            g.save(); g.transform(a1 - a0, b1 - b0, -nx*lw, -ny*lw, (a0 + a1)/2, (b0 + b1)/2); g.fillStyle = l3Tube(g, l3Vivid(EL[A.e]), fog(zz)); g.fillRect(-0.5, -0.5, 1, 1); g.restore(); return; }
+          const col = fogCol(l3Vivid(EL[A.e]), zz);
           /* a tube: dark at both edges, lit a little above the middle */
           const cx = (a0+a1)/2, cy = (b0+b1)/2;
           const tube = g.createLinearGradient(cx+nx*lw/2, cy+ny*lw/2, cx-nx*lw/2, cy-ny*lw/2);
@@ -29298,11 +29328,11 @@ function l3Draw(){
       const a = it.atom, p = it.p, e = EL[a.e], r = l3R(a, p.s), shiny = l3Metal(a);
       /* hot atoms glow: past about 800 K they start to shine, red, then orange, then near white */
       const shT = l3ShineT(a), hotU = clamp((shT - 800)/2200, 0, 1), glowC = hotU > 0 ? l3Glow(shT) : null;
-      let col = fogCol(shiny ? l3Look(a) : e.col, p.z);
+      let col = fogCol(shiny ? l3Look(a) : l3Vivid(e), p.z);
       if(glowC) col = mix3(col, glowC, 0.25 + hotU*0.5);
       /* the sphere, shading and all, stamped from its sprite (see l3Sprite),
          then the far side's haze and a hot atom's glow laid over it */
-      { const sp = l3Sprite(shiny ? l3Look(a) : e.col, r, shiny, r > 9 && L3.view !== 'stick' && !L3.hideLabels ? e.sym : ''), k = r/Math.max(2, Math.round(r));
+      { const sp = l3Sprite(shiny ? l3Look(a) : l3Vivid(e), r, shiny, r > 9 && L3.view !== 'stick' && !L3.hideLabels ? e.sym : ''), k = r/Math.max(2, Math.round(r));
         g.drawImage(sp.cv, p.x - sp.half*k, p.y - sp.half*k, sp.half*2*k, sp.half*2*k); a._seen = true;
         if(a._ct && !shiny && !a._ct.ion && isMetal(e)){ const u = l3IonU(a), m = l3Sprite(l3Look(a), r, true, ''), km = r/Math.max(2, Math.round(r)), ga = g.globalAlpha; g.globalAlpha = ga*(1 - u); g.drawImage(m.cv, p.x - m.half*km, p.y - m.half*km, m.half*2*km, m.half*2*km); g.globalAlpha = ga; }
         const fz = fog(p.z);
@@ -29342,15 +29372,16 @@ function l3Draw(){
         ha.addColorStop(0, qz > 0 ? 'rgba(224,110,90,.26)' : 'rgba(80,130,230,.26)'); ha.addColorStop(1, 'rgba(255,255,255,0)');
         g.fillStyle = ha; g.beginPath(); g.arc(p.x, p.y, r*1.4, 0, TAU); g.fill(); g.restore();
       }
-      if(qz && !L3.hideIonQ){
+      const bq = L3.atoms.length > 60 && sq.one.has(a.id) ? sq.one.get(a.id) : qz;
+      if(bq && !L3.hideIonQ){
         /* a small badge on the atom's shoulder: capped, so a near atom's does not cover the view */
         /* on a small atom (a proton, a hydrogen) it sits clear of the ball rather than over it */
-        const frac = Math.abs(qz) % 1 > 0.01;
-        const br = frac ? clamp(r*0.45, 12, 16) : clamp(r*(a.ion ? 0.26 : 0.22), 5, 9), off = Math.max(r*0.7, r*0.45 + br), bx = p.x + off, by = p.y - off, ic = qz > 0 ? '#C0503A' : '#2A7A78';
+        const frac = Math.abs(bq) % 1 > 0.01;
+        const br = frac ? clamp(r*0.45, 12, 16) : clamp(r*(a.ion ? 0.26 : 0.22), 5, 9), off = Math.max(r*0.7, r*0.45 + br), bx = p.x + off, by = p.y - off, ic = bq > 0 ? '#C0503A' : '#2A7A78';
         if(frac){
           /* a shared charge: a pill reading ½− or ⅔−, big enough to read at a glance */
-          const n = Math.abs(qz), fr = Math.abs(n - 0.5) < 0.02 ? '\u00bd' : Math.abs(n - 2/3) < 0.02 ? '\u2154' : Math.abs(n - 1/3) < 0.02 ? '\u2153' : Math.abs(n - 0.25) < 0.02 ? '\u00bc' : Math.abs(n - 0.75) < 0.02 ? '\u00be' : n.toFixed(1);
-          const txt = fr + (qz > 0 ? '+' : '\u2212'), fs = Math.round(br*1.45);
+          const n = Math.abs(bq), fr = Math.abs(n - 0.5) < 0.02 ? '\u00bd' : Math.abs(n - 2/3) < 0.02 ? '\u2154' : Math.abs(n - 1/3) < 0.02 ? '\u2153' : Math.abs(n - 0.25) < 0.02 ? '\u00bc' : Math.abs(n - 0.75) < 0.02 ? '\u00be' : n.toFixed(1);
+          const txt = fr + (bq > 0 ? '+' : '\u2212'), fs = Math.round(br*1.45);
           g.font = '700 '+fs+'px Archivo, ui-sans-serif, system-ui, sans-serif';
           const hw = Math.max(br, g.measureText(txt).width/2 + br*0.5);
           g.fillStyle = ic; g.globalAlpha = 0.18; g.beginPath(); g.roundRect(bx - hw - 3, by - br - 3, 2*hw + 6, 2*br + 6, br + 3); g.fill(); g.globalAlpha = 1;
@@ -29361,7 +29392,7 @@ function l3Draw(){
         g.fillStyle = ic; g.globalAlpha = 0.18; g.beginPath(); g.arc(bx, by, br*1.5, 0, TAU); g.fill(); g.globalAlpha = 1;
         g.fillStyle = '#fff'; g.strokeStyle = ic; g.lineWidth = 1.6;
         g.beginPath(); g.arc(bx, by, br, 0, TAU); g.fill(); g.stroke();
-        chargeMark(g, bx, by, br, qz, ic);
+        chargeMark(g, bx, by, br, bq, ic);
         }
       }
       if(a.pin){ const pr = Math.max(3.5, r*0.2); g.save(); g.fillStyle = '#14161A'; g.strokeStyle = '#fff'; g.lineWidth = 1.4; g.beginPath(); g.arc(p.x, p.y - r - pr*0.2, pr, 0, TAU); g.fill(); g.stroke(); g.strokeStyle = '#14161A'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(p.x, p.y - r + pr*0.8); g.lineTo(p.x, p.y - r*0.35); g.stroke(); g.restore(); }
@@ -31415,8 +31446,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 253;
+const VERSION = 254;
 const CHANGELOG = [
+  [254, 'A fresh coat of colour. Brighter atoms with cleaner shading, a clearer background, softer panels, new buttons, and messages in light cards instead of black bars. Small grey text is darker and easier to read, and in a busy mix a sulfate or nitrate wears one charge badge instead of several.'],
   [253, 'In Make your own experiment, a metal can now go in as one lump or as powder, and a salt as a crystal or spread out. A lump keeps its real lattice and starts reacting more slowly than powder; a crystal holds together until water pulls it apart. Mixes and labs also start at the right size, instead of in a big box that shrinks.'],
   [252, 'A new first visit. Instead of a page of choices, newcomers see a box of water and one button: drop in some sodium, watch hydrogen come off, then pick where to go next. The tutorial is shorter. Also fixed: in a hard stir, or on a slow device, hydrogens were drawn trailing behind their water molecules.'],
   [251, 'A phone layout of its own. On a phone the site now opens on experiments: the bench on top, a list of labs and reactions to tap under it, and tabs along the bottom (Experiments, Mix, Explore, Class, Build). With an experiment open, the bench and its panel share the screen exactly; tap or swipe the panel\u2019s top to fold it away. Elements and building tools are under Build. Computers and tablets look the same as before.'],
