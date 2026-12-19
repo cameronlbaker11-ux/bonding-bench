@@ -31134,9 +31134,10 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 240;
+const VERSION = 241;
 const CHANGELOG = [
-  [240, 'New experiment: Melting and boiling. Hold the flame on a block of ice, watch the thermometer stick, and see where the heat goes. Atoms on the bench also tremble much less.'],
+  [241, 'Fixed molecules bending and warping on the bench, a fault in the last update.'],
+  [240, 'New experiment: Melting and boiling. Hold the flame on a block of ice, watch the thermometer stick, and see where the heat goes.'],
   [239, 'Explore: Showcase and Learn are now one place. Watch something, see why it happens, try changing it, or go through it one step at a time. Experiments, Class, More and the tool box have a cleaner look, and Learn fits phones properly.'],
   [238, 'Smoother stirring: molecules glide to their partners instead of shaking on the way, and dissolved ions no longer flash hot colours. Hydrogen bonds fade in and out. More colour on the bench: a gradient bar, backdrop, floor and tools, and clips and pictures now match.'],
   [237, 'Rates of reaction, rebuilt. Guess what speeds a reaction up, run it once, then change one thing at a time and see both curves together. On the bench, acid hits a block of magnesium: grey rings bounce off, orange rings react. Step through now says what happened and why in plain words, with the figures under The numbers.'],
@@ -31418,20 +31419,6 @@ function renderVersions(){
     (v===VERSION-1?' <em style="color:var(--muted);font-style:normal">— bundled, one click away</em>':'')+
     '</span></div>').join('');
 }
-
-/* What is drawn is steadier than what is worked out. Heat wags every hydrogen about 10 pm, three times a second:
-   real, but to the eye it is trembling. So each atom is drawn where it has been on average over the last
-   moment. Only the picture changes: the real positions go back as soon as it is painted. */
-function l3Steady(on){
-  const now = performance.now(), dt = clamp((now - (L3.stT||now))/1000, 0, 0.1); L3.stT = now; const T = L3.drag && L3.drag.atom ? 0.02 : 0.085, k = 1 - Math.exp(-dt/T);
-  for(const a of L3.atoms){ let d = a._dr; if(!d || Math.abs(d.x - a.x) + Math.abs(d.y - a.y) + Math.abs(d.z - a.z) > 260){ d = a._dr = {x:a.x, y:a.y, z:a.z, u:a.x, v:a.y, w:a.z}; }
-    d.u += (a.x - d.u)*k; d.v += (a.y - d.v)*k; d.w += (a.z - d.w)*k; d.x += (d.u - d.x)*k; d.y += (d.v - d.y)*k; d.z += (d.w - d.z)*k;
-    d.a = a.x; d.b = a.y; d.c = a.z; a.x = d.x; a.y = d.y; a.z = d.z; }
-}
-l3Draw = (f => function(){
-  if(!L3.on) return f.apply(this, arguments); const A = L3.atoms; l3Steady();
-  try{ return f.apply(this, arguments); }finally{ for(const a of A){ const d = a._dr; if(d){ a.x = d.a; a.y = d.b; a.z = d.c; } } }
-})(l3Draw);
 
 /* ============================== loop & boot ============================== */
 let last=performance.now(), timeScale=1, lastChart=0;
