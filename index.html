@@ -16360,7 +16360,12 @@ function mixDissolve(only){
   L3.bv = (L3.bv||0) + 1;
   const cen = u => { const n = u.length; return [u.reduce((t, a)=>t + a.x, 0)/n, u.reduce((t, a)=>t + a.y, 0)/n, u.reduce((t, a)=>t + a.z, 0)/n]; };
   const shift = (u, d) => u.forEach(a=>{ a.x += d[0]; a.y += d[1]; a.z += d[2]; });
-  const pool = waters.slice().sort(()=>Math.random() - 0.5); let n = 0;
+  let n = 0;
+  if(only){ const B = L3.box*0.82; for(const u of ion){ if(!u.every(a=>only.has(a.id)) || l3Bonds(u[0]).some(b=>b.type === 'ionic')) continue; const ids = new Set(u.map(a=>a.id)), c = cen(u); let best = null, bd = -1;
+      for(let k=0;k<70;k++){ const p = [0, 1, 2].map(()=>(Math.random()*2 - 1)*B); let m = 1e9; for(const o of L3.atoms){ if(ids.has(o.id)) continue; const d = Math.hypot(o.x - p[0], o.y - p[1], o.z - p[2]); if(d < m){ m = d; if(m <= bd) break; } } if(m > bd){ bd = m; best = p; } }
+      shift(u, [best[0] - c[0], best[1] - c[1], best[2] - c[2]]); n++; }
+    return n; }
+  const pool = waters.slice().sort(()=>Math.random() - 0.5);
   for(const u of ion){ if(l3Bonds(u[0]).some(b=>b.type === 'ionic')) continue; const w = pool.pop(); if(!w) break;
     const a = cen(u), b = cen(w); shift(u, [b[0] - a[0], b[1] - a[1], b[2] - a[2]]); shift(w, [a[0] - b[0], a[1] - b[1], a[2] - b[2]]); n++; }
   return n;
@@ -26458,6 +26463,9 @@ function l3Step(dt){
       else if(L3.solvent) Eeff = b.energy/26;
     }
     if(b.type === 'dative') Eeff *= 1.5;                /* ligands stay put at room temperature and come off when heated */
+    /* so is any strong bond in water: the liquid takes up a jolt at once. One atom at thousands of kelvin beside a reaction had torn the OH off a
+       hydrogen sulfate; the pieces took oxygens from the next sulfate, and the whole beaker fell apart from there */
+    if(b.type === 'covalent' && wetB && !L3.flameK && !L3.cat && Eeff > 160) Tl = kelvin();
     if(b.arom) Eeff += L3_RES;                          /* the ring's resonance holds it */
     /* an oxyanion's bonds are all the same: nitrate is not one N=O and two weak N-O, but three bonds
        of order 1.33. Drawn with a single bond to O-, that bond fell apart near 500 K, so copper nitrate
@@ -26510,6 +26518,8 @@ function l3Step(dt){
     if(T > Tset || wetT && T > 1){ const lam = Math.sqrt(clamp(1 + Math.min(1, dt*vg/0.4)*(Tset/T - 1), 0.6, 1.2));
       for(const a of AG){ const f = a.flow || {x:0, y:0, z:0}; a.vx = f.x + (a.vx - f.x)*lam; a.vy = f.y + (a.vy - f.y)*lam; a.vz = f.z + (a.vz - f.z)*lam; } }
   }
+  /* and a hot spot in water is gone at once: what one reaction gives out lands on an atom or two, which flew off at up to 30 000 K */
+  if(wetT){ const cap = Math.max(1200, 4*kelvin()); for(const a of A){ const t = l3Temp(a); if(t <= cap) continue; const lam = Math.max(0.5, Math.sqrt(cap/t)), f = a.flow || {x:0, y:0, z:0}; a.vx = f.x + (a.vx - f.x)*lam; a.vy = f.y + (a.vy - f.y)*lam; a.vz = f.z + (a.vz - f.z)*lam; } }
   /* nothing in a flame gets hotter than the flame: the bench's radical steps can overshoot, so the gas is capped there */
   if(L3.flameK && A.length){
     let T = 0, n = 0; for(const a of A){ if((a.nW||0) >= 0.5) continue; T += l3Temp(a); n++; }
@@ -28723,7 +28733,9 @@ const L3_VIEWS = {ball:'Ball & stick', space:'Space-filling', stick:'Sticks', es
 const l3IonDrawR = a => { const r = radPm({e:a.e, charge:a.ion}), r0 = EL[a.e].rc || 120; return a.ion < 0 ? Math.sqrt(r*r0) : r; };
 /* an atom that gains or loses electrons changes size and, for a metal, colour: it is drawn easing from one to the other, not swapped */
 const ION_MS = 900, l3IonU = a => { if(!a._ct) return 1; const u = (performance.now() - a._ct.t)/ION_MS; if(u >= 1){ a._ct = null; return 1; } return u*u*(3 - 2*u); };
-const l3R = (a, s) => { const r = l3R0(a, s), c = a._ct; if(!c) return r; const u = l3IonU(a); if(u >= 1) return r; const z = a.ion; a.ion = c.ion; const r0 = l3R0(a, s); a.ion = z; return r0 + (r - r0)*u; };
+const IN_MS = 550, l3InU = a => { if(!a._in) return 1; const u = (performance.now() - a._in)/IN_MS; if(u >= 1){ a._in = 0; return 1; } return 0.12 + 0.88*u*u*(3 - 2*u); };
+const l3R = (a, s) => { const r = l3R1(a, s); return a._in ? r*l3InU(a) : r; };
+const l3R1 = (a, s) => { const r = l3R0(a, s), c = a._ct; if(!c) return r; const u = l3IonU(a); if(u >= 1) return r; const z = a.ion; a.ion = c.ion; const r0 = l3R0(a, s); a.ion = z; return r0 + (r - r0)*u; };
 const l3R0 = (a, s) => a.ion > 0 && EL[a.e].z === 1 && L3.view !== 'stick' ? Math.max(6, 14*s)   /* a bare proton: far too small to see at its true size, so drawn as a bright speck */
                     : L3.view === 'space' ? Math.max(5, EL[a.e].rv*0.92*s)
                     : L3.view === 'stick' || L3.view === 'esp' ? Math.max(2.5, 16*s)
@@ -28964,7 +28976,7 @@ function l3Draw(){
       continue;
     }
     if(it.bond){
-      const {p, q, bond} = it, A1 = l3Find(bond.a), A2 = l3Find(bond.b); if(!A1 || !A2 || A1._far !== A2._far && (A1._far || A2._far)) continue;
+      const {p, q, bond} = it, A1 = l3Find(bond.a), A2 = l3Find(bond.b); if(!A1 || !A2 || A1._far !== A2._far && (A1._far || A2._far) || A1._in && l3InU(A1) < 0.6 || A2._in && l3InU(A2) < 0.6) continue;
       const dx = q.x-p.x, dy = q.y-p.y, L = Math.hypot(dx,dy)||1, ux = dx/L, uy = dy/L, nx = -uy, ny = ux;
       /* from surface to surface, not centre to centre */
       if(L3.view === 'space') continue;               /* hidden inside the overlapping spheres */
@@ -31133,8 +31145,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 244;
+const VERSION = 245;
 const CHANGELOG = [
+  [245, 'The copper cycle no longer goes haywire: water soaks up the heat of each reaction, so sulfate stays whole. Adding a salt no longer throws the water around, and what you add or take away grows in or shrinks out.'],
   [244, 'In Rates of reaction the magnesium no longer disappears: each atom shrinks into a dissolved ion and stays on the bench.'],
   [243, 'Fixed magnesium and acid buzzing in Rates of reaction. Examples, with the copper cycle and other several-step routes, are back on the first screen of Make your own experiment.'],
   [242, 'Atoms that change partners in a reaction now travel there instead of vanishing and reappearing. The Electrodes demonstration pulls ions across calmly instead of catching fire.'],
@@ -31433,10 +31446,19 @@ l3Step = (f => function(){
     const o = l3HopOff(x, now) || [0, 0, 0], v = [dx + o[0], dy + o[1], dz + o[2]], d = Math.hypot(...v); x._hop = {v, t:now, ms:Math.min(1100, 220 + d*1.2)}; }
   return r;
 })(l3Step);
+function l3Outs(now){
+  const O = L3._out; if(!O || !O.length) return; L3._out = O.filter(o=>now - o.t < 450); const cv = l3Canvas(); if(!cv) return; const g = cv.getContext('2d'), W = cv.clientWidth, H = cv.clientHeight;
+  for(const o of L3._out){ const u = (now - o.t)/450, a = o.x, p = l3Project(a, W, H); if(!p || !(p.s > 0)) continue; a._in = 0; const r = l3R1(a, p.s)*(1 - u*u); if(r < 1) continue; const sh = l3Metal(a), sp = l3Sprite(sh ? l3Look(a) : EL[a.e].col, r, sh, ''), k = r/Math.max(2, Math.round(r)); g.save(); g.globalAlpha = 1 - u; g.drawImage(sp.cv, p.x - sp.half*k, p.y - sp.half*k, sp.half*2*k, sp.half*2*k); g.restore(); }
+}
 function l3HopOff(x, now){ const h = x._hop; if(!h) return null; const u = (now - h.t)/h.ms; if(!(u < 1)){ x._hop = null; return null; } const k = 1 - u*u*(3 - 2*u); return [h.v[0]*k, h.v[1]*k, h.v[2]*k]; }
 l3Draw = (f => function(){
-  const now = performance.now(), M = []; for(const x of L3.atoms){ if(!x._hop) continue; const o = l3HopOff(x, now); if(!o) continue; M.push([x, x.x, x.y, x.z]); x._far = Math.hypot(...o) > 70; x.x += o[0]; x.y += o[1]; x.z += o[2]; }
-  try{ return f.apply(this, arguments); }finally{ for(const [x, a, b, c] of M){ x.x = a; x.y = b; x.z = c; x._far = false; } }
+  const now = performance.now(), M = [];
+  /* what is added to a bench already in use grows into place, and what is taken away shrinks out; a new scene just appears */
+  const had = L3._shown, cur = new Set(L3.atoms); let kept = 0; if(had) for(const x of had) if(cur.has(x)) kept++;
+  if(had && kept){ for(const x of cur) if(!had.has(x)) x._in = now; for(const x of had) if(!cur.has(x)) (L3._out = L3._out || []).push({x, t:now}); } else L3._out = [];
+  L3._shown = cur;
+  for(const x of L3.atoms){ if(!x._hop) continue; const o = l3HopOff(x, now); if(!o) continue; M.push([x, x.x, x.y, x.z]); x._far = Math.hypot(...o) > 70; x.x += o[0]; x.y += o[1]; x.z += o[2]; }
+  try{ const r = f.apply(this, arguments); l3Outs(now); return r; }finally{ for(const [x, a, b, c] of M){ x.x = a; x.y = b; x.z = c; x._far = false; } }
 })(l3Draw);
 
 /* ============================== loop & boot ============================== */
