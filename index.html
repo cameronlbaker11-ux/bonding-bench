@@ -2025,7 +2025,18 @@ html:not(.boot) .workspace{animation:wsIn .25s ease-out}
 .mx-chart{width:100%;height:auto;display:block;overflow:visible}
 .mx-chart .ax{stroke:var(--line);stroke-width:1}
 .mx-chart .tk{font:500 8.5px var(--font-mono);fill:var(--muted)}
-.mx-chart .lb{font:600 9.5px var(--font-ui)}
+.mx-chart{touch-action:pan-y;cursor:crosshair;border-radius:6px}
+.mx-chart:focus-visible{outline:2px solid var(--r4d);outline-offset:2px}
+.mx-chart .cur{stroke:var(--muted);stroke-width:1;stroke-dasharray:3 3}
+.mx-chart g[data-k]{transition:opacity .15s}
+.mx-chartw>span b{float:right;letter-spacing:0;text-transform:none;font-weight:600;color:var(--ink)}
+.mx-keys{display:flex;flex-wrap:wrap;gap:5px;margin:5px 0 4px}
+.mx-keys button{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border:1px solid var(--line);border-radius:99px;background:var(--card,#fff);font:600 11.5px var(--font-ui);color:var(--ink);cursor:pointer;transition:opacity .15s}
+.mx-keys button i{width:8px;height:8px;border-radius:50%;background:var(--kc)}
+.mx-keys button b{font:600 11px var(--font-mono);color:var(--muted);min-width:1.4em;text-align:right}
+.mx-keys button.on{border-color:var(--kc);box-shadow:inset 0 0 0 1px var(--kc)}
+.mx-keys.one button:not(.on){opacity:.5}
+@media (pointer:coarse){.mx-keys button{min-height:36px;padding:6px 12px}}
 
 .mx-goal{margin:4px 0 10px;padding:9px 11px;border-radius:11px;background:var(--t5);border:1px solid color-mix(in srgb,var(--r5d) 25%,transparent)}
 .mx-goal>span{display:block;font:600 9.5px var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--r5d);margin-bottom:3px}
@@ -16269,7 +16280,7 @@ function mixReact(){
   MIX.water = 0; MIX.wMade = 0; MIX.wArm = 0; MIX.steps = []; MIX.route = null; MIX.shelf = [];
   { const nU = mixUnits().length; MIX.kBox = (L3.boxTo || L3.box)/Math.cbrt(Math.max(1, nU)); }
   mixBoxHold();
-  MIX.start = mixTally(); MIX.started = true; MIX.edit = false; MIX.t0 = performance.now(); MIX.guess = null; MIX.seen = new Map(); MIX.ustart = mixUnitTally(); MIX.hist = []; MIX.histS = L3.simT || 0; MIX.goalDone = false;
+  MIX.start = mixTally(); MIX.started = true; MIX.edit = false; MIX.t0 = performance.now(); MIX.guess = null; MIX.seen = new Map(); MIX.ustart = mixUnitTally(); MIX.hist = []; MIX.keyC = null; MIX.pick = null; MIX.scrub = null; MIX.histS = L3.simT || 0; MIX.goalDone = false;
   try{ renderLeft3D(); l3Build(); l3FitView(false); }catch(e){}
   const names = list.map(x=>String(x[2].n).toLowerCase());
   if(L3.cat){ const cs = L3.cat.sym === 'Pt' ? 'platinum' : 'palladium'; setTimeout(()=>{ const m = el('mxMsg'); if(m) m.innerHTML = '<b>A '+cs+' catalyst:</b> 38 '+cs+' atoms, held in the middle. '+(names.includes('oxygen') && names.some(n=>/hydrogen$/.test(n)) ? 'Hydrogen and oxygen split on its surface and join as water there, with no spark. Each step warms the metal.' : 'It speeds up hydrogen and oxygen joining as water. Give it both.'); }, 60); }
@@ -16390,7 +16401,7 @@ function mixStepEq(){
   return side(L)+' → '+side(R);
 }
 function mixRebase(){
-  MIX.ustart = mixUnitTally(); MIX.start = mixTally(); MIX.hist = []; MIX.histS = L3.simT || 0; MIX.t0 = performance.now();
+  MIX.ustart = mixUnitTally(); MIX.start = mixTally(); MIX.hist = []; MIX.keyC = null; MIX.pick = null; MIX.scrub = null; MIX.histS = L3.simT || 0; MIX.t0 = performance.now();
   MIX.water = 0; MIX.wMade = 0; MIX.wArm = 0; MIX.sig = null; MIX.sigT = null; MIX.guess = null; MIX.seen = new Map(); MIX.lastMade = null;
 }
 /* close the step that just ran with what was done to it; a second change in the same move
@@ -16838,7 +16849,7 @@ function mixTallyHTML(){
   const sec = Math.round((performance.now() - MIX.t0)/1000);
   /* the amounts over time, sampled a couple of times a simulated second */
   { const t = (L3.simT || 0) - (MIX.histS || 0), H = MIX.hist || (MIX.hist = []);
-    if(!H.length || t - H[H.length - 1].t >= 0.4){ const c = {}; rows.forEach(r=>c[r.k] = r.b); H.push({t, c}); if(H.length > 600) H.splice(1, 1); } }
+    if(!H.length || t - H[H.length - 1].t >= 0.4){ const c = {}; rows.forEach(r=>c[r.k] = r.b); H.push({t, c}); if(H.length > 600) MIX.hist = H.filter((_, i)=>i % 2 === 0 || i === H.length - 1); } }
   const perTxt = per ? +per.toPrecision(3) : 0;
   return (per ? '<p class="mx-unitnote"><b>mol</b>Amounts in moles. Each molecule on the bench stands for '+perTxt+' mol, so a count of molecules becomes a decimal number of moles.</p>' : '')+
     '<table class="mx-tally"><tr><th>'+(per ? 'Substance <span class="mx-u">mol</span>' : 'Substance <span class="mx-u">molecules</span>')+'</th><th>Start</th><th>Now</th><th></th></tr>'+rows.slice(0, 14).map(r=>{
@@ -16934,28 +16945,57 @@ function mixChartSVG(rows, kind, fm){
   const wat = ch.find(r=>r.L.f === 'H2O'), dropW = wat && others.length && Math.max(wat.a, wat.b) > 2.5*mo;
   if(dropW) ch = others;
   ch = ch.slice(0, 7); if(!ch.length) return '';
-  const warm = ['var(--r1d)', 'var(--r3d)', 'var(--r2d)', 'var(--r8d)'], cool = ['var(--r4d)', 'var(--r6d)', 'var(--r5d)', 'var(--r7d)'];
-  let wi = 0, ci = 0; const col = ch.map(r=>kind(r) <= 1 ? warm[wi++ % 4] : cool[ci++ % 4]);
-  const W = 300, Ht = 120, L = 26, R = 62, T = 8, B = 18, tMax = Math.max(4, H[H.length - 1].t);
-  const yMax = Math.max(1, ...ch.map(r=>Math.max(...H.map(h=>h.c[r.k] || 0))));
-  const per = MIX.per || 0, fmtY = v => per ? +(v*per).toPrecision(2) : v;
+  /* a substance keeps its colour and its place from when it first appears */
+  const KC = MIX.keyC || (MIX.keyC = new Map()), warm = ['var(--r1d)', 'var(--r3d)', 'var(--r2d)', 'var(--r8d)'], cool = ['var(--r4d)', 'var(--r6d)', 'var(--r5d)', 'var(--r7d)'];
+  const ord = [...KC.keys()], at = r => ord.includes(r.k) ? ord.indexOf(r.k) : 99, used = new Set(); ch.sort((p, q)=>at(p) - at(q));
+  /* (a colour freed by something short-lived may have gone to another line since) */
+  const peak = r => Math.max(r.a, ...H.map(h=>h.c[r.k] || 0)), own = r => r.a ? warm : cool;
+  ch.forEach(r=>{ const c = KC.get(r.k); if(c && own(r).includes(c) && !used.has(c)) used.add(c); else KC.set(r.k, ''); });
+  ch.filter(r=>!KC.get(r.k)).sort((p, q)=>peak(q) - peak(p)).forEach(r=>{ const c = own(r).concat(cool, warm).find(x=>!used.has(x)); KC.set(r.k, c); used.add(c); });
+  if(MIX.pick && !ch.some(r=>r.k === MIX.pick)) MIX.pick = null;
+  const W = 300, Ht = 124, L = 26, R = 8, T = 8, B = 18, tMax = Math.max(4, H[H.length - 1].t), per = MIX.per || 0;
+  const yMax = Math.max(1, ...ch.map(r=>Math.max(...H.map(h=>h.c[r.k] || 0)))), fmtY = v => per ? +(v*per).toPrecision(2) : v;
   const X = t => L + (W - L - R)*t/tMax, Y = v => T + (Ht - T - B)*(1 - v/yMax);
-  /* labels at the right-hand end, nudged apart so they do not overlap */
-  const ends = ch.map((r, i)=>({i, y:Y(H[H.length - 1].c[r.k] || 0)})).sort((p, q)=>p.y - q.y);
-  for(let j=1;j<ends.length;j++) if(ends[j].y - ends[j-1].y < 11) ends[j].y = ends[j-1].y + 11;
-  const lab = new Map(ends.map(e=>[e.i, Math.min(Ht - 4, e.y)]));
-  let svg = '<svg class="mx-chart" viewBox="0 0 '+W+' '+Ht+'" role="img" aria-label="Amounts over time">'+
-    '<line x1="'+L+'" y1="'+(Ht - B)+'" x2="'+(W - R)+'" y2="'+(Ht - B)+'" class="ax"/><line x1="'+L+'" y1="'+T+'" x2="'+L+'" y2="'+(Ht - B)+'" class="ax"/>'+
+  MIX.cg = {H, ch, X, Y, W, L, R, T, yb:Ht - B, tMax, per};
+  let svg = '<svg class="mx-chart" viewBox="0 0 '+W+' '+Ht+'" tabindex="0" role="img" aria-label="Amounts over time. Left and right arrow keys read off a moment.">'+
+    '<rect x="0" y="0" width="'+W+'" height="'+Ht+'" fill="transparent"/><line x1="'+L+'" y1="'+(Ht - B)+'" x2="'+(W - R)+'" y2="'+(Ht - B)+'" class="ax"/><line x1="'+L+'" y1="'+T+'" x2="'+L+'" y2="'+(Ht - B)+'" class="ax"/>'+
     '<text x="'+(L - 4)+'" y="'+(T + 4)+'" class="tk" text-anchor="end">'+fmtY(yMax)+'</text><text x="'+(L - 4)+'" y="'+(Ht - B)+'" class="tk" text-anchor="end">0</text>'+
     '<text x="'+L+'" y="'+(Ht - 4)+'" class="tk">0 s</text><text x="'+(W - R)+'" y="'+(Ht - 4)+'" class="tk" text-anchor="end">'+Math.round(tMax)+' s</text>';
-  ch.forEach((r, i)=>{
-    const pts = H.map(h=>X(h.t).toFixed(1)+','+Y(h.c[r.k] || 0).toFixed(1)).join(' ');
-    svg += '<polyline points="'+pts+'" fill="none" stroke="'+col[i]+'" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>'+
-      '<text x="'+(W - R + 5)+'" y="'+(lab.get(i) + 3).toFixed(1)+'" class="lb" fill="'+col[i]+'">'+fm(r.L).replace(/<sub>(\d+)<\/sub>/g, '$1').replace(/<\/?sup>/g, '')+'</text>';
-  });
-  svg += '</svg>';
-  return '<div class="mx-chartw"><span>Amounts over time'+(per ? ' (mol)' : '')+(dropW ? ' \u00b7 water left off the scale' : '')+'</span>'+svg+'</div>';
+  for(const r of ch) svg += '<g data-k="'+escH(r.k)+'"><polyline points="'+H.map(h=>X(h.t).toFixed(1)+','+Y(h.c[r.k] || 0).toFixed(1)).join(' ')+'" fill="none" stroke="'+KC.get(r.k)+'" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></g>';
+  svg += '<g class="mx-cur"></g></svg>';
+  return '<div class="mx-chartw"><span>Amounts over time'+(per ? ' (mol)' : '')+(dropW ? ' \u00b7 water left off the scale' : '')+'<b></b></span>'+svg+
+    '<div class="mx-keys">'+ch.map(r=>'<button type="button" data-mxk="'+escH(r.k)+'" style="--kc:'+KC.get(r.k)+'" title="Show only this one, on the graph and in the box"><i></i><span>'+fm(r.L)+'</span><b></b></button>').join('')+'</div></div>';
 }
+/* The graph answers to the pointer: slide along it and the buttons under it show the amounts at that moment; press a
+   substance (its button or its line) and it alone stays bright, on the graph and in the box. Press again for all. */
+function mixChartPaint(){
+  const w = document.querySelector('#mxTally .mx-chartw'), G = MIX.cg; if(!w || !G) return;
+  const H = G.H, at = MIX.scrub == null ? H[H.length - 1] : H.reduce((b, h)=>Math.abs(h.t - MIX.scrub) < Math.abs(b.t - MIX.scrub) ? h : b), val = r => at.c[r.k] || 0;
+  w.querySelector('span>b').textContent = MIX.scrub == null ? '' : 'at '+Math.round(at.t)+' s';
+  w.querySelectorAll('.mx-chart g[data-k]').forEach(g=>{ g.style.opacity = MIX.pick && g.dataset.k !== MIX.pick ? 0.15 : 1; g.firstChild.setAttribute('stroke-width', g.dataset.k === MIX.pick ? 2.8 : 1.8); });
+  w.querySelector('.mx-keys').classList.toggle('one', !!MIX.pick);
+  w.querySelectorAll('[data-mxk]').forEach(b=>{ const r = G.ch.find(c=>c.k === b.dataset.mxk), on = b.dataset.mxk === MIX.pick; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.lastChild.textContent = G.per ? +(val(r)*G.per).toPrecision(3) : val(r); });
+  w.querySelector('.mx-cur').innerHTML = MIX.scrub == null ? '' : '<line class="cur" x1="'+G.X(at.t)+'" x2="'+G.X(at.t)+'" y1="'+G.T+'" y2="'+G.yb+'"/>'+G.ch.filter(r=>!MIX.pick || r.k === MIX.pick).map(r=>'<circle cx="'+G.X(at.t)+'" cy="'+G.Y(val(r))+'" r="3.2" fill="'+MIX.keyC.get(r.k)+'" stroke="#fff" stroke-width="1.2"/>').join('');
+}
+function mixPickLight(){
+  if(!MIX.pick){ if(MIX.lit && L3.focus === MIX.lit){ L3.focus = null; L3.dirty = true; } MIX.lit = null; return; }
+  if(MIX.lit && L3.focus !== MIX.lit && L3.focus) { MIX.pick = null; MIX.lit = null; return; }   /* the Focus tool has been used since: it wins */
+  const ids = new Set(); for(const m of mixUnits()) if(mixKey(m) === MIX.pick) m.forEach(a=>ids.add(a.id));
+  MIX.lit = L3.focus = L3._focusShown = ids.size ? ids : null; L3.dirty = true;
+}
+function mixPick(k){ MIX.pick = MIX.pick === k ? null : k; if(MIX.pick) MIX.lit = null, L3.focus = null; mixPickLight(); mixChartPaint(); }
+function mixChartAt(ev, svg){ const G = MIX.cg, r = svg.getBoundingClientRect(); return {t:Math.max(0, Math.min(G.tMax, ((ev.clientX - r.left)/r.width*G.W - G.L)/(G.W - G.L - G.R)*G.tMax)), y:(ev.clientY - r.top)/r.width*G.W}; }
+document.addEventListener('pointerdown', ev=>{ const w = ev.target.closest && ev.target.closest('#mxTally .mx-chartw'); if(!w) return; MIX.hold = {x:ev.clientX, y:ev.clientY}; const c = ev.target.closest('.mx-chart'); if(MIX.cg){ MIX.scrubKey = false; MIX.scrub = c ? mixChartAt(ev, c).t : null; mixChartPaint(); } });
+document.addEventListener('pointermove', ev=>{ if(MIX.hold && ev.pointerType === 'mouse' && !ev.buttons) MIX.hold = null;   /* let go outside the window */
+  const c = ev.target.closest && ev.target.closest('#mxTally .mx-chart'); if(c && MIX.cg){ MIX.scrub = mixChartAt(ev, c).t; mixChartPaint(); } else if(MIX.scrub != null && !MIX.scrubKey){ MIX.scrub = null; mixChartPaint(); } });
+['pointerup', 'pointercancel'].forEach(n=>document.addEventListener(n, ev=>{ const h = MIX.hold; MIX.hold = null; if(!h) return; const c = ev.target.closest && ev.target.closest('#mxTally .mx-chart');
+  /* a press that did not slide picks the nearest line */
+  if(n === 'pointerup' && c && MIX.cg && Math.hypot(ev.clientX - h.x, ev.clientY - h.y) < 5){ const p = mixChartAt(ev, c), G = MIX.cg, H = G.H, at = H.reduce((b, q)=>Math.abs(q.t - p.t) < Math.abs(b.t - p.t) ? q : b), near = G.ch.map(r=>[Math.abs(G.Y(at.c[r.k] || 0) - p.y), r.k]).sort((a, b)=>a[0] - b[0])[0]; if(near && near[0] < 12) mixPick(near[1]); }
+  if(ev.pointerType !== 'mouse' || n === 'pointercancel') MIX.scrub = null; mixChartPaint(); }));
+document.addEventListener('click', ev=>{ const b = ev.target.closest && ev.target.closest('#mxTally [data-mxk]'); if(b) mixPick(b.dataset.mxk); });
+document.addEventListener('keydown', ev=>{ const c = document.activeElement; if(!MIX.cg || !c || !c.classList || !c.classList.contains('mx-chart') || !/^(ArrowLeft|ArrowRight|Escape)$/.test(ev.key)) return; ev.preventDefault(); ev.stopPropagation();
+  const G = MIX.cg; if(ev.key === 'Escape') MIX.scrub = null; else MIX.scrub = Math.max(0, Math.min(G.tMax, (MIX.scrub == null ? G.tMax : MIX.scrub) + (ev.key === 'ArrowLeft' ? -1 : 1)*Math.max(0.5, G.tMax/40))); MIX.scrubKey = MIX.scrub != null; mixChartPaint(); }, true);
+document.addEventListener('focusout', ev=>{ if(MIX.scrubKey && ev.relatedTarget && ev.target.classList && ev.target.classList.contains('mx-chart')){ MIX.scrubKey = false; MIX.scrub = null; mixChartPaint(); } });
 /* ---------- amounts in moles or grams, scaled into the box ----------
    The box holds a few hundred molecules at most, so real amounts are scaled down: every
    amount is divided by the same number (so many moles per molecule), chosen so the
@@ -17265,7 +17305,7 @@ function labRecord(){
 }
 function labTick(){
   if(!LAB.on){ clearInterval(LAB.timer); return; }
-  if(LAB.kind === 'mix'){ const t = el('mxTally'); if(t && MIX.started){ const h = mixTallyHTML(); if(t._h !== h){ t.innerHTML = h; t._h = h; } mixWaterWarn(); mixQuiet(); }
+  if(LAB.kind === 'mix'){ const t = el('mxTally'); if(t && MIX.started){ const h = mixTallyHTML(); if(t._h !== h && !MIX.hold){ const f = document.activeElement, fk = f && t.contains(f) ? f.classList.contains('mx-chart') ? '.mx-chart' : f.dataset.mxk ? '[data-mxk="'+CSS.escape(f.dataset.mxk)+'"]' : '' : ''; t.innerHTML = h; t._h = h; if(fk){ const g = t.querySelector(fk); if(g) g.focus({preventScroll:true}); } } if(MIX.pick || MIX.lit) mixPickLight(); mixChartPaint(); mixWaterWarn(); mixQuiet(); }
     const tk = el('mxTake'); if(tk && MIX.started){ const h = mixTakeHTML(); if(tk._h !== h){ tk.innerHTML = h; tk._h = h; } }
     mixFlameUI(); return; }
   if(LAB.kind === 'calor'){ calTick(); return; }
@@ -26165,7 +26205,7 @@ function l3FuncGroups(){
   }
   return out;
 }
-function l3FocusTidy(){ if(L3.focus && !L3.atoms.some(a=>L3.focus.has(a.id))) L3.focus = null; }
+function l3FocusTidy(){ if(MIX.lit && LAB.kind !== 'mix'){ MIX.pick = null; mixPickLight(); }   /* picked on the mix graph, and that panel is gone */ if(L3.focus && !L3.atoms.some(a=>L3.focus.has(a.id))) L3.focus = null; }
 function l3Pins(){ for(const a of L3.atoms){ if(!a.pin) continue; if(L3.drag && L3.drag.atom === a){ a.pin.x = a.x; a.pin.y = a.y; a.pin.z = a.z; } else { a.x = a.pin.x; a.y = a.pin.y; a.z = a.pin.z; } a.vx = a.vy = a.vz = 0; } }
 /* ---------- Gravity, with buoyancy ----------
    At this scale real gravity is nothing next to the molecules' jostling, and every atom here also feels a drag from an
@@ -31731,8 +31771,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 258;
+const VERSION = 259;
 const CHANGELOG = [
+  [259, 'The graph in Mix and react is interactive. Slide along it to read the amounts at any moment, and press a substance to pick it out on the graph and in the box.'],
   [258, 'Fuels with chlorine or bromine in them burn cleanly to carbon dioxide, water and HCl. Aluminum chloride comes apart into ions in water, and fumes in a little of it. Hot platinum turns sulfur dioxide into sulfur trioxide and carbon monoxide into carbon dioxide.'],
   [257, 'Molecules react with each other properly. Sulfuric acid and hydrogen peroxide now make peroxysulfuric acid and water. About sixty more reactions were added or put right: acid gases in water (SO\u2082, SO\u2083, NO\u2082), chlorides that fume in water, making bleach, iodine from iodide, thiosulfate, sulfur from hydrogen sulfide, ammonia over iron, and more. Electric plates turn whole molecules into line now, where a strong field used to drag the hydrogens off water on bonds stretched right out of the box.'],
   [256, 'Fires burn to the end. With enough oxygen, fuels from methane to sucrose now go all the way to carbon dioxide and water instead of stalling partway. With too little, they give carbon monoxide, as a starved flame does. Carbon monoxide, ammonia and sulfur compounds can be lit too.'],
