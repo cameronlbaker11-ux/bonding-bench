@@ -25440,10 +25440,8 @@ function l3Pairs(A, reach, short){
    bath, which normally holds every atom to a bath at rest, is set flowing. Each
    molecule (everything joined by a bond of any kind, so a complex or a lump of
    salt goes too) is dragged towards the flow's velocity at its centre, the same
-   for all its atoms, so no bond is stretched. Layers of the box swirl opposite
-   ways about an axis that turns every couple of seconds, which folds the
-   contents through each other in all three directions, with a gentle drift
-   towards the middle so molecules keep passing close by one another. The bath
+   for all its atoms, so no bond is stretched. It all goes round in one
+   slow swirl, like a cup being stirred (l3MixFlow). The bath
    still sets the temperature, relative to the moving liquid: stirring adds no
    heat, so a reaction still needs the energy the temperature gives it. It just
    brings partners together. */
@@ -25456,74 +25454,44 @@ function l3StirCycle(){
   else l3MixToggle(false);
   if(typeof LAB !== 'undefined' && LAB.on && LAB.kind === 'mix') try{ labRender(); }catch(e){}
 }
-/* Every pair gets its chance. Flow alone brings about one pair in ten together in a minute. So while it
-   stirs, the bench remembers which molecules have touched which, and two that have not are brought
-   together, nearest first, until every pair has met; then it starts again. They glide there with their
-   own velocities untouched, so no energy goes in and the temperature holds; the others make way
-   (_slip) and close round them again as they arrive. What happens when they touch is up to them.
-   Water is left out (there is always some next to everything), and so is anything with a free bond:
-   that should react with whatever it passes. */
-function l3MeetSteer(groups, hop, cen, dt, S){
-  const M = L3.meet || (L3.meet = {met:new Set(), t:-1, go:[], laps:0, from:L3.mixT, last:0}), T = L3.mixT;
-  const near = (p, q) => { let m = Infinity; for(const x of p.g) for(const y of q.g){ const dx = x.x - y.x, dy = x.y - y.y, dz = x.z - y.z, r = dx*dx + dy*dy + dz*dz; if(r < m) m = r; } return Math.sqrt(m); };
-  const held = M.held || (M.held = new Set());   /* a lump of metal stays put */
-  if(M.t < 0 || T - M.t >= 0.12 || T < M.t){
-    M.t = T; const G = [], lump = new Map(), par = new Map(), find = x => { while(par.get(x) !== x) x = par.get(x); return x; };
-    /* a piece of metal counts as one thing, which others are brought to */
-    for(const b of L3.bonds) if(b.type === 'metallic'){ for(const x of [b.a, b.b]) if(!par.has(x)) par.set(x, x); const p = find(b.a), q = find(b.b); if(p !== q) par.set(p, q); }
-    held.clear(); for(const x of par.keys()) held.add(x);
-    for(const g of groups.values()){
-      if(g.length === 1 && par.has(g[0].id)){ const r = find(g[0].id); if(!lump.has(r)){ const L = {g:[], still:true, key:'m'+r}; lump.set(r, L); G.push(L); } lump.get(r).g.push(g[0]); continue; }
-      if(g.length === 3 && g.every(a=>/^[HO]$/.test(EL[a.e].sym)) && g.filter(a=>EL[a.e].sym === 'H').length === 2) continue;
-      if(g.some(a=>!a.ion && l3Free(a) > 0)) continue;
-      let key = Infinity; for(const a of g) if(EL[a.e].sym !== 'H' || g.length < 3) key = Math.min(key, a.id);
-      G.push({g, key, still:g.length > 60 || !!g[0]._lump}); }   /* a solid is like a lump of metal: the others come to it */
-    for(const a of L3.atoms) a._go = 0;
-    M.n = G.length; M.go = []; if(G.length < 2 || G.length > 160) return;
-    for(const o of G){ o.c = cen(o.g); o.r = 0; o.q = o.g.reduce((t, a)=>t + (a.ion||0) + (a.fq||0), 0); for(const a of o.g) o.r = Math.max(o.r, Math.hypot(a.x - o.c.x, a.y - o.c.y, a.z - o.c.z)); }
-    const open = [], now = M.now || (M.now = new Map());
-    for(let i=0;i<G.length;i++) for(let j=i+1;j<G.length;j++){ const p = G[i], q = G[j]; if(p.q*q.q > 0 || (p.still && q.still) || (p.g[0]._org && q.g[0]._org)) continue;   /* two ions of the same sign push each other away: they never touch */
-      const k2 = String(p.key) < String(q.key) ? p.key+'|'+q.key : q.key+'|'+p.key; if(M.met.has(k2)) continue;
-      const d = Math.hypot(p.c.x - q.c.x, p.c.y - q.c.y, p.c.z - q.c.z);
-      if(d < p.r + q.r + 330 && !(p.g[0]._slip > 0.2 || q.g[0]._slip > 0.2) && near(p, q) < 340){ M.met.add(k2); now.delete(k2); } else open.push([now.has(k2) ? 0 : 1, d, p, q, k2]); }
-    M.left = open.length;
-    if(!open.length){ M.laps++; M.last = T - M.from; M.from = T; M.met.clear(); now.clear(); return; }
-    open.sort((x, y)=>x[0] - y[0] || x[1] - y[1]); const busy = new Set(); now.clear();
-    for(const [, , p, q, k2] of open){ if(busy.has(p) || busy.has(q) || hop.has(p.g) || hop.has(q.g)) continue; if(!p.still) busy.add(p); if(!q.still) busy.add(q); now.set(k2, 1); M.go.push([p, q]); }
-    M.go.forEach((z, i)=>z.forEach(o=>{ for(const a of o.g) a._go = i + 1; }));
+/* Every pair gets its chance. A swirl alone leaves many pairs of dissolved molecules that never pass. So the bench remembers which
+   have touched, and two that have not drift into each other's lane as they are carried round, always slower than the swirl: their
+   paths are slow spirals. The liquid carries them there, and everything in between pushes as it always does. When all have met
+   it starts again. Water is left out (there is always some next to everything), and so is anything with a free bond. */
+function l3Lanes(bodies, hop, cen, U, gas){
+  const M = L3.meet || (L3.meet = {met:new Set(), t:-1, now:new Map(), laps:0, last:0, from:L3.mixT}), T = L3.mixT, out = new Map();
+  if(M.t < 0 || T - M.t >= 0.15 || T < M.t){
+    M.t = T; const G = []; M.go = [];
+    for(const g of bodies.values()){ if(g.length > 60 || l3Metal(g[0]) || g.some(a=>!a.ion && l3Free(a) > 0)) continue;
+      if(g.length === 3 && g.filter(a=>EL[a.e].sym === 'H').length === 2 && g.some(a=>EL[a.e].sym === 'O')) continue;
+      let key = Infinity; for(const a of g) key = Math.min(key, a.id); const c = cen(g); let r = 0; for(const a of g) r = Math.max(r, Math.hypot(a.x - c.x, a.y - c.y, a.z - c.z)); G.push({g, key, c, r, q:g.reduce((t, a)=>t + (a.ion||0) + (a.fq||0), 0)}); }
+    if(G.length < 2 || G.length > 160) return out;
+    const open = [];
+    for(let i=0;i<G.length;i++) for(let j=i+1;j<G.length;j++){ const p = G[i], q = G[j]; if(p.q*q.q > 0 || (p.g[0]._lump && q.g[0]._lump)) continue;
+      const k = p.key < q.key ? p.key+'|'+q.key : q.key+'|'+p.key; if(M.met.has(k)) continue; const d = Math.hypot(p.c.x - q.c.x, p.c.y - q.c.y, p.c.z - q.c.z);
+      if(d < p.r + q.r + 330 && p.g.some(x=>q.g.some(y=>Math.abs(x.x - y.x) < 330 && Math.hypot(x.x - y.x, x.y - y.y, x.z - y.z) < 330))){ M.met.add(k); M.now.delete(k); continue; }
+      open.push([d - (M.now.has(k) ? 400 : 0), p, q, k]); }
+    M.left = open.length; if(!open.length){ M.laps++; M.last = T - M.from; M.from = T; M.met.clear(); M.now.clear(); return out; }
+    open.sort((x, y)=>x[0] - y[0]); const busy = new Set(); M.now = new Map();
+    for(const [, p, q, k] of open){ if(busy.has(p) || busy.has(q) || hop.has(p.g) || hop.has(q.g)) continue; busy.add(p); busy.add(q); M.now.set(k, 1); M.go.push([p.g[0].id, q.g[0].id]); }
   }
-  /* Every molecule has one glide velocity (_sv, shared by its atoms), kept apart from its heat motion. What
-     pulls it to its partner and what moves it out of the way are added up first, and the glide then eases
-     towards the sum. Applied one after the other, the two fought: molecules shook on the spot. */
-  const B = L3.box*0.97, want = new Map(), add = (g, x, y, z) => { const id = g[0].id, w = want.get(id) || [0, 0, 0]; w[0] += x; w[1] += y; w[2] += z; want.set(id, w); }, full = new Map();
-  for(const g of groups.values()){ const sl = g[0]._slip; if(!sl) continue; let worst = 0;
-    for(const h of groups.values()){ if(h === g || (g[0]._go && g[0]._go === h[0]._go) || (h[0]._slip||0) > sl) continue;
-      if(Math.abs(h[0].x - g[0].x) > 1500 || Math.abs(h[0].y - g[0].y) > 1500 || Math.abs(h[0].z - g[0].z) > 1500) continue;
-      let w = 0, wx = 0, wy = 0, wz = 0;
-      for(const p of g) for(const q of h){ const dx = q.x - p.x, dy = q.y - p.y, dz = q.z - p.z, ct = (p.ion||0)*(q.ion||0) > 0 ? 520 : (EL[p.e].rv + EL[q.e].rv)*0.8; if(Math.abs(dx) > ct || Math.abs(dy) > ct || Math.abs(dz) > ct) continue; const d = Math.sqrt(dx*dx + dy*dy + dz*dz) || 1; if(ct - d > w){ w = ct - d; wx = dx/d; wy = dy/d; wz = dz/d; } }
-      if(w > worst) worst = w;
-      /* waters step aside as it comes, and more firmly once it has arrived */
-      if(w > 0){ const a1 = held.has(h[0].id) ? 0 : 0.5 + 0.4*sl, v = Math.min(w*5, 420); if(a1) add(h, wx*v*a1, wy*v*a1, wz*v*a1); add(g, -wx*v*(1 - a1), -wy*v*(1 - a1), -wz*v*(1 - a1)); } }
-    full.set(g, worst); }
-  const rate = 2.56*S, goal = new Map();
-  for(const [p, q] of M.go){ const a = cen(p.g), b = cen(q.g), d = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z), gap = near(p, q) - 290; if(gap <= 0 || !(d > 1)) continue;
-    const v = Math.min(gap*rate, 1400*S) + 130, n = (p.still ? 0 : 1) + (q.still ? 0 : 1), w = clamp((gap - 60)/260, 0, 1);
-    for(const [o, sg] of [[p, 1], [q, -1]]){ if(o.still) continue; const k = sg*v/n/d*(gap > 200 ? Math.pow(o.g[0]._slip||0, 2) : 1); add(o.g, (b.x - a.x)*k, (b.y - a.y)*k, (b.z - a.z)*k); goal.set(o.g[0].id, w); } }
-  const ease = 1 - Math.exp(-dt*12);
-  for(const g of groups.values()){
-    /* it lets go of the rest as it sets off, and takes hold again slowly, and only where there is room */
-    const s0 = g[0]._slip||0, w = goal.get(g[0].id)||0, s1 = s0 < w ? Math.min(w, s0 + dt*7) : Math.max(0, w, (full.get(g)||0) > 25 && s0 > 0 ? Math.max(Math.min(s0, 0.45), s0 - dt*1.6) : s0 - dt*1.6);
-    let sv = g[0]._sv; const t = want.get(g[0].id); if(!t && !sv){ if(s1 !== s0) for(const a of g) a._slip = s1; continue; } sv = sv ? {x:sv.x, y:sv.y, z:sv.z} : {x:0, y:0, z:0};
-    sv.x += ((t ? t[0] : 0) - sv.x)*ease; sv.y += ((t ? t[1] : 0) - sv.y)*ease; sv.z += ((t ? t[2] : 0) - sv.z)*ease; if(!t && Math.abs(sv.x) + Math.abs(sv.y) + Math.abs(sv.z) < 2) sv = null;
-    /* it stops whole at the wall: stopped atom by atom, a molecule or a solid was squashed flat against it */
-    let mx = 0, my = 0, mz = 0; if(sv){ const lim = (k, v) => { let m = v; for(const a of g) m = v > 0 ? Math.min(m, Math.max(0, B - a[k])) : Math.max(m, Math.min(0, -B - a[k])); return m; }; mx = lim('x', sv.x*dt); my = lim('y', sv.y*dt); mz = lim('z', sv.z*dt); }
-    for(const a of g){ a._slip = s1; a._sv = sv; if(sv){ a.x += mx; a.y += my; a.z += mz; } }
-  }
+  const at = new Map(); for(const g of bodies.values()) for(const a of g) at.set(a.id, g);
+  for(const [i, j] of M.go||[]){ const p = at.get(i), q = at.get(j); if(!p || !q || p === q) continue; const a = cen(p), b = cen(q), d = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) || 1;
+    /* it eases off as they arrive: still pushing once they touched, it pressed ions into a nitrate until its bonds gave */
+    let gap = Infinity; for(const x of p) for(const y of q) gap = Math.min(gap, Math.hypot(x.x - y.x, x.y - y.y, x.z - y.z));
+    const v = U*(gas ? 1.8 : 0.85)*clamp((gap - 250)/250, 0, 1)/d;
+    out.set(p, {x:(b.x - a.x)*v, y:(b.y - a.y)*v, z:(b.z - a.z)*v}); out.set(q, {x:(a.x - b.x)*v, y:(a.y - b.y)*v, z:(a.z - b.z)*v}); }
+  /* and it slides round anything in the way, not through it */
+  const big = [...bodies.values()].filter(g=>!(g.length === 3 && g.filter(x=>EL[x.e].sym === 'H').length === 2));
+  for(const [g, v] of out) for(const h of big){ if(h === g || Math.abs(h[0].x - g[0].x) > 1200 || Math.abs(h[0].y - g[0].y) > 1200 || Math.abs(h[0].z - g[0].z) > 1200) continue;
+    let m = 330, ux = 0, uy = 0, uz = 0; for(const x of g) for(const y of h){ const dx = y.x - x.x, dy = y.y - x.y, dz = y.z - x.z; if(dx > m || dx < -m || dy > m || dy < -m) continue; const d = Math.hypot(dx, dy, dz) || 1; if(d < m){ m = d; ux = dx/d; uy = dy/d; uz = dz/d; } }
+    const to = v.x*ux + v.y*uy + v.z*uz; if(m < 330 && to > 0){ const k = to*Math.min(1, (330 - m)/80); v.x -= ux*k; v.y -= uy*k; v.z -= uz*k; } }
+  return out;
 }
 function l3MixFlow(dt){
   const A = L3.atoms, flow = new Map(); if(!A.length) return flow;
   L3.mixT = (L3.mixT || 0) + dt;
-  const S = l3StirS(), vig = S > 1.4, B = (L3.box || 540)*0.98, k = Math.PI/(2*B); let U = Math.min(B*0.16, 150)*S;   /* gentle: fast enough to bring partners together, not so fast that neighbours collide hard */
+  const S = l3StirS(), vig = S > 1.4, B = (L3.box || 540)*0.98, k = Math.PI/(2*B); let U = Math.min(B*0.3, 250)*S;   /* gentle: once round in a few seconds */
   /* whole molecules move together: atoms joined by covalent bonds only, so ion pairs and
      hydrogen-bonded neighbours are free to part instead of snowballing into one lump */
   const par = new Map(A.map(a=>[a.id, a.id])), find = x => { while(par.get(x) !== x){ par.set(x, par.get(par.get(x))); x = par.get(x); } return x; };
@@ -25532,8 +25500,9 @@ function l3MixFlow(dt){
   /* a gas has no liquid round each molecule to carry it smoothly: stirred at liquid speed, the
      molecules hit each other hard and the box heats up (100 K or more in a few seconds). With
      little water the stir goes no faster than about 1.5 times a molecule's own thermal speed */
+  let thin = false;
   { let nW = 0, M = 0, n = 0; for(const g of groups.values()){ n++; M += g.reduce((t, a)=>t + l3Mass(a), 0); if(g.length === 3 && g.filter(a=>EL[a.e].sym === 'O').length === 1 && g.filter(a=>EL[a.e].sym === 'H').length === 2) nW++; }
-    if(n && nW < Math.max(6, n*0.3)) U = Math.min(U, 1.5*S*Math.sqrt(3*Math.max(kelvin(), 200)/((M/n)*0.01355))); }
+    thin = n && nW < Math.max(6, n*0.3); if(thin) U = Math.min(U, 1.5*S*Math.sqrt(3*Math.max(kelvin(), 200)/((M/n)*0.01355))); }
   /* a cellular stir (four counter-rotating rolls across the box, Taylor-Green style). It
      moves nothing into or out of any region, so molecules stay spread through the box
      instead of being swept to the middle, and it never pushes into the walls. The axis
@@ -25574,16 +25543,17 @@ function l3MixFlow(dt){
   if(hyd.length && oh.length) for(const [A1, A2, sg] of [[hyd, oh, 1], [oh, hyd, -1]]) for(const p of A1){
     let best = null, bd = Infinity; for(const q of A2){ if(q.g === p.g || sg*(q.k - p.k) < 1.3) continue; const d = Math.hypot(q.c.x - p.c.x, q.c.y - p.c.y, q.c.z - p.c.z); if(d < bd){ bd = d; best = q; } }
     if(best && bd > 1){ const sp = Math.min(160, bd*0.6, vMax(p.g)); hop.set(p.g, {x:(best.c.x - p.c.x)/bd*sp, y:(best.c.y - p.c.y)/bd*sp, z:(best.c.z - p.c.z)/bd*sp}); } }
-  /* each stir lasts 3.5 s, and the last second blends into the next, so nothing has to
-     turn round all at once (a sudden switch jolts every molecule, which is real heating) */
-  const PER = 3.5/Math.pow(S, 0.75), BL = Math.min(1, PER*0.3), n0 = Math.floor(L3.mixT/PER), tIn = L3.mixT - n0*PER, wNext = tIn > PER - BL ? (t=>t*t*(3 - 2*t))((tIn - (PER - BL))/BL) : 0;
-  /* The rolls change size from one stir to the next. With one fixed pattern their edges always sat on
-     the middle planes of the box, which the flow never crosses, so the box was eight sealed corners.
-     One big roll, then two side by side, then four: each carries molecules over the others' edges. */
-  const SHAPE = [[1, 1], [2, 1], [1, 1], [1, 2], [2, 2]];
-  const roll = (n, p3) => { const ax2 = ['y','x','z'][n % 3], uu = ax2 === 'y' ? ['x','z'] : ax2 === 'x' ? ['y','z'] : ['x','y'], fl = Math.floor(n/3) % 2 ? -1 : 1, [m1, m2] = SHAPE[n % 5], mm = Math.max(m1, m2);
-    const p = clamp(p3[uu[0]], -B, B) + B, q = clamp(p3[uu[1]], -B, B) + B, o = {x:0, y:0, z:0};
-    o[uu[0]] = fl*U*m2/mm*Math.sin(m1*k*p)*Math.cos(m2*k*q); o[uu[1]] = -fl*U*m1/mm*Math.cos(m1*k*p)*Math.sin(m2*k*q); return o; };
+  /* One swirl, like a spoon going round in a cup. A fixed swirl never mixes: each molecule keeps to its own ring and passes the
+     same few neighbours for ever. So the eye of the swirl wanders slowly about the middle, which moves everything from ring to
+     ring; the liquid turns faster low down than at the top, so its layers slide past one another; and it is drawn gently down
+     the middle and up the sides, as in a real beaker. Each part carries in as much as it carries out of any place (so nothing
+     piles up) and none of it runs into a wall. */
+  const cs = [...groups.values()].map(cen), ys = cs.map(c=>c.y).sort((p, q)=>p - q), yT = Math.max(-B, Math.min(B*0.4, ys[Math.floor(ys.length*0.06)] - 120));
+  L3.swT = L3.swT == null ? yT : L3.swT + (yT - L3.swT)*Math.min(1, dt*0.7);   /* the top of what is being stirred: the liquid, or the whole box for a gas */
+  const top = L3.swT, H = B - top, W = 2*B, pi = Math.PI, ph = (L3.swP = (L3.swP||0) + dt*U/(W*2)), ea = 0.2*Math.sin(2*pi*ph), eb = 0.2*Math.sin(2*pi*ph*0.618 + 1), V = U*0.3*Math.min(1, H/W);
+  const swirl = c => { const X = (clamp(c.x, -B, B) + B)/W, Z = (clamp(c.z, -B, B) + B)/W, Y = clamp((c.y - top)/H, 0, 1), f = pi*(X + ea*Math.sin(pi*X)), g = pi*(Z + eb*Math.sin(pi*Z)), k1 = U*(1 + 0.7*(2*Y - 1));
+    return {x:k1*Math.sin(f)*Math.cos(g)*(1 + eb*pi*Math.cos(pi*Z)) + V*Math.sin(2*pi*X)*Math.cos(pi*Y)*W/(2*H), y:-V*(Math.cos(2*pi*X) + Math.cos(2*pi*Z))/2*Math.sin(pi*Y)*2,
+      z:-k1*Math.cos(f)*Math.sin(g)*(1 + ea*pi*Math.cos(pi*X)) + V*Math.sin(2*pi*Z)*Math.cos(pi*Y)*W/(2*H)}; };
   /* A solid that has come out of the water is swept round in one piece. Carried ion by ion, its ions were dragged out of it towards
      whatever they had not met yet, and it fell apart and came together again for as long as it was stirred */
   const par2 = new Map(), f2 = x => { while(par2.get(x) !== x) x = par2.get(x); return x; }; let solid = false;
@@ -25591,17 +25561,15 @@ function l3MixFlow(dt){
   for(const a of A) a._lump = 0;
   let bodies = groups, bhop = hop;
   if(solid){ bodies = new Map(); bhop = new Map(); const hs = new Map(); for(const [r, g] of groups){ const k = par2.has(r) ? f2(r) : r; if(!bodies.has(k)) bodies.set(k, []); const B2 = bodies.get(k); for(const a of g){ B2.push(a); if(par2.has(r)) a._lump = k; } const h = hop.get(g); if(h){ const l = hs.get(k) || []; l.push(h); hs.set(k, l); } }
-    for(const [k, l] of hs) bhop.set(bodies.get(k), {x:l.reduce((t, h)=>t + h.x, 0)/l.length, y:l.reduce((t, h)=>t + h.y, 0)/l.length, z:l.reduce((t, h)=>t + h.z, 0)/l.length});
-    /* ions that have just joined take on the glide of the piece they joined */
-    for(const g of bodies.values()){ let sl = 0, sv = null; for(const a of g){ if((a._slip||0) > sl) sl = a._slip; if(a._sv) sv = a._sv; } if(g[0]._lump){ const mix = g.some(a=>(a._slip||0) !== sl || a._sv !== sv); if(mix) for(const a of g){ a._slip = sl; a._sv = sv; } } } }
-  l3MeetSteer(bodies, bhop, cen, dt, S);
+    for(const [k, l] of hs) bhop.set(bodies.get(k), {x:l.reduce((t, h)=>t + h.x, 0)/l.length, y:l.reduce((t, h)=>t + h.y, 0)/l.length, z:l.reduce((t, h)=>t + h.z, 0)/l.length}); }
+  const lane = l3Lanes(bodies, bhop, cen, U, thin);
   for(const g of bodies.values()){
     let cx = 0, cy = 0, cz = 0; for(const a of g){ cx += a.x; cy += a.y; cz += a.z; }
     const c = {x:cx/g.length, y:cy/g.length, z:cz/g.length};
-    const v0 = roll(n0, c), v = wNext ? (v1=>({x:v0.x + (v1.x - v0.x)*wNext, y:v0.y + (v1.y - v0.y)*wNext, z:v0.z + (v1.z - v0.z)*wNext}))(roll(n0 + 1, c)) : v0;
-    /* the rolls meet in the corners, where molecules can linger: a molecule right up against
-       a wall gets a small push back off it (nothing at all toward the middle otherwise) */
+    const v = swirl(c);
+    /* a molecule right up against a wall gets a small push back off it */
     for(const d of ['x','y','z']){ const e = Math.abs(c[d])/B - 0.9; if(e > 0) v[d] -= Math.sign(c[d])*U*e*1.5; }
+    { const w = lane.get(g); g[0]._ln = g[0]._ln || {x:0, y:0, z:0}; const l = g[0]._ln, e = Math.min(1, dt*4); for(const d of ['x','y','z']){ l[d] += ((w ? w[d] : 0) - l[d])*e; v[d] += l[d]; } }   /* eased, so no one jerks as partners change */
     const hv = bhop.get(g); if(hv){ v.x += hv.x; v.y += hv.y; v.z += hv.z; }
     for(const a of g){ flow.set(a.id, v); a.flow = v; }
   }
@@ -25612,8 +25580,8 @@ function l3MixToggle(on, pow){
   if(pow) L3.mixPow = pow; else if(!L3.mixPow) L3.mixPow = 'gentle';
   if(typeof MIX !== 'undefined'){ MIX.stir = L3.mix; if(L3.mix) MIX.pow = L3.mixPow; }
   say(!L3.mix ? 'Stirring stopped.' : L3.mixPow === 'custom' ? 'Stirring at your own strength: '+(+l3StirS().toFixed(1))+'\u00d7 a gentle stir. Set it with the Custom slider in Mix and react.' : L3.mixPow === 'vigorous'
-    ? 'Stirring hard: faster, smaller swirls that change direction often, so molecules meet new partners far more often. Still adds no heat. Press Stir or M again to stop.'
-    : 'Stirring gently: whole molecules are carried round the box, so new partners keep meeting. Nothing is broken and no heat is added. Press Stir or M again to stir harder.', 'bench');
+    ? 'Stirring hard: the same swirl, about twice as fast, so molecules meet new partners sooner. Still adds no heat. Press Stir or M again to stop.'
+    : 'Stirring gently: everything is carried round in one swirl, and sooner or later every molecule passes every other. Nothing is broken and no heat is added. Press Stir or M again to stir harder.', 'bench');
   l3Build();
 }
 function l3FuncGroups(){
@@ -25747,7 +25715,7 @@ function l3GravPrep(dt){
         ph = [60 + 3.3*M, hb ? 1.0 : 0.68 + 1.6*hal/M, hb ? 1 : 0]; }
       let [bp, rl, sol] = ph;
       if(sol && brine && !q && u.filter(x=>sym(x) === 'C').length >= 3){ sol = 0; saltOut = rl < 1; }
-      for(const x of u) x._org = !!ph[2] && k !== 'H2O|0' && u.some(y=>sym(y) === 'C');   /* a liquid that mixes with water: the stirrer has no need to bring two of them together */
+      for(const x of u) x._org = !!ph[2] && k !== 'H2O|0' && u.some(y=>sym(y) === 'C');   /* an organic that mixes with water */
       for(const x of u) x._hold = !!sol && !q && k !== 'H2O|0' && /^(O|N)$/.test(sym(x)) && u.some(y=>sym(y) === 'C');
       insol = !sol;
       /* an alkali soaks up carbon dioxide (CO2 + OH- -> HCO3-): with hydroxide in the water, CO2 is drawn into it, as when it is bubbled through limewater */
@@ -25859,7 +25827,7 @@ function l3Step(dt){
   l3GravPrep(dt);
   /* when the stir stops, its swirl stops with it (as if the stirrer were lifted out and the
      liquid settled at once): the swirl is taken off each molecule, so it never turns into heat */
-  if(!mixFlow && L3.mixed){ for(const a of A){ a._lump = 0; a._slip = 0; a._go = 0; a._sv = null; const f = a.flow; if(f){ a.vx -= f.x; a.vy -= f.y; a.vz -= f.z; } a.flow = null; } } L3.mixed = !!mixFlow;
+  if(!mixFlow && L3.mixed){ for(const a of A){ a._lump = 0; const f = a.flow; if(f){ a.vx -= f.x; a.vy -= f.y; a.vz -= f.z; } a.flow = null; } } L3.mixed = !!mixFlow;
   L3.bv = (L3.bv||0) + 1; L3.idx = null;
   /* the Forces tab: friction and heat flow set the bath's grip, bond stiffness
      the springs, and the three interaction sliders scale their forces */
@@ -26003,8 +25971,6 @@ function l3Step(dt){
       /* an ion pair with water at it is held only by its (screened) Coulomb pull and
          hard core, below: a stiff spring snapping shut there turned into heat */
       if(b.type === 'ionic' && ((p.nW||0) >= 0.5 || (q.nW||0) >= 0.5)) continue;
-      /* one of the pair is being carried off by the stirrer: the old pull lets go, or it would be stretched like a catapult */
-      if(b.type === 'ionic' && (p._go || q._go || p._slip || q._slip) && !(p._go && p._go === q._go) && !(p._lump && p._lump === q._lump)) continue;
       const dx=q.x-p.x, dy=q.y-p.y, dz=q.z-p.z, d=Math.hypot(dx,dy,dz)||1;
       /* A Morse bond, not a spring: V = De(1 - e^(-a(r-r0)))^2. At the bottom it
          is a spring as stiff as the bond is strong, so strong bonds vibrate
@@ -26032,19 +25998,13 @@ function l3Step(dt){
     else {
     if(mts) for(const a of A){ a._sx = a.fx; a._sy = a.fy; a._sz = a.fz; }
     /* a pair with one being carried by the stirrer feels only part of its force: what the last pair added is scaled back here */
-    let sp = null, sq = null, sk = 1, s1 = 0, s2 = 0, s3 = 0, s4 = 0, s5 = 0, s6 = 0;
-    const part = () => { sp.fx = s1 + (sp.fx - s1)*sk; sp.fy = s2 + (sp.fy - s2)*sk; sp.fz = s3 + (sp.fz - s3)*sk; sq.fx = s4 + (sq.fx - s4)*sk; sq.fy = s5 + (sq.fy - s5)*sk; sq.fz = s6 + (sq.fz - s6)*sk; sp = null; };
     for(let k=0;k<=PR.length;k+=2){
-      if(sp) part(); if(k >= PR.length) break;
+      if(k >= PR.length) break;
       const p = A[PR[k]], q = A[PR[k+1]];
       const dx=q.x-p.x, dy=q.y-p.y, dz=q.z-p.z, d2=dx*dx+dy*dy+dz*dz;
       if(d2 > 360000 || (d2 > farCut && !p._far && !q._far)) continue;
       if(close(p, q)) continue;
       const d = Math.sqrt(d2)||1;
-      /* carried by the stirrer to a molecule it has not met: the rest make way without a push (l3MeetSteer moves them aside) */
-      if((p._slip || q._slip) && !(p._lump && p._lump === q._lump)){ let sl = Math.max(p._slip||0, q._slip||0); if(p._lump || q._lump) sl = Math.min(sl, 0.2);   /* nothing is carried through a solid: it goes round */
-        if(sl >= 0.5) continue;
-        sk = (1 - 2*sl)*(1 - 2*sl); sp = p; sq = q; s1 = p.fx; s2 = p.fy; s3 = p.fz; s4 = q.fx; s5 = q.fy; s6 = q.fz; }
       /* Most pairs in a big beaker are two atoms that can neither bond nor react (water against water):
          they only push at contact and feel the forces between molecules, so they skip the chemistry below */
       if(!p._may && !q._may && !p.ion && !q.ion && !p._met && !q._met){
@@ -26439,7 +26399,7 @@ function l3Step(dt){
       /* a freshly built molecule is held tight to the bath for a moment while
          it folds, so the strain of its rough starting shape is not heat */
       /* while mixing, the bath flows (see l3MixFlow) and grips a little harder so the molecules follow it */
-      const fl = mixFlow && mixFlow.get(a.id), gm = (a.cool > 0 ? gamma*10 : fl && a.ion ? Math.max(gamma, 30) : a._go || a._slip ? Math.max(gamma, 8) : fl ? Math.max(gamma, 3) : gamma)*(mts ? 1.6 : 1);
+      const fl = mixFlow && mixFlow.get(a.id), gm = (a.cool > 0 ? gamma*10 : fl && a.ion ? Math.max(gamma, 30) : fl ? Math.max(gamma, 8) : gamma)*(mts ? 1.6 : 1);
       /* by the burner or the condenser the bath is at that temperature instead, and grips harder */
       let kTa = kT, gma = gm;
       /* a burning gas keeps its heat: the flame outruns the walls, so while it burns the bath barely grips the gas */
@@ -26574,7 +26534,7 @@ function l3Step(dt){
     const Tgoal = Math.max(5, kelvin() + (wetT ? l3SolDT() : 0));
     if(wetT) L3.tInt = clamp((L3.tInt||0) + (Tgoal - (L3.Tkin||Tgoal))*dt*0.6, -60, 20); else L3.tInt = 0;   /* the jostling in so small a box keeps adding a little heat: take out what is left over */
     const Tset = Math.max(5, Tgoal + L3.tInt), vg = L3.mix ? l3StirS()*l3StirS() : 1;
-    if(T > Tset || wetT && T > 1){ const lam = Math.sqrt(clamp(1 + Math.min(1, dt*vg/0.4)*(Tset/T - 1), 0.6, 1.2));
+    if(T > Tset || wetT && T > 1){ const lam = Math.sqrt(clamp(1 + Math.min(1, dt*vg/0.12)*(Tset/T - 1), 0.6, 1.2));
       for(const a of AG){ const f = a.flow || {x:0, y:0, z:0}; a.vx = f.x + (a.vx - f.x)*lam; a.vy = f.y + (a.vy - f.y)*lam; a.vz = f.z + (a.vz - f.z)*lam; } }
   }
   /* and a hot spot in water is gone at once: what one reaction gives out lands on an atom or two, which flew off at up to 30 000 K */
@@ -31207,8 +31167,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 248;
+const VERSION = 249;
 const CHANGELOG = [
+  [249, 'Stirring is one circular swirl again, like a cup being stirred. Its centre wanders slowly and molecules spiral past each other as they go round, so everything dissolved still gets to meet everything else. Mixes also stay much closer to the temperature you set.'],
   [248, 'Salting out uses half as much salt again, so all of the acetone comes out as a layer on top.'],
   [247, 'Salting out now works the way it really does. Water is polar: its oxygens turn to Na\u207a and its hydrogens to Cl\u207b, each ion gathers its own shell of water, and once the ions hold most of the water the acetone is let go and floats out. Before the salt goes in, the acetone really mixes into the water. Also: calcium in water finishes its reaction, ethene and bromine no longer overheat, and solids that blinked on and off are steady.'],
   [246, 'Solids stay solid while you stir: chalk, silver chloride, copper hydroxide and the rest no longer get pulled apart and put back together over and over. The bench is sharp again on fast computers that Auto had switched to low power by mistake.'],
