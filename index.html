@@ -1,5 +1,5 @@
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bonding Sandbox</title>
 <script id="boot">document.documentElement.classList.add('boot');setTimeout(function(){document.documentElement.classList.remove('boot')},4000)</script>
 <meta name="description" content="A chemistry lab where you can see the atoms: build molecules, watch their real shapes and forces in 3D, and set reactions going. All 118 elements, 22,000 molecules, a full course.">
@@ -2325,6 +2325,53 @@ html body .bar button.ghost-btn,html body .bar #labBtn,html body .bar #showBtn{b
 #mgFast.on{background:#DCE8FD;color:#2B4FBF}#mgFree.on{background:#FBD9BC;color:#A24E12}
 @media (max-width:820px){.gl .mg-msg{min-height:0;margin-bottom:6px}.gl .mg-into{margin:6px 0}}
 .mx-top{margin-bottom:8px}.mx-top label{display:flex;align-items:center;gap:8px;width:100%;font-size:13px;color:var(--ink-2)}.mx-top select{flex:1;min-width:0}
+/* ---------- phones: experiments first ----------
+   The bench on top, things to run under it, and a bar of tabs at the thumb. The elements and the building tools are one tap away
+   under Build. With an experiment open, its sheet and the bench share the screen exactly and nothing else shows. */
+#phHome,#phBar{display:none}
+@media (max-width:760px){
+  .bar{flex-wrap:nowrap!important;min-height:50px;padding:6px 12px;gap:8px}.bar .brand{flex:1;min-width:0}.bar h1{font-size:19px;white-space:nowrap}
+  .bar #makeBtn,.bar #labBtn,.bar #showBtn,.bar #teachBtn{display:none!important}
+  .bar .ghost-btn{min-height:38px;padding:6px 12px;font-size:13px}
+  #phBar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:55;padding:5px 6px calc(5px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line);box-shadow:0 -4px 18px rgba(60,60,110,.10)}
+  #phBar button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:50px;padding:5px 0;border:0;border-radius:13px;background:none;color:var(--ink-2);font:600 11px var(--font-ui);cursor:pointer}
+  #phBar button svg{width:23px;height:23px;color:var(--ld)}#phBar button.on{background:var(--lt);color:var(--ld)}
+  .workspace{padding-bottom:calc(62px + env(safe-area-inset-bottom))}
+  .workspace > .stage{height:46vh;height:46dvh;min-height:300px}
+  #phHome{display:block;padding:16px 14px 22px}
+  #phHome h2{margin:20px 2px 10px;font:500 20px/1.2 var(--font-display,Georgia,serif);color:var(--ink)}#phHome h2:first-of-type{margin-top:18px}
+  .ph-mix{display:flex;align-items:center;gap:13px;width:100%;padding:14px 15px;border:0;border-radius:16px;background:linear-gradient(135deg,#4C9160,#2F6C5E);color:#fff;text-align:left;cursor:pointer;box-shadow:0 6px 18px -8px rgba(47,108,94,.8)}
+  .ph-mix svg{flex:none;width:30px;height:30px}.ph-mix b{display:block;font:600 17px/1.25 var(--font-ui)}.ph-mix span span{display:block;margin-top:2px;font-size:13px;opacity:.9}
+  .ph-g{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .ph-t{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:104px;padding:12px;border:0;border-radius:15px;background:linear-gradient(150deg,#fff,var(--lt));box-shadow:0 1px 3px rgba(60,60,110,.15);text-align:left;color:var(--ink);cursor:pointer}
+  .ph-t i{display:flex;align-items:center;justify-content:center;width:36px;height:36px;margin-bottom:6px;border-radius:11px;background:#fff;color:var(--ld);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ld) 18%,transparent)}
+  .ph-t b{font:600 14.5px/1.25 var(--font-ui)}.ph-t span{font-size:12.5px;line-height:1.35;color:var(--ink-2)}
+  .ph-t:active,.ph-mix:active,#phHome .xp-card:active{transform:scale(.98)}
+  .ph-all{display:block;width:100%;min-height:46px;margin-top:12px;border:1px solid var(--line);border-radius:13px;background:#fff;font:600 14px var(--font-ui);color:var(--ink);cursor:pointer}
+  /* away from Build: no elements, no side panels, and only the tools a finger wants while watching */
+  body:not(.ph-tools) .panel.left,body:not(.ph-tools) .panel.right{display:none}
+  body.ph-tools #phHome{display:none}
+  body:not(.ph-tools) .l3-tools .tool:not([data-l3tool=spark]):not([data-l3tool=cool]):not([data-l3tool=pause]):not([data-l3tool=move]),body:not(.ph-tools) .l3-tools .tg-more,body:not(.ph-tools) .l3-bar .l3-step,body:not(.ph-tools) .l3-bar .l3-water{display:none!important}
+  body:not(.ph-tools) .l3-tools{right:auto!important}
+  .l3-tools .tool{width:44px;height:44px}.l3-bar > button,.l3-bar .l3-dd > button,.l3-cleartop{min-height:36px}
+  .l3-pop{max-height:38vh;overflow-y:auto}
+  .l3-cleartop{font-size:0!important;gap:0;width:40px;justify-content:center;padding:0!important}.l3-cleartop svg{width:17px;height:17px}.l3-bar{right:52px!important}
+  /* an experiment open: bench above, sheet below, no scrolling behind */
+  body.ph-sheet{overflow:hidden}body.ph-sheet #phBar,body.ph-sheet #phHome,body.ph-sheet .l3-tools{display:none}
+  body.ph-sheet .workspace{padding-bottom:0}
+  body.ph-sheet .workspace > .stage{height:calc(100vh - 34px - var(--ph-sheet,50vh));height:calc(100dvh - 34px - var(--ph-sheet,50vh));min-height:0}
+  #labCard,#gameCard,#expCard,#demoCard{max-height:52vh!important;max-height:52dvh!important;padding-bottom:env(safe-area-inset-bottom)!important}
+  #labCard.mini,#gameCard.mini,#expCard.mini,#demoCard.mini{max-height:calc(58px + env(safe-area-inset-bottom))!important}
+  #labCard > .gm-top,#gameCard > .gm-top,#expCard > .gm-top,#demoCard > .dc-top{touch-action:none}
+  #labCard .pop-grip,#gameCard .pop-grip,#expCard .pop-grip,#demoCard .pop-grip{display:none}
+  #labCard button,#demoCard button,#expCard button,#gameCard button{min-height:40px}
+  #labCard input[type=range]{height:34px}
+  #labCard input[type=number],#labCard input[type=text],#labCard select{font-size:16px!important;min-height:42px}
+  /* a building game: the bench, then enough of the table to build from, then the game's card */
+  body.ph-game .workspace > .stage{height:34vh;height:34dvh;min-height:230px}body.ph-game .workspace{padding-bottom:260px}body.ph-game #phBar{display:none}
+  #labCard .mx-big{position:sticky;bottom:10px;z-index:3;min-height:50px;box-shadow:0 0 0 10px var(--surface)}
+  .hud{left:10px;bottom:66px}body.ph-sheet .hud{bottom:26px}
+}
 </style>
 
 <div class="app">
@@ -2479,6 +2526,7 @@ html body .bar button.ghost-btn,html body .bar #labBtn,html body .bar #showBtn{b
       <input id="noteInput" type="text" hidden maxlength="60" placeholder="a short note, then Enter">
     </section>
 
+    <section id="phHome" aria-label="Experiments"></section>
     <div class="gutter" id="gutR" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Resize the right panel"></div>
 
     <aside class="panel right">
@@ -13969,7 +14017,7 @@ const WELCOME = [
   ['⚗', '#C2402F', 'Watch a reaction', 'Acid meets base, sodium in water: one click and it happens.', ()=>showDemo(0)],
   ['\u2605', '#B5651D', 'Play a game', 'Build molecules from atoms against the clock. How many stars can you get?', ()=>gameStart()],
   ['\u2697', '#2A7A78', 'Make your own experiment', 'Choose any substances and amounts, and press React.', ()=>mixOpen()],
-  ['✎', '#2F5BEA', 'Build a molecule', 'Type a name like caffeine, or click atoms together.', ()=>{ if(!L3.on) set3D(true); setTimeout(()=>{ const f = el('l3Formula'); if(f) f.focus(); }, 60); say('Type a name, a formula or click an element on the left, then press Build.', 'bench'); }],
+  ['✎', '#2F5BEA', 'Build a molecule', 'Type a name like caffeine, or click atoms together.', ()=>{ if(!L3.on) set3D(true); if(isPhone()){ PH.build = true; phSync(); } setTimeout(()=>{ const f = el('l3Formula'); if(f) f.focus(); }, 60); say('Type a name, a formula or click an element on the left, then press Build.', 'bench'); }],
   ['▤', '#A98411', 'Run an experiment', 'Measure rates, acids, batteries and gases for yourself.', ()=>labMenu()],
   ['★', '#6B7A8A', 'See everything it can do', 'Every demonstration in one place, with a note on what to watch.', ()=>openShowcase()]
 ];
@@ -13986,7 +14034,7 @@ function welcomeInit(){
   let seen = false; try{ seen = !!localStorage.getItem('bondingbench.welcomed') || !!localStorage.getItem('bondingbench.showseen'); }catch(e){ seen = true; }
   /* a shared link or a lesson in progress is not a first visit */
   let toured = false; try{ toured = !!localStorage.getItem('bondingbench.tour'); }catch(e){ toured = true; }
-  walkInit(); finderInit(); gameInit(); labInit(); expInit(); moreInit(); moveCardsInit(); popSizeInit(); accInit(); eduInit(); schoolInit(); nlInit(); eduFiveInit(); eduSixInit(); benchToolsInit(); eduEightInit(); clsInit(); navInit();
+  walkInit(); finderInit(); gameInit(); labInit(); expInit(); moreInit(); moveCardsInit(); popSizeInit(); accInit(); eduInit(); schoolInit(); nlInit(); eduFiveInit(); eduSixInit(); benchToolsInit(); eduEightInit(); clsInit(); navInit(); phInit();
   if(location.hash || (typeof CRS !== 'undefined' && CRS.on) || (typeof LEARN !== 'undefined' && LEARN.on)) return;
   if(!seen) setTimeout(openWelcome, 350);
 }
@@ -14928,7 +14976,7 @@ function moveCardsInit(){
     c.addEventListener('pointerdown', ev=>{
       if(ev.button !== 0 || !inTop(c, ev)) return;
       /* on a phone the card is a sheet: a tap on its top folds it down or opens it */
-      if(phone()){ if(/^(labCard|gameCard|expCard|demoCard)$/.test(id)){ c.classList.toggle('mini'); if(!c.classList.contains('mini')) c.scrollTop = 0; } return; }
+      if(phone()) return;   /* (its header folds it: see phInit) */
       const r = c.getBoundingClientRect(), pr = prect(c), sx = ev.clientX, sy = ev.clientY, l0 = r.left - pr.left, t0 = r.top - pr.top, dock = !fixed(c);
       let moved = false;
       const mv = e => { const dx = e.clientX - sx, dy = e.clientY - sy; if(!moved && Math.hypot(dx, dy) < 4) return;
@@ -19185,6 +19233,50 @@ function navWatch(){
   try{ if(j >= 0){ NAV.skip = performance.now() + 600; const d = j - NAV.i; NAV.i = j; NAV.quiet = true; history.go(d); }
     else { NAV.stack.length = NAV.i + 1; NAV.stack.push(k); NAV.i++; history.pushState({bs:NAV.i}, ''); } }catch(e){ NAV.on = false; }
 }
+/* ---------- phones ----------
+   A thumb is bad at dragging atoms and good at tapping, so a phone opens on experiments: the bench, then a list of things to run,
+   with tabs along the bottom. Build brings back the elements and the tools. Nothing here shows on a bigger screen. */
+const PH = {build:false};
+const isPhone = () => matchMedia('(max-width:760px)').matches;
+const PH_IC = {lab:'<path d="M9 3h6M10 3v6L5 18a2 2 0 0 0 1.8 3h10.4A2 2 0 0 0 19 18l-5-9V3"/><path d="M7.5 14h9"/>', mix:'<path d="M5 3.500h13l-1.500 2V18a2.500 2.500 0 0 1-2.500 2.500H9.500A2.500 2.500 0 0 1 7 18V6z"/><path d="M7 12h9.500"/><circle cx="10.300" cy="15.800" r=".7"/><circle cx="13.400" cy="14.700" r=".7"/>', see:'<circle cx="12" cy="12" r="9"/><path d="M15.500 8.500l-2 5-5 2 2-5z"/>', cls:'<circle cx="9" cy="8.500" r="3.200"/><path d="M3 19c.5-3.500 3-5 6-5s5.500 1.500 6 5M16 5.800a3 3 0 0 1 0 5.600M17.500 14.300c2 .6 3.200 2.200 3.500 4.700"/>', build:'<circle cx="7" cy="15" r="3.600"/><circle cx="17" cy="8" r="3.600"/><path d="M10 13l4-3"/>'};
+function phHome(){
+  const h = el('phHome'); if(!h) return;
+  const G = LM.map(([n, t, L])=>[n, t, L.filter(x=>x[0] !== 'mix' && x[0] !== 'ana' && !labShelved(x[0]))]).filter(g=>g[2].length);
+  const D = SHOWCASE.map((x, i)=>({x, i})).filter(o=>o.x.g === EXPL_G[0][0]).slice(0, 6);
+  h.innerHTML = '<button type="button" class="ph-mix" data-ph="mix">'+lmIcon(PH_IC.mix)+'<span><b>Make your own experiment</b><span>Pick substances, press React, watch the molecules</span></span></button>'+
+    '<h2>Run an experiment</h2><div class="ph-g">'+G.map(([, t, L])=>L.map(([k, b, d, p])=>'<button type="button" class="ph-t" data-phl="'+k+'" style="--lt:var(--r'+t+');--ld:var(--r'+t+'d)"><i>'+lmIcon(p)+'</i><b>'+b+'</b><span>'+d+'</span></button>').join('')).join('')+'</div>'+
+    '<h2>Watch a reaction</h2><div class="xp-grid">'+D.map(({x, i}, n)=>'<button type="button" class="xp-card" data-phd="'+i+'" style="--lt:var(--r'+(n%8 + 1)+');--ld:var(--r'+(n%8 + 1)+'d)"><i>'+explArt(x.t)+'</i><b>'+x.t+'</b><span>'+x.d+'</span></button>').join('')+'</div>'+
+    '<button type="button" class="ph-all" data-ph="see">See all of them</button>';
+}
+function phSync(){
+  const B = document.body; if(!isPhone()){ for(const k of ['ph-tools', 'ph-sheet', 'ph-game']) if(B.classList.contains(k)) B.classList.remove(k); if(PH.was){ PH.was = false; PH.h = 0; } return; }   /* (only when there: removing nothing still counts as a change, and this runs on every change) */
+  const open = ['labCard','gameCard','expCard','demoCard'].map(el).find(c=>c && !c.hidden), game = el('gameCard') && !el('gameCard').hidden, busy = ['coursing','learning','analysing','exp-lock'].some(k=>B.classList.contains(k));
+  const tools = PH.build || busy || game || (EXP.on && !open), sheet = !!open && !game && !busy;   /* building games and lessons need the elements */
+  B.classList.toggle('ph-tools', tools); B.classList.toggle('ph-sheet', sheet); B.classList.toggle('ph-game', !!game);
+  if(sheet){ const hh = Math.round(open.getBoundingClientRect().height); if(hh > 20 && Math.abs(hh - (PH.h||0)) > 3){ PH.h = hh; B.style.setProperty('--ph-sheet', hh+'px'); clearTimeout(PH.t); PH.t = setTimeout(()=>{ L3.shiftX = L3.shiftY = 0; try{ l3FitView(true); }catch(e){} }, 60); } if(!PH.was) window.scrollTo(0, 0); }
+  else if(PH.was){ PH.h = 0; clearTimeout(PH.t); PH.t = setTimeout(()=>{ L3.shiftX = L3.shiftY = 0; try{ l3FitView(true); }catch(e){} }, 60); }
+  PH.was = sheet; const bar = el('phBar'); if(bar) for(const b of bar.children) b.classList.toggle('on', b.dataset.ph === 'build' && PH.build || b.dataset.ph === 'lab' && !PH.build);
+}
+function phGo(k){
+  if(k === 'build'){ PH.build = !PH.build; phSync(); window.scrollTo({top:0}); if(PH.build && !L3.on) set3D(true); return; }
+  PH.build = false;
+  if(k === 'lab'){ closeShowcase(); window.scrollTo({top:Math.max(0, el('phHome').offsetTop - 60), behavior:'smooth'}); }
+  else if(k === 'mix') el('makeBtn').click(); else if(k === 'see') openShowcase(); else if(k === 'cls') el('teachBtn').click();
+  phSync();
+}
+function phInit(){
+  const b = document.createElement('nav'); b.id = 'phBar'; b.setAttribute('aria-label', 'Main');
+  b.innerHTML = [['lab', 'Experiments', 2], ['mix', 'Mix', 4], ['see', 'Explore', 3], ['cls', 'Class', 6], ['build', 'Build', 8]].map(([k, t, c])=>'<button type="button" data-ph="'+k+'" style="--lt:var(--r'+c+');--ld:var(--r'+c+'d)">'+lmIcon(PH_IC[k])+t+'</button>').join('');
+  document.body.appendChild(b); phHome();
+  const click = ev=>{ const t = ev.target.closest('[data-ph],[data-phl],[data-phd]'); if(!t) return; if(t.dataset.ph) phGo(t.dataset.ph); else { PH.build = false; if(t.dataset.phl){ labMenu(); const L = el('labCard').querySelector('[data-lb="'+t.dataset.phl+'"]'); if(L) L.click(); } else showDemo(+t.dataset.phd); phSync(); } };
+  b.addEventListener('click', click); el('phHome').addEventListener('click', click);
+  const mo = new MutationObserver(phSync), ro = window.ResizeObserver ? new ResizeObserver(phSync) : null;
+  ['labCard','gameCard','expCard','demoCard'].forEach(id=>{ const c = el(id); if(!c) return; mo.observe(c, {attributes:true, attributeFilter:['hidden']}); if(ro) ro.observe(c);
+    /* the sheet's header: tap or swipe down to fold it away, tap or swipe up to bring it back */
+    let y0 = null; c.addEventListener('pointerdown', ev=>{ y0 = isPhone() && ev.target.closest('.gm-top,.dc-top') && !ev.target.closest('button,input,select,a') ? ev.clientY : null; });
+    addEventListener('pointerup', ev=>{ if(y0 == null) return; const dy = ev.clientY - y0; y0 = null; const m = Math.abs(dy) < 12 ? !c.classList.contains('mini') : dy > 0; c.classList.toggle('mini', m); if(!m) c.scrollTop = 0; }); });
+  mo.observe(document.body, {attributes:true, attributeFilter:['class']}); window.addEventListener('resize', phSync); phSync();
+}
 function navInit(){
   try{ history.replaceState({bs:0}, ''); NAV.stack = [navKey()]; NAV.i = 0; NAV.on = true; }catch(e){ return; }
   window.addEventListener('popstate', ev=>{ const st = ev.state; if(NAV.quiet){ NAV.quiet = false; NAV.skip = 0; return; } if(!st || st.bs == null || NAV.stack[st.bs] == null) return; NAV.i = st.bs; NAV.skip = performance.now() + 400; try{ navGo(NAV.stack[NAV.i]); }catch(e){ console.error(e); } const k = navKey(); if(k !== NAV.stack[NAV.i]) NAV.stack[NAV.i] = k; });
@@ -19322,7 +19414,7 @@ teachRender = (f => function(){ if(TEACH.cur >= 0) TEACH.last = TEACH.cur; const
 const FIND = { cur:0, rows:[] };
 function findFlash(sel){ setTimeout(()=>{ try{ const n = typeof sel === 'string' ? document.querySelector(sel) : sel; if(!n) return; if(n.closest('details') && !n.closest('details').open) n.closest('details').open = true;
   n.scrollIntoView({block:'nearest'}); scrollTo(0, 0); n.classList.remove('flash-here'); void n.offsetWidth; n.classList.add('flash-here'); setTimeout(()=>n.classList.remove('flash-here'), 1700); }catch(e){} }, 180); }
-function find3D(){ if(CRS.on || LEARN.on || ANA.on){ say('That lives on the open bench. Leave '+(CRS.on ? 'the course' : ANA.on ? 'Analyse' : 'Learn mode')+' first (Exit, top right), then try again.', 'bench'); return false; } if(!L3.on) set3D(true); return true; }
+function find3D(){ if(CRS.on || LEARN.on || ANA.on){ say('That lives on the open bench. Leave '+(CRS.on ? 'the course' : ANA.on ? 'Analyse' : 'Learn mode')+' first (Exit, top right), then try again.', 'bench'); return false; } if(!L3.on) set3D(true); if(isPhone() && !PH.build){ PH.build = true; phSync(); } return true; }
 function findShow(k, msg){ if(!find3D()) return; l3ShowSet(k, true); findFlash('[data-l3show="'+k+'"]'); if(msg) say(msg, 'bench'); }
 function findTool(k){ if(!find3D()) return; const b = document.querySelector('#l3tools [data-l3tool="'+k+'"]'); if(b){ b.click(); findFlash('#l3tools [data-l3tool="'+k+'"]'); } }
 function findMore(k){ if(!find3D()) return; L3.menu = 'more'; l3Build(); const b = document.querySelector('#l3bar [data-l3="'+k+'"]'); if(b) b.click(); }
@@ -19470,9 +19562,10 @@ const WALK = { on:false, i:0, steps:[
   {q:()=>document.querySelector('#left3d details[data-sec="rx"] summary'), t:'Ready-made reactions', d:'Open this for one-click reactions: acid and base, a metal in acid, precipitation, combustion and more. The sections below it hold air samples, common molecules, crystals and equipment.'},
   {q:()=>el('l3tools'), t:'Tools', d:'Move, delete, add hydrogens, heat and cool. More tools opens the rest, such as measuring a bond. Hover over any tool to see what it does.'},
   {q:()=>document.querySelector('.panel.right'), t:'What you are looking at', d:'Click any atom and this panel names the molecule and gives its shape, bond angles, polarity and the forces holding it to its neighbours.'},
-  {q:()=>el('makeBtn'), t:'Make your own experiment', d:'Pick any substances, say how much of each, and press React.'},
-  {q:()=>[el('labBtn'), el('showBtn')], t:'Experiments and Explore', d:'Experiments are ready-made labs where you measure something. Explore shows what this lab can do, and why it works.'},
-  {q:()=>[el('teachBtn'), el('recBtn')], t:'Class and Record', d:'Class is for students and teachers, and it is where you share a bench. Record saves what is happening as a video.'},
+  {q:()=>isPhone() ? document.querySelector('#phBar [data-ph=mix]') : el('makeBtn'), t:'Make your own experiment', d:'Pick any substances, say how much of each, and press React.'},
+  {q:()=>isPhone() ? [...document.querySelectorAll('#phBar [data-ph=lab],#phBar [data-ph=see]')] : [el('labBtn'), el('showBtn')], t:'Experiments and Explore', d:'Experiments are ready-made labs where you measure something. Explore shows what this lab can do, and why it works.'},
+  {q:()=>isPhone() ? document.querySelector('#phBar [data-ph=build]') : null, t:'Build', d:'Tap this for the elements, building a molecule by name, and all the tools.'},
+  {q:()=>isPhone() ? document.querySelector('#phBar [data-ph=cls]') : [el('teachBtn'), el('recBtn')], t:'Class and Record', d:'Class is for students and teachers, and it is where you share a bench. Record saves what is happening as a video.'},
   {q:()=>el('moreBtn'), t:'Forgotten something?', d:'Open More and press \u201cRedo the tutorial\u201d to see this again.'},
   {t:'That is the tutorial', d:'Pick somewhere to start. You can redo this tutorial any time from More.', last:true}
 ]};
@@ -29537,6 +29630,7 @@ function l3Draw(){
     if(typeof CRS !== 'undefined' && CRS.on){ g.fillText('Add atoms with the buttons in the course panel,', cx, cy+52); g.fillText('or follow the step there.', cx, cy+70); }
     else if(typeof ANA !== 'undefined' && ANA.on){ g.fillText('Add a compound in the panel on the right,', cx, cy+52); g.fillText('or pick one of the examples there.', cx, cy+70); }
     else if(typeof LEARN !== 'undefined' && LEARN.on){ g.fillText('Pick a topic to watch it here.', cx, cy+52); }
+    else if(isPhone() && !PH.build) g.fillText('Pick an experiment below, or tap Build.', cx, cy+52);
     else { g.fillText('Click an element in the table, type a name like caffeine into Build,', cx, cy+52); g.fillText('or pick a reaction on the left.', cx, cy+70);
       g.fillStyle = 'rgba(47,91,234,.85)'; g.fillText('Not sure where something is? Try How do I\u2026? in the top bar.', cx, cy+96); }
     g.restore();
@@ -31221,8 +31315,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 250;
+const VERSION = 251;
 const CHANGELOG = [
+  [251, 'A phone layout of its own. On a phone the site now opens on experiments: the bench on top, a list of labs and reactions to tap under it, and tabs along the bottom (Experiments, Mix, Explore, Class, Build). With an experiment open, the bench and its panel share the screen exactly; tap or swipe the panel\u2019s top to fold it away. Elements and building tools are under Build. Computers and tablets look the same as before.'],
   [250, 'Full beakers run smoothly. 200 molecules in one box now move two to three times faster than before, with exactly the same forces between them. The bench also draws its shadows, reflections and bonds more cheaply, so every experiment is lighter on your device. You can type up to 240 of one substance in Make your own experiment.'],
   [249, 'Stirring is one circular swirl again, like a cup being stirred. Its centre wanders slowly and molecules spiral past each other as they go round, so everything dissolved still gets to meet everything else. Mixes also stay much closer to the temperature you set.'],
   [248, 'Salting out uses half as much salt again, so all of the acetone comes out as a layer on top.'],
