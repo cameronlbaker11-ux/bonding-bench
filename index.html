@@ -623,9 +623,9 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border:1.5px solid va
 
 /* ---------- overlays ---------- */
 [hidden]{display:none !important}
-#browser,#library,#showcase,#welcome,#finder,#teach,#acct,#share,#versions,#prefs{position:fixed;inset:0;z-index:82;display:flex;align-items:center;justify-content:center;padding:18px}
+#browser,#library,#showcase,#finder,#teach,#acct,#share,#versions,#prefs{position:fixed;inset:0;z-index:82;display:flex;align-items:center;justify-content:center;padding:18px}
 #crash{position:fixed;inset:0;z-index:95;display:flex;align-items:center;justify-content:center;padding:18px}
-#browser::before,#library::before,#showcase::before,#welcome::before,#finder::before,#teach::before,#acct::before,#share::before,#versions::before,#crash::before{
+#browser::before,#library::before,#showcase::before,#finder::before,#teach::before,#acct::before,#share::before,#versions::before,#crash::before{
   content:'';position:absolute;inset:0;background:rgba(250,250,248,.9);backdrop-filter:blur(8px);
 }
 #browser.fade{opacity:.07;pointer-events:none;transition:opacity .2s var(--ease)}
@@ -636,14 +636,6 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border:1.5px solid va
 }
 #share .sheet,#versions .sheet{width:min(94vw,540px)}
 /* the welcome card */
-#welcome .sheet{width:min(94vw,640px)}
-.wel-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
-.wel-tile{display:flex;flex-direction:column;gap:4px;text-align:left;padding:14px 14px 15px;border-radius:12px;border:1px solid var(--line);background:var(--surface);box-shadow:inset 0 3px 0 var(--wc,#2F5BEA);transition:transform .14s var(--ease),box-shadow .14s}
-.wel-tile:hover{transform:translateY(-2px);box-shadow:inset 0 3px 0 var(--wc,#2F5BEA),var(--shadow-s)}
-.wel-tile i{font-style:normal;font-size:22px;line-height:1;margin-bottom:4px}
-.wel-tile b{font-size:14.5px;font-weight:600}
-.wel-tile span{font-size:12.5px;color:var(--muted);line-height:1.4}
-.wel-foot{margin:14px 0 0;font-size:12px;color:var(--muted)}
 /* the feature finder, and the switches in the left panel */
 #finder{align-items:flex-start;padding-top:8vh}
 #finder .sheet{width:min(94vw,620px);max-height:82vh;display:flex;flex-direction:column;padding-bottom:10px}
@@ -997,7 +989,6 @@ body.presenting .workspace > .stage{grid-column:1 / -1;grid-row:1;min-height:100
 #walk .wk-skip{display:flex;gap:14px;margin-top:11px;padding-top:10px;border-top:1px solid var(--hair)}
 #walk .wk-skip button{background:none;border:0;padding:0;font:500 12px var(--font-ui);color:var(--muted);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 #walk .wk-skip button:hover{color:var(--ink)}
-.wel-foot button{background:none;border:0;padding:0;font:inherit;color:var(--accent);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 #mode2d:not(.on){color:var(--muted)}
 /* the Showcase */
 .show-btn{position:relative}
@@ -1830,8 +1821,6 @@ abbr.gl{text-decoration:none;border-bottom:1px dotted currentColor;cursor:help}
 .panel.right .readout > .mol:nth-child(6n+5){--mc:#F2A7A0;--mt:#FEF4F3}
 .panel.right .readout > .mol:nth-child(6n+6){--mc:#9FD5D6;--mt:#F2FAFA}
 /* welcome tiles: a wash of their own colour */
-.wel-tile{background:linear-gradient(180deg,color-mix(in srgb,var(--wc) 5%,#fff),#fff 60%)}
-.wel-tile:hover{background:linear-gradient(180deg,color-mix(in srgb,var(--wc) 10%,#fff),#fff 75%)}
 /* cards that float over the bench pick up the rainbow along their top */
 #gameCard,#labCard,#expCard,#demoCard{border-top:0;background-image:linear-gradient(var(--surface),var(--surface)),var(--rainbow);background-origin:border-box;background-clip:padding-box,border-box;border-top:3px solid transparent}
 .sheet{border-top:3px solid transparent;background-image:linear-gradient(var(--surface),var(--surface)),var(--rainbow);background-origin:border-box;background-clip:padding-box,border-box}
@@ -1892,7 +1881,7 @@ abbr.gl{text-decoration:none;border-bottom:1px dotted currentColor;cursor:help}
 #gameCard{--pu:var(--r3);--pud:var(--r3d);--put:var(--t3)}
 #labCard,#library{--pu:var(--r4);--pud:var(--r4d);--put:var(--t4)}
 #browser{--pu:var(--r5);--pud:var(--r5d);--put:var(--t5)}
-#teach,#expCard,#welcome{--pu:var(--r6);--pud:var(--r6d);--put:var(--t6)}
+#teach,#expCard{--pu:var(--r6);--pud:var(--r6d);--put:var(--t6)}
 #share{--pu:var(--r7);--pud:var(--r7d);--put:var(--t7)}
 #acct,#versions,#crash{--pu:var(--r8);--pud:var(--r8d);--put:var(--t8)}
 #gameCard,#labCard,#expCard,#demoCard,.sheet{
@@ -2372,6 +2361,21 @@ html body .bar button.ghost-btn,html body .bar #labBtn,html body .bar #showBtn{b
   #labCard .mx-big{position:sticky;bottom:10px;z-index:3;min-height:50px;box-shadow:0 0 0 10px var(--surface)}
   .hud{left:10px;bottom:66px}body.ph-sheet .hud{bottom:26px}
 }
+/* ---------- the first visit ---------- */
+#hello{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:70;width:min(480px,calc(100vw - 24px));padding:20px 22px;border-radius:20px;background:#fff;box-shadow:0 18px 50px -12px rgba(50,50,110,.38),0 0 0 1px rgba(90,90,160,.10)}
+#hello::before{content:'';position:absolute;left:0;right:0;top:0;height:4px;border-radius:20px 20px 0 0;background:linear-gradient(90deg,#E77F74,#F2C45A 28%,#7CC08A 52%,#7FA6F0 76%,#B79AE6)}
+#hello[hidden]{display:none}
+#hello h3{margin:0 34px 5px 0;font:500 24px/1.2 var(--font-display,Georgia,serif);color:var(--ink)}#hello p{margin:0 0 13px;font-size:14.5px;line-height:1.5;color:var(--ink-2)}#hello code{display:block;margin:-3px 0 13px;font:600 14px var(--font-mono);color:var(--r4d)}
+.hl-x{position:absolute;right:12px;top:14px;width:36px;height:36px;border:0;border-radius:10px;background:none;font-size:14px;color:var(--muted);cursor:pointer}.hl-x:hover{background:var(--sunk);color:var(--ink)}
+.hl-go{display:block;width:100%;min-height:50px;border:0;border-radius:14px;background:linear-gradient(135deg,#7A5BD8,#5B7CF0);color:#fff;font:600 17px var(--font-ui);cursor:pointer;box-shadow:0 8px 20px -8px rgba(100,90,220,.8)}.hl-go:hover{filter:brightness(1.07)}
+.hl-h{display:block;margin:0 0 8px;font:600 13.5px var(--font-ui);color:var(--ink)}
+.hl-g{display:grid;grid-template-columns:1fr 1fr;gap:9px}.hl-g button{display:flex;align-items:center;gap:10px;min-height:60px;padding:9px 11px;border:0;border-radius:14px;background:linear-gradient(150deg,#fff,var(--lt));box-shadow:0 1px 3px rgba(60,60,110,.16);text-align:left;cursor:pointer}.hl-g button:hover{filter:saturate(1.35)}
+.hl-g i{flex:none;display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:10px;background:#fff;color:var(--ld)}.hl-g span{font-size:12px;line-height:1.35;color:var(--ink-2)}.hl-g b{display:block;font:600 13.5px/1.25 var(--font-ui);color:var(--ink)}
+.hl-s{display:block;margin:12px auto 0;padding:6px 10px;border:0;background:none;font:500 13px var(--font-ui);color:var(--ink-2);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+body.hello .hud{display:none!important}body.hello .panel,body.hello .l3-bar,body.hello .l3-tools,body.hello .l3-cleartop{transition:opacity .4s}
+@media (min-width:761px){body.hello .panel:not(:hover){opacity:.4}body.hello .l3-tools:not(:hover){opacity:.4}}
+@media (max-width:760px){#hello{left:0;right:0;bottom:0;transform:none;width:auto;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}.hl-g button{padding:9px}}
+@media (prefers-reduced-motion:no-preference){#hello.in{animation:hlIn .5s .2s both cubic-bezier(.2,.8,.3,1)}@keyframes hlIn{from{opacity:0;translate:0 40px}}}
 </style>
 
 <div class="app">
@@ -2875,19 +2879,7 @@ html body .bar button.ghost-btn,html body .bar #labBtn,html body .bar #showBtn{b
   </div>
 </div>
 <div id="walk" hidden role="dialog" aria-modal="true" aria-label="Guided tour"><div class="wk-hole" id="walkHole"></div><div class="wk-card" id="walkCard"></div></div>
-<div id="welcome" hidden role="dialog" aria-modal="true" aria-label="Welcome">
-  <div class="sheet">
-    <div class="sheet-head">
-      <h3>Welcome to Bonding Sandbox</h3>
-      <button class="close-x" id="closeWelcome" type="button" aria-label="Close">
-        <svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M2 2l9 9M11 2l-9 9"/></svg>
-      </button>
-    </div>
-    <p class="show-intro">A chemistry lab where you can see the atoms: real shapes, real forces, real reactions. Pick a place to start, or close this and explore.</p>
-    <div class="wel-grid" id="welGrid"></div>
-    <p class="wel-foot">Want to know where everything is? <button type="button" id="welTour">Take the one-minute tutorial</button>. You can redo it any time from <b>More</b>.</p>
-  </div>
-</div>
+<div id="hello" hidden role="dialog" aria-label="Welcome"></div>
 <div id="showcase" hidden role="dialog" aria-modal="true" aria-label="Explore">
   <div class="sheet">
     <div class="sheet-head">
@@ -11934,7 +11926,7 @@ function wireLearnDock(){
 /* the first time something happens, the HUD offers its card */
 function conceptDiscover(c){
   const k = CONCEPTS[c]; if(!k) return;
-  try{ if(!el('welcome').hidden || WALK.on || performance.now() < 20000 && !localStorage.getItem('bondingbench.welcomed')) return; }catch(e){}
+  try{ if(!el('hello').hidden || WALK.on || performance.now() < 20000 && !localStorage.getItem('bondingbench.welcomed')) return; }catch(e){}
   const b = el('hudLearn'); if(!b) return;
   setTimeout(()=>{
     el('hudKind').textContent = 'New';
@@ -14010,33 +14002,52 @@ function renderDemoCard(){
     let ovy = 0; if(!ov){ try{ const rc = l3Canvas().getBoundingClientRect(), rd = c.getBoundingClientRect(); ovy = Math.max(0, rc.bottom - Math.max(rc.top, rd.top)); if(rd.top > rc.bottom || rc.height - ovy < 160) ovy = 0; }catch(e){} }
     L3.shiftX = Math.round(ov/2); L3.shiftY = Math.round(ovy/2); try{ l3FitView(true); }catch(e){} }
 }
-/* ---------- the welcome card ----------
-   A first visit opens on five plain choices instead of a bare bench and a periodic
-   table. Each leads into something the bench already does. */
-const WELCOME = [
-  ['⚗', '#C2402F', 'Watch a reaction', 'Acid meets base, sodium in water: one click and it happens.', ()=>showDemo(0)],
-  ['\u2605', '#B5651D', 'Play a game', 'Build molecules from atoms against the clock. How many stars can you get?', ()=>gameStart()],
-  ['\u2697', '#2A7A78', 'Make your own experiment', 'Choose any substances and amounts, and press React.', ()=>mixOpen()],
-  ['✎', '#2F5BEA', 'Build a molecule', 'Type a name like caffeine, or click atoms together.', ()=>{ if(!L3.on) set3D(true); if(isPhone()){ PH.build = true; phSync(); } setTimeout(()=>{ const f = el('l3Formula'); if(f) f.focus(); }, 60); say('Type a name, a formula or click an element on the left, then press Build.', 'bench'); }],
-  ['▤', '#A98411', 'Run an experiment', 'Measure rates, acids, batteries and gases for yourself.', ()=>labMenu()],
-  ['★', '#6B7A8A', 'See everything it can do', 'Every demonstration in one place, with a note on what to watch.', ()=>openShowcase()]
-];
-function openWelcome(){
-  el('welGrid').innerHTML = WELCOME.map(([ic, col, t, d], i)=>'<button type="button" class="wel-tile" data-wel="'+i+'" style="--wc:'+col+'"><i style="color:'+col+'">'+ic+'</i><b>'+t+'</b><span>'+d+'</span></button>').join('');
-  el('welcome').hidden = false;
+/* ---------- the first visit ----------
+   No page of choices: a box of water and one button. Drop sodium in, see hydrogen come off, then pick where to go. The card sits
+   under the molecules, never over them. The last part is also where the tutorial ends. */
+const HELLO = {step:0, n:0, t0:0};
+const HELLO_NEXT = [['mix', 4, 'Make your own experiment', 'Any substances you like'], ['lab', 2, 'Run an experiment', 'Measure something'], ['see', 3, 'Watch more reactions', 'One tap each'], ['build', 8, 'Build a molecule', 'By name, or atom by atom']];
+const helloH2 = () => { for(const b of L3.bonds){ if(b.type !== 'covalent') continue; const p = l3Find(b.a), q = l3Find(b.b); if(p && q && EL[p.e].sym === 'H' && EL[q.e].sym === 'H') return p; } return null; };
+function helloShow(step){
+  const c = el('hello'); if(!c) return; HELLO.step = step; const x = '<button type="button" class="hl-x" data-hl="x" aria-label="Close">\u2715</button>';
+  const next = '<div class="hl-g">'+HELLO_NEXT.map(([k, t, b, d])=>'<button type="button" data-hl="'+k+'" style="--lt:var(--r'+t+');--ld:var(--r'+t+'d)"><i>'+lmIcon(PH_IC[k])+'</i><span><b>'+b+'</b>'+d+'</span></button>').join('')+'</div>';
+  c.innerHTML = x+(step === 0 ? '<h3>This is water, up close</h3><p>Each ball is an atom, and they move as real ones do. Drag to turn the box. Ready to make something happen?</p><button type="button" class="hl-go" data-hl="na">Drop in some sodium</button>' :
+    step === 1 ? '<h3>Sodium meets water\u2026</h3><p>Watch the purple atoms.</p>' :
+    step === 2 ? '<h3>You made hydrogen</h3><p>Each sodium gave water an electron, and the water let go of a hydrogen. They paired up as H\u2082 gas: one is ringed. This is not a video. The atoms worked it out.</p><code>2Na + 2H\u2082O \u2192 2NaOH + H\u2082</code><b class="hl-h">What next?</b>'+next+'<button type="button" class="hl-s" data-hl="tour">Show me where everything is</button>' :
+    '<h3>Where do you want to start?</h3>'+next);
+  c.hidden = false; document.body.classList.add('hello'); phSync();
+  if(!isPhone()) setTimeout(()=>{ if(c.hidden) return; L3.shiftX = 0; L3.shiftY = Math.round((c.offsetHeight + 26)/2) - 20; try{ l3FitView(true); }catch(e){} }, 30);
 }
-function closeWelcome(quiet){ el('welcome').hidden = true; if(quiet === true) return; try{ localStorage.setItem('bondingbench.welcomed', '1'); }catch(e){} }
+function helloStart(){
+  try{ showEmpty3D(298, 300); l3Bulk([['water', 36]], true, 60); L3.boxTo = Math.min(L3.box, 520); L3.sel = null; showFit(); }catch(e){ console.error(e); }
+  helloShow(0); el('hello').classList.add('in');
+}
+function helloDrop(){
+  const B = L3.box; for(let i=0;i<6;i++){ const a = i/6*2*Math.PI; l3Add('Na', Math.cos(a)*B*0.4, -B*0.6, Math.sin(a)*B*0.4); } try{ l3Build(); sfx('drop'); }catch(e){}
+  helloShow(1); HELLO.t0 = performance.now(); let at = 0; clearInterval(HELLO.t);
+  HELLO.t = setInterval(()=>{ if(el('hello').hidden || HELLO.step !== 1){ clearInterval(HELLO.t); return; } const now = performance.now(), h = helloH2(); if(h && !at) at = now;
+    if(at && now - at > 1800 && h){ clearInterval(HELLO.t); L3.sel = h; L3.dirty = true; try{ sfx('win'); l3Build(); }catch(e){} helloShow(2); }
+    else if(now - HELLO.t0 > 20000){ clearInterval(HELLO.t); helloShow(3); } }, 200);
+}
+function openWelcome(){ helloShow(3); }
+function closeWelcome(quiet){ const c = el('hello'); if(c && !c.hidden){ c.hidden = true; clearInterval(HELLO.t); document.body.classList.remove('hello'); phSync(); if(!isPhone()){ L3.shiftY = 0; try{ l3FitView(true); }catch(e){} } } if(quiet === true) return; try{ localStorage.setItem('bondingbench.welcomed', '1'); }catch(e){} }
+function helloGo(k){
+  if(k === 'na'){ try{ localStorage.setItem('bondingbench.welcomed', '1'); }catch(e){} helloDrop(); return; }
+  closeWelcome(); if(k === 'x') return;
+  if(k === 'tour') walkOpen(); else if(k === 'mix') mixOpen(); else if(k === 'see') openShowcase();
+  else if(k === 'lab'){ if(isPhone()) phGo('lab'); else labMenu(); }
+  else if(k === 'build'){ if(isPhone()){ PH.build = true; phSync(); } setTimeout(()=>{ const f = el('l3Formula'); if(f) f.focus({preventScroll:isPhone()}); }, 60); say('Type a name such as caffeine and press Build, or tap elements to add atoms.', 'bench'); }
+}
 function welcomeInit(){
-  const w = el('welcome'); if(!w) return;
-  el('closeWelcome').onclick = ()=>closeWelcome();
-  w.addEventListener('click', ev=>{ const t = ev.target.closest('[data-wel]'); if(t){ closeWelcome(); try{ WELCOME[+t.dataset.wel][4](); }catch(e){ console.error(e); } return; } if(ev.target === w) closeWelcome(); });
+  const w = el('hello'); if(!w) return;
+  w.addEventListener('click', ev=>{ const t = ev.target.closest('[data-hl]'); if(t) try{ helloGo(t.dataset.hl); }catch(e){ console.error(e); } });
   document.addEventListener('keydown', ev=>{ if(ev.key === 'Escape' && !w.hidden) closeWelcome(); });
   let seen = false; try{ seen = !!localStorage.getItem('bondingbench.welcomed') || !!localStorage.getItem('bondingbench.showseen'); }catch(e){ seen = true; }
   /* a shared link or a lesson in progress is not a first visit */
   let toured = false; try{ toured = !!localStorage.getItem('bondingbench.tour'); }catch(e){ toured = true; }
   walkInit(); finderInit(); gameInit(); labInit(); expInit(); moreInit(); moveCardsInit(); popSizeInit(); accInit(); eduInit(); schoolInit(); nlInit(); eduFiveInit(); eduSixInit(); benchToolsInit(); eduEightInit(); clsInit(); navInit(); phInit();
   if(location.hash || (typeof CRS !== 'undefined' && CRS.on) || (typeof LEARN !== 'undefined' && LEARN.on)) return;
-  if(!seen) setTimeout(openWelcome, 350);
+  if(!seen) setTimeout(()=>{ if(L3.atoms.length > 60 || LAB.on) return; helloStart(); }, 350);
 }
 /* ---------- sound ----------
    A few short synthesised sounds for the game and the labs: no files, nothing plays
@@ -14996,7 +15007,7 @@ function moveCardsInit(){
    bottom corners (a grip marks the corner). The size is remembered; a double-click on
    an edge puts it back. Sheets sit in the middle of the screen, so they grow both ways. */
 const RESIZE_CARDS = ['labCard','gameCard','expCard','demoCard'];
-const RESIZE_SHEETS = ['finder','showcase','library','browser','teach','acct','share','versions','welcome'];
+const RESIZE_SHEETS = ['finder','showcase','library','browser','teach','acct','share','versions'];
 let cardPosNote = null, popSizeReset = null;
 function popSizeInit(){
   let saved = {}; try{ saved = JSON.parse(localStorage.getItem('bondingbench.popsize')||'{}') || {}; }catch(e){}
@@ -19250,7 +19261,7 @@ function phHome(){
 }
 function phSync(){
   const B = document.body; if(!isPhone()){ for(const k of ['ph-tools', 'ph-sheet', 'ph-game']) if(B.classList.contains(k)) B.classList.remove(k); if(PH.was){ PH.was = false; PH.h = 0; } return; }   /* (only when there: removing nothing still counts as a change, and this runs on every change) */
-  const open = ['labCard','gameCard','expCard','demoCard'].map(el).find(c=>c && !c.hidden), game = el('gameCard') && !el('gameCard').hidden, busy = ['coursing','learning','analysing','exp-lock'].some(k=>B.classList.contains(k));
+  const open = ['hello','labCard','gameCard','expCard','demoCard'].map(el).find(c=>c && !c.hidden), game = el('gameCard') && !el('gameCard').hidden, busy = ['coursing','learning','analysing','exp-lock'].some(k=>B.classList.contains(k));
   const tools = PH.build || busy || game || (EXP.on && !open), sheet = !!open && !game && !busy;   /* building games and lessons need the elements */
   B.classList.toggle('ph-tools', tools); B.classList.toggle('ph-sheet', sheet); B.classList.toggle('ph-game', !!game);
   if(sheet){ const hh = Math.round(open.getBoundingClientRect().height); if(hh > 20 && Math.abs(hh - (PH.h||0)) > 3){ PH.h = hh; B.style.setProperty('--ph-sheet', hh+'px'); clearTimeout(PH.t); PH.t = setTimeout(()=>{ L3.shiftX = L3.shiftY = 0; try{ l3FitView(true); }catch(e){} }, 60); } if(!PH.was) window.scrollTo(0, 0); }
@@ -19275,6 +19286,7 @@ function phInit(){
     /* the sheet's header: tap or swipe down to fold it away, tap or swipe up to bring it back */
     let y0 = null; c.addEventListener('pointerdown', ev=>{ y0 = isPhone() && ev.target.closest('.gm-top,.dc-top') && !ev.target.closest('button,input,select,a') ? ev.clientY : null; });
     addEventListener('pointerup', ev=>{ if(y0 == null) return; const dy = ev.clientY - y0; y0 = null; const m = Math.abs(dy) < 12 ? !c.classList.contains('mini') : dy > 0; c.classList.toggle('mini', m); if(!m) c.scrollTop = 0; }); });
+  if(ro) ro.observe(el('hello'));
   mo.observe(document.body, {attributes:true, attributeFilter:['class']}); window.addEventListener('resize', phSync); phSync();
 }
 function navInit(){
@@ -19554,12 +19566,10 @@ function finderInit(){
    switched off for good; finishing it counts as switching it off. */
 const WALK = { on:false, i:0, steps:[
   {t:'Welcome to Bonding Sandbox', d:'A chemistry lab where you can see the atoms. Molecules here have their measured shapes, attract each other the way real ones do, and react. This tour takes about a minute and shows where everything is.'},
-  {q:()=>el('c3d'), t:'The bench', d:'These are methane, water and ammonia, moving as they would at room temperature. Drag the background to turn the view, scroll to zoom, and drag an atom to pull it around.', pad:-14, big:true},
+  {q:()=>el('c3d'), t:'The bench', d:'Drag the background to turn the view, scroll or pinch to zoom, and drag an atom to pull it around.', pad:-14, big:true},
   {q:()=>document.querySelector('#left3d .l3-table'), t:'Every element', d:'Click an element, then click the bench to drop an atom. Put atoms near each other and they bond according to their valence: no rules to type in.'},
   {q:()=>document.querySelector('#left3d .l3-build'), t:'Build by name', d:'Type a name or formula, such as caffeine, aspirin or H2SO4, and press Build. More than 22,000 molecules are in the library behind this box.'},
-  {q:()=>el('l3Temp') && el('l3Temp').closest('.slider'), t:'Temperature', d:'Slide to heat or cool the bench. Liquids boil, gases condense and reactions speed up, because the molecules really do move faster.'},
   {q:()=>document.querySelector('#l3bar [data-l3="menu-disp"]'), t:'View & labels', d:'Switch on dipole arrows, charges, shapes and angles, lone pairs and names.'},
-  {q:()=>document.querySelector('#left3d details[data-sec="rx"] summary'), t:'Ready-made reactions', d:'Open this for one-click reactions: acid and base, a metal in acid, precipitation, combustion and more. The sections below it hold air samples, common molecules, crystals and equipment.'},
   {q:()=>el('l3tools'), t:'Tools', d:'Move, delete, add hydrogens, heat and cool. More tools opens the rest, such as measuring a bond. Hover over any tool to see what it does.'},
   {q:()=>document.querySelector('.panel.right'), t:'What you are looking at', d:'Click any atom and this panel names the molecule and gives its shape, bond angles, polarity and the forces holding it to its neighbours.'},
   {q:()=>isPhone() ? document.querySelector('#phBar [data-ph=mix]') : el('makeBtn'), t:'Make your own experiment', d:'Pick any substances, say how much of each, and press React.'},
@@ -19636,7 +19646,6 @@ function walkInit(){
     else return;
     ev.preventDefault(); ev.stopPropagation(); }, true);
   window.addEventListener('resize', ()=>{ if(WALK.on) walkShow(WALK.i, 1); });
-  const wt = el('welTour'); if(wt) wt.onclick = ()=>{ closeWelcome(); walkOpen(); };
 }
 function showcaseInit(){
   const b = el('showBtn'); if(!b) return;
@@ -25553,7 +25562,7 @@ function l3Pairs(A, reach, short){
   for(const a of A){ if(a.x<x0)x0=a.x; if(a.y<y0)y0=a.y; if(a.z<z0)z0=a.z; if(a.x>x1)x1=a.x; if(a.y>y1)y1=a.y; if(a.z>z1)z1=a.z; }
   /* cells half as wide as the reach, two each way: fewer far-off pairs to look at and throw away */
   const D = C/2, gx = Math.floor((x1-x0)/D)+1, gy = Math.floor((y1-y0)/D)+1, gz = Math.floor((z1-z0)/D)+1;
-  const nc = gx*gy*gz; if(!(nc < 4e6)){ const R = []; for(let i=0;i<n;i++) for(let j=i+1;j<n;j++) if(Math.hypot(A[j].x-A[i].x, A[j].y-A[i].y, A[j].z-A[i].z) <= C) R.push(i, j); return Int32Array.from(R); }
+  const nc = gx*gy*gz; if(!(nc > 0 && nc < 4e6)){ const R = []; for(let i=0;i<n;i++) for(let j=i+1;j<n;j++) if(Math.hypot(A[j].x-A[i].x, A[j].y-A[i].y, A[j].z-A[i].z) <= C) R.push(i, j); return Int32Array.from(R); }
   const start = new Int32Array(nc + 1), ci = new Int32Array(n), id = new Int32Array(n), X = new Float64Array(n), Y = new Float64Array(n), Z = new Float64Array(n), FR = new Uint8Array(n);
   for(let i=0;i<n;i++){ const a = A[i], c = (Math.floor((a.x-x0)/D)*gy + Math.floor((a.y-y0)/D))*gz + Math.floor((a.z-z0)/D); ci[i] = c; start[c+1]++; }
   for(let c=0;c<nc;c++) start[c+1] += start[c];
@@ -31315,8 +31324,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 251;
+const VERSION = 252;
 const CHANGELOG = [
+  [252, 'A new first visit. Instead of a page of choices, newcomers see a box of water and one button: drop in some sodium, watch hydrogen come off, then pick where to go next. The tutorial is shorter. Also fixed: in a hard stir, or on a slow device, hydrogens were drawn trailing behind their water molecules.'],
   [251, 'A phone layout of its own. On a phone the site now opens on experiments: the bench on top, a list of labs and reactions to tap under it, and tabs along the bottom (Experiments, Mix, Explore, Class, Build). With an experiment open, the bench and its panel share the screen exactly; tap or swipe the panel\u2019s top to fold it away. Elements and building tools are under Build. Computers and tablets look the same as before.'],
   [250, 'Full beakers run smoothly. 200 molecules in one box now move two to three times faster than before, with exactly the same forces between them. The bench also draws its shadows, reflections and bonds more cheaply, so every experiment is lighter on your device. You can type up to 240 of one substance in Make your own experiment.'],
   [249, 'Stirring is one circular swirl again, like a cup being stirred. Its centre wanders slowly and molecules spiral past each other as they go round, so everything dissolved still gets to meet everything else. Mixes also stay much closer to the temperature you set.'],
@@ -31616,9 +31626,11 @@ function renderVersions(){
    real position is never touched, and every other atom is drawn exactly where it is. */
 const HOP_MIN = 28;
 l3Step = (f => function(){
-  const tag = (L3._wt = (L3._wt||0) + 1); for(const x of L3.atoms){ x._w = tag; x._wx = x.x; x._wy = x.y; x._wz = x.z; }
-  const r = f.apply(this, arguments), now = performance.now();
-  for(const x of L3.atoms){ if(x._w !== tag) continue; const dx = x._wx - x.x, dy = x._wy - x.y, dz = x._wz - x.z; if(Math.abs(dx) + Math.abs(dy) + Math.abs(dz) < HOP_MIN || Math.hypot(dx, dy, dz) < HOP_MIN) continue;
+  const tag = (L3._wt = (L3._wt||0) + 1); for(const x of L3.atoms){ x._w = tag; x._wx = x.x; x._wy = x.y; x._wz = x.z; x._wv = x.vx*x.vx + x.vy*x.vy + x.vz*x.vz; }
+  const r = f.apply(this, arguments), now = performance.now(), dt = arguments[0] || 0;
+  /* (a jump is a move the atom's own speed cannot explain: in a hard stir or a slow frame a quick hydrogen covers more than
+     HOP_MIN by itself, and was drawn trailing behind its oxygen) */
+  for(const x of L3.atoms){ if(x._w !== tag) continue; const dx = x._wx - x.x, dy = x._wy - x.y, dz = x._wz - x.z; if(Math.abs(dx) + Math.abs(dy) + Math.abs(dz) < HOP_MIN || Math.hypot(dx, dy, dz) < HOP_MIN + 1.5*dt*Math.sqrt(Math.max(x._wv, x.vx*x.vx + x.vy*x.vy + x.vz*x.vz))) continue;
     const o = l3HopOff(x, now) || [0, 0, 0], v = [dx + o[0], dy + o[1], dz + o[2]], d = Math.hypot(...v); x._hop = {v, t:now, ms:Math.min(1100, 220 + d*1.2)}; }
   return r;
 })(l3Step);
