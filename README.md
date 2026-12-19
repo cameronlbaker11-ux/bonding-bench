@@ -1,6 +1,6 @@
 # Bonding Sandbox
 
-A free chemistry lab where you can see the atoms. Build any molecule, watch it take its real shape, and set reactions going in 3D: every element, bonds that form and break by the physics, labs, games and a full course. It is a single HTML file with no build step.
+A free chemistry lab where you can see the atoms. Build any molecule, watch it take its real shape, and set reactions going in 3D: every element, bonds that form and break by the physics, experiments, games and practice questions. It is a single HTML file with no build step.
 
 **Live:** https://bondingsandbox.com · **About, teachers and privacy:** https://bondingsandbox.com/about.html
 
