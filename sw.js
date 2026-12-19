@@ -1,8 +1,8 @@
 /* Bonding Sandbox: lets the installed app open offline.
    Pages are fetched fresh when there is a connection (so updates arrive at once) and
    the last copy is used when there is not. */
-const CACHE = 'bonding-sandbox-v2';
-const CORE = ['/', '/index.html', '/about.html', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png'];
+const CACHE = 'bonding-sandbox-v3';
+const CORE = ['/', '/index.html', '/about.html', '/teachers.html', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png'];
 
 self.addEventListener('install', e=>{
   e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()));
@@ -14,6 +14,7 @@ self.addEventListener('fetch', e=>{
   const req = e.request;
   if(req.method !== 'GET') return;
   const url = new URL(req.url);
+  if(/\.mp4$/.test(url.pathname)) return;   /* films arrive in pieces, which the cache cannot hold */
   const same = url.origin === self.location.origin;
   const font = /fonts\.(googleapis|gstatic)\.com$/.test(url.hostname);
   if(!same && !font) return;

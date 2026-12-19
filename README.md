@@ -15,6 +15,7 @@ A free chemistry lab where you can see the atoms. Build any molecule, watch it t
 
 - `index.html`: the whole app
 - `about.html`: about, for teachers, privacy policy
+- `teachers.html`, `teachers.mp4`, `teachers.jpg`: the page and film for teachers
 - `manifest.webmanifest`, `sw.js`, `icon-*.png`: installing as an app and working offline
 - `og-image.png`: the picture shown when the link is shared
 - `tests/`: Node checks (`node tests/realism.js` and the others)
@@ -27,6 +28,7 @@ database. They stay hidden until one is connected.
 
 1. Make a free project at [supabase.com](https://supabase.com).
 2. In the project, open **SQL Editor → New query**, paste all of [`supabase/schema.sql`](supabase/schema.sql), and press **Run**.
+   Then do the same with [`supabase/feedback.sql`](supabase/feedback.sql), which lets teachers comment on work.
 3. In **Authentication → URL Configuration**, set the Site URL to `https://bondingsandbox.com`.
 4. In **Authentication → Sign In / Providers → Email**, decide on email confirmation. With it on,
    new accounts must click a link first, and Supabase's built-in mailer only sends a few emails an
