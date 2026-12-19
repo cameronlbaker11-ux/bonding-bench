@@ -2207,9 +2207,9 @@ body.presenting #labCard,body.presenting #expCard{top:60px;max-height:calc(100vh
 .l3-cleartop{position:absolute;right:12px;top:12px;z-index:5;display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid var(--hair);border-radius:9px;background:rgba(255,255,255,.96);box-shadow:var(--shadow-s);font:600 12.5px var(--font-ui);color:var(--ink);cursor:pointer}
 .l3-cleartop:hover{background:var(--r1);color:var(--r1d)}
 body.exp-lock .l3-cleartop,body.learning .l3-cleartop,body.analysing .l3-cleartop,body.coursing .l3-cleartop{display:none}
-.l3-bar{right:104px!important}.l3-bar:has(.l3-pop){z-index:14}
+.l3-bar{right:118px!important}.l3-bar:has(.l3-pop){z-index:14}
 .l3-bar .l3-dd > button.open{background:var(--ink)!important;color:#fff!important}
-.l3-bar .l3-speed input{width:64px}
+.l3-bar .l3-speed input{width:44px}
 #showBtn::before,#teachBtn::before{display:none!important}#showBtn,#teachBtn{margin-left:0}
 .l3-bar .l3-water{background:var(--r6)!important;color:var(--r6d)}
 .l3-pop.vl{width:370px;padding:13px 14px;border-radius:14px;font-size:13px}
@@ -2232,6 +2232,17 @@ svg.lewis .lw-a text,svg.lewis .lw-q{font-family:"Times New Roman",Times,serif;f
 svg.lewis .lw-d circle,svg.lewis .lw-d circle.lw-odd{fill:#000}
 svg.lewis .lw-br{stroke:#000;stroke-width:2.2}
 .lw-cap{margin:10px auto 6px;max-width:46ch;font-size:13px;line-height:1.5;color:var(--ink-2)}
+
+.mx-big{display:block;width:100%;margin:12px 0 4px;padding:13px 16px;border:0;border-radius:13px;background:#3F7D52;color:#fff;font:600 17px var(--font-ui);cursor:pointer}.mx-big:hover{background:#356B46}.mx-big i{font:500 13px var(--font-ui);opacity:.8;margin-left:6px}
+.mx-small{border:0;background:none;padding:6px 2px;font:500 13px var(--font-ui);color:var(--ink-2);cursor:pointer}.mx-small:hover{color:var(--ink);text-decoration:underline}
+.mx-next{margin:10px 0 2px}.mx-next p{margin:0;font-size:14px;line-height:1.45;color:var(--ink)}.mx-alld{padding:10px 12px;border-radius:11px;background:var(--t5)}
+.mx-fold{display:flex;align-items:center;gap:10px;margin:8px 0 4px;padding:9px 12px;border-radius:11px;background:var(--sunk);font-size:13.5px;line-height:1.4}.mx-fold span{flex:1;min-width:0}.mx-fold i{font-style:normal;color:var(--ink-2)}
+.mx-fold button{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:6px 11px;font:500 13px var(--font-ui);color:var(--ink);cursor:pointer}
+.mx-opt{display:flex;align-items:center;gap:10px;margin:0 0 7px;font-size:13px;color:var(--ink-2)}.mx-opt>span{flex:none;width:84px}.mx-opt select,.mx-cond .mx-pick select{flex:1;min-width:0;height:34px;padding:0 8px;border:1px solid var(--line);border-radius:9px;background:var(--surface);font:500 13px var(--font-ui);color:var(--ink)}
+.mx-own{display:flex;align-items:center;gap:6px;margin:-1px 0 8px 94px;font-size:13px;color:var(--ink-2)}.mx-own input{width:72px;height:32px;border:1px solid var(--line);border-radius:8px;padding:0 8px;font:500 13px var(--font-ui)}
+#labCard .mx-cond{margin:10px 0 4px;background:none}#labCard .mx-cond>summary{font:500 13.5px var(--font-ui);letter-spacing:0;text-transform:none;color:var(--ink-2);padding:9px 2px;cursor:pointer}
+#labCard .mx-cond .mx-pick label{flex:1;display:flex;align-items:center;gap:10px;font:400 13px var(--font-ui);letter-spacing:0;text-transform:none;color:var(--ink-2)}
+#mxKv{font-family:var(--font-mono);font-size:12px;min-width:56px;text-align:right}
 </style>
 
 <div class="app">
@@ -15881,7 +15892,7 @@ function mixReact(){
   MIX.water = 0; MIX.wMade = 0; MIX.wArm = 0; MIX.steps = []; MIX.route = null; MIX.shelf = [];
   { const nU = mixUnits().length; MIX.kBox = (L3.boxTo || L3.box)/Math.cbrt(Math.max(1, nU)); }
   mixBoxHold();
-  MIX.start = mixTally(); MIX.started = true; MIX.t0 = performance.now(); MIX.guess = null; MIX.seen = new Map(); MIX.ustart = mixUnitTally(); MIX.hist = []; MIX.histS = L3.simT || 0; MIX.goalDone = false;
+  MIX.start = mixTally(); MIX.started = true; MIX.edit = false; MIX.t0 = performance.now(); MIX.guess = null; MIX.seen = new Map(); MIX.ustart = mixUnitTally(); MIX.hist = []; MIX.histS = L3.simT || 0; MIX.goalDone = false;
   try{ renderLeft3D(); l3Build(); l3FitView(true); }catch(e){}
   const names = list.map(x=>String(x[2].n).toLowerCase());
   if(L3.cat){ const cs = L3.cat.sym === 'Pt' ? 'platinum' : 'palladium'; setTimeout(()=>{ const m = el('mxMsg'); if(m) m.innerHTML = '<b>A '+cs+' catalyst:</b> 38 '+cs+' atoms, held in the middle. '+(names.includes('oxygen') && names.some(n=>/hydrogen$/.test(n)) ? 'Hydrogen and oxygen split on its surface and join as water there, with no spark. Each step warms the metal.' : 'It speeds up hydrogen and oxygen joining as water. Give it both.'); }, 60); }
@@ -16134,9 +16145,7 @@ function mixStepsHTML(){
   if(!MIX.started) return '';
   const S = MIX.steps || [], R = MIX.route || null, n = S.length + 1;
   const log = S.length ? '<ol class="mx-steplog">'+S.map((x, i)=>'<li><b>'+(i + 1)+'</b><span>'+x.eq+'</span><em>then '+escH(x.then)+'</em></li>').join('')+'</ol>' : '';
-  const next = R && MIX.rstep < R.steps.length - 1 ? '<div class="mx-route"><span><b>Next:</b> '+R.steps[MIX.rstep + 1].say+'</span><button type="button" class="gm-btn gm-go" data-lb="mxroute:next">Step '+(MIX.rstep + 2)+' ›</button></div>'
-    : R && R.steps.length > 1 ? '<div class="mx-route"><span><b>All '+R.steps.length+' steps done.</b> '+((typeof R.end === 'function' ? R.end() : R.end) || 'Change the plan above and run it again, or carry on by hand below.')+'</span></div>' : '';
-  return '<div class="mx-steps"><div class="mx-stephead"><b>Step '+n+'</b><span>'+(R ? escH(R.name) : 'Take something out or add something new, and carry on from what you made.')+'</span></div>'+log+next+
+  return '<div class="mx-steps"><div class="mx-stephead"><b>Step '+n+'</b><span>'+(R ? escH(R.name) : 'Take something out or add something new, and carry on from what you made.')+'</span></div>'+log+
     '<div id="mxTake">'+mixTakeHTML()+'</div>'+
     '<div class="mx-addnext"><input type="text" id="mxNextName" list="mxNames" placeholder="add next, e.g. silver nitrate" aria-label="What to add next">'+((MIX.unit||'n') === 'n' ? '<input type="number" id="mxNextN" min="1" max="60" value="4" aria-label="How many molecules">' : '<span class="mx-amt"><input type="number" id="mxNextN" min="0" step="any" value="" placeholder="?" aria-label="How much"><small>'+(MIX.unit === 'g' ? 'g' : 'mol')+'</small></span>')+'<button type="button" class="gm-btn" data-lb="mxaddnext">Add</button></div></div>';
 }
@@ -16330,7 +16339,6 @@ function mixPlanHTML(){
   const live = MIX.started && MIX.route ? MIX.rstep : -1;
   return '<div class="mx-pick"><label>Start from<select id="mxPlanPick" aria-label="Start from a route"><option value="own"'+(P.from == null ? ' selected' : '')+'>your own plan</option>'+
       MIX_ROUTES.map((r, i)=>'<option value="'+i+'"'+(P.from === i ? ' selected' : '')+'>'+escH(r.name)+'</option>').join('')+'</select></label></div>'+
-    '<div class="mx-unit"><span>Amounts in</span>'+[['n', 'molecules'], ['mol', 'moles'], ['g', 'grams']].map(([v, l])=>'<button type="button" data-lb="mxu:'+v+'" class="'+(u === v ? 'on' : '')+'">'+l+'</button>').join('')+'</div>'+
     (P.intro ? '<p class="gm-hint" style="margin:4px 0 2px">'+P.intro+'</p>' : '<p class="gm-hint" style="margin:4px 0 2px">Plan each step: what goes in first, then what to take out and add before the next reaction. Each added amount can be <b>fixed</b>, <b>a\u00b7x</b> (a multiple of a product now, or of what an earlier step made, such as 0.5 \u00d7 the H2) or <b>\u21a9 put back</b> (what an earlier step took out).</p>')+
     '<div class="mx-plan">'+P.steps.map((st, si)=>'<div class="mx-pstep'+(si === live ? ' now' : si < live ? ' done' : '')+'"><div class="mx-phead"><b>'+(si + 1)+'</b><span>'+(si ? 'Then' : 'Mix')+'</span>'+(si === live ? '<em>running</em>' : si < live ? '<em>done</em>' : '')+(si > 1 || (si === 1 && P.steps.length > 2) ? '<button type="button" class="mx-x" data-lb="pl:rmstep:'+si+'" aria-label="Remove this step" title="Remove this step">✕</button>' : '')+'</div>'+
       (si ? '<div class="mx-ptake"><select data-pltake="'+si+'" aria-label="What to take out">'+MIX_TAKE_OPTS.map(([v, l])=>'<option value="'+v+'"'+(st.take === v ? ' selected' : '')+'>'+l+'</option>').join('')+'</select>'+
@@ -16354,7 +16362,7 @@ function mixPlanRun(){
   MIX.rstep = 0; MIX.steps = []; MIX.shelf = [];
   MIX.cuStart = L3.atoms.filter(x=>EL[x.e].sym === 'Cu').length;   /* for the copper cycle's percentage recovered */
   if(s0.spark) L3.sparkAt = (L3.simT||0) + 1.5;   /* a first step can be sparked too (hydrogen and chlorine) */
-  labRender(); const m = el('mxMsg'); if(m) m.innerHTML = '<b>Step 1:</b> '+MIX.route.steps[0].say+'.'+(MIX.route.steps.length > 1 ? ' Press <b>Step 2</b> when it has settled.' : '');
+  labRender(); const m = el('mxMsg'); if(m) m.innerHTML = '<b>Step 1:</b> '+MIX.route.steps[0].say+'.'+(MIX.route.steps.length > 1 ? ' Press <b>Do next step</b> when it has settled.' : '');
 }
 function mixRoute(i){ MIX.mode = 'multi'; mixRoutePick(i); mixPlanRun(); }
 /* on a phone the card is a sheet under the bench: once it is reacting, show the buttons and the tally, not the inputs */
@@ -17016,42 +17024,50 @@ function labRender(){
   }
   if(LAB.kind === 'mix'){
     const esc = t => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
-    c.innerHTML = '<div class="gm-top"><span>Lab \u00b7 mix and react</span><button type="button" data-lb="menu">Labs \u2039</button></div>'+sideBackHTML('data-lb="side"')+
-      '<h3 style="font-size:22px">What goes in?</h3>'+
-      (MIX.goal ? mixGoalCardHTML() : '<div class="lb-seg mx-mode"><button type="button" data-lb="mxmode:one"'+(MIX.mode !== 'multi' ? ' class="on"' : '')+'>One reaction</button><button type="button" data-lb="mxmode:multi"'+(MIX.mode === 'multi' ? ' class="on"' : '')+'>Several steps</button></div>')+
-      '<datalist id="mxNames">'+['water','hydrogen','oxygen','nitrogen','methane','ethane','propane','ethene','ethanol','ammonia','hydrogen chloride','hydrochloric acid','hydrogen bromide','bromine','chlorine','carbon dioxide','carbon monoxide','sodium hydroxide','sodium chloride','silver nitrate','copper(II) sulfate','copper nitrate','acetic acid','sulfuric acid','nitric acid','glucose','ozone','hydrogen peroxide','sodium','zinc','magnesium','copper','iron'].map(n=>'<option value="'+n+'">').join('')+'</datalist>'+
-      (MIX.mode === 'multi' && !MIX.goal ? mixPlanHTML() :
-      (MIX.goal ? '' : '<div class="mx-pick"><label>Start from<select id="mxPick" aria-label="Start from a preset"><option value="">choose a mix\u2026</option><optgroup label="Reactions">'+MIX_PRESETS.map((p, i)=>'<option value="p:'+i+'"'+(MIX.pick === 'p:'+i ? ' selected' : '')+'>'+escH(p[0])+'</option>').join('')+'</optgroup>'+
+    const multi = MIX.mode === 'multi' && !MIX.goal, folded = MIX.started && !MIX.edit, unitN = (MIX.unit||'n') === 'n', R = MIX.started ? MIX.route : null, nextStep = R && MIX.rstep < R.steps.length - 1 ? R.steps[MIX.rstep + 1] : null;
+    /* a row of the options: a name on the left, one dropdown on the right */
+    const opt = (lab, tip, list, cur, extra) => '<label class="mx-opt"><span title="'+tip+'">'+lab+'</span><select data-lbsel>'+list.map(([v, l])=>'<option value="'+v+'"'+(v === cur ? ' selected' : '')+'>'+l+'</option>').join('')+'</select></label>'+(extra || '');
+    const xsIn = MIX_XS.some(x=>x[0] === mixXs()) && !MIX.xsCus ? mixXs()+'' : 'cus', bxIn = MIX_BOXES.some(x=>x[0] === (+MIX.boxSz||0)) && !MIX.bxCus ? (+MIX.boxSz||0)+'' : 'cus';
+    const names = '<datalist id="mxNames">'+['water','hydrogen','oxygen','nitrogen','methane','ethane','propane','ethene','ethanol','ammonia','hydrogen chloride','hydrochloric acid','hydrogen bromide','bromine','chlorine','carbon dioxide','carbon monoxide','sodium hydroxide','sodium chloride','silver nitrate','copper(II) sulfate','copper nitrate','acetic acid','sulfuric acid','nitric acid','glucose','ozone','hydrogen peroxide','sodium','zinc','magnesium','copper','iron'].map(n=>'<option value="'+n+'">').join('')+'</datalist>';
+    const setup = (MIX.goal ? mixGoalCardHTML() : '')+
+      (multi ? mixPlanHTML() :
+      (MIX.note ? '<p class="gm-hint">'+MIX.note+'</p>' : '')+
+      '<div class="mx-rows">'+MIX.rows.map(([n, k], i)=>'<div class="mx-row">'+((MIX.unit||'n') === 'n' ? '<input type="number" min="1" max="80" value="'+k+'" placeholder="?" data-mxk="'+i+'" aria-label="how many">' : '<span class="mx-amt"><input type="number" min="0" step="any" value="'+k+'" placeholder="?" data-mxk="'+i+'" aria-label="how much"><small>'+(MIX.unit === 'g' ? 'g' : 'mol')+'</small></span>')+'<input type="text" list="mxNames" value="'+esc(n)+'" placeholder="a substance: water, HCl, copper nitrate\u2026" data-mxn="'+i+'" spellcheck="false" autocomplete="off"><button type="button" class="mx-x" data-lb="mxrm:'+i+'" aria-label="remove">\u2715</button></div>').join('')+'</div>'+
+      ((MIX.unit||'n') !== 'n' ? '<p class="mx-scale" id="mxScale">'+mixScaleNote()+'</p>' : '')+
+      (!unitN ? '<p class="mx-scale" id="mxScale">'+mixScaleNote()+'</p>' : '')+
+      (MIX.goal ? '' : '<button type="button" class="mx-addrow" data-lb="mxadd">+ Add another</button>'))+
+      '<label class="lb-sl">Temperature<input type="range" id="mxK" min="100" max="2000" step="10" value="'+MIX.K+'"><b id="mxKv">'+MIX.K+' K</b></label>';
+    const options = '<details class="mx-cond" data-mxd="cond"'+(MIX.condOpen ? ' open' : '')+'><summary>More options</summary>'+
+      (MIX.goal ? '' : opt('Type', 'One reaction, or a plan of several steps', [['mxmode:one', 'One reaction'], ['mxmode:multi', 'Several steps']], 'mxmode:'+(multi ? 'multi' : 'one')))+
+      (multi || MIX.goal ? '' : '<div class="mx-pick"><label>Start from<select id="mxPick" aria-label="Start from a preset"><option value="">choose a mix\u2026</option><optgroup label="Reactions">'+MIX_PRESETS.map((p, i)=>'<option value="p:'+i+'"'+(MIX.pick === 'p:'+i ? ' selected' : '')+'>'+escH(p[0])+'</option>').join('')+'</optgroup>'+
         (mixMine().length ? '<optgroup label="Your saved mixes">'+mixMine().map((p, i)=>'<option value="m:'+i+'"'+(MIX.pick === 'm:'+i ? ' selected' : '')+'>\u2605 '+escH(p.name)+'</option>').join('')+'</optgroup>' : '')+
         '<option value="c"'+(MIX.pick === 'c' ? ' selected' : '')+'>Custom: start empty</option></select></label>'+
         (/^m:/.test(MIX.pick||'') ? '<button type="button" class="mx-del" data-lb="mxdel:'+MIX.pick.slice(2)+'" title="Delete this saved mix">Delete</button>' : '')+
         (MIX.saving ? '' : '<button type="button" class="mx-savelink" data-lb="mxsave" title="Save this mix as one of your presets">\u2605 Save</button>')+'</div>'+
-        (MIX.saving ? '<div class="mx-saverow"><input type="text" id="mxSaveName" maxlength="40" value="'+escH(mixDefaultName())+'" aria-label="Name for this mix"><button type="button" class="gm-btn gm-go" data-lb="mxsavego">Save</button><button type="button" class="gm-btn" data-lb="mxsave">Cancel</button></div>' : '')+
-        '<div class="mx-unit"><span>Amounts in</span>'+[['n', 'molecules'], ['mol', 'moles'], ['g', 'grams']].map(([u, l])=>'<button type="button" data-lb="mxu:'+u+'" class="'+((MIX.unit||'n') === u ? 'on' : '')+'">'+l+'</button>').join('')+'</div>')+
-      (MIX.note ? '<p class="gm-hint" style="margin-top:6px">'+MIX.note+'</p>' : '')+
-      '<div class="mx-rows">'+MIX.rows.map(([n, k], i)=>'<div class="mx-row">'+((MIX.unit||'n') === 'n' ? '<input type="number" min="1" max="80" value="'+k+'" placeholder="?" data-mxk="'+i+'" aria-label="how many">' : '<span class="mx-amt"><input type="number" min="0" step="any" value="'+k+'" placeholder="?" data-mxk="'+i+'" aria-label="how much"><small>'+(MIX.unit === 'g' ? 'g' : 'mol')+'</small></span>')+'<input type="text" list="mxNames" value="'+esc(n)+'" placeholder="a substance: water, HCl, copper nitrate\u2026" data-mxn="'+i+'" spellcheck="false" autocomplete="off"><button type="button" class="mx-x" data-lb="mxrm:'+i+'" aria-label="remove">\u2715</button></div>').join('')+'</div>'+
-      ((MIX.unit||'n') !== 'n' ? '<p class="mx-scale" id="mxScale">'+mixScaleNote()+'</p>' : '')+
-      (MIX.goal ? '' : '<button type="button" class="mx-addrow" data-lb="mxadd">+ Add another</button>'))+
-      '<details class="mx-cond"'+(MIX.condOpen ? ' open' : '')+'><summary>Conditions <span>'+(MIX.crowd === 'custom' ? 'custom spacing' : MIX_CROWD[MIX.crowd||'normal'][0].toLowerCase())+' \u00b7 '+(MIX.stir ? (MIX.pow||'gentle')+' stir' : 'no stirring')+(MIX.grav === false ? ' \u00b7 no gravity' : '')+(mixXs() !== 1 ? ' \u00b7 scale \u00d7'+mixXs() : '')+((+MIX.boxSz||0) > 0 ? ' \u00b7 box '+(2*MIX.boxSz/1000).toFixed(1)+' nm' : '')+'</span></summary>'+
-      '<div class="mx-unit"><span title="How close together the molecules start: closer means more meetings, so faster reactions">Crowding</span>'+Object.entries(MIX_CROWD).map(([k2, v])=>'<button type="button" data-lb="mxc:'+k2+'" title="'+v[2]+'" class="'+((MIX.crowd||'normal') === k2 ? 'on' : '')+'">'+v[0]+'</button>').join('')+'<button type="button" data-lb="mxc:custom" class="'+(MIX.crowd === 'custom' ? 'on' : '')+'">Custom</button></div>'+
-      (MIX.crowd === 'custom' ? mixCusHTML('crowd') : '')+
-      ((MIX.unit||'n') !== 'n' ? '<div class="mx-unit"><span title="How far real amounts are scaled down: more molecules, steadier numbers, slower to run">Molecules</span>'+Object.entries(MIX_SIZE).map(([k2, v])=>'<button type="button" data-lb="mxs:'+k2+'" class="'+((MIX.size||'normal') === k2 ? 'on' : '')+'">'+v[0]+'</button>').join('')+'<button type="button" data-lb="mxs:custom" class="'+(MIX.size === 'custom' ? 'on' : '')+'">Custom</button></div>'+(MIX.size === 'custom' ? mixCusHTML('size') : '') : '')+
-      '<div class="mx-unit"><span title="Stirring carries whole molecules round so they meet new partners. It adds no heat.">Stir</span>'+[['off','Off'],['gentle','Gentle'],['vigorous','Vigorous']].map(([k2, l])=>'<button type="button" data-lb="mxst:'+k2+'" class="'+((k2 === 'off' ? !MIX.stir : MIX.stir && (MIX.pow||'gentle') === k2) ? 'on' : '')+'">'+l+'</button>').join('')+'</div></details>'+
-      '<div class="mx-unit"><span title="Gravity with buoyancy: solids sink, bubbles rise out of the liquid, oils float. Off, nothing has an up or a down.">Gravity</span>'+[['on','On'],['off','Off']].map(([k2, l])=>'<button type="button" data-lb="mxg:'+k2+'" class="'+((k2 === 'on') === (MIX.grav !== false) ? 'on' : '')+'">'+l+'</button>').join('')+'</div>'+
-      '<div class="mx-unit mx-box"><span title="Multiplies every amount in the lab: the reactants, each step of a route, and anything you add. Ratios stay the same.">Scale</span>'+
-        MIX_XS.map(([x, l])=>'<button type="button" data-lb="mxxs:'+x+'" class="'+(mixXs() === x ? 'on' : '')+'">'+l+'</button>').join('')+
-        '<label class="mx-boxnm" title="Your own scale">\u00d7<input type="number" min="0.1" max="5" step="0.1" id="mxXsIn" value="'+(MIX_XS.some(x=>x[0] === mixXs()) ? '' : mixXs())+'" placeholder="1.5"></label></div>'+
-      '<div class="mx-unit mx-box"><span title="Auto fits the box to what is in it. Pick a size and the lab keeps the box that size: it never shrinks it.">Box</span>'+
-        MIX_BOXES.map(([b, l])=>'<button type="button" data-lb="mxbox:'+b+'" class="'+((+MIX.boxSz||0) === b ? 'on' : '')+'" title="'+(b ? (2*b/1000).toFixed(1)+' nm across' : 'fits what is in it')+'">'+l+'</button>').join('')+
-        '<label class="mx-boxnm" title="Your own size: the width of the box in nanometres">'+'<input type="number" min="0.6" max="7" step="0.1" id="mxBoxNm" value="'+((+MIX.boxSz||0) > 0 && !MIX_BOXES.some(x=>x[0] === +MIX.boxSz) ? (2*MIX.boxSz/1000).toFixed(1) : '')+'" placeholder="nm"> nm</label></div>'+
-      '<label class="lb-sl">Temperature<input type="range" id="mxK" min="100" max="2000" step="10" value="'+MIX.K+'"><b id="mxKv" style="font-family:var(--font-mono);font-size:12px;min-width:56px;text-align:right">'+MIX.K+' K</b></label>'+
-      '<div class="gm-row">'+(MIX.mode === 'multi' && !MIX.goal ? '<button type="button" class="gm-btn gm-go mx-go" data-lb="mxplanrun">'+(MIX.started && MIX.route ? 'Start over' : 'Run step 1')+'</button>' : '<button type="button" class="gm-btn gm-go mx-go" data-lb="mxreact">'+(MIX.started ? 'React again' : 'React')+'</button>')+
-        '<button type="button" class="gm-btn" data-lb="mxspark" title="A burst of energy through the box, to get a slow reaction going">Spark</button>'+
-        (MIX.started ? '<span class="mx-water" title="Pour in more water, or take some out, while it reacts"><button type="button" class="gm-btn" data-lb="mxwater:-1" aria-label="Take out some water">\u2212</button><i>Water</i><button type="button" class="gm-btn" data-lb="mxwater:1" aria-label="Add some water">+</button></span>' : '')+
-        '<button type="button" class="gm-btn" data-lb="mxana" title="Open these in Analyse: structure, polarity, spectra, and a prediction of what they do together">Analyse</button></div>'+
-      mixBuilderHTML()+'<p class="gm-hint" id="mxMsg"></p><div id="mxFlame"></div>'+mixStepsHTML()+'<div id="mxTally">'+mixTallyHTML()+'</div>';
+        (MIX.saving ? '<div class="mx-saverow"><input type="text" id="mxSaveName" maxlength="40" value="'+escH(mixDefaultName())+'" aria-label="Name for this mix"><button type="button" class="gm-btn gm-go" data-lb="mxsavego">Save</button><button type="button" class="gm-btn" data-lb="mxsave">Cancel</button></div>' : ''))+
+      (MIX.goal ? '' : opt('Amounts in', 'Count molecules, or use real amounts', [['mxu:n', 'molecules'], ['mxu:mol', 'moles'], ['mxu:g', 'grams']], 'mxu:'+(MIX.unit||'n')))+
+      opt('Crowding', 'How close together the molecules start: closer means more meetings, so faster reactions', Object.entries(MIX_CROWD).map(([k2, v])=>['mxc:'+k2, v[0]+': '+v[2]]).concat([['mxc:custom', 'Custom']]), 'mxc:'+(MIX.crowd||'normal'), MIX.crowd === 'custom' ? mixCusHTML('crowd') : '')+
+      (!unitN ? opt('Molecules', 'How far real amounts are scaled down: more molecules, steadier numbers, slower to run', Object.entries(MIX_SIZE).map(([k2, v])=>['mxs:'+k2, v[0]]).concat([['mxs:custom', 'Custom']]), 'mxs:'+(MIX.size||'normal'), MIX.size === 'custom' ? mixCusHTML('size') : '') : '')+
+      opt('Stir', 'Stirring carries whole molecules round so they meet new partners. It adds no heat.', [['mxst:off', 'Off'], ['mxst:gentle', 'Gentle'], ['mxst:vigorous', 'Vigorous']], 'mxst:'+(MIX.stir ? MIX.pow||'gentle' : 'off'))+
+      opt('Gravity', 'Solids sink, bubbles rise, oils float. Off, nothing has an up or a down.', [['mxg:on', 'On'], ['mxg:off', 'Off']], 'mxg:'+(MIX.grav !== false ? 'on' : 'off'))+
+      opt('Scale', 'Multiplies every amount. Ratios stay the same.', MIX_XS.map(([x, l])=>['mxxs:'+x, l]).concat([['mxxs:cus', 'Your own']]), 'mxxs:'+xsIn, xsIn === 'cus' ? '<label class="mx-own">\u00d7 <input type="number" min="0.1" max="5" step="0.1" id="mxXsIn" value="'+mixXs()+'"></label>' : '')+
+      opt('Box', 'Auto fits the box to what is in it. A size you pick is kept: the lab never shrinks it.', MIX_BOXES.map(([b, l])=>['mxbox:'+b, l+(b ? ' ('+(2*b/1000).toFixed(1)+' nm)' : '')]).concat([['mxbox:cus', 'Your own']]), 'mxbox:'+bxIn, bxIn === 'cus' ? '<label class="mx-own"><input type="number" min="0.6" max="7" step="0.1" id="mxBoxNm" value="'+((+MIX.boxSz||0) > 0 ? (2*MIX.boxSz/1000).toFixed(1) : '')+'" placeholder="2.0"> nm wide</label>' : '')+
+      mixBuilderHTML()+'</details>';
+    const list = (multi && MIX.plan ? MIX.plan.steps[0].rows : MIX.rows).filter(r=>String(r[0]).trim()).map(([n, k2])=>esc((unitN ? '' : '')+k2+(unitN ? ' ' : MIX.unit === 'g' ? ' g ' : ' mol ')+n)).join(' + ');
+    const main = multi ? (R ? (nextStep ? '<div class="mx-next"><p><b>Next:</b> '+nextStep.say+'</p><button type="button" class="mx-big" data-lb="mxroute:next">Do next step <i>'+(MIX.rstep + 2)+' of '+R.steps.length+'</i></button></div>'
+          : R.steps.length > 1 ? '<div class="mx-next mx-alld"><p><b>All '+R.steps.length+' steps done.</b> '+((typeof R.end === 'function' ? R.end() : R.end) || '')+'</p></div>' : '')+'<button type="button" class="mx-small" data-lb="mxplanrun">\u21ba Start over</button>'
+        : '<button type="button" class="mx-big" data-lb="mxplanrun">Run step 1</button>')
+      : MIX.started && folded ? '' : '<button type="button" class="mx-big" data-lb="mxreact">'+(MIX.started ? 'React again' : 'React')+'</button>';
+    const tools = !MIX.started ? '' : '<div class="gm-row"><button type="button" class="gm-btn" data-lb="mxspark" title="A burst of energy through the box, to get a slow reaction going">Spark</button>'+(multi ? '' : '<button type="button" class="gm-btn" data-lb="mxreact">\u21ba Again</button>')+
+        '<span class="mx-water" title="Pour in more water, or take some out, while it reacts"><button type="button" class="gm-btn" data-lb="mxwater:-1" aria-label="Take out some water">\u2212</button><i>Water</i><button type="button" class="gm-btn" data-lb="mxwater:1" aria-label="Add some water">+</button></span></div>';
+    c.innerHTML = '<div class="gm-top"><span>Make your own experiment</span></div>'+sideBackHTML('data-lb="side"')+names+
+      (folded ? '<div class="mx-fold"><span>'+list+' <i>at '+MIX.K+' K</i></span><button type="button" data-lb="mxedit">Change</button></div>'
+        : '<h3 style="font-size:22px">What goes in?</h3>'+setup+options)+
+      main+'<p class="gm-hint" id="mxMsg"></p><div id="mxFlame"></div>'+tools+'<div id="mxTally">'+mixTallyHTML()+'</div>'+
+      (MIX.started ? '<details class="mx-cond" data-mxd="carry"'+(MIX.carryOpen ? ' open' : '')+'><summary>Carry on: add, take out, heat or cool</summary>'+mixStepsHTML()+'</details>' : '');
+    c.querySelectorAll('[data-lbsel]').forEach(x=>{ x.onchange = ()=>{ const b = document.createElement('button'); b.type = 'button'; b.hidden = true; b.dataset.lb = x.value; c.appendChild(b); b.click(); }; });
     { const pk = el('mxPick'); if(pk) pk.onchange = ()=>mixPick(pk.value); }
-    { const dt = c.querySelector('.mx-cond'); if(dt) dt.ontoggle = ()=>{ MIX.condOpen = dt.open; }; }
+    c.querySelectorAll('[data-mxd]').forEach(dt=>{ dt.ontoggle = ()=>{ MIX[dt.dataset.mxd+'Open'] = dt.open; }; });
     { const rp = el('mxPlanPick'); if(rp) rp.onchange = ()=>{ if(rp.value === 'own') MIX.plan = mixPlanBlank(); else mixRoutePick(+rp.value); labRender(); }; }
     c.querySelectorAll('[data-pln]').forEach(inp=>{ inp.oninput = ()=>{ const [si, ri] = inp.dataset.pln.split(':').map(Number), st = MIX.plan.steps[si]; (si ? st.add : st.rows)[ri][0] = inp.value; st.say = null; }; });
     c.querySelectorAll('[data-plk]').forEach(inp=>{ inp.oninput = ()=>{ const [si, ri] = inp.dataset.plk.split(':').map(Number), st = MIX.plan.steps[si]; (si ? st.add : st.rows)[ri][1] = +inp.value; st.say = null; }; });
@@ -17159,6 +17175,9 @@ function labInit(){
     else if(k === 'el:test:c' || k === 'el:test:a') elTest(k.slice(-1));
     else if(k === 'el:taps'){ const E = LAB.el; E.vH = 0; E.vA = 0; E.Q = 0; E.t = 0; sfx('turn'); const m = el('lbMsg'); if(m) m.innerHTML = 'Taps open: the gas is let out and the tubes refill with solution. The volumes and charge start again from zero.'; elTick(); }
     else if(k === 'mix'){ mixOpen(); }
+    else if(k === 'mxedit'){ MIX.edit = true; labRender(); }
+    else if(k === 'mxxs:cus'){ MIX.xsCus = true; labRender(); }
+    else if(k === 'mxbox:cus'){ MIX.bxCus = true; labRender(); }
     else if(k === 'mxreact'){ mixReact(); mixPhoneScroll(); }
     else if(k === 'mxspark'){ mixSpark(); }
     else if(k.indexOf('mxtake:') === 0){ mixTake(k.slice(7)); }
@@ -17185,8 +17204,8 @@ function labInit(){
     else if(k === 'mxguess'){ MIX.guess = t.dataset.k; const tl = el('mxTally'); if(tl){ tl._h = ''; labTick(); } }
     else if(k === 'mxadd'){ MIX.rows.push(['', 4]); labRender(); }
     else if(k.startsWith('mxg:')){ MIX.grav = k.slice(4) !== 'off'; labRender(); }
-    else if(k.startsWith('mxxs:')){ MIX.xs = +k.slice(5) || 1; labRender(); const sc = el('mxScale'); if(sc) sc.innerHTML = mixScaleNote(); }
-    else if(k.startsWith('mxbox:')){ MIX.boxSz = +k.slice(6) || 0; if(MIX.started){ if(!mixBoxHold()){ const nU = mixUnits().length; mixBoxFit(nU); } } labRender(); }
+    else if(k.startsWith('mxxs:')){ MIX.xsCus = false; MIX.xs = +k.slice(5) || 1; labRender(); const sc = el('mxScale'); if(sc) sc.innerHTML = mixScaleNote(); }
+    else if(k.startsWith('mxbox:')){ MIX.bxCus = false; MIX.boxSz = +k.slice(6) || 0; if(MIX.started){ if(!mixBoxHold()){ const nU = mixUnits().length; mixBoxFit(nU); } } labRender(); }
     else if(k.startsWith('mxst:')){ const v = k.slice(5); MIX.stir = v !== 'off'; if(MIX.stir) MIX.pow = v; if(MIX.started || L3.mix) try{ l3MixToggle(MIX.stir, MIX.stir ? v : null); }catch(e){} labRender(); }
     else if(k.indexOf('mxrm:') === 0){ MIX.rows.splice(+k.slice(5), 1); if(!MIX.rows.length) MIX.rows.push(['', 4]); labRender(); }
     else if(k === 'mxcustom'){ MIX.rows = [['', ''], ['', '']]; MIX.note = 'Your own mix: type any substances (names, formulas, ions or SMILES, like ethanol, H2O2, NH4+ or CC(=O)O) and how much of each.'; MIX.custom = true; MIX.started = false; labRender(); const f = document.querySelector('#labCard [data-mxn="0"]'); if(f) f.focus(); }
@@ -17450,6 +17469,7 @@ function trialPaint(){ const h = el('lbTri'); if(h){ const t = trialHTML(); if(h
 function labExtras(){
   const c = el('labCard'); if(!c || !LAB.kind || c.hidden) return; const mix = LAB.kind === 'mix', d = document.createElement('div'); d.className = 'lb-extra';
   const names = mix ? (MIX.mode === 'multi' && MIX.plan ? [].concat(...MIX.plan.steps.map(s=>(s.rows||s.add||[]).map(r=>String(r[0])))) : MIX.rows.map(r=>String(r[0]))).map(t=>t.trim()).filter(Boolean) : [];
+  if(mix && !MIX.started && !TRI.on) return;   /* the first view stays bare: these come with the result */
   d.innerHTML = (mix && MIX.mode !== 'multi' && !MIX.goal ? '<details class="hr"'+(TRI.open || TRI.on ? ' open' : '')+' data-hr="tri"><summary>Repeat trials</summary><div id="lbTri"></div></details>' : '')+
     (mix && names.length ? '<details class="hr"'+(REAL_UI.safe ? ' open' : '')+' data-hr="safe"><summary>Safety in a real lab</summary>'+hazHTML([...new Set(names)], true)+'</details>' : '')+
     realHTML(mix && MIX.mode === 'multi' && MIX.plan && REAL[MIX.plan.name] ? MIX.plan.name : LAB.kind)+
@@ -25139,6 +25159,58 @@ function l3StirCycle(){
   else l3MixToggle(false);
   if(typeof LAB !== 'undefined' && LAB.on && LAB.kind === 'mix') try{ labRender(); }catch(e){}
 }
+/* Every pair gets its chance. Flow alone brings about one pair in ten together in a minute. So while it
+   stirs, the bench remembers which molecules have touched which, and two that have not are brought
+   together, nearest first, until every pair has met; then it starts again. They glide there with their
+   own velocities untouched, so no energy goes in and the temperature holds; the others make way
+   (_slip) and close round them again as they arrive. What happens when they touch is up to them.
+   Water is left out (there is always some next to everything), and so is anything with a free bond:
+   that should react with whatever it passes. */
+function l3MeetSteer(groups, hop, cen, dt, S){
+  const M = L3.meet || (L3.meet = {met:new Set(), t:-1, go:[], laps:0, from:L3.mixT, last:0}), T = L3.mixT;
+  const near = (p, q) => { let m = Infinity; for(const x of p.g) for(const y of q.g){ const dx = x.x - y.x, dy = x.y - y.y, dz = x.z - y.z, r = dx*dx + dy*dy + dz*dz; if(r < m) m = r; } return Math.sqrt(m); };
+  const held = M.held || (M.held = new Set());   /* a lump of metal stays put */
+  for(const a of L3.atoms) if(a._slip) a._slip = Math.max(0, a._slip - dt*2.4);
+  if(M.t < 0 || T - M.t >= 0.12 || T < M.t){
+    M.t = T; const G = [], lump = new Map(), par = new Map(), find = x => { while(par.get(x) !== x) x = par.get(x); return x; };
+    /* a piece of metal counts as one thing, which others are brought to */
+    for(const b of L3.bonds) if(b.type === 'metallic'){ for(const x of [b.a, b.b]) if(!par.has(x)) par.set(x, x); const p = find(b.a), q = find(b.b); if(p !== q) par.set(p, q); }
+    held.clear(); for(const x of par.keys()) held.add(x);
+    for(const g of groups.values()){
+      if(g.length === 1 && par.has(g[0].id)){ const r = find(g[0].id); if(!lump.has(r)){ const L = {g:[], still:true, key:'m'+r}; lump.set(r, L); G.push(L); } lump.get(r).g.push(g[0]); continue; }
+      if(g.length === 3 && g.every(a=>/^[HO]$/.test(EL[a.e].sym)) && g.filter(a=>EL[a.e].sym === 'H').length === 2) continue;
+      if(g.some(a=>!a.ion && l3Free(a) > 0)) continue;
+      let key = Infinity; for(const a of g) if(EL[a.e].sym !== 'H' || g.length < 3) key = Math.min(key, a.id);
+      G.push({g, key, still:g.length > 60}); }
+    for(const a of L3.atoms) a._go = 0;
+    M.n = G.length; M.go = []; if(G.length < 2 || G.length > 160) return;
+    for(const o of G){ o.c = cen(o.g); o.r = 0; o.q = o.g.reduce((t, a)=>t + (a.ion||0) + (a.fq||0), 0); for(const a of o.g) o.r = Math.max(o.r, Math.hypot(a.x - o.c.x, a.y - o.c.y, a.z - o.c.z)); }
+    const open = [], now = M.now || (M.now = new Map());
+    for(let i=0;i<G.length;i++) for(let j=i+1;j<G.length;j++){ const p = G[i], q = G[j]; if(p.q*q.q > 0 || (p.still && q.still)) continue;   /* two ions of the same sign push each other away: they never touch */
+      const k2 = String(p.key) < String(q.key) ? p.key+'|'+q.key : q.key+'|'+p.key; if(M.met.has(k2)) continue;
+      const d = Math.hypot(p.c.x - q.c.x, p.c.y - q.c.y, p.c.z - q.c.z);
+      if(d < p.r + q.r + 330 && !(p.g[0]._slip > 0.2 || q.g[0]._slip > 0.2) && near(p, q) < 340){ M.met.add(k2); now.delete(k2); } else open.push([now.has(k2) ? 0 : 1, d, p, q, k2]); }
+    M.left = open.length;
+    if(!open.length){ M.laps++; M.last = T - M.from; M.from = T; M.met.clear(); now.clear(); return; }
+    open.sort((x, y)=>x[0] - y[0] || x[1] - y[1]); const busy = new Set(); now.clear();
+    for(const [, , p, q, k2] of open){ if(busy.has(p) || busy.has(q) || hop.has(p.g) || hop.has(q.g)) continue; if(!p.still) busy.add(p); if(!q.still) busy.add(q); now.set(k2, 1); M.go.push([p, q]); }
+    M.go.forEach((z, i)=>z.forEach(o=>{ for(const a of o.g) a._go = i + 1; }));
+  }
+  /* room for each one as it settles: whatever overlaps it is moved aside as a whole molecule, half each,
+     rather than pushed, which would fling it off far faster than heat moves anything here */
+  const B = L3.box*0.97, shift = (g, x, y, z) => { for(const a of g){ a.x = clamp(a.x + x, -B, B); a.y = clamp(a.y + y, -B, B); a.z = clamp(a.z + z, -B, B); } };
+  for(const g of groups.values()){ const sl = g[0]._slip; if(!sl || sl > 0.95) continue;
+    for(const h of groups.values()){ if(h === g || (g[0]._go && g[0]._go === h[0]._go) || (h[0]._slip||0) > sl) continue;
+      if(Math.abs(h[0].x - g[0].x) > 1500 || Math.abs(h[0].y - g[0].y) > 1500 || Math.abs(h[0].z - g[0].z) > 1500) continue;
+      let w = 0, wx = 0, wy = 0, wz = 0;
+      for(const p of g) for(const q of h){ const dx = q.x - p.x, dy = q.y - p.y, dz = q.z - p.z, ct = (EL[p.e].rv + EL[q.e].rv)*0.84*(1 - sl); if(Math.abs(dx) > ct || Math.abs(dy) > ct || Math.abs(dz) > ct) continue; const d = Math.sqrt(dx*dx + dy*dy + dz*dz) || 1; if(ct - d > w){ w = ct - d; wx = dx/d; wy = dy/d; wz = dz/d; } }
+      if(w > 0){ const a1 = held.has(h[0].id) ? 0 : 0.5, k = Math.min(w, 12); if(a1) shift(h, wx*k*a1, wy*k*a1, wz*k*a1); shift(g, -wx*k*(1 - a1), -wy*k*(1 - a1), -wz*k*(1 - a1)); } } }
+  const rate = 2.56*S;
+  for(const [p, q] of M.go){ const a = cen(p.g), b = cen(q.g), d = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z), gap = near(p, q) - 290; if(gap <= 0 || !(d > 1)) continue;
+    const step = Math.min(gap, (Math.min(gap*rate, 1400*S) + 90)*dt), n = (p.still ? 0 : 1) + (q.still ? 0 : 1), want = clamp((gap - 60)/260, 0, 1);
+    for(const [o, sg] of [[p, 1], [q, -1]]){ if(o.still) continue; const k = sg*step/n/d*(gap > 200 ? Math.pow(o.g[0]._slip||0, 3) : 1), mx = (b.x - a.x)*k, my = (b.y - a.y)*k, mz = (b.z - a.z)*k;
+      for(const x of o.g){ x.x = clamp(x.x + mx, -B, B); x.y = clamp(x.y + my, -B, B); x.z = clamp(x.z + mz, -B, B); if((x._slip||0) < want) x._slip = Math.min(want, (x._slip||0) + dt*6); } } }
+}
 function l3MixFlow(dt){
   const A = L3.atoms, flow = new Map(); if(!A.length) return flow;
   L3.mixT = (L3.mixT || 0) + dt;
@@ -25196,9 +25268,14 @@ function l3MixFlow(dt){
   /* each stir lasts 3.5 s, and the last second blends into the next, so nothing has to
      turn round all at once (a sudden switch jolts every molecule, which is real heating) */
   const PER = 3.5/Math.pow(S, 0.75), BL = Math.min(1, PER*0.3), n0 = Math.floor(L3.mixT/PER), tIn = L3.mixT - n0*PER, wNext = tIn > PER - BL ? (t=>t*t*(3 - 2*t))((tIn - (PER - BL))/BL) : 0;
-  const roll = (n, p3) => { const ax2 = ['y','x','z'][n % 3], uu = ax2 === 'y' ? ['x','z'] : ax2 === 'x' ? ['y','z'] : ['x','y'], fl = Math.floor(n/3) % 2 ? -1 : 1;
+  /* The rolls change size from one stir to the next. With one fixed pattern their edges always sat on
+     the middle planes of the box, which the flow never crosses, so the box was eight sealed corners.
+     One big roll, then two side by side, then four: each carries molecules over the others' edges. */
+  const SHAPE = [[1, 1], [2, 1], [1, 1], [1, 2], [2, 2]];
+  const roll = (n, p3) => { const ax2 = ['y','x','z'][n % 3], uu = ax2 === 'y' ? ['x','z'] : ax2 === 'x' ? ['y','z'] : ['x','y'], fl = Math.floor(n/3) % 2 ? -1 : 1, [m1, m2] = SHAPE[n % 5], mm = Math.max(m1, m2);
     const p = clamp(p3[uu[0]], -B, B) + B, q = clamp(p3[uu[1]], -B, B) + B, o = {x:0, y:0, z:0};
-    o[uu[0]] = fl*U*Math.sin(2*k*p)*Math.cos(2*k*q); o[uu[1]] = -fl*U*Math.cos(2*k*p)*Math.sin(2*k*q); return o; };
+    o[uu[0]] = fl*U*m2/mm*Math.sin(m1*k*p)*Math.cos(m2*k*q); o[uu[1]] = -fl*U*m1/mm*Math.cos(m1*k*p)*Math.sin(m2*k*q); return o; };
+  l3MeetSteer(groups, hop, cen, dt, S);
   for(const g of groups.values()){
     let cx = 0, cy = 0, cz = 0; for(const a of g){ cx += a.x; cy += a.y; cz += a.z; }
     const c = {x:cx/g.length, y:cy/g.length, z:cz/g.length};
@@ -25437,7 +25514,7 @@ function l3Step(dt){
   l3GravPrep(dt);
   /* when the stir stops, its swirl stops with it (as if the stirrer were lifted out and the
      liquid settled at once): the swirl is taken off each molecule, so it never turns into heat */
-  if(!mixFlow && L3.mixed){ for(const a of A){ const f = a.flow; if(f){ a.vx -= f.x; a.vy -= f.y; a.vz -= f.z; } a.flow = null; } } L3.mixed = !!mixFlow;
+  if(!mixFlow && L3.mixed){ for(const a of A){ a._slip = 0; a._go = 0; const f = a.flow; if(f){ a.vx -= f.x; a.vy -= f.y; a.vz -= f.z; } a.flow = null; } } L3.mixed = !!mixFlow;
   L3.bv = (L3.bv||0) + 1; L3.idx = null;
   /* the Forces tab: friction and heat flow set the bath's grip, bond stiffness
      the springs, and the three interaction sliders scale their forces */
@@ -25610,6 +25687,8 @@ function l3Step(dt){
       if(d2 > 360000 || (d2 > farCut && !p._far && !q._far)) continue;
       if(close(p, q)) continue;
       const d = Math.sqrt(d2)||1;
+      /* carried by the stirrer to a molecule it has not met: the rest make way without a push (l3MeetSteer moves them aside) */
+      if((p._slip || q._slip) && !(p._go && p._go === q._go)) continue;
       /* Most pairs in a big beaker are two atoms that can neither bond nor react (water against water):
          they only push at contact and feel the forces between molecules, so they skip the chemistry below */
       if(!p._may && !q._may && !p.ion && !q.ion && !p._met && !q._met){
@@ -26002,7 +26081,7 @@ function l3Step(dt){
       /* a freshly built molecule is held tight to the bath for a moment while
          it folds, so the strain of its rough starting shape is not heat */
       /* while mixing, the bath flows (see l3MixFlow) and grips a little harder so the molecules follow it */
-      const fl = mixFlow && mixFlow.get(a.id), gm = (a.cool > 0 ? gamma*10 : fl ? Math.max(gamma, 3) : gamma)*(mts ? 1.6 : 1);
+      const fl = mixFlow && mixFlow.get(a.id), gm = (a.cool > 0 ? gamma*10 : a._go ? Math.max(gamma, 8) : fl ? Math.max(gamma, 3) : gamma)*(mts ? 1.6 : 1);
       /* by the burner or the condenser the bath is at that temperature instead, and grips harder */
       let kTa = kT, gma = gm;
       /* a burning gas keeps its heat: the flame outruns the walls, so while it burns the bath barely grips the gas */
@@ -30752,8 +30831,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 235;
+const VERSION = 236;
 const CHANGELOG = [
+  [236, 'Make your own experiment starts simple: what goes in, the temperature and React. Everything else is under More options. In a reaction with several steps, Do next step is now the big button. Stirring brings everything together: within about a minute every pair of dissolved molecules gets a chance to touch, at a steady temperature.'],
   [235, 'Analyse opens with a proper Lewis structure, drawn the way textbooks do: lone pairs as dots, full brackets and the charge at the top right. Formal charges are one click away.'],
   [234, 'A much simpler site. The top bar is now Make your own experiment, Experiments, Explore, Class, Record and More. The browser\u2019s Back button goes to the screen you were on before. Labels all live in View & labels, Clear has its own corner, and + 5 waters is on the toolbar. The course, spectra, beaker view, Bond and Break tools and several unfinished experiments are gone while the rest is made better.'],
   [233, 'Labs, redesigned: every experiment is a tile in a short grouped list, the escape room is there too, and the last lab you used is one tap away. Every lab now has the same header, with a way back and a way to close it.'],
