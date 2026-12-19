@@ -2361,6 +2361,9 @@ html body .bar button.ghost-btn,html body .bar #labBtn,html body .bar #showBtn{b
   #labCard .mx-big{position:sticky;bottom:10px;z-index:3;min-height:50px;box-shadow:0 0 0 10px var(--surface)}
   .hud{left:10px;bottom:66px}body.ph-sheet .hud{bottom:26px}
 }
+.mx-form:empty{display:none}.mx-form{display:flex;align-items:center;gap:5px;margin:-1px 0 9px 64px;font-size:12.5px;color:var(--ink-2)}.mx-form span{margin-right:3px}
+.mx-form button{min-height:28px!important;padding:3px 11px;border:1px solid var(--line);border-radius:999px;background:#fff;font:500 12.5px var(--font-ui);color:var(--ink-2);cursor:pointer}.mx-form button.on{background:var(--ld,#3F7D52);border-color:transparent;color:#fff}
+@media (max-width:760px){.mx-form button{min-height:36px!important;padding:5px 14px}}
 /* ---------- the first visit ---------- */
 #hello{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:70;width:min(480px,calc(100vw - 24px));padding:20px 22px;border-radius:20px;background:#fff;box-shadow:0 18px 50px -12px rgba(50,50,110,.38),0 0 0 1px rgba(90,90,160,.10)}
 #hello::before{content:'';position:absolute;left:0;right:0;top:0;height:4px;border-radius:20px 20px 0 0;background:linear-gradient(90deg,#E77F74,#F2C45A 28%,#7CC08A 52%,#7FA6F0 76%,#B79AE6)}
@@ -15525,12 +15528,35 @@ function labTint(rgb){ const n = el('lab3d'); if(!n) return; n.style.background 
    spare, so the water started out as spread out as steam and a salt dropped into it
    hardly ever met a water molecule: the walls then close in, as in Mix and react, until
    the water is about as close as in a liquid (they stop as soon as it pushes back) */
+/* Start at the right size: the box goes straight to the size asked for and everything in it is packed to fit, with nothing
+   overlapping. If that many will not fit, the box is the smallest that holds them. Each molecule or solid piece moves whole */
+function boxSettle(target){
+  const A = L3.atoms, n = A.length; if(!n) return; const ix = new Map(A.map((a, i)=>[a.id, i])), g = A.map((_, i)=>i), f = i => { while(g[i] !== i) i = g[i] = g[g[i]]; return i; };
+  L3.bonds.forEach(b=>{ const p = ix.get(b.a), q = ix.get(b.b); if(p != null && q != null) g[f(p)] = f(q); });
+  const first = new Map(); A.forEach((a, i)=>{ const k = a.site || a.cat ? 'site' : a._piece; if(!k) return; if(first.has(k)) g[f(i)] = f(first.get(k)); else first.set(k, i); });
+  const by = new Map(); A.forEach((a, i)=>{ const r = f(i); (by.get(r) || by.set(r, []).get(r)).push(i); });
+  const U = [...by.values()].map(m=>({m, c:[0, 1, 2].map(k=>m.reduce((t, i)=>t + [A[i].x, A[i].y, A[i].z][k], 0)/m.length), still:m.some(i=>A[i].site || A[i].cat || A[i]._piece)})), own = new Int32Array(n), O = new Float64Array(3*n), H = new Uint8Array(n);
+  U.forEach((u, k)=>{ u.r = 0; u.m.forEach(i=>{ own[i] = k; const a = A[i], d = [a.x - u.c[0], a.y - u.c[1], a.z - u.c[2]]; O[3*i] = d[0]; O[3*i+1] = d[1]; O[3*i+2] = d[2]; H[i] = EL[a.e].sym === 'H' ? 1 : 0; u.r = Math.max(u.r, Math.hypot(...d)); }); });
+  let box = Math.max(target, ...U.filter(u=>u.still).map(u=>Math.max(...u.m.map(i=>Math.max(Math.abs(A[i].x), Math.abs(A[i].y), Math.abs(A[i].z)))) + 50)); const was = L3.box;
+  if(box < was) U.forEach(u=>{ if(!u.still) u.c = u.c.map(v=>v*box/was); });
+  const near = [[310, 250], [250, 200]];
+  for(let round=0;round<30;round++){ let worst = 0;
+    for(let it=0;it<40;it++){ worst = 0; const lim = box - 45;
+      for(let p=0;p<U.length;p++){ const u = U[p]; for(let q=p+1;q<U.length;q++){ const w = U[q]; if(u.still && w.still) continue; const dx = u.c[0] - w.c[0], dy = u.c[1] - w.c[1], dz = u.c[2] - w.c[2], R = u.r + w.r + 310; if(dx*dx + dy*dy + dz*dz > R*R) continue;
+        let deep = 0, px = 0, py = 0, pz = 0; for(const i of u.m) for(const j of w.m){ const ex = dx + O[3*i] - O[3*j], ey = dy + O[3*i+1] - O[3*j+1], ez = dz + O[3*i+2] - O[3*j+2], m = near[H[i]][H[j]], d2 = ex*ex + ey*ey + ez*ez; if(d2 < m*m){ const d = Math.sqrt(d2) || 1; if(m - d > deep){ deep = m - d; px = ex/d; py = ey/d; pz = ez/d; } } }
+        if(!deep) continue; worst = Math.max(worst, deep); const a = u.still ? 0 : w.still ? 1 : 0.5, b = w.still ? 0 : u.still ? 1 : 0.5; u.c[0] += px*deep*a; u.c[1] += py*deep*a; u.c[2] += pz*deep*a; w.c[0] -= px*deep*b; w.c[1] -= py*deep*b; w.c[2] -= pz*deep*b; } }
+      for(const u of U){ if(u.still) continue; for(let k=0;k<3;k++){ let lo = 0, hi = 0; for(const i of u.m){ const v = O[3*i+k]; if(v < lo) lo = v; if(v > hi) hi = v; } u.c[k] = clamp(u.c[k], -lim - lo, lim - hi); } }
+      if(worst < 45) break; }
+    if(worst < 45) break; const k = 1.03; box *= k; U.forEach(u=>{ if(!u.still) u.c = u.c.map(v=>v*k); }); }
+  U.forEach(u=>{ if(!u.still) u.m.forEach(i=>{ A[i].x = u.c[0] + O[3*i]; A[i].y = u.c[1] + O[3*i+1]; A[i].z = u.c[2] + O[3*i+2]; }); });
+  A.forEach(a=>{ delete a._piece; }); L3.box = L3.boxTo = Math.round(box); L3.dist = L3.box*3.8; MIX.closing = false; L3.idx = null; L3.dirty = true;
+}
 function labCloseIn(list, gap){
   let nT = 0, dSum = 0;
   list.forEach(([nm, n])=>{ try{ const t = l3Template(nm); dSum += n*2*Math.max(...t.P.map(p=>Math.hypot(p[0], p[1], p[2]))); nT += n; }catch(e){} });
   if(!nT) return;
   const target = Math.max(300, Math.round(Math.cbrt(nT*1.15)*(dSum/nT + gap)/2 + 60));
-  if(target < L3.box - 20){ L3.boxTo = target; MIX.closing = true; MIX.closeAt = (L3.simT||0) + 1; }
+  if(target < L3.box - 20) boxSettle(target);
   if(LAB.kind === 'mix') mixBoxHold();
 }
 /* ---------- Flame colours ----------
@@ -16116,13 +16142,69 @@ function mixName(m){
 function mixTally(){
   const t = new Map(); for(const m of l3Molecules()){ const k = mixKey(m); const e = t.get(k); if(e) e.c++; else t.set(k, {c:1, m}); } return t;
 }
+/* Can this go in as a solid piece? 'metal' for a solid metal, 'salt' for anything made of separate + and - ions, else nothing */
+function mixSolidKind(name){
+  if(!String(name||'').trim()) return ''; const T = mixTemplate(name); if(!T) return '';
+  if(T.atom){ const e = BY_SYM[T.name]; return e && isMetal(e) && e.sym !== 'Hg' && !CAT_METALS[e.sym] ? 'metal' : ''; }
+  let t = null; try{ t = l3Template(T.name); }catch(e){} if(!t || !t.chg) return '';
+  const g = t.syms.map((_, i)=>i), f = i => g[i] === i ? i : (g[i] = f(g[i])); t.bl.forEach(b=>{ g[f(b.a)] = f(b.b); });
+  const q = new Map(); t.syms.forEach((_, i)=>q.set(f(i), (q.get(f(i))||0) + (t.chg[i]||0))); const v = [...q.values()];
+  return v.length > 1 && v.every(x=>x) && v.some(x=>x > 0) && v.some(x=>x < 0) ? 'salt' : '';
+}
+/* a random turn about the origin, as a function of a point */
+function l3RandRot(){
+  const u1 = Math.random(), u2 = Math.random()*TAU, u3 = Math.random()*TAU, a = Math.sqrt(1-u1)*Math.sin(u2), b = Math.sqrt(1-u1)*Math.cos(u2), c = Math.sqrt(u1)*Math.sin(u3), w = Math.sqrt(u1)*Math.cos(u3);
+  return ([x, y, z]) => [x*(1-2*(b*b+c*c)) + y*2*(a*b-c*w) + z*2*(a*c+b*w), x*2*(a*b+c*w) + y*(1-2*(a*a+c*c)) + z*2*(b*c-a*w), x*2*(a*c-b*w) + y*2*(b*c+a*w) + z*(1-2*(a*a+b*b))];
+}
+function mixFormHTML(i){
+  const r = MIX.rows[i], k = r ? mixSolidKind(r[0]) : ''; if(!k) return '';
+  const on = r[2] === 'lump', b = (v, t) => '<button type="button" data-mxform="'+i+':'+v+'" aria-pressed="'+((v === 'lump') === on)+'"'+((v === 'lump') === on ? ' class="on"' : '')+'>'+t+'</button>';
+  return '<span>goes in as</span>'+b('lump', k === 'metal' ? 'one lump' : 'a crystal')+b('', k === 'metal' ? 'powder' : 'spread out');
+}
+/* A solid put in as one piece: a metal on its real lattice, a salt with its + and - ions side by side in turn. The ions are the ones
+   already dealt out, moved into place, so any salt works, whatever its ions are made of. What was in the way goes where there is room */
+function mixLumps(L){
+  if(!L.length) return; const made = [], units = mixUnits(), cen = u => { let x = 0, y = 0, z = 0; for(const a of u){ x += a.x; y += a.y; z += a.z; } return [x/u.length, y/u.length, z/u.length]; }, q = u => u.reduce((t, a)=>t + (a.ion||0) + (a.fq||0), 0);
+  const put = (u, p) => { const c = cen(u); for(const a of u){ a.x += p[0] - c[0]; a.y += p[1] - c[1]; a.z += p[2] - c[2]; } };
+  for(const {T, n, kind} of L){
+    if(kind === 'metal'){ const M = l3MetalPts(T.name), P = M.all.slice(0, n), c = [0, 1, 2].map(k=>P.reduce((t, p)=>t + p[k], 0)/P.length), at = P.map(p=>[l3Add(T.name, p[0] - c[0], p[1] - c[1], p[2] - c[2])]); made.push({at, P:P.map(p=>p.map((v, k)=>v - c[k])), R:Math.max(...P.map(p=>Math.hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2]))) + M.R}); continue; }
+    const lb = l3Template(T.name).label, mine = units.filter(u=>u[0].lib === lb), cat = mine.filter(u=>q(u) > 0), an = mine.filter(u=>q(u) < 0); if(!cat.length || !an.length) continue;
+    const ext = u => { const c = cen(u); return Math.max(...u.map(a=>Math.hypot(a.x - c[0], a.y - c[1], a.z - c[2]))); };
+    const size = (u, plus) => u.length === 1 ? radPm({e:u[0].e, charge:u[0].ion}) : ext(u) + (plus ? 60 : 80), d = (size(cat[0], true) + size(an[0]))*0.98, side = Math.ceil(Math.cbrt(mine.length)), m = (side - 1)/2, S = [];
+    for(let i=0;i<side;i++) for(let j=0;j<side;j++) for(let k=0;k<side;k++) S.push({p:[(i - m)*d, (j - m)*d, (k - m)*d], odd:(i + j + k) % 2}); S.sort((x, y)=>Math.hypot(...x.p) - Math.hypot(...y.p));
+    const at = [], P = [], left = []; let c = 0, a = 0; const go = (u, st) => { at.push(u); P.push(st.p); };
+    for(const st of S) if(!st.odd && c < cat.length) go(cat[c++], st); else if(st.odd && a < an.length) go(an[a++], st); else left.push(st);
+    for(const st of left) if(a < an.length) go(an[a++], st); else if(c < cat.length) go(cat[c++], st);
+    made.push({at, P, d, R:Math.max(...P.map(p=>Math.hypot(...p))) + d*0.6, salt:true});
+  }
+  if(!made.length) return;
+  /* one piece sits in the middle; more than one, round it */
+  const R = Math.max(...made.map(x=>x.R)), ring = made.length > 1 ? Math.max(R + 60, (R + 60)/Math.sin(Math.PI/made.length)) : 0, two = made.length === 2, need = two ? ring*0.58 + R*0.85 + 120 : ring + R*0.85 + 120;
+  if(L3.box < need){ L3.box = need; L3.dist = L3.box*3.8; } L3.boxTo = Math.max(L3.boxTo || 0, need); if(L3.boxTo >= L3.box) MIX.closing = false;
+  const solid = new Set(); L3.quiet = (L3.quiet||0) + 1;
+  try{ made.forEach((x, i)=>{ const th = i/made.length*2*Math.PI; x.c = two ? [1, 1, 1].map(v=>(i ? -1 : 1)*v*ring*0.58) : [Math.cos(th)*ring, 0, Math.sin(th)*ring]; x.at.forEach((u, k)=>{ put(u, x.P[k].map((v, e)=>v + x.c[e])); u.forEach(a=>{ a.cool = 1.5; a.vx = a.vy = a.vz = 0; a._piece = 'p' + i; a._crys = x.salt ? (L3.simT||0) + 1.5 : 0; solid.add(a); }); });
+      /* an ion made of several atoms (sulfate, nitrate, ammonium) is turned so its charged atoms face its neighbours */
+      if(x.salt) x.at.forEach((u, k)=>{ if(u.length < 2) return; const c = cen(u), nb = x.at.filter((w, j)=>j !== k && q(w)*q(u) < 0 && Math.hypot(...x.P[k].map((v, e)=>v - x.P[j][e])) < x.d*1.05).map(cen); if(!nb.length) return; const v0 = u.map(a=>[a.x - c[0], a.y - c[1], a.z - c[2]]), hot = u.map(a=>!!(a.fq||a.ion)); let best = null, bs = 1e9;
+        for(let t=0;t<60;t++){ const e = l3RandRot(), v = v0.map(e); let s2 = 0; for(const w of nb){ let m = 1e9; v.forEach((p, i2)=>{ if(hot[i2]) m = Math.min(m, Math.hypot(c[0] + p[0] - w[0], c[1] + p[1] - w[1], c[2] + p[2] - w[2])); }); s2 += m; if(m < 190) s2 += 190 - m; } if(s2 < bs){ bs = s2; best = v; } }
+        u.forEach((a, i2)=>{ a.x = c[0] + best[i2][0]; a.y = c[1] + best[i2][1]; a.z = c[2] + best[i2][2]; }); });
+      /* (ammonium and its like are held by the pull of their charges alone: a drawn ionic bond is for a bare metal ion) */
+      if(x.salt) x.at.forEach((u, k)=>{ if(q(u) < 0 || u.length > 1) return; x.at.forEach((w, j)=>{ if(q(w) > 0 || Math.hypot(...x.P[k].map((v, e)=>v - x.P[j][e])) > x.d*1.05) return;
+        let b = null, bd = 1e9; for(const p of u) for(const r of w) if((p.ion||p.fq||0) > 0 && (r.ion||r.fq||0) < 0){ const e = Math.hypot(p.x - r.x, p.y - r.y, p.z - r.z); if(e < bd){ bd = e; b = [p, r]; } } if(b && !l3Bonds(b[0]).some(y=>l3Other(y, b[0].id) === b[1].id)) l3Bond(b[0], b[1], 1, 'ionic'); }); }); }); }
+  finally{ L3.quiet--; }
+  /* make room */
+  const B = L3.box*0.88, inWay = p => made.some(x=>Math.hypot(p[0] - x.c[0], p[1] - x.c[1], p[2] - x.c[2]) < x.R + 130);
+  for(const u of mixUnits()){ if(solid.has(u[0]) || !inWay(cen(u))) continue; const ids = new Set(u); let best = null, bd = -1;
+    for(let k=0;k<90;k++){ const p = [0, 1, 2].map(()=>(Math.random()*2 - 1)*B); if(inWay(p)) continue; let m = 1e9; for(const o of L3.atoms){ if(ids.has(o)) continue; const e = Math.hypot(o.x - p[0], o.y - p[1], o.z - p[2]); if(e < m){ m = e; if(m <= bd) break; } } if(m > bd){ bd = m; best = p; } }
+    if(best) put(u, best); }
+  L3.idx = null; L3.bv = (L3.bv||0) + 1; L3.dirty = true;
+}
 function mixReact(){
   L3.sparkAt = null;
   const list = [], bad = []; let total = 0;
   const SC = (MIX.unit||'n') !== 'n' ? mixScale() : null;
   if(SC && SC.err){ const m0 = el('mxMsg'); if(m0) m0.innerHTML = SC.err; return; }
   MIX.per = SC ? SC.per : null;
-  for(let ri=0; ri<MIX.rows.length; ri++){ const nm = MIX.rows[ri][0], k = SC ? SC.n[ri] : MIX.rows[ri][1]; if(!String(nm).trim() || !(k > 0)) continue; const T = mixTemplate(nm); if(!T){ bad.push(nm); continue; } const n = Math.min(240, SC ? Math.round(k) : Math.max(1, Math.round(k*mixXs()))); total += n; list.push([T.name, n, T]); }
+  for(let ri=0; ri<MIX.rows.length; ri++){ const nm = MIX.rows[ri][0], k = SC ? SC.n[ri] : MIX.rows[ri][1]; if(!String(nm).trim() || !(k > 0)) continue; const T = mixTemplate(nm); if(!T){ bad.push(nm); continue; } const n = Math.min(240, SC ? Math.round(k) : Math.max(1, Math.round(k*mixXs()))); total += n; list.push([T.name, n, T, MIX.rows[ri][2] === 'lump' ? mixSolidKind(nm) : '']); }
   const msg = el('mxMsg');
   if(bad.length){ if(msg) msg.innerHTML = '<b>Not found:</b> '+bad.join(', ').replace(/[<&]/g, '')+'. Try a name (water, sodium hydroxide), a formula (HCl, h2so4) or SMILES (CCO, c1ccccc1).'; return; }
   if(!list.length){ if(msg) msg.textContent = 'Add at least one molecule and an amount.'; return; }
@@ -16133,23 +16215,26 @@ function mixReact(){
   const mols = list.filter(x=>!x[2].atom), atoms = list.filter(x=>x[2].atom);
   if(mols.length) l3Bulk(mols.map(x=>[x[0], x[1]]), true, gap);
   if(L3.box < 300){ L3.box = L3.boxTo = 300; L3.dist = L3.box*3.8; }
-  /* the dealing-out spaces everything for the biggest molecule (an ion pair is wide), so
-     the walls then close in to the spacing the average molecule needs */
+  /* the dealing-out spaces everything for the biggest molecule (an ion pair is wide); the box that is
+     wanted is the one for the average molecule */
+  let goal = L3.box;
   if(mols.length){
     let nT = 0, dSum = 0;
     mols.forEach(([nm, n])=>{ try{ const t = l3Template(nm); const r = Math.max(...t.P.map(p=>Math.hypot(p[0], p[1], p[2]))); dSum += n*2*r; nT += n; }catch(e){} });
     if(nT){ const N = nT + atoms.reduce((t, x)=>t + x[1], 0), target = Math.max(300, Math.round(Math.cbrt(N*1.15)*(dSum/nT + gap)/2 + 60));
-      if(target < L3.box - 20){ L3.boxTo = target; MIX.closing = true; MIX.closeAt = (L3.simT||0) + 1.5; } }
+      goal = Math.min(goal, target); }
   }
+  try{ mixLumps(list.filter(x=>x[3]).map(x=>({T:x[2], n:x[1], kind:x[3]}))); }catch(e){ console.error(e); }
   try{ if(list.some(x=>/^water$/i.test(String(x[2].n)) && x[1] >= 8)) mixDissolve(); }catch(e){}
   L3.cat = null;
-  atoms.forEach(([sym, n])=>{ if(CAT_METALS[sym]){ if(!L3.cat){ if(L3.box < 640){ L3.box = 640; L3.dist = L3.box*3.8; } L3.boxTo = Math.max(L3.boxTo, 640); l3CatCluster(sym); } return; } for(let i=0;i<n;i++) l3Add(sym); });
+  atoms.forEach(([sym, n, , lump])=>{ if(lump) return; if(CAT_METALS[sym]){ if(!L3.cat){ if(L3.box < 640){ L3.box = 640; L3.dist = L3.box*3.8; } L3.boxTo = Math.max(L3.boxTo, 640); l3CatCluster(sym); } return; } for(let i=0;i<n;i++) l3Add(sym); });
+  boxSettle(+MIX.boxSz > 0 ? +MIX.boxSz : L3.cat ? Math.max(640, goal) : goal);
   if(MIX.stir){ try{ l3MixToggle(true, MIX.pow || 'gentle'); }catch(e){} }
   MIX.water = 0; MIX.wMade = 0; MIX.wArm = 0; MIX.steps = []; MIX.route = null; MIX.shelf = [];
   { const nU = mixUnits().length; MIX.kBox = (L3.boxTo || L3.box)/Math.cbrt(Math.max(1, nU)); }
   mixBoxHold();
   MIX.start = mixTally(); MIX.started = true; MIX.edit = false; MIX.t0 = performance.now(); MIX.guess = null; MIX.seen = new Map(); MIX.ustart = mixUnitTally(); MIX.hist = []; MIX.histS = L3.simT || 0; MIX.goalDone = false;
-  try{ renderLeft3D(); l3Build(); l3FitView(true); }catch(e){}
+  try{ renderLeft3D(); l3Build(); l3FitView(false); }catch(e){}
   const names = list.map(x=>String(x[2].n).toLowerCase());
   if(L3.cat){ const cs = L3.cat.sym === 'Pt' ? 'platinum' : 'palladium'; setTimeout(()=>{ const m = el('mxMsg'); if(m) m.innerHTML = '<b>A '+cs+' catalyst:</b> 38 '+cs+' atoms, held in the middle. '+(names.includes('oxygen') && names.some(n=>/hydrogen$/.test(n)) ? 'Hydrogen and oxygen split on its surface and join as water there, with no spark. Each step warms the metal.' : 'It speeds up hydrogen and oxygen joining as water. Give it both.'); }, 60); }
   else if(names.includes('oxygen') && names.some(n=>/methane|ethane|propane|butane|hydrogen$|ethanol|glucose|carbon monoxide|octane/.test(n))) setTimeout(()=>{ const m = el('mxMsg'); if(m) m.innerHTML = '<b>Fuel and oxygen:</b> nothing happens until you light it. Press <b>Spark</b>: the radicals it makes start a chain that heats the gas, and it burns to water'+(names.some(n=>n !== 'hydrogen' && n !== 'oxygen' && !/hydrogen$/.test(n)) ? ' and carbon dioxide' : '')+'. If it fizzles, spark again.'; }, 50);
@@ -16412,7 +16497,7 @@ function mixStepsHTML(){
 function mixDissolve(only){
   const isW = u => u.length === 3 && !u.some(a=>a.ion || a.fq) && u.filter(a=>EL[a.e].sym === 'O').length === 1 && u.filter(a=>EL[a.e].sym === 'H').length === 2;
   const units = mixUnits(), waters = units.filter(isW); if(waters.length < 8) return 0;
-  const q = u => u.reduce((t, a)=>t + (a.ion||0) + (a.fq||0), 0), ion = units.filter(u=>q(u) && (!only || u.some(a=>only.has(a.id))));
+  const q = u => u.reduce((t, a)=>t + (a.ion||0) + (a.fq||0), 0), ion = units.filter(u=>q(u) && !u[0]._crys && (!only || u.some(a=>only.has(a.id))));
   const uOf = new Map(); ion.forEach(u=>u.forEach(a=>uOf.set(a.id, u)));
   /* the bonds holding a soluble salt together go; a precipitate pair stays (it would not dissolve) */
   L3.bonds = L3.bonds.filter(b=>{ if(b.type !== 'ionic') return true; const p = l3Find(b.a), r = l3Find(b.b); if(!uOf.has(b.a) || !uOf.has(b.b) || uOf.get(b.a) === uOf.get(b.b)) return true; return !!l3Ppt(p, r); });
@@ -16784,7 +16869,7 @@ async function mixGoalLink(){
   const v = id => el(id) ? el(id).value : '', unit = (MIX.unit || 'n') === 'n' ? 'n' : 'mol';
   const amt = +v('mxgAmt'); if(!(amt > 0)){ const m = el('mxMsg'); if(m) m.textContent = 'Choose how much of the product to ask for.'; return; }
   const G = {v:1, f:v('mxgF'), amt, unit, clean:!!(el('mxgClean')||{}).checked, hide:!!(el('mxgHide')||{}).checked, note:v('mxgNote').slice(0, 160),
-    rows:MIX.rows.filter(r=>String(r[0]).trim()).map(([n, a])=>[n, +a || 0]), K:MIX.K, crowd:MIX.crowd, size:MIX.size, uin:MIX.unit || 'n'};
+    rows:MIX.rows.filter(r=>String(r[0]).trim()).map(([n, a, f])=>f ? [n, +a || 0, f] : [n, +a || 0]), K:MIX.K, crowd:MIX.crowd, size:MIX.size, uin:MIX.unit || 'n'};
   const url = location.origin+location.pathname+'#mixgoal='+await packData(G);
   let ok = false; try{ await navigator.clipboard.writeText(url); ok = true; }catch(e){}
   const o = el('mxgOut'); if(o){ o.hidden = false; o.value = url; if(!ok){ o.focus(); o.select(); } }
@@ -16796,7 +16881,7 @@ function mixGoalStart(G){
   mixOpen();
   MIX.goal = {f:G.f, amt:+G.amt, unit:G.unit === 'n' ? 'n' : 'mol', clean:!!G.clean, hide:!!G.hide, note:String(G.note||'')};
   MIX.unit = G.uin === 'g' ? 'mol' : (G.uin || (G.unit === 'n' ? 'n' : 'mol'));
-  MIX.rows = G.rows.map(([n, a])=>[String(n), G.hide ? '' : a]);
+  MIX.rows = G.rows.map(([n, a, f])=>f === 'lump' ? [String(n), G.hide ? '' : a, f] : [String(n), G.hide ? '' : a]);
   if(G.K) MIX.K = G.K; if(G.crowd) MIX.crowd = G.crowd; if(G.size) MIX.size = G.size;
   MIX.goalTries = 0; MIX.goalDone = false; MIX.build = false;
   labRender();
@@ -17307,7 +17392,7 @@ function labRender(){
     const setup = (MIX.goal ? mixGoalCardHTML() : '')+pickHTML+
       (multi ? mixPlanHTML() :
       (MIX.note ? '<p class="gm-hint">'+MIX.note+'</p>' : '')+
-      '<div class="mx-rows">'+MIX.rows.map(([n, k], i)=>'<div class="mx-row">'+((MIX.unit||'n') === 'n' ? '<input type="number" min="1" max="240" value="'+k+'" placeholder="?" data-mxk="'+i+'" aria-label="how many">' : '<span class="mx-amt"><input type="number" min="0" step="any" value="'+k+'" placeholder="?" data-mxk="'+i+'" aria-label="how much"><small>'+(MIX.unit === 'g' ? 'g' : 'mol')+'</small></span>')+'<input type="text" list="mxNames" value="'+esc(n)+'" placeholder="a substance: water, HCl, copper nitrate\u2026" data-mxn="'+i+'" spellcheck="false" autocomplete="off"><button type="button" class="mx-x" data-lb="mxrm:'+i+'" aria-label="remove">\u2715</button></div>').join('')+'</div>'+
+      '<div class="mx-rows">'+MIX.rows.map(([n, k], i)=>'<div class="mx-row">'+((MIX.unit||'n') === 'n' ? '<input type="number" min="1" max="240" value="'+k+'" placeholder="?" data-mxk="'+i+'" aria-label="how many">' : '<span class="mx-amt"><input type="number" min="0" step="any" value="'+k+'" placeholder="?" data-mxk="'+i+'" aria-label="how much"><small>'+(MIX.unit === 'g' ? 'g' : 'mol')+'</small></span>')+'<input type="text" list="mxNames" value="'+esc(n)+'" placeholder="a substance: water, HCl, copper nitrate\u2026" data-mxn="'+i+'" spellcheck="false" autocomplete="off"><button type="button" class="mx-x" data-lb="mxrm:'+i+'" aria-label="remove">\u2715</button></div><div class="mx-form" data-mxf="'+i+'">'+mixFormHTML(i)+'</div>').join('')+'</div>'+
       ((MIX.unit||'n') !== 'n' ? '<p class="mx-scale" id="mxScale">'+mixScaleNote()+'</p>' : '')+
       (!unitN ? '<p class="mx-scale" id="mxScale">'+mixScaleNote()+'</p>' : '')+
       (MIX.goal ? '' : '<button type="button" class="mx-addrow" data-lb="mxadd">+ Add another</button>'))+
@@ -17354,7 +17439,7 @@ function labRender(){
     { const bn = el('mxBoxNm'); if(bn) bn.onchange = ()=>{ const w = +bn.value; if(!(w > 0)) return; MIX.boxSz = clamp(Math.round(w*500), 300, 3500); if(MIX.started) mixBoxHold(); labRender(); }; }
     c.querySelectorAll('[data-mxn]').forEach(inp=>{ inp.oninput = ()=>{ MIX.rows[+inp.dataset.mxn][0] = inp.value; }; inp.onkeydown = ev=>{ if(ev.key === 'Enter') mixReact(); }; });
     c.querySelectorAll('[data-mxk]').forEach(inp=>{ inp.oninput = ()=>{ MIX.rows[+inp.dataset.mxk][1] = +inp.value; const sc = el('mxScale'); if(sc) sc.innerHTML = mixScaleNote(); }; });
-    c.querySelectorAll('[data-mxn]').forEach(inp=>{ inp.addEventListener('change', ()=>{ const sc = el('mxScale'); if(sc) sc.innerHTML = mixScaleNote(); }); });
+    c.querySelectorAll('[data-mxn]').forEach(inp=>{ inp.addEventListener('change', ()=>{ const fi = +inp.dataset.mxn, fb = c.querySelector('[data-mxf="'+fi+'"]'); if(fb) fb.innerHTML = mixFormHTML(fi); const sc = el('mxScale'); if(sc) sc.innerHTML = mixScaleNote(); }); });
     c.querySelectorAll('[data-mxcus]').forEach(inp=>{ inp.oninput = ()=>{ const k2 = inp.dataset.mxcus, cu = MIX_CUS[k2], v = +inp.value; cu.set(v); inp.nextElementSibling.textContent = cu.fmt(v);
       if(k2 === 'size'){ const sc = el('mxScale'); if(sc) sc.innerHTML = mixScaleNote(); }
       if(k2 === 'stir' && L3.mix && L3.mixPow === 'custom') try{ l3Build(); }catch(e){} }; });
@@ -17431,6 +17516,7 @@ function labInit(){
   el('labCard').addEventListener('click', ev=>{
     const im = ev.target.closest('[data-lbind]'); if(im){ LAB.ind = im.dataset.lbind; LAB.turned = false; labRender(); return; }
     const md = ev.target.closest('[data-lbmode]'); if(md){ LAB.mode = md.dataset.lbmode; LAB.pts = []; if(LAB.mode === 'pv') showK(300); gasReset(); labRender(); return; }
+    const fm = ev.target.closest('[data-mxform]'); if(fm){ const [i, v] = fm.dataset.mxform.split(':'); MIX.rows[+i][2] = v; fm.parentElement.innerHTML = mixFormHTML(+i); return; }
     const t = ev.target.closest('[data-lb]'); if(!t) return; const k = t.dataset.lb;
     if(k === 'close') labStop();
     else if(k === 'side') sideBack();
@@ -17480,7 +17566,7 @@ function labInit(){
     else if(k.indexOf('mxrm:') === 0){ MIX.rows.splice(+k.slice(5), 1); if(!MIX.rows.length) MIX.rows.push(['', 4]); labRender(); }
     else if(k === 'mxcustom'){ MIX.rows = [['', ''], ['', '']]; MIX.note = 'Your own mix: type any substances (names, formulas, ions or SMILES, like ethanol, H2O2, NH4+ or CC(=O)O) and how much of each.'; MIX.custom = true; MIX.started = false; labRender(); const f = document.querySelector('#labCard [data-mxn="0"]'); if(f) f.focus(); }
     else if(k === 'mxsave'){ MIX.saving = !MIX.saving; labRender(); if(MIX.saving){ const f = el('mxSaveName'); if(f){ f.focus(); f.select(); } } }
-    else if(k === 'mxsavego'){ const name = ((el('mxSaveName')||{}).value || '').trim() || mixDefaultName(), rows = MIX.rows.filter(r=>String(r[0]).trim() && +r[1] > 0).map(r=>[String(r[0]).trim(), +r[1]]);
+    else if(k === 'mxsavego'){ const name = ((el('mxSaveName')||{}).value || '').trim() || mixDefaultName(), rows = MIX.rows.filter(r=>String(r[0]).trim() && +r[1] > 0).map(r=>r[2] === 'lump' ? [String(r[0]).trim(), +r[1], 'lump'] : [String(r[0]).trim(), +r[1]]);
       const m = el('mxMsg'); if(!rows.length){ if(m) m.textContent = 'Add at least one substance with an amount first.'; return; }
       const list = mixMine(); list.push({name:name.slice(0, 40), rows, unit:MIX.unit || 'n', K:MIX.K}); while(list.length > 12) list.shift(); mixMineSave(list); MIX.saving = false; labRender(); const m2 = el('mxMsg'); if(m2) m2.textContent = 'Saved \u201c'+name+'\u201d. It stays on this device, next to the presets.'; }
     else if(k.indexOf('mxmine:') === 0){ const p = mixMine()[+k.slice(7)]; if(p){ MIX.rows = p.rows.map(r=>r.slice()); MIX.unit = p.unit || 'n'; if(p.K) MIX.K = p.K; MIX.note = ''; MIX.custom = false; MIX.started = false; labRender(); } }
@@ -24055,7 +24141,8 @@ function l3MetalStruct(list){
   const kind = cn < 4 ? "loose" : ratio > 0.45 ? "bcc" : "cp";
   return {kind, n1:kind === 'bcc' ? 8 : 12, n2:kind === 'bcc' ? 14 : 12, d0, ratio};
 }
-function l3MetalCrystal(sym){
+/* the places of a metal's real lattice, nearest the middle first */
+function l3MetalPts(sym){
   const R = METAL_R[sym] || EL[BY_SYM[sym].i].rc, nn = 2*R, st = METAL_STRUCT[sym] || 'fcc', all = [];
   /* a stretch of the real lattice around one atom... */
   if(st === 'bcc'){
@@ -24074,7 +24161,10 @@ function l3MetalCrystal(sym){
   }
   /* ...cut to whole shells of neighbours: a round little crystal with a real
      inside, whose middle atoms have their full set of neighbours */
-  all.sort((u,v)=>Math.hypot(...u) - Math.hypot(...v));
+  all.sort((u,v)=>Math.hypot(...u) - Math.hypot(...v)); return {all, nn, R, st};
+}
+function l3MetalCrystal(sym){
+  const {all, nn, R, st} = l3MetalPts(sym);
   /* about 130 atoms: a crystal of thirty is nearly all surface, and surface
      atoms wander long before the inside melts, so it lost its shape far below
      the melting point */
@@ -25701,7 +25791,7 @@ function l3MixFlow(dt){
   /* A solid that has come out of the water is swept round in one piece. Carried ion by ion, its ions were dragged out of it towards
      whatever they had not met yet, and it fell apart and came together again for as long as it was stirred */
   const par2 = new Map(), f2 = x => { while(par2.get(x) !== x) x = par2.get(x); return x; }; let solid = false;
-  for(const b of L3.bonds){ if(b.type !== 'ionic' || !par.has(b.a) || !par.has(b.b) || !l3Ppt(l3Find(b.a), l3Find(b.b))) continue; solid = true; const ra = find(b.a), rb = find(b.b); for(const r of [ra, rb]) if(!par2.has(r)) par2.set(r, r); const p = f2(ra), q = f2(rb); if(p !== q) par2.set(Math.max(p, q), Math.min(p, q)); }
+  for(const b of L3.bonds){ if(!par.has(b.a) || !par.has(b.b) || !(b.type === 'metallic' || b.type === 'ionic' && (l3Find(b.a)._crys && l3Find(b.b)._crys || l3Ppt(l3Find(b.a), l3Find(b.b))))) continue; solid = true; const ra = find(b.a), rb = find(b.b); for(const r of [ra, rb]) if(!par2.has(r)) par2.set(r, r); const p = f2(ra), q = f2(rb); if(p !== q) par2.set(Math.max(p, q), Math.min(p, q)); }
   for(const a of A) a._lump = 0;
   let bodies = groups, bhop = hop;
   if(solid){ bodies = new Map(); bhop = new Map(); const hs = new Map(); for(const [r, g] of groups){ const k = par2.has(r) ? f2(r) : r; if(!bodies.has(k)) bodies.set(k, []); const B2 = bodies.get(k); for(const a of g){ B2.push(a); if(par2.has(r)) a._lump = k; } const h = hop.get(g); if(h){ const l = hs.get(k) || []; l.push(h); hs.set(k, l); } }
@@ -26608,6 +26698,7 @@ function l3Step(dt){
        slam together) blue Cu(OH)2 kept dissolving again within seconds, though its Ksp is 10^-20 */
     /* a transition-metal ion's own water count reads near 0 (its waters sit as ligands), so on a bench full of
        water its contacts are judged as in water: copper sulfate held Cu2+ as if dry, and OH- never got in */
+    if(b.type === 'ionic' && p._crys && q._crys && (L3.simT||0) < p._crys) continue;   /* a fresh crystal gets a moment to settle into its lattice */
     const nWb = b.type === 'ionic' ? Math.max((p.nW||0) + (q.nW||0), wetB && (l3Metal(p) || l3Metal(q) || (p.ion||0) > 1 || (q.ion||0) > 1) && !l3Ppt(p, q) ? 1.5 : 0) : 0;
     let Tl = b.type === 'dative' || (b.type === 'ionic' && (nWb >= 1.5 || L3.solvent) && l3Ppt(p, q)) ? kelvin() : Math.max(kelvin(), ((p.Ts||0) + (q.Ts||0))/2);
     /* water's dielectric cuts the pull between two ions about eightyfold; with
@@ -31324,8 +31415,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 252;
+const VERSION = 253;
 const CHANGELOG = [
+  [253, 'In Make your own experiment, a metal can now go in as one lump or as powder, and a salt as a crystal or spread out. A lump keeps its real lattice and starts reacting more slowly than powder; a crystal holds together until water pulls it apart. Mixes and labs also start at the right size, instead of in a big box that shrinks.'],
   [252, 'A new first visit. Instead of a page of choices, newcomers see a box of water and one button: drop in some sodium, watch hydrogen come off, then pick where to go next. The tutorial is shorter. Also fixed: in a hard stir, or on a slow device, hydrogens were drawn trailing behind their water molecules.'],
   [251, 'A phone layout of its own. On a phone the site now opens on experiments: the bench on top, a list of labs and reactions to tap under it, and tabs along the bottom (Experiments, Mix, Explore, Class, Build). With an experiment open, the bench and its panel share the screen exactly; tap or swipe the panel\u2019s top to fold it away. Elements and building tools are under Build. Computers and tablets look the same as before.'],
   [250, 'Full beakers run smoothly. 200 molecules in one box now move two to three times faster than before, with exactly the same forces between them. The bench also draws its shadows, reflections and bonds more cheaply, so every experiment is lighter on your device. You can type up to 240 of one substance in Make your own experiment.'],
