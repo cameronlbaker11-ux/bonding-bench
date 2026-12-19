@@ -15460,7 +15460,7 @@ function labOpen(){
 /* leaving the heating curve lets its ice and steam behave as ordinary water again */
 function labLetGo(){ for(const a of L3.atoms){ a.site = null; a.steam = 0; } LAB.ice = null; }
 function labMenu(){ if(!labOpen()) return; labLetGo(); labTint(null); LAB.on = true; LAB.kind = null; clearInterval(LAB.timer); labRender(); }
-function labStop(){ labLetGo(); SIDE = null; LAB.on = false; LAB.kind = null; clearInterval(LAB.timer); labTint(null); el('labCard').hidden = true; L3.shiftX = 0; try{ if(L3.mix) l3MixToggle(false); l3FitView(true); }catch(e){} }
+function labStop(){ labLetGo(); SIDE = null; LAB.on = false; LAB.kind = null; clearInterval(LAB.timer); labTint(null); el('labCard').hidden = true; L3.shiftX = 0; L3.shiftY = 0; try{ if(L3.mix) l3MixToggle(false); l3FitView(true); }catch(e){} }
 function labTint(rgb){ const n = el('lab3d'); if(!n) return; n.style.background = rgb ? 'radial-gradient(ellipse at 50% 38%, rgba('+rgb.join(',')+',.10) 0%, rgba('+rgb.join(',')+',.26) 70%, rgba('+rgb.join(',')+',.34) 100%), #F6F6F4' : ''; }
 /* dealing molecules out leaves the box big enough for the widest of them with room to
    spare, so the water started out as spread out as steam and a salt dropped into it
@@ -16414,7 +16414,7 @@ const MIX_ROUTES = [
      return 'Ammonia on the bench at the end: '+nh3+(nh4 ? ', and '+nh4+' ammonium still to react' : '')+'. NH₄⁺ + OH⁻ → NH₃ + H₂O both times, and NH₃ + HCl → NH₄Cl between.'; }},
   {name:'Salting out: get acetone back from water', intro:'Acetone and water mix completely, so you cannot simply pour one off the other. Dissolve enough salt in it and the water is taken up holding the ions: the acetone is pushed out and floats as its own layer, ready to run off in a separating funnel. Chemists use the same trick to pull a product out of a water solution.',
    steps:[{say:'(1) acetone and water, stirred: they mix completely. Acetone\u2019s C=O oxygen takes hydrogen bonds from water, so it dissolves in any amount and there is no layer', rows:[['acetone', 10], ['water', 40]], K:298, stir:true},
-     {say:'(2) dissolve salt in it and stop the stirrer. Na\u207a and Cl\u207b each hold a shell of water molecules; with enough of them there is too little free water left to hold the acetone, so it is pushed out and floats on the brine (acetone 0.79 g/cm\u00b3, salty water about 1.1). Give it half a minute to settle', add:[['sodium chloride', 4]], stir:false},
+     {say:'(2) dissolve salt in it and stop the stirrer. Water is polar: its \u03b4\u2212 oxygens turn to Na\u207a and its \u03b4+ hydrogens to Cl\u207b, and they hold on to an ion far more tightly than to acetone. As the ions gather their water, the acetone is left with nothing holding it: it is pushed out and floats on the brine (acetone 0.79 g/cm\u00b3, salty water about 1.1). Give it half a minute', add:[['sodium chloride', 4]], stir:false},
      {say:'(3) open the tap of the separating funnel: the salty water runs out of the bottom and the acetone layer stays behind', take:'brine'}],
    end:()=>{ let ac = 0, w = 0; mixUnits().forEach(u=>{ const k = mixKey(u); if(k === 'C3H6O|0') ac++; else if(k === 'H2O|0') w++; });
      const n0 = Math.round(10*mixXs());
@@ -16662,7 +16662,7 @@ function mixTallyHTML(){
     '<table class="mx-tally"><tr><th>'+(per ? 'Substance <span class="mx-u">mol</span>' : 'Substance <span class="mx-u">molecules</span>')+'</th><th>Start</th><th>Now</th><th></th></tr>'+rows.slice(0, 14).map(r=>{
     const d = r.b - r.a, k = kind(r), tag = k === 0 ? 'used up' : k === 1 ? 'used' : k === 2 ? 'made' : k === 3 ? 'more' : 'unchanged';
     return '<tr class="mx-k'+k+'"><td><b>'+fm(r.L)+'</b> <i>'+nm(r.L)+'</i></td><td>'+amt(r.a)+'</td><td>'+amt(r.b)+'</td><td><em>'+(d ? (d > 0 ? '+' : '−')+amt(Math.abs(d))+' ' : '')+tag+'</em></td></tr>';
-  }).join('')+'</table>'+mixOnSurface()+mixChartSVG(rows, kind, fm)+'<p class="gm-hint">'+sec+' s since you pressed React.'+(rows.some(r=>!r.a) ? '' : ' Nothing new yet: try warmer, or add a spark.')+'</p>'+mixStoichHTML();
+  }).join('')+'</table>'+mixOnSurface()+mixChartSVG(rows, kind, fm)+'<p class="gm-hint">'+sec+' s since you pressed React.'+(L3.heldW > 0.05 && L3.atoms.some(a=>a._org) ? ' The ions are holding '+Math.round(L3.heldW*100)+'% of the water'+(L3.brine ? ': too little is left to hold the acetone in.'.replace('acetone', rows.some(r=>r.k === 'C3H6O|0') ? 'acetone' : 'organic liquid') : '.') : rows.some(r=>!r.a) || MIX.route ? '' : ' Nothing new yet: try warmer, or add a spark.')+'</p>'+mixStoichHTML();
 }
 /* ---------- your own mixes: start from empty rows, and save a mix as a preset (kept on this device) ---------- */
 function mixMine(){ try{ const v = JSON.parse(localStorage.getItem('bondingbench.mixes') || '[]'); return Array.isArray(v) ? v.filter(p=>p && p.name && Array.isArray(p.rows)) : []; }catch(e){ return []; } }
@@ -17222,6 +17222,14 @@ function labDraw(){
     if(!P.length){ g.fillStyle = '#A3A8AF'; g.textAlign = 'center'; g.fillText('recorded points appear here', L + pw/2, T + ph/2); }
   }
 }
+/* the bench is centred in the part of the view the lab's panel leaves clear: beside it on a wide screen, above it on a narrow one */
+function labShift(fit){
+  const c = el('labCard'); if(!c || c.hidden || !LAB.on) return; const x0 = L3.shiftX||0, y0 = L3.shiftY||0;
+  try{ const rc = l3Canvas().getBoundingClientRect(), rd = c.getBoundingClientRect(), ov = Math.max(0, Math.min(rc.right, rd.right) - Math.max(rc.left, rd.left)), wide = rc.width - ov >= 280, oy = Math.max(0, Math.min(rc.bottom, rd.bottom) - Math.max(rc.top, rd.top));
+    L3.shiftX = wide ? Math.round(ov/2) : 0; L3.shiftY = !wide && ov > rc.width*0.8 && rd.top > rc.top && rc.height - oy >= 160 ? Math.max(0, Math.round(oy/2) - 24) : 0;   /* (the toolbar covers the top 50) */
+    if(fit && (x0 !== L3.shiftX || y0 !== L3.shiftY)) l3FitView(true); }catch(e){}
+}
+window.addEventListener('resize', ()=>setTimeout(()=>labShift(true), 120));
 function labRender(){
   const c = el('labCard'); if(!c) return; c.hidden = false;
   if(!LAB.kind){
@@ -17292,7 +17300,7 @@ function labRender(){
       if(k2 === 'size'){ const sc = el('mxScale'); if(sc) sc.innerHTML = mixScaleNote(); }
       if(k2 === 'stir' && L3.mix && L3.mixPow === 'custom') try{ l3Build(); }catch(e){} }; });
     const ks = el('mxK'); if(ks) ks.oninput = ()=>{ MIX.K = +ks.value; el('mxKv').textContent = MIX.K+' K'; if(MIX.started) showK(MIX.K); };
-    try{ const rc = l3Canvas().getBoundingClientRect(), rd = c.getBoundingClientRect(); const ov = Math.max(0, Math.min(rc.right, rd.right) - Math.max(rc.left, rd.left)); L3.shiftX = rc.width - ov < 280 ? 0 : Math.round(ov/2); }catch(e){}
+    labShift();
     return;
   }
   if(LAB.kind === 'titr'){
@@ -17355,7 +17363,7 @@ function labRender(){
     labStats();
   }
   labDraw(); labTick();
-  try{ const rc = l3Canvas().getBoundingClientRect(), rd = c.getBoundingClientRect(); const ov = Math.max(0, Math.min(rc.right, rd.right) - Math.max(rc.left, rd.left)); L3.shiftX = rc.width - ov < 280 ? 0 : Math.round(ov/2); }catch(e){}
+  labShift();
 }
 function mixOpen(){ if(!labOpen()) return; LAB.on = true; LAB.kind = 'mix'; MIX.started = false; clearInterval(LAB.timer); LAB.timer = setInterval(labTick, 700); labRender(); }
 function labInit(){
@@ -17919,7 +17927,7 @@ function volRender(c){
         return '<p><b>The bottle says '+V.cA.toFixed(4)+' mol/dm\u00b3.</b> You found '+K.c.toFixed(4)+': '+Math.abs(err).toFixed(1)+'% '+(err > 0 ? 'high' : 'low')+'.</p><table class="tri"><tr><th>Where uncertainty comes from</th><th>%</th></tr>'+U.map(u=>'<tr><td>'+u[0]+'</td><td>'+u[1].toFixed(1)+'</td></tr>').join('')+'<tr><td><b>Together</b></td><td><b>'+sum.toFixed(1)+'</b></td></tr></table><p class="gm-hint">'+(Math.abs(err) <= sum ? 'Your error is within what the apparatus allows: the method worked.' : 'Your error is bigger than the apparatus explains. Did the colour go past orange to red, or was a reading off?')+'</p>'; })() : '<div class="gm-row"><button type="button" class="gm-btn gm-go" data-vo="check">Check</button><button type="button" class="gm-btn" data-vo="back">Back to titrating</button></div>')+
       '<div class="gm-row"><button type="button" class="gm-btn" data-vo="again">Start again with a new bottle</button></div>'; }
   c.hidden = false; c.innerHTML = h; volTick(); if(V.run) volLive();
-  try{ const rc = l3Canvas().getBoundingClientRect(), rd = c.getBoundingClientRect(); const ov = Math.max(0, Math.min(rc.right, rd.right) - Math.max(rc.left, rd.left)); L3.shiftX = rc.width - ov < 280 ? 0 : Math.round(ov/2); }catch(e){}
+  labShift();
 }
 function volClick(ev){
   const b = ev.target.closest('[data-vo]'); if(!b || !LAB.vol) return; const V = LAB.vol, [k, a] = b.dataset.vo.split(':'), num = id => { const f = el(id), v = f ? String(f.value).trim() : ''; return v === '' || !isFinite(+v) ? null : +v; };
@@ -23820,7 +23828,7 @@ function l3Preset(name){
   made.forEach(a=>{ a.cool = 1.2; });              /* folds without the strain turning into heat */
   say(name+' dropped in flat and loose — watch it fold into its real shape.','bench');
 }
-function l3Clear(){ L3.tInt = 0; L3.gasAv = null; L3.atNoted = null; L3.co3Noted = null; L3.oxNoted = null; L3.pptNoted = null; L3.settleNoted = null; L3.solNoted = null; L3.nearMem = null; L3.gen = (L3.gen||0) + 1; L3.rxQuiet = performance.now() + 1200; L3.flameQ = 0; L3.flameK = 0; L3.quenchT = 0; L3.cat = null; L3.glowI = 0; L3.tintNow = null; try{ conc.length = 0; rateK = 0; }catch(e){} L3.hist = []; L3.P = 0; L3.Z = 1; L3.fissions = 0; L3.fusions = 0; L3.decays = 0; L3.neutrons = []; L3.cats = []; L3.field = null; L3.electrons = 0; L3.rx = null; L3.stable = null; L3.lastSig = null; L3.atoms.length = 0; L3.bonds.length = 0; L3.sel = null; L3.flashes.length = 0; L3.ledger.length = 0; L3.solNoted = false; L3.solH = 0; L3.datCD = null; L3.flyRecent = null; L3.dirty = true; }
+function l3Clear(){ L3.brine = false; L3.heldW = 0; L3.tInt = 0; L3.gasAv = null; L3.atNoted = null; L3.co3Noted = null; L3.oxNoted = null; L3.pptNoted = null; L3.settleNoted = null; L3.solNoted = null; L3.nearMem = null; L3.gen = (L3.gen||0) + 1; L3.rxQuiet = performance.now() + 1200; L3.flameQ = 0; L3.flameK = 0; L3.quenchT = 0; L3.cat = null; L3.glowI = 0; L3.tintNow = null; try{ conc.length = 0; rateK = 0; }catch(e){} L3.hist = []; L3.P = 0; L3.Z = 1; L3.fissions = 0; L3.fusions = 0; L3.decays = 0; L3.neutrons = []; L3.cats = []; L3.field = null; L3.electrons = 0; L3.rx = null; L3.stable = null; L3.lastSig = null; L3.atoms.length = 0; L3.bonds.length = 0; L3.sel = null; L3.flashes.length = 0; L3.ledger.length = 0; L3.solNoted = false; L3.solH = 0; L3.datCD = null; L3.flyRecent = null; L3.dirty = true; }
 /* ---------- energy ----------
    Forming a bond gives out its bond enthalpy and breaking one takes it in. The
    energy given out does not vanish: it goes into the two atoms as motion, so a
@@ -24005,7 +24013,8 @@ function l3MetalCrystal(sym){
 const L3_EPOT = {Li:-3.04, Cs:-3.03, Rb:-2.98, K:-2.93, Ba:-2.91, Sr:-2.89, Ca:-2.87, Na:-2.71, Mg:-2.37, Be:-1.85, Al:-1.66, Ti:-1.63,
   Mn:-1.18, Zn:-0.76, Cr:-0.74, Fe:-0.44, Cd:-0.40, Co:-0.28, Ni:-0.25, Sn:-0.14, Pb:-0.13, Cu:0.34, Ag:0.80, Hg:0.85, Pd:0.95, Pt:1.18, Au:1.50};
 /* Mg+ beside O-: the second electron follows the first at once, because O2- packed round Mg2+ is far lower in energy */
-function l3SecondE(){ for(const b of L3.bonds){ if(b.type !== 'ionic') continue; let m = l3Find(b.a), x = l3Find(b.b); if(!m || !x) continue; if(m.ion < 0) [m, x] = [x, m]; const M = EL[m.e]; if(!(m.ion > 0) || !isMetal(M) || x.ion !== -1 || !/^(O|S)$/.test(EL[x.e].sym)) continue; if(m.ion >= (M.gcol === 1 ? 1 : M.gcol === 13 ? 3 : 2)) continue;
+function l3SecondE(){ for(const b of L3.bonds){ if(b.type !== 'ionic') continue; let m = l3Find(b.a), x = l3Find(b.b); if(!m || !x) continue; if(m.ion < 0) [m, x] = [x, m]; const M = EL[m.e]; if(!(m.ion > 0) || !isMetal(M) || x.ion !== -1 || !/^(O|S)$/.test(EL[x.e].sym) || l3Bonds(x).some(k=>k.type === 'covalent')) continue;   /* (hydroxide's oxygen is full: Ca+ finds its second electron a home on another water) */
+  if(m.ion >= (M.gcol === 1 ? 1 : M.gcol === 13 ? 3 : 2)) continue;
   l3SetIon(m, m.ion + 1); l3SetIon(x, -2); l3Fly('electron', m, x); L3.dirty = true; break; } }
 function l3Redox(dt){
   if(Math.random() < dt*3) l3SecondE();
@@ -25287,6 +25296,8 @@ function l3Break(b, why){
   if(ANA.on && ANA.ramp && ANA.ramp.on && !ANA.ramp.first && b.type === 'covalent' && p && q){
     ANA.ramp.first = {T:kelvin(), k:EL[p.e].sym + (ANA_ORDER_GLYPH[b.order] || '\u2013') + EL[q.e].sym, E:b.energy, why:why || ''}; }
   /* a ligand that has just let go waits a moment before the same ion can take it back */
+  /* and an ion that has just dissolved drifts off before the same partner can have it back (a slightly soluble solid blinked) */
+  if(b.type === 'ionic'){ if(L3.ionCD && L3.ionCD.size > 400) L3.ionCD.clear(); (L3.ionCD || (L3.ionCD = new Map())).set(Math.min(b.a, b.b)+'|'+Math.max(b.a, b.b), L3.simT||0); }
   if(b.type === 'dative' || b.dat){ if(L3.datCD && L3.datCD.size > 400) L3.datCD.clear(); (L3.datCD || (L3.datCD = new Map())).set(Math.min(b.a, b.b)+'|'+Math.max(b.a, b.b), L3.simT||0); }
   L3.bonds.splice(i, 1); L3.bv = (L3.bv||0) + 1;
   /* a bond made from one side's lone pair goes back the way it came: the donor
@@ -25324,14 +25335,16 @@ function l3Break(b, why){
 /* How strong each intermolecular force is, in kJ/mol: London per unit of
    polarizability, Coulomb scaled for the screening a crowd of neighbours gives,
    and a hydrogen bond at about 14 kJ/mol when perfectly lined up. */
-const IMF = {disp:1.07, coul:0.7, iond:0.08, hb:8, metal:18, ion:0.3, r0:1.22, w:55, hbR:195, hbC:205, tail:1};
+const IMF = {disp:1.07, coul:0.7, iond:0.08, ionw:0.5, like:1.6, hb:8, metal:18, ion:0.3, r0:1.22, w:55, hbR:195, hbC:205, tail:1};
 /* Fitted (v143) to the measured binding energies of twenty-two pairs of molecules,
    from Ne2 (0.35 kJ/mol) to the water dimer (21): Coulomb between the partial charges
    at 0.7 of its vacuum strength, a hydrogen bond adding 8 kJ/mol when lined up with
    its H...O distance at 195 pm, and the dispersion well's bottom at 0.98 of the summed
    van der Waals radii (it was 0.90, packing everything a tenth too close). An ion
    meeting a neutral molecule keeps its own, older scale (iond): the dissolving and
-   precipitating of salts is balanced round it. */
+   precipitating of salts is balanced round it. A simple ion and water pull much harder
+   (ionw): each ion holds a shell of them, oxygens to Na+, hydrogens to Cl-. Water and a
+   molecule dissolved in it hold each other a little harder too (like). */
 /* London dispersion, per atom: the depth of the well between two like atoms, kJ/mol.
    For the noble gases these are the measured dimer wells (Ne 0.35, Ar 1.19, Kr 1.67,
    Xe 2.34); for atoms in molecules, the values molecular-mechanics force fields
@@ -25345,6 +25358,7 @@ const l3Eps = a => { let v = a._eps; if(v === undefined || a._epsV !== L3.tv){ c
     if(sy === 'H'){ const b = l3Bonds(a)[0], o = b && l3Find(l3Other(b, a.id)); if(o && HB_ATOMS[EL[o.e].sym]) v = 0.03; }
     a._eps = v; a._epsV = L3.tv; } return v; };
 const HB_ATOMS = {N:1, O:1, F:1};
+const L3_AQ_D = {Li:208, Na:238, K:275, Rb:290, Cs:305};   /* ion to the oxygen of the water it holds, pm */
 /* is h a hydrogen-bond donor pointing at acc? returns how well lined up it is */
 /* acidic hydrogens (on Cl, Br, I, S) hydrogen-bond too, which is how HCl finds
    ammonia's lone pair before handing over its proton; and an anion (Cl-, and
@@ -25468,7 +25482,7 @@ function l3MeetSteer(groups, hop, cen, dt, S){
     M.n = G.length; M.go = []; if(G.length < 2 || G.length > 160) return;
     for(const o of G){ o.c = cen(o.g); o.r = 0; o.q = o.g.reduce((t, a)=>t + (a.ion||0) + (a.fq||0), 0); for(const a of o.g) o.r = Math.max(o.r, Math.hypot(a.x - o.c.x, a.y - o.c.y, a.z - o.c.z)); }
     const open = [], now = M.now || (M.now = new Map());
-    for(let i=0;i<G.length;i++) for(let j=i+1;j<G.length;j++){ const p = G[i], q = G[j]; if(p.q*q.q > 0 || (p.still && q.still)) continue;   /* two ions of the same sign push each other away: they never touch */
+    for(let i=0;i<G.length;i++) for(let j=i+1;j<G.length;j++){ const p = G[i], q = G[j]; if(p.q*q.q > 0 || (p.still && q.still) || (p.g[0]._org && q.g[0]._org)) continue;   /* two ions of the same sign push each other away: they never touch */
       const k2 = String(p.key) < String(q.key) ? p.key+'|'+q.key : q.key+'|'+p.key; if(M.met.has(k2)) continue;
       const d = Math.hypot(p.c.x - q.c.x, p.c.y - q.c.y, p.c.z - q.c.z);
       if(d < p.r + q.r + 330 && !(p.g[0]._slip > 0.2 || q.g[0]._slip > 0.2) && near(p, q) < 340){ M.met.add(k2); now.delete(k2); } else open.push([now.has(k2) ? 0 : 1, d, p, q, k2]); }
@@ -25706,7 +25720,9 @@ function l3GravPrep(dt){
   const wyS = T < 373 && wO.length >= 8 ? wO.map(o=>o.y).sort((p, r)=>p - r) : null, yS = wyS ? wyS[Math.floor(wyS.length*0.5)] : Infinity, yTop = wyS ? wyS[Math.floor(wyS.length*0.1)] : -Infinity;
   /* salting out: a strong brine (about one ion to every sixteen waters or more) takes the water that held a
      mid-sized organic (acetone, propanol) in solution, and it comes out as its own layer */
-  const brine = wO.length >= 8 && A.filter(x=>x.ion).length/wO.length >= 0.06;
+  /* what counts is the water the ions have really taken: waters touching Na+ (by their O) or Cl- (by an H). Past half of it, acetone is let go */
+  if(wO.length >= 8){ const I = A.filter(x=>x.ion); let held = 0; if(I.length) for(const o of wO) if(I.some(i=>Math.abs(i.x - o.x) < 400 && Math.hypot(i.x - o.x, i.y - o.y, i.z - o.z) < (i.ion > 0 ? 330 : 400))) held++; const f = held/wO.length; L3.heldW = f; if(f >= 0.5) L3.brine = true; else if(f < 0.35) L3.brine = false; } else L3.brine = false;
+  const brine = L3.brine;
   const stir = !L3.mix ? 0 : L3.mixPow === 'vigorous' ? 0.05 : L3.mixPow === 'custom' ? Math.min(1, Math.max(0.03, 0.3/Math.max(0.1, l3StirS()))) : 0.3;
   for(const u of units){
     let a = 0, saltOut = false, insol = false;
@@ -25731,6 +25747,8 @@ function l3GravPrep(dt){
         ph = [60 + 3.3*M, hb ? 1.0 : 0.68 + 1.6*hal/M, hb ? 1 : 0]; }
       let [bp, rl, sol] = ph;
       if(sol && brine && !q && u.filter(x=>sym(x) === 'C').length >= 3){ sol = 0; saltOut = rl < 1; }
+      for(const x of u) x._org = !!ph[2] && k !== 'H2O|0' && u.some(y=>sym(y) === 'C');   /* a liquid that mixes with water: the stirrer has no need to bring two of them together */
+      for(const x of u) x._hold = !!sol && !q && k !== 'H2O|0' && /^(O|N)$/.test(sym(x)) && u.some(y=>sym(y) === 'C');
       insol = !sol;
       /* an alkali soaks up carbon dioxide (CO2 + OH- -> HCO3-): with hydroxide in the water, CO2 is drawn into it, as when it is bubbled through limewater */
       const absorbed = k === 'CO2|0' && hasOH;
@@ -25764,6 +25782,24 @@ function l3GravPrep(dt){
    drawn to each other instead: left to chance they wandered for a minute and no gas appeared. */
 /* Ions that make an insoluble solid attract each other across the water, and a halogen meets many halide ions a second.
    A small box shows too few chance meetings, so partners that really react are drawn together, whole molecules at a time. */
+/* Dissolving, molecule by molecule. A plain ion (Na+, Cl-) draws the nearest free waters until its shell is full. An organic that
+   mixes with water (acetone) is drawn into the water and held there by hydrogen bonds, spread through it, as long as there is
+   free water to hold it. Once the ions have taken the water (l3GravPrep, L3.brine) nothing draws it, and it is pushed out. */
+const L3_SHELL = {Li:4, Na:5, K:6, Rb:6, Cs:6, Cl:6, Br:6, I:6};
+function l3Shells(pull){
+  const W = (L3.waterO||[]).filter(o=>!l3Bonds(o).some(b=>b.type === 'dative')); if(W.length < 8 || W.length > 400) return;
+  const D = (p, q) => Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z), own = new Map();
+  const I = L3.atoms.filter(a=>L3_SHELL[EL[a.e].sym] && Math.abs(a.ion||0) === 1 && !l3Bonds(a).length);
+  for(const o of W){ let b = null, bd = 1; for(const i of I){ const d = D(o, i)/(i.ion > 0 ? 320 : 390); if(d < bd){ bd = d; b = i; } } if(b) own.set(o, b); }
+  const n = new Map(); for(const b of own.values()) n.set(b, (n.get(b)||0) + 1);
+  for(const i of I){ if((n.get(i)||0) >= L3_SHELL[EL[i.e].sym]) continue; let b = null, bd = 1400; for(const o of W){ if(own.has(o)) continue; const d = D(o, i); if(d < bd){ bd = d; b = o; } } if(b){ own.set(b, i); pull(b, i, 110); } }
+  if(L3.brine) return;
+  const H = L3.atoms.filter(a=>a._hold); if(!H.length || H.length > 120) return; const free = W.filter(o=>!own.has(o)), used = [];
+  for(const h of H){ if(free.filter(o=>D(o, h) < 400).length >= 3) { used.push(h); h._to = null; } }
+  for(const h of H){ if(used.includes(h)) continue; let t = h._to && L3.atoms.includes(h._to) && free.includes(h._to) ? h._to : null;
+    if(!t){ let bs = -1; for(const o of free){ let m = 2000; for(const u of used) m = Math.min(m, D(u, o)); if(m > bs){ bs = m; t = o; } } h._to = t; }
+    if(t){ used.push(t); if(D(h, t) > 300) pull(h, t, 170); } }
+}
 function l3Seek(dt){
   /* Who is drawn to whom is worked out twenty times a second; the movement itself is spread over every frame, as one eased
      glide for each molecule. Moved in shoves of 6 pm, one for every partner, molecules buzzed. What is held in place stays. */
@@ -25780,6 +25816,7 @@ function l3Seek(dt){
     for(const m of M){ const e1 = L3_EPOT[sym(m)]; let best = null, bd = 1800; for(const c of C){ if(c === m || L3_EPOT[sym(c)] == null || L3_EPOT[sym(c)] - e1 < 0.05) continue; const d = Math.hypot(c.x-m.x, c.y-m.y, c.z-m.z); if(d < bd){ bd = d; best = c; } }
       if(e1 < 0) for(const o of AC){ const d = Math.hypot(o.x-m.x, o.y-m.y, o.z-m.z); if(d < bd){ bd = d; best = o; } }
       if(best && bd > 260) pull(m, best, 130); } } }
+  l3Shells(pull);
   if(!N.length) return;
   /* 1. an insoluble pair, each cation and its nearest anion that it does not hold yet */
   for(const c of C){ const held = l3Bonds(c).filter(b=>b.type === 'ionic').length; if(held >= Math.max(1, c.ion)) continue; let best = null, bd = 1600;
@@ -25904,6 +25941,9 @@ function l3Step(dt){
      only force is dispersion, which has died away by then, so those pairs stop at 450. */
   for(const a of A) a._far = !!(a.q || a.ion || a._may || l3Metal(a));
   /* which atoms can accept a hydrogen bond (N, O, F or an anion, with a lone pair to offer), asked once a frame */
+  /* _aq: 1 for an atom of a water molecule, 2 for a simple dissolved ion (Na+, Cl-), 3 for the O or N of an organic the water is holding */
+  { for(const a of A) a._aq = a.ion && !a.asite && !l3Bonds(a).length && (Math.abs(a.ion) === 1) ? 2 : a._hold ? 3 : 0;
+    for(const o of L3.waterO){ o._aq = 1; for(const h of nb.get(o.id)) h._aq = 1; } }
   for(const a of A) a._acc = (HB_ATOMS[EL[a.e].sym] || a.ion < 0) ? l3Lone(a) >= 1 : false;
   /* uncharged pairs out to 560 pm, where the 1/r^6 tail has faded; in a very big
      crowd (thousands of atoms: a gas sample) only to 450, which halves the pairs */
@@ -25940,12 +25980,12 @@ function l3Step(dt){
              the contact distance, so a chloride pressed on H3O+ does not tear it */
           const dw = whole ? Math.max(d, (EL[p.e].rv + EL[q.e].rv)*0.75) : de;
           const oneIon = !whole && (!!(p.ion || p.fq) !== !!(q.ion || q.fq));
-          f -= fES*(whole ? IMF.ion : oneIon ? IMF.iond : IMF.coul)*138900*p.q*q.q*L3_KJ/(dw*dw)*(L3.solvent && whole ? 1/78 : 1)/(whole ? 1 + 0.6*((p.nW||0) + (q.nW||0)) : 1);
+          f -= fES*(whole ? IMF.ion : oneIon ? (p._aq + q._aq === 3 && p._aq && q._aq ? IMF.ionw : IMF.iond) : p._aq + q._aq === 4 && p._aq !== q._aq ? IMF.coul*IMF.like : IMF.coul)*138900*p.q*q.q*L3_KJ/(dw*dw)*(L3.solvent && whole ? 1/78 : 1)/(whole ? 1 + 0.6*((p.nW||0) + (q.nW||0)) : 1);
         }
         /* hydrogen bond: an H on N, O or F, lined up on a lone pair of another N, O or F */
         if(hb){
           const xH = (d - IMF.hbR)/45;
-          const k = fHB*IMF.hb*L3_KJ*hb.ang;
+          const k = fHB*IMF.hb*L3_KJ*hb.ang*(p._aq + q._aq === 4 && p._aq !== q._aq ? IMF.like : 1);
           f += k*2*xH/45*Math.exp(-xH*xH);
           if(s===0 && d < 260 && hb.ang > 0.45) L3.hb.push({h:hb.h, a:hb.acc, ang:hb.ang});
         }
@@ -26015,7 +26055,7 @@ function l3Step(dt){
       }
       /* two opposite ions that meet pair up again as an ionic bond */
       const sitePair = ionSite(p, q) && !l3Bare(p) && !l3Bare(q);
-      const pairIons = ((p.ion||0)*(q.ion||0) < 0 || sitePair) && !nb.get(p.id).includes(q) && !l3Bare(p) && !l3Bare(q);   /* H+ makes a real bond instead (l3AcidBase) */
+      const pairIons = ((p.ion||0)*(q.ion||0) < 0 || sitePair) && !nb.get(p.id).includes(q) && !l3Bare(p) && !l3Bare(q) && !(L3.ionCD && L3.ionCD.size && (L3.simT||0) - (L3.ionCD.get(Math.min(p.id, q.id)+'|'+Math.max(p.id, q.id)) ?? -9) < 1.5);   /* H+ makes a real bond instead (l3AcidBase) */
       /* Metal to metal: a Morse well at the metallic distance, felt by every pair,
          not a spring between chosen partners. Each atom gains most by having as
          many neighbours as possible at that distance, which is exactly what packs
@@ -26217,7 +26257,9 @@ function l3Step(dt){
       /* a hydrogen bond lets H and its acceptor sit well inside their van der Waals radii */
       const hb = !canB ? (l3HBond(p, q) || l3HBond(q, p)) : null;
       /* a metal ion meets the rest of a molecular anion at its ionic size, not its atom's */
-      const contact = canB ? L*0.8 : hb ? IMF.hbC : (rvx(p, q) + rvx(q, p))*0.8;
+      /* a water's oxygen sits right against a small positive ion: 208 pm for lithium, 240 for sodium, 280 for potassium */
+      const ci = p._aq + q._aq === 3 && p._aq && q._aq ? (p._aq === 2 ? p : q) : null, aqC = ci && ci.ion > 0 && EL[(ci === p ? q : p).e].sym === 'O' ? L3_AQ_D[EL[ci.e].sym] : 0;
+      const contact = aqC || (canB ? L*0.8 : hb ? IMF.hbC : (rvx(p, q) + rvx(q, p))*0.8);
       if(d < contact){
         const f = -kR*(contact - d)/d;
         p.fx += f*dx; p.fy += f*dy; p.fz += f*dz; q.fx -= f*dx; q.fy -= f*dy; q.fz -= f*dz;
@@ -26536,7 +26578,10 @@ function l3Step(dt){
       for(const a of AG){ const f = a.flow || {x:0, y:0, z:0}; a.vx = f.x + (a.vx - f.x)*lam; a.vy = f.y + (a.vy - f.y)*lam; a.vz = f.z + (a.vz - f.z)*lam; } }
   }
   /* and a hot spot in water is gone at once: what one reaction gives out lands on an atom or two, which flew off at up to 30 000 K */
-  if(wetT){ const cap = Math.max(1200, 4*kelvin()); for(const a of A){ const t = l3Temp(a); if(t <= cap) continue; const lam = Math.max(0.5, Math.sqrt(cap/t)), f = a.flow || {x:0, y:0, z:0}; a.vx = f.x + (a.vx - f.x)*lam; a.vy = f.y + (a.vy - f.y)*lam; a.vz = f.z + (a.vz - f.z)*lam; } }
+  /* a dry mix in a warm flask is no flame either, unless there is oxygen to burn in or a metal to light it: bromine adding to ethene put
+     6900 K into a few atoms, and the rest of the bromine was shaken apart */
+  const dryT = !wetT && L3.mix && MD.thermostat !== false && !L3.flameK && !L3.cat && kelvin() < 600 && !A.some(a=>l3Metal(a) || EL[a.e].sym === 'O' && l3Bonds(a).some(b=>b.order === 2 && l3Find(l3Other(b, a.id)).e === a.e));
+  if(wetT || dryT){ const cap = Math.max(1200, 4*kelvin()); for(const a of A){ const t = l3Temp(a); if(t <= cap) continue; const lam = Math.max(0.5, Math.sqrt(cap/t)), f = a.flow || {x:0, y:0, z:0}; a.vx = f.x + (a.vx - f.x)*lam; a.vy = f.y + (a.vy - f.y)*lam; a.vz = f.z + (a.vz - f.z)*lam; } }
   /* nothing in a flame gets hotter than the flame: the bench's radical steps can overshoot, so the gas is capped there */
   if(L3.flameK && A.length){
     let T = 0, n = 0; for(const a of A){ if((a.nW||0) >= 0.5) continue; T += l3Temp(a); n++; }
@@ -31162,8 +31207,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 246;
+const VERSION = 247;
 const CHANGELOG = [
+  [247, 'Salting out now works the way it really does. Water is polar: its oxygens turn to Na\u207a and its hydrogens to Cl\u207b, each ion gathers its own shell of water, and once the ions hold most of the water the acetone is let go and floats out. Before the salt goes in, the acetone really mixes into the water. Also: calcium in water finishes its reaction, ethene and bromine no longer overheat, and solids that blinked on and off are steady.'],
   [246, 'Solids stay solid while you stir: chalk, silver chloride, copper hydroxide and the rest no longer get pulled apart and put back together over and over. The bench is sharp again on fast computers that Auto had switched to low power by mistake.'],
   [245, 'The copper cycle no longer goes haywire: water soaks up the heat of each reaction, so sulfate stays whole. Adding a salt no longer throws the water around, and what you add or take away grows in or shrinks out.'],
   [244, 'In Rates of reaction the magnesium no longer disappears: each atom shrinks into a dissolved ion and stays on the bench.'],
