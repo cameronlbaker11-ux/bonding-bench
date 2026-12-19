@@ -2165,6 +2165,36 @@ body.presenting #labCard,body.presenting #expCard{top:60px;max-height:calc(100vh
 .tc-step{padding:0}.tc-step-h{padding:6px 8px 6px 6px;gap:6px}.tc-step-h>span{flex:none}.tc-step-h .tc-open{flex:1;min-width:0;display:flex;gap:11px;align-items:flex-start;text-align:left;padding:8px;color:var(--ink);font:400 14px/1.4 var(--font-ui)}.tc-open>b{flex:none;width:24px;height:24px;border-radius:50%;background:#7A48B8;color:#fff!important;display:grid;place-items:center;font-size:12px!important}.tc-open>div{min-width:0}.tc-open>div>span:first-child{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.tc-step.open .tc-open .tc-chips{display:none}.tc-body{padding:0 14px 14px}
 .tc-pick{margin-top:14px;border:1.5px dashed #BFA5E3;border-radius:14px;padding:12px 14px}.tc-pick>summary{cursor:pointer;font-weight:600;color:#7A48B8;list-style:none;text-align:center}.tc-pick>summary::-webkit-details-marker{display:none}.tc-kinds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}.tc-kinds button{text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:11px;padding:10px 12px;cursor:pointer;color:var(--ink)}.tc-kinds button:hover{border-color:#7A48B8}.tc-kinds b{display:block;font:600 14px var(--font-ui)}.tc-kinds span{font-size:12.5px;color:var(--ink-2)}
 @media (max-width:640px){.tc-exs{grid-template-columns:minmax(0,1fr)}.tc-step-h{flex-wrap:wrap}.tc-step-h>span{margin-left:40px}.tc-step-h .tc-open{flex-basis:100%}}
+/* the Labs menu: grouped tiles */
+#labCard.lm-on{width:min(430px,calc(100vw - 32px))}
+.lm-g{margin:14px 0 0}
+.lm-g h4{margin:0 0 6px;font:600 12px var(--font-ui);color:var(--ld)}
+.lm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(122px,1fr));gap:7px}
+.lm-t{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:1px;min-width:0;padding:9px 10px 10px;border:1px solid transparent;border-radius:12px;background:color-mix(in srgb,var(--lt) 55%,#fff);cursor:pointer;color:var(--ink);transition:background .14s,border-color .14s}
+.lm-t:hover,.lm-t:focus-visible{background:var(--lt);border-color:color-mix(in srgb,var(--ld) 45%,transparent)}
+.lm-t i,.lm-again i,.lb-nm i{display:inline-flex;color:var(--ld);font-style:normal}
+.lm-t i{margin-bottom:4px}
+.lm-t b{font:600 13.5px/1.2 var(--font-ui)}
+.lm-t span{font-size:11.5px;line-height:1.35;color:var(--ink-2)}
+.lm-again{display:flex;align-items:center;gap:9px;width:100%;margin-top:4px;padding:8px 11px;border:1px solid color-mix(in srgb,var(--ld) 30%,transparent);border-radius:11px;background:#fff;cursor:pointer;font:400 13px var(--font-ui);color:var(--ink);text-align:left}
+.lm-again span{flex:1}.lm-again em{font-style:normal;font-weight:600;color:var(--ld)}
+.lm-again:hover{background:var(--lt)}
+/* choices line up beside their label instead of wrapping underneath it */
+#labCard:not(.lm-on){width:min(376px,calc(100vw - 32px))}
+@media (max-width:820px){ #labCard:not(.lm-on){width:auto} }
+#labCard .mx-unit{position:relative;padding-left:90px;min-height:30px;align-content:center}
+#labCard .mx-unit > span:first-child{position:absolute;left:0;top:50%;transform:translateY(-50%);width:84px;min-width:0;margin:0;line-height:1.25;white-space:normal}
+/* one header for every lab */
+#labCard .lb-top{gap:8px}
+#labCard .lb-top > span{font:600 15px var(--font-ui);letter-spacing:0;text-transform:none;color:var(--ink);opacity:1}
+#labCard .lb-top .lb-nm{display:flex;align-items:center;gap:7px;flex:1;min-width:0;justify-content:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#labCard .lb-top button{min-height:30px;min-width:30px;margin:0;font-size:13px}
+#labCard .lb-top .lb-back{background:var(--lt);color:var(--ld);font-weight:600;padding:4px 10px}
+#labCard:not(.lm-on) .gm-go{background:var(--ld);border-color:var(--ld)}
+#labCard .lb-extra{margin-top:14px;padding-top:4px;border-top:1px solid var(--line)}
+#labCard .lb-foot{margin-top:9px}
+#labCard .lb-foot .gm-btn{flex:1}
+@media (max-width:820px){ #labCard.lm-on{width:auto} .lm-t{display:grid;grid-template-columns:auto 1fr;column-gap:9px;align-items:start} .lm-t i{grid-row:1/3;margin:0} .lm-t{min-height:58px} .lm-again{min-height:44px} #labCard .lb-top button{min-height:38px;min-width:38px} }
 </style>
 
 <div class="app">
@@ -16923,27 +16953,6 @@ function labDraw(){
 function labRender(){
   const c = el('labCard'); if(!c) return; c.hidden = false;
   if(!LAB.kind){
-    c.innerHTML = '<div class="gm-top"><span>Labs</span><button type="button" data-lb="close">Close ✕</button></div><h3>Choose an experiment</h3>'+
-      '<p class="gm-hint">Experiments you run yourself, with a chart that draws as you go.</p>'+sideBackHTML('data-lb="side"')+
-      '<button type="button" class="gm-pack" data-lb="ana"><b>Analyse compounds</b><span>One to four compounds in depth: structure, shape, polarity, acids and bases, spectra, and what happens when you react them.'+(benchNames().length ? ' Starts with what is on your bench: '+benchNames().join(', ')+'.' : '')+'</span><em>look closely</em></button>'+
-      '<button type="button" class="gm-pack" data-lb="mix"><b>Mix and react</b><span>Choose the molecules and how many of each, press React, and watch them spread out and react, with a tally of what is used up and what is made.</span><em>any reaction</em></button>'+
-      '<button type="button" class="gm-pack" data-lb="myst"><b>Mystery substance</b><span>A jar with no label, nine tests and a notebook. Work out what is in it from flames, coloured solids and fizzing.</span><em>25 substances</em></button>'+
-      '<button type="button" class="gm-pack" data-lb="rate"><b>Rates of reaction</b><span>Collect the gas in a syringe while the clock runs. Change the temperature, the concentration, the surface area or the catalyst, and compare the curves.</span><em>gas syringe</em></button>'+
-      '<button type="button" class="gm-pack" data-lb="eqm"><b>Equilibrium</b><span>A reaction that goes both ways. Squeeze it, heat it or add to it, and watch the colour and the balance move.</span><em>brown gas, pink and blue</em></button>'+
-      '<button type="button" class="gm-pack" data-lb="cell"><b>Batteries</b><span>Pick two metals, read the voltage, light a lamp, and run the battery flat.</span><em>7 metals</em></button>'+
-      '<button type="button" class="gm-pack" data-lb="dist"><b>Distillation</b><span>Boil ethanol out of water. Watch the thermometer and change the flask at the right moment.</span><em>two kinds of still</em></button>'+
-      '<button type="button" class="gm-pack" data-lb="chrom"><b>Chromatography</b><span>Run an unknown food colouring beside five known dyes, measure the Rf values and say what is in it.</span><em>paper and a ruler</em></button>'+
-      '<button type="button" class="gm-pack" data-lb="oops"><b>Lab disasters</b><span>Eight results that came out wrong. Ask questions, weigh the evidence, and say what happened.</span><em>solve the mistake</em></button>'+
-      '<button type="button" class="gm-pack" data-lb="life"><b>Chemistry in real life</b><span>Indigestion tablets, cakes, kettles, cold packs, airbags and soap, with the molecules on the bench.</span><em>six short scenes</em></button>'+
-      '<button type="button" class="gm-pack" data-lb="guide"><b>Guided experiments</b><span>Step-by-step experiments that mark your answers and make a report. For anyone: no class or account.</span><em>ready to start</em></button>'+
-      '<button type="button" class="gm-pack" data-lb="vol"><b>Weigh, measure, titrate</b><span>Use a balance, a pipette and a burette, reading every scale yourself. Make a standard solution, titrate an acid and find its concentration and your uncertainty.</span><em>real apparatus</em></button>'+
-      '<button type="button" class="gm-pack" data-lb="titr"><b>Titration</b><span>Add sodium hydroxide to hydrochloric acid a drop at a time. Watch the pH curve and catch the end point with an indicator.</span><em>acids and bases</em></button>'+
-      '<button type="button" class="gm-pack" data-lb="cond"><b>Does it conduct?</b><span>Dissolve salt, sugar, acid or alcohol in water and see which light the bulb. Only free ions carry a current.</span><em>solutions and ions</em></button>'+
-      '<button type="button" class="gm-pack" data-lb="calor"><b>Calorimetry</b><span>Pour sodium hydroxide into acid in an insulated cup and watch the thermometer climb. Draw the cooling line back and work out the enthalpy of neutralisation.</span><em>energy changes</em></button>'+
-      '<button type="button" class="gm-pack" data-lb="elec"><b>Electrolysis of water</b><span>Split water with a current in a Hofmann voltameter: hydrogen and oxygen collect two to one. Test each gas, and check the volumes against Faraday’s law.</span><em>electrochemistry</em></button>'+
-      '<button type="button" class="gm-pack" data-lb="gas"><b>Gas laws</b><span>Squeeze or heat a box of helium and measure the pressure on the walls. Find Boyle’s law and the pressure–temperature law from your own points.</span><em>gases</em></button>'+
-      '<button type="button" class="gm-pack" data-lb="melt"><b>Heating curve</b><span>Heat a block of ice at a steady rate and plot its temperature. It stops climbing twice, at 273 K and 373 K, while the heat goes into melting and boiling.</span><em>changes of state</em></button>'+
-      '<button type="button" class="gm-pack" data-lb="flame"><b>Flame tests</b><span>Hold a pinch of a metal salt in a hydrogen flame and watch it turn crimson, yellow, lilac or green, with the lines of its spectrum. Then name a mystery salt from its colour.</span><em>light and electrons</em></button>';
     L3.shiftX = 0; return;
   }
   if(LAB.kind === 'mix'){
@@ -18403,7 +18412,7 @@ NLAB.chrom = {name:'Chromatography', aim:'To find which dyes are in an unknown f
   data(){ const C = LAB.ch; return {h:['Measured', 'Value'], r:Object.entries(C.ans).map(([k, v])=>[k === 'sf' ? 'Solvent front / cm' : 'Rf of '+CH_D[k][0].toLowerCase(), v]).concat(C.done ? [['X contains', C.mix.map(d=>CH_D[d][0].toLowerCase()).join(', ')]] : [])}; },
   real:{ok:'The method is the real one, with the mistakes that really spoil it: ink lines, deep solvent, and leaving it too long. A dye keeps the same Rf in the same solvent and paper.', no:'The Rf values are made up to separate well. Real ones depend on the paper, the temperature and the exact solvent, so a class always runs known dyes beside the unknown.'}};
 
-labStart = (f => function(kind){ if(NLAB[kind]){ if(labOpen()) nlStart(kind); return; } return f.apply(this, arguments); })(labStart);
+labStart = (f => function(kind){ if(kind === 'mix'){ if(labOpen()){ labLetGo(); labTint(null); mixOpen(); } return; } if(NLAB[kind]){ if(labOpen()) nlStart(kind); return; } return f.apply(this, arguments); })(labStart);
 labDraw = (f => function(){ const N = NLAB[LAB.kind]; if(!N) return f.apply(this, arguments); const cv = el('lbChart'); if(!cv || !N.draw) return; const d = Math.min(window.devicePixelRatio||1, 2), W = cv.clientWidth || 290, H = cv.clientHeight || 250; if(cv.width !== Math.round(W*d)){ cv.width = Math.round(W*d); cv.height = Math.round(H*d); } const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H); try{ N.draw(g, W, H); }catch(e){ if(!N._e){ N._e = 1; console.error(e); } } })(labDraw);
 labRender = (f => function(){ const c = el('labCard'), N = NLAB[LAB.kind]; if(!c || !N) return f.apply(this, arguments); const sc = c.scrollTop, same = c._lk === LAB.kind; c._lk = LAB.kind; c.hidden = false; N.render(c); try{ labExtras(); if(!N.data()){ const r = c.querySelector('.lb-extra .gm-row'); if(r) r.remove(); } }catch(e){ console.error(e); } if(same) c.scrollTop = sc; labDraw();
   try{ const rc = l3Canvas().getBoundingClientRect(), rd = c.getBoundingClientRect(), ov = Math.max(0, Math.min(rc.right, rd.right) - Math.max(rc.left, rd.left)); L3.shiftX = rc.width - ov < 280 ? 0 : Math.round(ov/2); }catch(e){} })(labRender);
@@ -18771,6 +18780,29 @@ labRender = (f => function(){ const r = f.apply(this, arguments); if(!EXP.on || 
 expStop = (f => function(){ if(EXP.lab){ EXP.lab = null; labStop(); } EXP.labKey = null; return f.apply(this, arguments); })(expStop);
 expRun = (f => function(){ EXP.lab = null; EXP.labKey = null; EXP.mine = true; return f.apply(this, arguments); })(expRun);
 function eduEightInit(){ document.addEventListener('click', ev=>{ const b = ev.target.closest && ev.target.closest('[data-exlab],[data-exlabback]'); if(!b) return; if(b.dataset.exlab != null) expLabOpen(+b.dataset.exlab); else if(EXP.lab) expLabBack(); else labMenu(); }); }
+
+/* ---------- the Labs menu and the header every lab shares ----------
+   Tiles in groups, one short line each. t is the tint: the same one marks the lab's own header. */
+const LM = [
+  ['Start with anything', 4, [['mix', 'Mix and react', 'Any substances, any amounts', '<path d="M9 3h6M10 3v6L5 18a2 2 0 0 0 1.8 3h10.4A2 2 0 0 0 19 18l-5-9V3"/><path d="M7.5 14h9"/>'], ['ana', 'Analyse', 'Structure, shape and spectra', '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5.5 5.5M8 10.5h5M10.5 8v5"/>'], ['guide', 'Guided experiments', 'Step by step, marked for you', '<path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 1.6-2M4 12l1 1 1.6-2M4 18l1 1 1.6-2"/>']]],
+  ['Reactions and amounts', 2, [['rate', 'Rates of reaction', 'Race the gas syringe', '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9M10 2.5h4M12 2.5V6"/>'], ['eqm', 'Equilibrium', 'Push it and it pushes back', '<path d="M4 9h15l-4-4M20 15H5l4 4"/>'], ['titr', 'Titration', 'Find the end point, drop by drop', '<path d="M12 3s5.5 6.6 5.5 11a5.5 5.5 0 0 1-11 0C6.5 9.6 12 3 12 3z"/>'], ['vol', 'Weigh and titrate', 'Read real scales yourself', '<path d="M12 4v16M7 20h10M4 8h16M4 8l-2 6h5zM20 8l2 6h-5z" /><circle cx="12" cy="5" r="1.2"/>'], ['calor', 'Calorimetry', 'Measure the heat given out', '<path d="M10 4a2 2 0 0 1 4 0v9.500a4 4 0 1 1-4 0z"/><path d="M12 9v8"/>']]],
+  ['Ions and electricity', 6, [['cell', 'Batteries', 'Two metals make a voltage', '<rect x="3" y="7" width="15" height="10" rx="2"/><path d="M21 10.500v3M8 10v4M6 12h4M13 12h2.5"/>'], ['elec', 'Electrolysis', 'Split water with a current', '<path d="M13 2.500L5.5 13.500H11l-1 8 8-11.500h-5.500z"/>'], ['cond', 'Does it conduct?', 'Light a bulb with a solution', '<path d="M9 17.500a6.5 6.5 0 1 1 6 0M9.5 17.500h5M10 21h4"/>']]],
+  ['Identify and separate', 7, [['myst', 'Mystery substance', 'A jar with no label', '<path d="M8 3h8v3H8zM7 8h10v11a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2z"/><path d="M10.5 12a1.6 1.6 0 1 1 2 1.600c-.4.2-.5.5-.5.900M12 17.200v.1"/>'], ['flame', 'Flame tests', 'Name a metal by its colour', '<path d="M12 3c1 3.5 5.5 5.5 5.5 11a5.5 5.5 0 0 1-11 0c0-2.5 1.5-4 2.5-5.5.5 1.5 1 2 1.5 2C11.5 8 11 5.5 12 3z"/>'], ['chrom', 'Chromatography', 'Separate the dyes in a colour', '<rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M8 17h8"/><circle cx="9" cy="12" r="1.2"/><circle cx="12" cy="8" r="1.2"/><circle cx="15" cy="10" r="1.2"/>'], ['dist', 'Distillation', 'Boil ethanol out of water', '<circle cx="7" cy="15" r="4.5"/><path d="M7 10.500V4l11 8v4M15.5 16h5v4h-5z"/>']]],
+  ['Heat and gases', 5, [['gas', 'Gas laws', 'Squeeze it, heat it, plot it', '<rect x="4" y="4" width="16" height="16" rx="2"/><circle cx="9" cy="9" r="1.3"/><circle cx="15" cy="11" r="1.3"/><circle cx="10" cy="15.5" r="1.3"/>'], ['melt', 'Heating curve', 'Ice to water to steam', '<path d="M3 20l4-4h4l4-7h4l2-5"/>']]],
+  ['Stories and puzzles', 8, [['life', 'Real life', 'Cakes, kettles and cold packs', '<path d="M4 11l8-7 8 7v9H4zM10 20v-5h4v5"/>'], ['oops', 'Lab disasters', 'Find out what went wrong', '<path d="M12 4l9 16H3zM12 10v4.500M12 17.300v.1"/>'], ['esc', 'Escape room', 'Five locks against the clock', '<rect x="5" y="11" width="14" height="9.5" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3M12 15v2"/>']]]];
+const lmIcon = p => '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>', lmOf = k => { for(const [, t, L] of LM){ const r = L.find(x=>x[0] === k); if(r) return {t, r}; } return null; };
+function labMenuHTML(){
+  let last = null; try{ last = JSON.parse(localStorage.getItem('bondingbench.lablast')||'null'); }catch(e){} const names = benchNames(), R = last && lmOf(last);
+  return '<div class="gm-top lb-top"><span>Labs</span><button type="button" data-lb="close" aria-label="Close labs">\u2715</button></div>'+sideBackHTML('data-lb="side"')+(R ? '<button type="button" class="lm-again" data-lb="'+last+'" style="--lt:var(--r'+R.t+');--ld:var(--r'+R.t+'d)"><i>'+lmIcon(R.r[3])+'</i><span>Last time: <b>'+R.r[1]+'</b></span><em>Open</em></button>' : '')+
+    LM.map(([n, t, L])=>'<section class="lm-g" style="--lt:var(--r'+t+');--ld:var(--r'+t+'d)"><h4>'+n+'</h4><div class="lm-grid">'+L.map(([k, b, s, p])=>'<button type="button" class="lm-t" data-lb="'+k+'"><i>'+lmIcon(p)+'</i><b>'+b+'</b><span>'+(k === 'ana' && names.length ? 'Starts with '+escH(names.slice(0, 2).join(' and ')) : s)+'</span></button>').join('')+'</div></section>').join('');
+}
+labRender = (f => function(){
+  const c = el('labCard'); if(!c) return; if(!LAB.kind){ c.hidden = false; c._lk = null; c.classList.add('lm-on'); c.innerHTML = labMenuHTML(); L3.shiftX = 0; return; }
+  c.classList.remove('lm-on'); const r = f.apply(this, arguments), M = lmOf(LAB.kind), top = c.querySelector('.gm-top'); if(!top || (EXP.on && EXP.lab)) return r;
+  if(M){ c.style.setProperty('--lt', 'var(--r'+M.t+')'); c.style.setProperty('--ld', 'var(--r'+M.t+'d)'); } try{ localStorage.setItem('bondingbench.lablast', JSON.stringify(LAB.kind)); }catch(e){}
+  top.classList.add('lb-top'); top.innerHTML = '<button type="button" class="lb-back" data-lb="menu" aria-label="All labs">\u2039 Labs</button><span class="lb-nm">'+(M ? '<i>'+lmIcon(M.r[3])+'</i>'+M.r[1] : (LAB_NAME[LAB.kind]||'Lab'))+'</span><button type="button" data-lb="close" aria-label="Close this lab">\u2715</button>';
+  const x = c.querySelector('.lb-extra .gm-row'); if(x) x.classList.add('lb-foot'); return r;
+})(labRender);
 
 /* ---------- example lessons ----------
    Few, and each built around a question worth asking. `how` says which technique it shows, so a teacher can borrow it. */
@@ -23450,7 +23482,7 @@ function l3MetalReact(dt){
       /* the pair's own temperature, as for any bond breaking */
       const Tl = Math.max(kelvin(), ((a.Ts||0) + (x.Ts||0))/2);
       /* zinc, iron or manganese in liquid water: no reaction (they need steam, Zn + H2O(g) -> ZnO + H2); in acid it is the H+ that reacts */
-      if(kind === 'water' && EL[a.e].gcol >= 3 && kelvin() < 500 && l3BenchWet()) continue;   /* the bath's temperature: the local jolt of a reaction nearby is not steam */
+      if(kind === 'water' && EL[a.e].gcol >= 3 && kelvin() < 500) continue;   /* the bath's temperature: the local jolt of a reaction nearby is not steam */
       const Ea = Ea0*(kind === 'halogen' ? 0.7 : kind === 'oxygen' ? 0.9 : 1)*(l3InCat(a) ? 0.72 : 1);
       if(Math.random() > 20*Math.exp(-(Ea/3.4)/(R*Tl))*dt) continue;
       const sX0 = species3D(x), M0 = EL[a.e].sym;
@@ -30623,8 +30655,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 232;
+const VERSION = 233;
 const CHANGELOG = [
+  [233, 'Labs, redesigned: every experiment is a tile in a short grouped list, the escape room is there too, and the last lab you used is one tap away. Every lab now has the same header, with a way back and a way to close it.'],
   [232, 'Fixes from a full check. Reactions now happen: molecules start close together and find the partners they really react with. The box you pick in Mix and react no longer changes every other lab. Cold packs get cold and hot packs get hot. Vinegar fizzes on baking soda, chlorine pushes out bromine, limewater turns milky and solids form. Clicking atoms in any order builds the molecule you mean. Salts, metals and everyday names are read correctly. Gas laws waits for a steady reading.'],
   [231, 'New lessons, each built around a real question: battery building, a suspicious sweet, why fridges work and more. A lesson can now send you into a lab and ask about your own results. Teacher tools are simpler: your lessons come first, you can take any single step from an example, and the editor opens one step at a time.'],
   [230, 'Beaker view, safety notes and reports now work on the open bench, for everyone, and Guided experiments need no class. New labs: Equilibrium, Batteries, Distillation, Chromatography, Lab disasters and Chemistry in real life. An escape room in Games. Record a clip of the bench. For teachers: different numbers for each student, class data on one graph, and a page for teachers.'],
