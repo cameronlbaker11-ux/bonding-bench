@@ -2584,6 +2584,8 @@ body.hello .hud{display:none!important}body.hello .panel,body.hello .l3-bar,body
 }
 .mx-next p{margin-bottom:14px}.mx-next .mx-big{margin-top:0}
 #eqTip{position:fixed;z-index:31;pointer-events:none;background:var(--ink);color:#fff;font:500 13.5px/1.3 var(--font-ui);padding:8px 12px;border-radius:9px;white-space:nowrap}#eqTip[hidden]{display:none}
+.eq-shape{margin:4px 0 20px;gap:10px}.eq-shape .eq-seg{padding:5px;gap:5px}.eq-shape .eq-seg button{flex:1 1 auto;min-height:44px;padding:0 14px;white-space:nowrap}
+.l3-bar.l3-bar > .side-b{flex:none}.l3-bar.tight > button:not(.side-b),.l3-bar.tight > .l3-dd > button{padding-left:8px;padding-right:8px}.l3-bar.tight .l3-speed{font-size:0;gap:0}.l3-bar.tight2 .l3-water,.l3-bar.tight3 .l3-speed{display:none}
 </style>
 
 <div class="app">
@@ -30990,19 +30992,19 @@ function l3Draw(){
   if(L3.hover && L3.atoms.includes(L3.hover)){ const pp = l3Project(L3.hover, W3, H3), rr = Math.max(9, l3R(L3.hover, pp.s)) + 4;
     g.save(); g.strokeStyle = 'rgba(47,91,234,.75)'; g.lineWidth = 1.8; g.beginPath(); g.arc(pp.x, pp.y, rr, 0, TAU); g.stroke();
     g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 1; g.beginPath(); g.arc(pp.x, pp.y, rr + 1.6, 0, TAU); g.stroke(); g.restore(); }
-  if(!L3.atoms.length && !LAB.on){
-    /* an empty box says what to do, rather than sitting blank */
+  if(!L3.atoms.length && !LAB.on && !L3.gear.length && !eqRound()){
+    /* an empty box says what to do, rather than sitting blank; with equipment or the beaker in it there is no room for that */
     const cx = W3/2 - (L3.shiftX||0) + L3.mag.x, cy = H3/2 - (L3.shiftY||0) + L3.mag.y, tt = performance.now()/1000;
     g.save(); g.strokeStyle = 'rgba(47,91,234,.22)'; g.lineWidth = 1.2; g.setLineDash([3, 6]); g.lineDashOffset = -tt*8;
     [30, 50].forEach(r=>{ g.beginPath(); g.ellipse(cx, cy-40, r, r*0.42, -0.35, 0, TAU); g.stroke(); g.beginPath(); g.ellipse(cx, cy-40, r, r*0.42, 0.9, 0, TAU); g.stroke(); });
     g.setLineDash([]); g.fillStyle = 'rgba(47,91,234,.14)'; g.beginPath(); g.arc(cx, cy-40, 12, 0, TAU); g.fill();
-    g.textAlign = 'center'; g.fillStyle = 'rgba(71,76,84,.85)'; g.font = '500 15px Archivo, system-ui, sans-serif'; g.fillText('An empty box', cx, cy+30);
-    g.fillStyle = 'rgba(138,144,152,.95)'; g.font = '12.5px Archivo, system-ui, sans-serif';
+    g.textAlign = 'center'; g.fillStyle = 'rgba(71,76,84,.85)'; g.font = '500 17px Spectral, Georgia, serif'; g.fillText('An empty box', cx, cy+30);
+    g.fillStyle = 'rgba(138,144,152,.95)'; g.font = '14px Spectral, Georgia, serif';
     if(typeof CRS !== 'undefined' && CRS.on){ g.fillText('Add atoms with the buttons in the course panel,', cx, cy+52); g.fillText('or follow the step there.', cx, cy+70); }
     else if(typeof ANA !== 'undefined' && ANA.on){ g.fillText('Add a compound in the panel on the right,', cx, cy+52); g.fillText('or pick one of the examples there.', cx, cy+70); }
     else if(typeof LEARN !== 'undefined' && LEARN.on){ g.fillText('Pick a topic to watch it here.', cx, cy+52); }
     else if(isPhone() && !PH.build) g.fillText('Pick an experiment below, or tap Build.', cx, cy+52);
-    else { g.fillText('Click an element in the table, type a name like caffeine into Build,', cx, cy+52); g.fillText('or pick a reaction on the left.', cx, cy+70); }
+    else { g.fillText('Click an element in the table,', cx, cy+54); g.fillText('type a name like caffeine into Build,', cx, cy+74); g.fillText('or pick a reaction on the left.', cx, cy+94); }
     g.restore();
   }
   if(tank){ g.save(); g.globalAlpha = 1; labTank(g, P3, B, 1, tank); g.restore(); } scn('front'); eqFront(g, P3, B);
@@ -32703,8 +32705,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 296;
+const VERSION = 297;
 const CHANGELOG = [
+  [297, 'The empty box hint goes away once there is equipment or a beaker on the bench, the Box and Round beaker switch has more room, and on a narrower window the toolbar no longer slides under the bin button.'],
   [296, 'Equipment works by hand on the bench. Pull the divider up or down, or slide it along by its edge. Click the drain to turn its tap, the fume hood or the lamp to switch it on, and the power supply to switch the electrodes; drag the supply to change the voltage. Click the pipette bulb to squeeze out one drop, click its glass to start or pause, drag it to move it. The box no longer changes size during a lab when something is taken out, and adding equipment no longer zooms the view.'],
   [295, 'Equipment now does its job in the ready-made mixes. In the copper cycle the fume hood takes the NO₂ and the drain runs the solution away at the end; other routes use the divider, the pipette and the drain. Letting a gas off or pouring off a solution in any mix is done by the hood or the drain, and you see it go. The divider slides up and down by its handle, with a new drain, hood, lamp, pipette and beaker. Stirring has three strengths: lightly, stirring and vigorously. It stops when the divider is right down, as the stirrer bar would hit it. Either side panel can be hidden. Boiling water now rises.'],
   [294, 'Electrodes curve to fit the round beaker and hook over its rim. Only one thing sits on top at a time: adding the fume hood, pipette or lamp takes the other one away. The right panel has room: every tab fits, the chart caption is no longer cut off, and the measurements are easier to read. On phones the view leaves room for equipment above the box.'],
@@ -33619,6 +33622,12 @@ function eqFront(g, P3, B){
 }
 function m3Hull(P){ const p = P.slice().sort((a, b)=>a.x - b.x || a.y - b.y), c = (o, a, b)=>(a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), h = s => { const r = []; for(const q of s){ while(r.length > 1 && c(r[r.length-2], r[r.length-1], q) <= 0) r.pop(); r.push(q); } r.pop(); return r; }; return h(p).concat(h(p.reverse())); }
 const eqTint = n => { n = String(n).toLowerCase(); return /copper/.test(n) ? [38, 132, 214] : /permanganate/.test(n) ? [140, 30, 130] : /dichromate/.test(n) ? [240, 130, 20] : /nickel/.test(n) ? [60, 170, 100] : /cobalt/.test(n) ? [224, 92, 130] : /iron\(iii\)|ferric/.test(n) ? [214, 146, 48] : /bromine/.test(n) ? [170, 60, 20] : /iodine/.test(n) ? [110, 50, 120] : [122, 182, 236]; };
+
+/* the bench bar on a narrow window: closer buttons first, then no water button, then no speed slider, so nothing slides under the bin */
+function barFit(){ const b = el('l3bar'); if(!b || isPhone() || !b.clientWidth) return; b.classList.remove('tight', 'tight2', 'tight3'); const over = () => { const k = [...b.children].filter(x=>x.offsetWidth && getComputedStyle(x).position !== 'absolute').pop(); return k && k.getBoundingClientRect().right > b.getBoundingClientRect().right - parseFloat(getComputedStyle(b).paddingRight) + 1; };
+  ['tight', 'tight2', 'tight3'].forEach(c=>{ if(over()) b.classList.add(c); }); }
+l3Build = (f => function(){ const r = f.apply(this, arguments); try{ barFit(); }catch(e){} return r; })(l3Build);
+if(typeof ResizeObserver === 'function') setTimeout(()=>{ const b = el('l3bar'); if(b && b.parentNode) new ResizeObserver(()=>barFit()).observe(b.parentNode); }, 0);
 
 /* ============================== loop & boot ============================== */
 let last=performance.now(), timeScale=1, lastChart=0;
