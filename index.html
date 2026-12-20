@@ -18394,7 +18394,7 @@ NLAB.flame = {name:'Flame tests', aim:'To name a metal from the colour it gives 
   draw(g, W, H){ const F = LAB.fl, k = F.on||0, my = F.st === 'myst'; ftStrip(g, 0, 0, W, H, F.sym, k, my); },
   bare:() => LAB.fl.st !== 'done',
   data(){ const F = LAB.fl, r = Object.keys(F.seen); return r.length ? {h:['Metal', 'Colour', 'Strongest line / nm'], r:r.map(k=>[ftName(k), FLAME_EMIT[k].word, Math.round(FLAME_EMIT[k].lines.slice().sort((a, b)=>b[1] - a[1])[0][0])])} : null; },
-  scene:{ calm:1, view:{k:6.4, y:0.22}, back(g, P3, B, W, H){ const F = LAB.fl; if(!F) return; F.dark += ((F.lit > 0.1 ? 1 : 0.35) - F.dark)*0.05; const c = P3({x:0, y:0, z:0}), R = Math.hypot(W, H)*0.75, G = g.createRadialGradient(c.x, c.y, 20, c.x, c.y, R), a = 0.94*F.dark; G.addColorStop(0, 'rgba(44,40,78,'+a+')'); G.addColorStop(0.45, 'rgba(24,24,54,'+a+')'); G.addColorStop(1, 'rgba(12,13,32,'+a+')'); g.fillStyle = G; g.fillRect(0, 0, W, H); },
+  scene:{dark:1,  calm:1, view:{k:6.4, y:0.22}, back(g, P3, B, W, H){ const F = LAB.fl; if(!F) return; F.dark += ((F.lit > 0.1 ? 1 : 0.35) - F.dark)*0.05; const c = P3({x:0, y:0, z:0}), R = Math.hypot(W, H)*0.75, G = g.createRadialGradient(c.x, c.y, 20, c.x, c.y, R), a = 0.94*F.dark; G.addColorStop(0, 'rgba(44,40,78,'+a+')'); G.addColorStop(0.45, 'rgba(24,24,54,'+a+')'); G.addColorStop(1, 'rgba(12,13,32,'+a+')'); g.fillStyle = G; g.fillRect(0, 0, W, H); },
     mid(g, P3, B, W, H){ const F = LAB.fl; if(!F) return; ftBox(g, P3, B, F.dark); ftFlame(g, P3, B, F); },
     front(g, P3, B, W, H){ const F = LAB.fl; if(F) ftWaves(g, P3, F); } },
   real:{ok:'The colours and lines are the measured ones for each element.', no:'A real flame has countless more atoms, and each one gives out light millions of times a second.'}};
@@ -18412,8 +18412,10 @@ function ftFlame(g, P3, B, F){
   const blue = [70, 110, 255], mx = u => blue.map((v, i)=>v + (tc[i] - v)*u*on);
   /* light thrown round the room */
   { const c = P3({x:0, y:0, z:0}), r = h*1.15, gl = g.createRadialGradient(c.x, c.y, 0, c.x, c.y, r), q = mx(1).map(Math.round).join(','); gl.addColorStop(0, 'rgba('+q+','+(0.16 + 0.3*on)*k+')'); gl.addColorStop(0.5, 'rgba('+q+','+(0.05 + 0.12*on)*k+')'); gl.addColorStop(1, 'rgba('+q+',0)'); g.fillStyle = gl; g.beginPath(); g.arc(c.x, c.y, r, 0, TAU); g.fill(); }
-  for(let i=0;i<7;i++){ const u = i/6; tongue(w*(1.22 - 0.72*u), h*(1.06 - 0.44*u + 0.12*on), mx(1 - 0.3*u).map(v=>v + (255 - v)*0.3*u*u), (0.055 + 0.075*on + 0.05*u)*k, 1 + i*0.35, (26 - 16*u)*s*6); }
-  tongue(w*0.36, h*0.32, [110, 180, 255], 0.32*k, 2, 4*s*6); tongue(w*0.26, h*0.22, [170, 220, 255], 0.35*k, 2, 3*s*6);
+  { const Q = 2, cw = Math.ceil(w*5/Q) + 4, ch = Math.ceil(h*1.35/Q) + 4, c = ftFlame.c || (ftFlame.c = document.createElement('canvas')); if(c.width !== cw || c.height !== ch){ c.width = cw; c.height = ch; } const main = g, o = c.getContext('2d'), ox = b.x - cw*Q/2, oy = b.y - ch*Q + 2*Q; o.setTransform(1, 0, 0, 1, 0, 0); o.clearRect(0, 0, cw, ch); o.setTransform(1/Q, 0, 0, 1/Q, -ox/Q, -oy/Q); o.globalCompositeOperation = 'lighter'; g = o;
+    for(let i=0;i<16;i++){ const u = i/15; tongue(w*(1.1 - 0.72*u), h*(1.08 - 0.5*u + 0.12*on), mx(1 - 0.3*u).map(v=>v + (255 - v)*0.36*u*u), (0.04 + 0.03*on + 0.022*u)*k, 1 + i*0.04, (26 - 16*u)*s*6); }
+    for(let i=0;i<5;i++) tongue(w*(0.4 - 0.04*i), h*(0.34 - 0.035*i), [120 + 16*i, 188 + 10*i, 255], 0.15*k, 2, 4*s*6);
+    g = main; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(c, ox, oy, cw*Q, ch*Q); }
   /* sparks carried up */
   for(let i=0;i<16;i++){ const u = (now*(0.22 + 0.11*(i % 4)) + i*0.137) % 1, x = b.x + Math.sin(i*5.3 + now*1.4 + u*4)*w*0.5*(1 - u*0.5), y = b.y - h*u; g.fillStyle = 'rgba('+mx(1).map(v=>Math.round(v + (255 - v)*0.5)).join(',')+','+(0.65*(1 - u)*k*(0.3 + 0.7*on)).toFixed(3)+')'; g.beginPath(); g.arc(x, y, 1.1 + (i % 3)*0.5, 0, TAU); g.fill(); }
   g.globalCompositeOperation = 'source-over';
@@ -18486,7 +18488,7 @@ NLAB.eqm = {name:'Equilibrium', aim:'To find what moves an equilibrium, and whic
     const l = pts[pts.length - 1]; if(!l) return; let y1 = G.Y(l[1]), y2 = G.Y(l[2]); if(Math.abs(y1 - y2) < 26){ const m = (y1 + y2)/2, s = y1 < y2 ? 1 : -1; y1 = m - 13*s; y2 = m + 13*s; } g.textAlign = 'left'; g.textBaseline = 'middle'; [['NO\u2082', l[1], y1, '#B0602C'], ['N\u2082O\u2084', l[2], y2, '#5F78AC']].forEach(([n, v, y, col])=>{ g.fillStyle = col; g.font = '600 17px Archivo, system-ui, sans-serif'; g.fillText(Math.round(v), W - 64, y); g.font = '500 11px Archivo, system-ui, sans-serif'; g.fillText(n, W - 40, y + 1); }); },
   bare:() => LAB.eqm.st !== 'free',
   data(){ const E = LAB.eqm, r = Object.entries(E.res); return r.length ? {h:['Change', 'NO\u2082 before', 'NO\u2082 after', 'N\u2082O\u2084 before', 'N\u2082O\u2084 after'], r:r.map(([k, v])=>[EQ_PUSH[k].b, v[0], v[1], Math.round((EQ_N - v[0])/2), Math.round((EQ_N - v[1])/2)])} : null; },
-  scene:{calm:1, view:{k:5.6, y:-0.06}, back(g, P3, B, W, H){ const E = LAB.eqm; if(E) eqGas(g, P3, B, E); }, mid(g, P3, B, W, H){ const E = LAB.eqm; if(E){ eqPlate(g, P3, B, E); eqGlow(g, P3, E); } }, front(g, P3, B, W, H){ const E = LAB.eqm; if(E) eqLid(g, P3, B, E); }},
+  scene:{tank:2, calm:1, view:{k:5.6, y:-0.06}, back(g, P3, B, W, H){ const E = LAB.eqm; if(E) eqGas(g, P3, B, E); }, mid(g, P3, B, W, H){ const E = LAB.eqm; if(E){ eqPlate(g, P3, B, E); eqGlow(g, P3, E); } }, front(g, P3, B, W, H){ const E = LAB.eqm; if(E) eqLid(g, P3, B, E); }},
   real:{ok:'The pairs are held by the real 57 kJ/mol, and how their splitting speeds up with temperature comes from that figure.', no:'The real gas settles in millionths of a second. Here it is slowed down, and the box is far smaller and more crowded than a real one.'}};
 function eqRes(E, P){ const r = E.res[E.way]; return '<h3>'+(E.ok ? P.t : 'Hardly a change this time')+'</h3><p>'+(E.ok ? (E.g2 === P.a ? 'You guessed it. ' : '')+'Brown NO\u2082 went from <b>'+r[0]+'</b> to <b>'+r[1]+'</b>. '+P.why : 'Brown NO\u2082 went from '+r[0]+' to '+r[1]+'. With so few molecules, luck can hide a shift. '+P.why)+'</p>'; }
 /* the outline of a block between two heights, as the eye sees it */
@@ -18507,13 +18509,51 @@ function eqPlate(g, P3, B, E){
     const c = P3({x:0, y:B, z:0}), R = B*1.25*c.s, q = g.createRadialGradient(c.x, c.y, 0, c.x, c.y, R); q.addColorStop(0, 'rgba(255,130,50,'+0.34*hot+')'); q.addColorStop(1, 'rgba(255,130,50,0)'); g.fillStyle = q; g.fillRect(c.x - R, c.y - R, 2*R, 2*R); }
   if(ice > 0.02){ g.save(); g.globalAlpha = ice; g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 1.1; for(let i=0;i<7;i++){ const x = ((i*0.37) % 1.7) - 0.85, z = ((i*0.61) % 1.6) - 0.8, p = K(x, B + 12, z), r = (9 + i*2.4); g.beginPath(); for(let k=0;k<3;k++){ const an = k*Math.PI/3 + i; g.moveTo(p[0] - Math.cos(an)*r, p[1] - Math.sin(an)*r*0.45); g.lineTo(p[0] + Math.cos(an)*r, p[1] + Math.sin(an)*r*0.45); } g.stroke(); } const c = P3({x:0, y:B, z:0}), R = B*1.2*c.s, q = g.createRadialGradient(c.x, c.y, 0, c.x, c.y, R); q.addColorStop(0, 'rgba(190,226,255,.4)'); q.addColorStop(1, 'rgba(190,226,255,0)'); g.fillStyle = q; g.fillRect(c.x - R, c.y - R, 2*R, 2*R); g.restore(); }
 }
+/* ---------- what every lab's drawing is made of ----------
+   a flat tinted disc with a clean edge behind a molecule, to say what it is */
+function labSpot(g, p, R, col, al){ g.globalAlpha = clamp(al, 0, 1); const r = R*0.52; g.beginPath(); g.arc(p.x, p.y, r, 0, TAU); g.fillStyle = 'rgba('+col+',.32)'; g.fill(); g.strokeStyle = 'rgba('+col+',.6)'; g.lineWidth = 1.2; g.stroke(); }
+const labQuad = (P3, w, y) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, z])=>{ const p = P3({x:x*w, y, z:z*w}); return [p.x, p.y, p.z]; });
+/* the shadow the apparatus throws on the bench */
+function labGround(g, P3, B, y){ const H = labQuad(P3, B*1.02, y); g.save(); g.shadowColor = 'rgba(38,48,84,.34)'; g.shadowBlur = 34; g.shadowOffsetY = 12; eqPoly(g, H); g.fillStyle = '#D9DEE8'; g.fill(); g.restore(); }
+/* a ring between two squares: the thickness of a wall seen from above */
+function labRim(g, P3, w0, w1, y, fill, line){ const a = labQuad(P3, w0, y), b = labQuad(P3, w1, y); g.beginPath(); for(const q of [a, b]){ q.forEach((p, i)=>i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); } g.fillStyle = fill; g.fill('evenodd'); g.strokeStyle = line; g.lineWidth = 1.1; g.stroke(); }
+/* a square glass tank. base: 1 thick glass floor, 2 standing on something else */
+const LT_W = 1.035;
+function labTank(g, P3, B, front, base){
+  const w = B*LT_W, T = labQuad(P3, w, -B), F = labQuad(P3, w, B + (base === 1 ? 70 : 6)), mid = T.reduce((t, p)=>t + p[2], 0)/4, lo = Math.min(...T.map(p=>p[0])), hi = Math.max(...T.map(p=>p[0])), L = (a, b, c, k) => { g.strokeStyle = c; g.lineWidth = k; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); };
+  g.lineCap = g.lineJoin = 'round';
+  if(!front){
+    if(base === 1){ eqPoly(g, eqHull(P3, w, B, B + 70)); g.fillStyle = '#C3D0E2'; g.fill(); eqPoly(g, labQuad(P3, w, B)); g.fillStyle = '#E3EBF5'; g.fill(); }
+    eqPoly(g, eqHull(P3, w, -B, B)); g.fillStyle = 'rgba(232,240,250,.6)'; g.fill();
+    for(let i=0;i<4;i++) if(T[i][2] >= mid) L(T[i], F[i], 'rgba(124,146,184,.5)', 2);
+    return;
+  }
+  /* light lying across the two near walls */
+  for(let i=0;i<4;i++){ const j = (i + 1) % 4; if((T[i][2] + T[j][2])/2 >= mid) continue; const at = (u, v) => { const a = T[i], b = T[j], c = F[i], d = F[j], x = a[0] + (b[0] - a[0])*u, y = a[1] + (b[1] - a[1])*u, X = c[0] + (d[0] - c[0])*u, Y = c[1] + (d[1] - c[1])*u; return [x + (X - x)*v, y + (Y - y)*v]; };
+    for(const [u, k] of [[0.07, 0.075], [0.18, 0.025]]){ eqPoly(g, [at(u, 0.06), at(u + k, 0.06), at(u + k, 0.8), at(u, 0.8)]); g.fillStyle = 'rgba(255,255,255,.2)'; g.fill(); } }
+  for(let i=0;i<4;i++) if(T[i][2] < mid || T[i][0] <= lo + 1 || T[i][0] >= hi - 1){ L(T[i], F[i], 'rgba(104,128,170,.6)', 3.2); L(T[i], F[i], 'rgba(255,255,255,.8)', 1.1); }
+  for(let i=0;i<4;i++){ const j = (i + 1) % 4; if((T[i][2] + T[j][2])/2 < mid) L(F[i], F[j], 'rgba(104,128,170,.6)', 2.2); }
+  labRim(g, P3, w*1.035, B*0.985, -B, 'rgba(214,226,242,.85)', 'rgba(104,128,170,.7)');
+}
+/* a body of liquid up to y0: two shades for the two near sides, a rippling top with light on it, and light playing on the floor */
+function labLiquid(g, P3, B, y0, c, a, amp, sp){
+  const t = performance.now()/1000, k = amp || 8, v = sp || 1.6, Y = (x, z) => y0 + k*(Math.sin(t*v + x*4 + z*3) + 0.6*Math.sin(t*v*1.37 - x*3 + z*5)), q = (x, z, y) => { const p = P3({x:x*B, y:y == null ? Y(x, z) : y, z:z*B}); return [p.x, p.y]; };
+  eqPoly(g, eqHull(P3, B, y0, B)); g.fillStyle = 'rgba('+c+','+a+')'; g.fill();
+  const S = [[-1, -1, 1, -1], [1, -1, 1, 1], [1, 1, -1, 1], [-1, 1, -1, -1]], D = S.map(e=>P3({x:(e[0] + e[2])/2*B, y:0, z:(e[1] + e[3])/2*B}).z), m = (D[0] + D[1] + D[2] + D[3])/4;
+  /* the far walls are darker, so the inside reads as deep */
+  S.forEach((e, i)=>{ if(D[i] < m) return; eqPoly(g, [q(e[0], e[1]), q(e[2], e[3]), q(e[2], e[3], B), q(e[0], e[1], B)]); g.fillStyle = 'rgba('+c+','+(i % 2 ? 0.75 : 0.4)*a+')'; g.fill(); });
+  g.save(); eqPoly(g, labQuad(P3, B, B)); g.fillStyle = 'rgba('+c+','+Math.min(0.8, a*1.1)+')'; g.fill(); g.clip(); g.lineJoin = g.lineCap = 'round'; g.strokeStyle = 'rgba(255,255,255,.42)'; g.lineWidth = 2.2; for(let i=0;i<5;i++){ g.beginPath(); for(let j=0;j<=16;j++){ const x = -1 + j/8, z = -0.8 + i*0.4 + 0.13*Math.sin(x*5 + t*0.9 + i*2) + 0.08*Math.sin(x*9 - t*0.7 + i), p = q(x, z, B); j ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); } g.stroke(); } g.restore();
+  const top = []; S.forEach(e=>{ for(let i=0;i<10;i++) top.push(q(e[0] + (e[2] - e[0])*i/10, e[1] + (e[3] - e[1])*i/10)); }); eqPoly(g, top); g.fillStyle = 'rgba(255,255,255,.5)'; g.fill(); g.fillStyle = 'rgba('+c+','+a*0.5+')'; g.fill();
+  g.save(); eqPoly(g, top); g.clip(); g.lineCap = 'round'; g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 2; for(let i=0;i<9;i++){ const x = ((i*0.618 + t*0.02) % 1)*1.8 - 0.9, z = ((i*0.414) % 1)*1.7 - 0.85, l = 0.07 + 0.05*Math.sin(t*1.3 + i*2), A = q(x - l, z), E = q(x + l, z); g.beginPath(); g.moveTo(A[0], A[1]); g.lineTo(E[0], E[1]); g.stroke(); } g.restore();
+  eqPoly(g, top); g.strokeStyle = 'rgba('+c.split(',').map(x=>Math.round(x*0.72)).join(',')+',.8)'; g.lineWidth = 2.6; g.stroke(); g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 1.1; g.stroke();
+}
 const LAB_HALO = {};
 /* a soft round glow that fades to nothing, drawn once for each colour */
 function labHalo(col){ let c = LAB_HALO[col]; if(c) return c; c = LAB_HALO[col] = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), q = g.createRadialGradient(64, 64, 4, 64, 64, 64); q.addColorStop(0, 'rgba('+col+',.85)'); q.addColorStop(0.45, 'rgba('+col+',.4)'); q.addColorStop(1, 'rgba('+col+',0)'); g.fillStyle = q; g.fillRect(0, 0, 128, 128); return c; }
 /* each brown molecule glows brown, each pair pale blue; a ring where two join or a pair splits */
 function eqGlow(g, P3, E){
-  const at = (a, col, R0, al) => { const p = P3(a), R = R0*p.s; g.globalAlpha = al; g.drawImage(labHalo(col), p.x - R, p.y - R, 2*R, 2*R); };
-  for(const id of E.C.ids){ const a = l3Find(id); if(a) at(a, '186,84,24', 330, 0.62); } for(const [i, j] of E.C.pr){ const a = l3Find(i), b = l3Find(j); if(a && b) at({x:(a.x + b.x)/2, y:(a.y + b.y)/2, z:(a.z + b.z)/2}, '128,160,236', 350, 0.55); }
+  const at = (a, col, R0, al) => { const p = P3(a); labSpot(g, p, R0*p.s, col, al); };
+  for(const id of E.C.ids){ const a = l3Find(id); if(a) at(a, '186,84,24', 250, 0.6); } for(const [i, j] of E.C.pr){ const a = l3Find(i), b = l3Find(j); if(a && b) at({x:(a.x + b.x)/2, y:(a.y + b.y)/2, z:(a.z + b.z)/2}, '90,120,220', 330, 0.6); }
   const t = L3.simT||0; for(const [k, id, t0] of (L3.no2ev||[])){ const u = (t - t0)/0.7; if(u < 0 || u > 1) continue; const a = l3Find(id); if(!a) continue; const p = P3(a); g.globalAlpha = (1 - u)*0.8; g.strokeStyle = k ? '#6E86B8' : '#C56A2C'; g.lineWidth = 2.6*(1 - u) + 0.6; g.beginPath(); g.arc(p.x, p.y, (k ? 330 - 190*u : 120 + 260*u)*p.s, 0, TAU); g.stroke(); } g.globalAlpha = 1;
 }
 /* the piston: a steel plate that slides in the box, its rod, and the glass round it */
@@ -18580,28 +18620,23 @@ NLAB.myst = {name:'Mystery substance', aim:'To identify an unknown salt from its
   draw(g, W, H){ const B = LAB.mb, cv = el('lbChart'); if(B.run === 'flame' && LAB.fl){ ftStrip(g, 0, 0, W, H, LAB.fl.sym, LAB.fl.on||0, 1); return; } if(B.S && cv){ B.S.things.forEach(t=>{ if(t.k === 'g:CO2|0') t.fz = Math.max(t.fz||0, 1.6); }); beakerDraw(cv, B.S); } },
   bare:() => !LAB.my.ok,
   data(){ const M = LAB.my, t = M.t.filter(k=>M.res && M.res[k]); return t.length ? {h:['Test on sample '+M.r, 'What happened'], r:t.map(k=>[MB_T[k][0], M.res[k].r]).concat(M.ok ? [['Identified as', MYS[myIdx(M)][0]+(M.no.length ? ' (after '+M.no.length+' wrong)' : ' (first try)')]] : [])} : null; },
-  scene:{hush:1, get calm(){ return LAB.mb && LAB.mb.run === 'flame' && !!LAB.fl; }, get view(){ return LAB.mb && LAB.mb.run === 'flame' && LAB.fl ? NLAB.flame.scene.view : {k:window.innerWidth < 760 ? 6 : 5.4, y:window.innerWidth < 760 ? -0.14 : -0.02}; },
+  scene:{get tank(){ return LAB.fl ? 0 : 1; }, get dark(){ return !!LAB.fl; }, hush:1, get calm(){ return LAB.mb && LAB.mb.run === 'flame' && !!LAB.fl; }, get view(){ return LAB.mb && LAB.mb.run === 'flame' && LAB.fl ? NLAB.flame.scene.view : {k:window.innerWidth < 760 ? 6 : 5.4, y:window.innerWidth < 760 ? -0.14 : -0.02}; },
     back(g, P3, B, W, H){ if(LAB.fl) NLAB.flame.scene.back(g, P3, B, W, H); else mbWater(g, P3, B); }, mid(g, P3, B, W, H){ if(LAB.fl) NLAB.flame.scene.mid(g, P3, B, W, H); else mbGlow(g, P3, B); }, front(g, P3, B, W, H){ if(LAB.fl) NLAB.flame.scene.front(g, P3, B, W, H); else mbDropper(g, P3, B); }},
   real:{ok:'Each result comes from the ions in the box: which solids form, their colours, and which sample fizzes.', no:'A real sample has countless ions, and you would use a fresh portion for each test, as here. The flame is shown with the metal as its chloride.'}};
 const MB_KEY = '<b>Flame.</b> Li\u207a crimson, Na\u207a yellow, K\u207a lilac, Ca\u00b2\u207a orange-red, Sr\u00b2\u207a scarlet, Ba\u00b2\u207a apple green, Cu\u00b2\u207a blue-green.<br><b>Sodium hydroxide.</b> Cu\u00b2\u207a blue solid, Fe\u00b2\u207a green, Fe\u00b3\u207a brown, Mg\u00b2\u207a and Ca\u00b2\u207a white.<br><b>Acid.</b> CO\u2083\u00b2\u207b fizzes. Do this one before the next two.<br><b>Silver nitrate.</b> Cl\u207b white, Br\u207b cream, I\u207b pale yellow.<br><b>Barium chloride.</b> SO\u2084\u00b2\u207b white. (A carbonate gives a solid with both of these too, if there is no acid.)';
 function mbDone(r){ const B = LAB.mb, M = LAB.my; M.res[B.run] = r; B.st = 'seen'; sfx('turn'); labRender(); }
 /* the colour of the solution, from its coloured ions */
 function mbCol(){ const S = LAB.mb && LAB.mb.S, io = S && S.ions && S.ions.size ? [...S.ions][0] : null, c = io && BK_ION[io[0]] ? BK_ION[io[0]][0] : [196,220,246]; const D = LAB.mb.col || (LAB.mb.col = c.slice()); for(let i=0;i<3;i++) D[i] += (c[i] - D[i])*0.04; return {c:D.map(Math.round).join(','), a:io ? 0.36 : 0.22}; }
-function mbWater(g, P3, B, col){
-  const {c, a} = col || mbCol(), now = performance.now()/1000, y0 = -B*0.96, H = eqHull(P3, B, y0, B), t = P3({x:0, y:y0, z:0}), b = P3({x:0, y:B, z:0}), G = g.createLinearGradient(0, t.y, 0, b.y); G.addColorStop(0, 'rgba('+c+','+a*0.55+')'); G.addColorStop(1, 'rgba('+c+','+Math.min(0.75, a*1.5)+')'); eqPoly(g, H); g.fillStyle = G; g.fill();
-  /* light moving on the surface */
-  const q = (x, z) => { const p = P3({x:x*B, y:y0 + 9*Math.sin(now*1.6 + x*4 + z*3), z:z*B}); return [p.x, p.y]; }, top = []; for(let i=0;i<=10;i++) top.push(q(-1 + i/5, -1)); for(let i=1;i<=10;i++) top.push(q(1, -1 + i/5)); for(let i=1;i<=10;i++) top.push(q(1 - i/5, 1)); for(let i=1;i<10;i++) top.push(q(-1, 1 - i/5)); eqPoly(g, top); g.fillStyle = 'rgba(255,255,255,.28)'; g.fill(); g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 1.2; g.stroke();
-}
-/* what is unknown glows violet; a solid glows in its own colour; bubbles of gas rise */
+function mbWater(g, P3, B, col){ const {c, a} = col || mbCol(); labLiquid(g, P3, B, -B*0.9, c, Math.min(0.6, a*1.15)); }
 function mbGlow(g, P3, B){
-  const S = LAB.mb.S, at = (a, col, R0, al) => { const p = P3(a), R = R0*p.s; g.globalAlpha = al; g.drawImage(labHalo(col), p.x - R, p.y - R, 2*R, 2*R); }, pulse = 0.4 + 0.12*Math.sin(performance.now()/420);
+  const S = LAB.mb.S, at = (a, col, R0, al) => { const p = P3(a); labSpot(g, p, R0*p.s, col, al); }, pulse = 0.4 + 0.12*Math.sin(performance.now()/420);
   if(L3.mask) for(const a of L3.atoms) if(a.unk === 1 || a.unk === 3) at(a, '138,116,226', 250, pulse);
   if(S) for(const t of S.things){ const solid = t.slot === 'solid'; if(!solid && t.slot !== 'gas') continue; const col = solid ? ((m => Array.isArray(m) ? m : [1, 3, 5].map(i=>parseInt(m.slice(i, i + 2), 16)))(t.col || '#FFFFFF')).join(',') : null; for(const id of t.ids){ const a = l3Find(id); if(!a || EL[a.e].sym === 'H' || EL[a.e].sym === 'O' && !solid) continue; if(solid) { at(a, col, 300, 0.5); at(a, col, 190, 0.8); } else { const p = P3(a), R = 260*p.s; g.globalAlpha = 0.85; g.fillStyle = 'rgba(255,255,255,.35)'; g.strokeStyle = 'rgba(120,150,210,.75)'; g.lineWidth = 1.5; g.beginPath(); g.arc(p.x, p.y, R, 0, TAU); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.arc(p.x - R*0.4, p.y - R*0.45, R*0.15, 0, TAU); g.fill(); } } }
   g.globalAlpha = 1;
 }
 /* a glass dropper over the box while a reagent goes in, and a ring where each ion lands */
 function mbDropper(g, P3, B, M0, T0){
-  const M = M0 || LAB.mb, now = performance.now(), T = T0 || MB_T[M.run]; if(!T) return; const on = M.st === 'run' && (M.wait > 0 || (L3.simT||0) - (M.poured||0) < 2.6); M.dr = (M.dr||0) + ((on ? 1 : 0) - (M.dr||0))*0.09;
+  const M = M0 || LAB.mb, now = performance.now(), T = T0 || MB_T[M.run]; if(!T) return; const on = M.keep || M.st === 'run' && (M.wait > 0 || (L3.simT||0) - (M.poured||0) < 2.6); M.dr = (M.dr||0) + ((on ? 1 : 0) - (M.dr||0))*0.09;
   if(M.dr > 0.02){ const p = P3({x:0, y:-B, z:0}), s = B*0.9*p.s, w = s*0.2, y = p.y - s*0.1 - (1 - M.dr)*s*0.7; g.save(); g.globalAlpha = M.dr; const G = g.createLinearGradient(p.x - w, 0, p.x + w, 0); G.addColorStop(0, 'rgba(255,255,255,.85)'); G.addColorStop(0.5, 'rgba(225,234,250,.45)'); G.addColorStop(1, 'rgba(170,186,220,.7)');
     g.beginPath(); g.moveTo(p.x - w*0.16, y); g.lineTo(p.x - w*0.5, y - s*0.28); g.lineTo(p.x - w*0.5, y - s*0.72); g.lineTo(p.x + w*0.5, y - s*0.72); g.lineTo(p.x + w*0.5, y - s*0.28); g.lineTo(p.x + w*0.16, y); g.closePath(); g.fillStyle = G; g.fill(); g.save(); g.clip(); g.fillStyle = T[2]; g.globalAlpha = M.dr*0.7; const f = M.wait > 0 ? 0.58 : 0.58*Math.max(0, 1 - ((L3.simT||0) - M.poured)/2); g.fillRect(p.x - w, y - s*f, 2*w, s*f); g.restore(); g.strokeStyle = 'rgba(96,110,150,.8)'; g.lineWidth = 1.4; g.stroke();
     g.fillStyle = '#7C6BD0'; g.beginPath(); g.roundRect(p.x - w*0.62, y - s*1.02, w*1.24, s*0.31, w*0.5); g.fill(); g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.roundRect(p.x - w*0.42, y - s*0.97, w*0.22, s*0.2, w*0.1); g.fill();
@@ -18679,6 +18714,7 @@ function dsStop(){ const D = LAB.ds; if(D.st !== 'run') return; D.C = dsCount();
 function dsTube(g, P3, pts, w, col, cap){ const q = pts.map(p=>P3({x:p[0], y:p[1], z:0})); g.strokeStyle = col; g.lineWidth = w*q[0].s; g.lineCap = cap || 'butt'; g.lineJoin = 'round'; g.beginPath(); q.forEach((p, i)=>i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.stroke(); }
 function dsMidScene(g, P3, B, W, H){
   const D = LAB.ds, now = performance.now()/1000, f = P3(DS_F), R = DS_F.R*f.s, Y = y => P3({x:DS_F.x, y, z:0}).y;
+  eqPlate(g, P3, B, {heat:0}); { const a = P3({x:DS_F.x, y:B + 12, z:0}), w = R*0.5; g.fillStyle = '#3A4058'; g.beginPath(); g.moveTo(f.x - w*0.7, f.y + R); g.lineTo(f.x + w*0.7, f.y + R); g.lineTo(a.x + w, a.y); g.ellipse(a.x, a.y, w, w*0.22, 0, 0, Math.PI); g.closePath(); g.fill(); }
   /* heating mantle: a cup that glows */
   const cup = (r, y0) => { g.beginPath(); g.arc(f.x, f.y, r, 0.16*Math.PI, 0.84*Math.PI); g.closePath(); };
   if(D.glow > 0.02){ const q = g.createRadialGradient(f.x, f.y + R*0.75, R*0.1, f.x, f.y + R*0.75, R*1.25); q.addColorStop(0, 'rgba(255,140,60,'+0.55*D.glow+')'); q.addColorStop(1, 'rgba(255,140,60,0)'); g.fillStyle = q; g.fillRect(f.x - 2*R, f.y - R, 4*R, 3.2*R); }
@@ -18702,7 +18738,7 @@ function dsMidScene(g, P3, B, W, H){
   if(D.col) for(let i=0;i<30;i++){ const a = P3({x:DS_F.x + [-68, 0, 68][i % 3] + (Math.floor(i/3) % 2 ? 24 : -8), y:-180 - Math.floor(i/3)*56, z:0}), r = 33*a.s, c = g.createRadialGradient(a.x - r*0.35, a.y - r*0.4, 0, a.x, a.y, r); c.addColorStop(0, 'rgba(255,255,255,.95)'); c.addColorStop(0.6, hot ? 'rgba(236,214,206,.75)' : 'rgba(196,214,244,.75)'); c.addColorStop(1, 'rgba(112,136,190,.75)'); g.fillStyle = c; g.beginPath(); g.arc(a.x, a.y, r, 0, TAU); g.fill(); }
   dsBeaker(g, P3, D, 0);
   /* who is who: a warm glow on ethanol, a cool one on water */
-  for(const u of mixUnits()){ const e = u.some(a=>EL[a.e].sym === 'C'), p = P3(dsMid(u)), r = (e ? 250 : 165)*p.s; g.globalAlpha = e ? 0.85 : 0.4; g.drawImage(labHalo(e ? DS_COL.e : DS_COL.w), p.x - r, p.y - r, 2*r, 2*r); } g.globalAlpha = 1;
+  for(const u of mixUnits()){ const e = u.some(a=>EL[a.e].sym === 'C'), p = P3(dsMid(u)), r = (e ? 250 : 165)*p.s; labSpot(g, p, r, e ? DS_COL.e : DS_COL.w, e ? 0.85 : 0.6); } g.globalAlpha = 1;
 }
 function dsBeaker(g, P3, D, fr){
   const R = DS_R, e = y => { const c = P3({x:R.x, y, z:0}), w = P3({x:R.x + R.R*Math.cos(L3.yaw), y, z:R.R*-Math.sin(L3.yaw)}); return {x:c.x, y:c.y, r:R.R*c.s, k:Math.max(0.05, Math.abs(Math.sin(L3.pitch)))*R.R*c.s}; }, t = e(R.y0), b = e(R.y1);
@@ -18767,7 +18803,7 @@ NLAB.chrom = {name:'Chromatography', aim:'To find which dyes are in a food colou
     g.font = '10px "IBM Plex Mono", monospace'; g.textAlign = 'right'; g.textBaseline = 'middle'; g.fillStyle = '#5B626B'; g.strokeStyle = '#9BA1AE'; for(let i=0;i<=8;i++){ const y = Y(i/CH_CM); g.beginPath(); g.moveTo(x0 - 4, y); g.lineTo(x0 - (i % 2 ? 9 : 13), y); g.stroke(); if(i % 2 === 0) g.fillText(i ? i : '0 cm', x0 - 16, y); } },
   data(){ const C = LAB.ch; return C.st === 'res' ? {h:['Dye', 'Distance moved / cm', 'Water moved / cm', 'Rf'], r:C.ds.map(d=>[C.x && d !== 'blue' && !C.done ? 'Unknown red' : CH_D[d].n, (chRf(C, d)*C.f*CH_CM).toFixed(1), (C.f*CH_CM).toFixed(1), chRf(C, d).toFixed(2)])} : null; },
   bare:() => !(LAB.ch && (LAB.ch.x || LAB.ch.st === 'res')),
-  scene:{hush:1, calm:1, get view(){ return window.innerWidth < 760 ? {k:4.5, y:-0.02} : {k:4.1, y:0}; }, back:chBack, mid:chMid, front:chFront},
+  scene:{tank:1, hush:1, calm:1, get view(){ return window.innerWidth < 760 ? {k:4.5, y:-0.02} : {k:4.1, y:0}; }, back:chBack, mid:chMid, front:chFront},
   real:{ok:'These are the real dye molecules, and the rule is the real one: a dye that spends more of its time in the water goes further. The Rf is measured from where the molecules stopped.', no:'Each dye is given a typical share of time loose in the water, rather than working it out from its shape. Real values change with the paper and the liquid. A real spot holds countless molecules, the water slows as it climbs, and the sodium ions that go with the dyes are left out. Carbon atoms are tinted in each dye\u2019s colour so you can follow it; single atoms have no such colour.'}};
 const chMsg = C => C.f < 350 ? 'The water is climbing the paper. The spot sits above the water, so it does not wash away.' : C.f < 1250 ? 'Each dye catches on the paper, lets go, and is carried on. A ring shows every catch.' : 'The colours are apart. Take the paper out before the water reaches the top.';
 function chOut(){ const C = LAB.ch; if(C.st !== 'run') return; C.st = 'res'; C.ds.forEach(d=>{ C.ans[d] = +chRf(C, d).toFixed(2); }); sfx('turn'); labRender(); }
@@ -18791,8 +18827,8 @@ function chMid(g, P3, B){
   const C = LAB.ch; for(let i=0;i<8;i++){ const x = -1400 + i*400, z = 640 - (i % 3)*90, n = 12, pts = []; for(let j=0;j<=n;j++) pts.push(P3({x:x + 70*Math.sin(j*0.8 + i*2), y:-B*0.95 + j*(B*1.9/n), z})); g.lineCap = 'round'; g.lineJoin = 'round'; const s = pts[6].s;
     for(const [w, c] of [[64, 'rgba(178,156,108,.34)'], [44, 'rgba(250,243,224,.9)']]){ g.strokeStyle = c; g.lineWidth = w*s; g.beginPath(); pts.forEach((p, j)=>j ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.stroke(); }
     for(let j=0;j<n;j++) for(const u of [0.25, 0.75]){ const X = pts[j].x + (pts[j+1].x - pts[j].x)*u, Y = pts[j].y + (pts[j+1].y - pts[j].y)*u, r = 48*s; g.beginPath(); for(let k=0;k<6;k++) g.lineTo(X + r*Math.cos(k*TAU/6 + Math.PI/6), Y + r*Math.sin(k*TAU/6 + Math.PI/6)); g.closePath(); g.fillStyle = 'rgba(250,240,214,.95)'; g.fill(); g.strokeStyle = 'rgba(184,158,104,.6)'; g.lineWidth = 1.1; g.stroke(); } }
-  const now = performance.now(); for(const M of C.mol){ if(!M.c) continue; const p = P3(M.c), R = 900*p.s; g.globalAlpha = M.on ? 0.8 : 0.5; g.save(); g.translate(p.x, p.y); g.scale(1, 0.5); g.drawImage(labHalo(CH_D[M.d].c), -R, -R, 2*R, 2*R); g.restore(); if(M.on){ g.strokeStyle = 'rgba('+CH_D[M.d].c+',.5)'; g.lineWidth = 2; g.lineCap = 'round'; for(const k of [-0.5, 0, 0.5]){ const x = p.x + k*R*0.8; g.globalAlpha = 0.6; g.beginPath(); g.moveTo(x, p.y + R*0.28); g.lineTo(x, p.y + R*(0.5 - Math.abs(k)*0.2)); g.stroke(); } } }
-  for(const M of C.wat){ const p = P3(dsMid(M.at)), R = 170*p.s; g.globalAlpha = 0.55; g.drawImage(labHalo('84,146,236'), p.x - R, p.y - R, 2*R, 2*R); } g.globalAlpha = 1;
+  const now = performance.now(); for(const M of C.mol){ if(!M.c) continue; const p = P3(M.c), R = 620*p.s; g.globalAlpha = M.on ? 0.5 : 0.3; g.save(); g.translate(p.x, p.y); g.scale(1, 0.5); g.drawImage(labHalo(CH_D[M.d].c), -R, -R, 2*R, 2*R); g.restore(); if(M.on){ g.strokeStyle = 'rgba('+CH_D[M.d].c+',.5)'; g.lineWidth = 2; g.lineCap = 'round'; for(const k of [-0.5, 0, 0.5]){ const x = p.x + k*R*0.8; g.globalAlpha = 0.6; g.beginPath(); g.moveTo(x, p.y + R*0.28); g.lineTo(x, p.y + R*(0.5 - Math.abs(k)*0.2)); g.stroke(); } } }
+  for(const M of C.wat){ const p = P3(dsMid(M.at)), R = 170*p.s; labSpot(g, p, R, '40,120,230', 0.6); } g.globalAlpha = 1;
 }
 function chFront(g, P3, B){
   const C = LAB.ch, now = performance.now(); for(const M of C.mol){ const u = (now - M.hit)/650; if(!M.c || !M.hit || u > 1) continue; const p = P3(M.c); g.strokeStyle = 'rgba('+CH_D[M.d].c+','+(1 - u)*0.9+')'; g.lineWidth = 2.6*(1 - u) + 0.4; g.beginPath(); g.ellipse(p.x, p.y, (300 + 620*u)*p.s, (150 + 330*u)*p.s, 0, 0, TAU); g.stroke(); }
@@ -18841,13 +18877,13 @@ NLAB.titr = {name:'Titration', aim:'To find how much acid is in a flask by addin
     const p = nlPlot(g, x, y, w, h, {x0:0, x1:xm, y0:0, y1:14, xl:'drops of alkali', yl:'pH'}, [{col:'#4B57C8', w:2.4, pts:LAB.trace}]); g.fillStyle = '#B02A74'; g.font = '600 10px var(--font-ui), sans-serif'; g.textAlign = 'right'; g.textBaseline = 'top'; g.fillText('pink above 8.2', x + w - 4, y + 3); for(const [a, b] of LAB.trace){ g.fillStyle = b >= 8.2 ? 'rgb('+TI_PINK+')' : '#4B57C8'; g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.beginPath(); g.arc(p.X(a), p.Y(b), 4.5, 0, TAU); g.fill(); g.stroke(); } },
   data(){ return LAB.drops ? {h:['Drops of NaOH', 'pH'], r:LAB.trace.map(p=>[p[0], +p[1].toFixed(1)])} : null; },
   bare:() => !(LAB.ti && (LAB.ti.x || LAB.ti.st === 'done')),
-  scene:{hush:1, get view(){ return window.innerWidth < 760 ? {k:6, y:-0.14} : {k:5.4, y:-0.02}; },
+  scene:{tank:1, hush:1, get view(){ return window.innerWidth < 760 ? {k:6.8, y:-0.3} : {k:5.4, y:-0.02}; },
     back(g, P3, B){ const p = LAB.ti.pink, m = (a, b) => Math.round(a + (b - a)*p); mbWater(g, P3, B, {c:[m(196, TI_PINK[0]), m(220, TI_PINK[1]), m(246, TI_PINK[2])].join(','), a:0.22 + 0.2*p}); }, mid:tiMid,
-    front(g, P3, B){ const T = LAB.ti; T.wait = T.busy ? 0 : 1; mbDropper(g, P3, B, T, ['', '', '#7C6BD0']); }},
+    front(g, P3, B){ const T = LAB.ti; T.keep = 1; T.wait = T.busy ? 0 : 1; mbDropper(g, P3, B, T, ['', '', '#7C6BD0']); }},
   real:{ok:'Each OH\u207b really takes a proton from an H\u2083O\u207a when the two meet, one for one, and the pH is worked out from what is left.', no:'Six H\u2083O\u207a stand for a 0.1 mol/L acid, so the curve moves in big steps. A real one is smooth, with a sharper jump. The two ions are helped towards each other, which stands in for the way protons pass along a chain of water molecules.'}};
 const tiMsg = T => T.busy ? (T.oh && T.oh.length && T.h3 && T.h3.length ? 'The OH\u207b is looking for an H\u2083O\u207a.' : 'They met, and made water.') : LAB.drops ? (T.x ? 'Keep going until the water turns pink, then stop.' : 'Still clear. Add another.') : T.x ? 'The same box, with a different amount of acid. Add drops until it turns pink.' : 'The indicator in the water is clear in acid, and pink in alkali.';
 function tiMid(g, P3, B){
-  const T = LAB.ti, now = performance.now(), at = (a, col, R0, al) => { const p = P3(a), R = R0*p.s; g.globalAlpha = al; g.drawImage(labHalo(col), p.x - R, p.y - R, 2*R, 2*R); }, pu = 0.75 + 0.12*Math.sin(now/300);
+  const T = LAB.ti, now = performance.now(), at = (a, col, R0, al) => { const p = P3(a); labSpot(g, p, R0*p.s, col, al); }, pu = 0.75 + 0.12*Math.sin(now/300);
   if(!T.x || T.st === 'done') for(const id of T.h3||[]){ const a = l3Find(id); if(a) at(a, '236,84,72', 270, pu); } for(const id of T.oh||[]){ const a = l3Find(id); if(a) at(a, '108,96,230', 300, pu + 0.1); }
   for(const b of T.bang){ const a = l3Find(b.id), u = (now - b.t)/1300; if(!a) continue; at(a, '255,226,130', 260 + 420*u, 1 - u); const p = P3(a); g.globalAlpha = 1 - u; g.strokeStyle = '#E8A92C'; g.lineWidth = 3*(1 - u) + 0.5; g.beginPath(); g.arc(p.x, p.y, (110 + 380*u)*p.s, 0, TAU); g.stroke(); } g.globalAlpha = 1;
 }
@@ -18892,13 +18928,13 @@ NLAB.gas = {name:'Gas laws', aim:'To find how the pressure of a gas depends on i
     const p = nlPlot(g, 38, 8, W - 50, H - 30, {x0:0, x1, y0:0, y1:ym, xl:'volume / nm\u00b3', yl:'pressure / atm'}, L); const G = LAB.gs; if(G.P && G.st !== 'res'){ g.strokeStyle = col(G.K); g.lineWidth = 1.8; g.globalAlpha = 0.6; g.beginPath(); g.arc(p.X(gsV()), p.Y(Math.min(ym, G.P)), 6, 0, TAU); g.stroke(); g.globalAlpha = 1; } for(const q of P){ g.fillStyle = col(q.T); g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.beginPath(); g.arc(p.X(q.V), p.Y(q.P), 4.8, 0, TAU); g.fill(); g.stroke(); } },
   data(){ return LAB.pts && LAB.pts.length ? {h:['Volume / nm\u00b3', 'Temperature / K', 'Pressure / atm', 'P \u00d7 V \u00f7 T'], r:LAB.pts.map(p=>[+p.V.toFixed(2), p.T, +p.P.toFixed(1), +(p.P*p.V/p.T).toFixed(2)])} : null; },
   bare:() => !(LAB.pts && LAB.pts.length > 1),
-  scene:{calm:1, get view(){ return window.innerWidth < 760 ? {k:6.1, y:-0.14} : {k:5.7, y:-0.14}; }, back:gsBack, mid(g, P3, B){ eqPlate(g, P3, B, LAB.gs); gsGlow(g, P3, B); }, front(g, P3, B){ eqLid(g, P3, B, LAB.gs); gsDial(g, P3, B); }},
+  scene:{tank:2, calm:1, get view(){ return window.innerWidth < 760 ? {k:6.1, y:-0.14} : {k:5.7, y:-0.14}; }, back:gsBack, mid(g, P3, B){ eqPlate(g, P3, B, LAB.gs); gsGlow(g, P3, B); }, front(g, P3, B){ eqLid(g, P3, B, LAB.gs); gsDial(g, P3, B); }},
   real:{ok:'The pressure is measured from atoms really hitting the walls and each other, so both laws come out of the motion rather than being put in.', no:'A real box holds countless atoms, so its gauge does not flicker. The pressures are high because forty atoms in a box this small are crowded: that is also why a hard squeeze gives a little more than double.'}};
 /* the gas: a faint wash, warmer when hot and denser when squeezed */
 function gsBack(g, P3, B){ const G = LAB.gs, y0 = L3.lid == null ? -B : L3.lid, H = eqHull(P3, B, y0, B), h = clamp(G.heat, 0, 1), c = clamp(-G.heat, 0, 1), d = clamp(0.16/Math.max(0.3, (B - y0)/(2*B)), 0, 0.5), col = [150 + 100*h - 30*c, 170 - 20*h + 20*c, 244 - 130*h].map(Math.round).join(','), t = P3({x:0, y:y0, z:0}), b = P3({x:0, y:B, z:0}), q = g.createLinearGradient(0, t.y, 0, b.y); q.addColorStop(0, 'rgba('+col+','+d*0.6+')'); q.addColorStop(1, 'rgba('+col+','+d*1.5+')'); eqPoly(g, H); g.fillStyle = 'rgba(246,248,255,.5)'; g.fill(); g.fillStyle = q; g.fill(); }
 /* every atom trails a streak behind it: blue when slow, red when fast */
 function gsGlow(g, P3, B){
-  const t = L3.simT||0; g.lineCap = 'round'; for(const a of L3.atoms){ const v = Math.hypot(a.vx, a.vy, a.vz), u = clamp((v - 60)/260, 0, 1), col = u < 0.5 ? [70 + 220*u, 120 - 10*u, 236 - 110*u] : [180 + 120*(u - 0.5), 115 - 60*(u - 0.5), 181 - 250*(u - 0.5)], c = col.map(x=>Math.round(clamp(x, 0, 255))).join(','), p = P3(a), L = 2.2, e = P3({x:a.x - a.vx*L, y:a.y - a.vy*L, z:a.z - a.vz*L}), q = g.createLinearGradient(p.x, p.y, e.x, e.y); q.addColorStop(0, 'rgba('+c+',.8)'); q.addColorStop(1, 'rgba('+c+',0)'); g.strokeStyle = q; g.lineWidth = Math.max(2, 120*p.s); g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(e.x, e.y); g.stroke(); const R = 230*p.s, k = u < 0.33 ? '84,128,240' : u < 0.66 ? '176,100,200' : '236,92,64'; g.globalAlpha = 0.7; g.drawImage(labHalo(k), p.x - R, p.y - R, 2*R, 2*R); g.globalAlpha = 1; }
+  const t = L3.simT||0; g.lineCap = 'round'; for(const a of L3.atoms){ const v = Math.hypot(a.vx, a.vy, a.vz), u = clamp((v - 60)/260, 0, 1), col = u < 0.5 ? [70 + 220*u, 120 - 10*u, 236 - 110*u] : [180 + 120*(u - 0.5), 115 - 60*(u - 0.5), 181 - 250*(u - 0.5)], c = col.map(x=>Math.round(clamp(x, 0, 255))).join(','), p = P3(a), L = 2.2, e = P3({x:a.x - a.vx*L, y:a.y - a.vy*L, z:a.z - a.vz*L}), q = g.createLinearGradient(p.x, p.y, e.x, e.y); q.addColorStop(0, 'rgba('+c+',.8)'); q.addColorStop(1, 'rgba('+c+',0)'); g.strokeStyle = q; g.lineWidth = Math.max(2, 120*p.s); g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(e.x, e.y); g.stroke(); const R = 230*p.s, k = u < 0.33 ? '84,128,240' : u < 0.66 ? '176,100,200' : '236,92,64'; labSpot(g, p, R*0.8, k, 0.8); g.globalAlpha = 1; }
   for(const h of LAB.gs.hits){ const u = (t - h.t)/5; if(u < 0 || u > 1) continue; const r = 60 + 300*u; g.beginPath(); for(let i=0;i<=20;i++){ const an = i/20*TAU, m = Math.cos(an)*r, n = Math.sin(an)*r, lim = v => clamp(v, -B, B), p = P3(h.w === 'x' ? {x:h.x, y:clamp(h.y + m, L3.lid, B), z:lim(h.z + n)} : h.w === 'z' ? {x:lim(h.x + m), y:clamp(h.y + n, L3.lid, B), z:h.z} : {x:lim(h.x + m), y:h.y, z:lim(h.z + n)}); i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y); } g.strokeStyle = 'rgba(232,150,40,'+(1 - u)*0.9+')'; g.lineWidth = 2.8*(1 - u) + 0.5; g.stroke(); g.fillStyle = 'rgba(255,206,110,'+(1 - u)*0.25+')'; g.fill(); }
 }
 /* the gauge on its pipe at the side of the box */
@@ -18945,7 +18981,7 @@ NLAB.calor = {name:'Calorimetry', aim:'To measure the enthalpy of neutralisation
   draw(g, W, H){ calDraw(g, W, H); },
   data(){ const P = LAB.cal && LAB.cal.pts; if(!P || P.length < 2) return null; const s = Math.ceil(P.length/30); return {h:['Time / s', 'Temperature / \u00b0C'], r:P.filter((p, i)=>i % s === 0).map(p=>[p[0], p[1]])}; },
   bare:() => !(LAB.cal && LAB.cal.log.length),
-  scene:{hush:1, get view(){ return window.innerWidth < 760 ? {k:6.7, y:-0.14} : {k:5.9, y:-0.02}; }, back:caBack, mid:caMid,
+  scene:{hush:1, get view(){ return window.innerWidth < 760 ? {k:7, y:-0.28} : {k:5.9, y:-0.02}; }, back:caBack, mid:caMid,
     front(g, P3, B){ caCupFront(g, P3, B); mbDropper(g, P3, B, LAB.cal.dp, ['', '', '#7C6BD0']); caThermo(g, P3, B); }},
   real:{ok:'Each OH\u207b really takes a proton when the two meet, and the cup warms only as they do. The heat for each mole of water made, 57 kJ, is the measured value.', no:'The temperature of the cup is worked out from how many have reacted, because a handful of molecules cannot heat a real cup. The clock runs fast, and the ions are helped towards each other.'}};
 const caLog = C => C.log.length ? '<table class="tri"><tr><th>Acid</th><th>Alkali</th><th>Cup</th><th>Warmed by</th><th>kJ/mol</th></tr>'+C.log.slice(-5).map(r=>'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+r[2]+'</td><td><b>'+r[3].toFixed(1)+' \u00b0C</b></td><td>'+r[4].toFixed(0).replace('-', '\u2212')+'</td></tr>').join('')+'</table>' : '';
@@ -18957,6 +18993,7 @@ function caBack(g, P3, B){
   eqPoly(g, out); g.fillStyle = q; g.fill(); g.restore();
   if(C.cup === 'poly'){ g.save(); eqPoly(g, out); g.clip(); for(let i=0;i<170;i++){ const x = x0 + (x1 - x0)*((i*0.6180339) % 1), y = y0 + (y1 - y0)*((i*0.7548777) % 1), r = 5 + (i*37 % 7); g.strokeStyle = 'rgba(168,174,198,.3)'; g.lineWidth = 1; g.beginPath(); g.arc(x, y, r, 0, TAU); g.stroke(); } g.restore(); }
   const c = caCol(C.heat), w = g.createLinearGradient(0, y0, 0, y1); w.addColorStop(0, 'rgb('+[...c.split(',')].map(v=>Math.round(+v + (255 - v)*0.5)).join(',')+')'); w.addColorStop(1, 'rgb('+c+')'); eqPoly(g, inn); g.fillStyle = w; g.fill(); g.strokeStyle = C.cup === 'poly' ? 'rgba(150,158,186,.55)' : 'rgba(120,150,190,.7)'; g.lineWidth = 1.4; g.stroke();
+  labRim(g, P3, B*1.17, B*1.01, -B*1.02, C.cup === 'poly' ? '#FFFFFF' : 'rgba(226,238,250,.9)', 'rgba(150,158,186,.7)');
   if(C.heat > 0.03){ const m = P3({x:0, y:B*0.3, z:0}), R = B*1.25*m.s; g.save(); eqPoly(g, inn); g.clip(); g.globalAlpha = Math.min(0.85, C.heat*1.1); g.drawImage(labHalo('255,166,72'), m.x - R, m.y - R, 2*R, 2*R); g.restore(); }
 }
 /* a soft shine over the front of the cup, and the heat that leaks out of the top */
@@ -18964,7 +19001,7 @@ function caCupFront(g, P3, B){
   const C = LAB.cal, t = performance.now()/1000, k = C.cup === 'glass' ? 1 : 0.35; if(C.heat < 0.04) return; g.lineCap = 'round'; for(let i=0;i<7;i++){ const u = (t*0.22 + i*0.37) % 1, x0 = B*(-0.75 + 0.25*i), pts = []; for(let j=0;j<=10;j++){ const v = j/10; pts.push(P3({x:x0 + 46*Math.sin(v*6 + t*2 + i), y:-B*1.04 - B*(0.1 + 0.55*u + 0.28*v), z:B*(((i*0.61) % 1) - 0.5)})); } g.strokeStyle = 'rgba(244,140,60,'+(0.55*k*C.heat*Math.sin(Math.PI*u)).toFixed(3)+')'; g.lineWidth = 3.4; g.beginPath(); pts.forEach((p, j)=>j ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.stroke(); }
 }
 function caMid(g, P3, B){
-  const C = LAB.cal, now = performance.now(), at = (a, col, R0, al) => { const p = P3(a), R = R0*p.s; g.globalAlpha = al; g.drawImage(labHalo(col), p.x - R, p.y - R, 2*R, 2*R); }, pu = 0.75 + 0.12*Math.sin(now/300); for(const id of C.h3){ const a = l3Find(id); if(a) at(a, '236,84,72', 260, pu); } for(const id of C.oh){ const a = l3Find(id); if(a) at(a, '108,96,230', 290, pu + 0.1); }
+  const C = LAB.cal, now = performance.now(), at = (a, col, R0, al) => { const p = P3(a); labSpot(g, p, R0*p.s, col, al); }, pu = 0.75 + 0.12*Math.sin(now/300); for(const id of C.h3){ const a = l3Find(id); if(a) at(a, '236,84,72', 260, pu); } for(const id of C.oh){ const a = l3Find(id); if(a) at(a, '108,96,230', 290, pu + 0.1); }
   for(const b of C.bang){ const a = l3Find(b.id), u = (now - b.t)/1500; if(!a) continue; at(a, '255,190,80', 320 + 620*u, 1 - u); const p = P3(a); for(const d of [0, 0.22]){ const v = u - d; if(v < 0) continue; g.globalAlpha = (1 - u)*0.9; g.strokeStyle = '#F08A2C'; g.lineWidth = 3.4*(1 - u) + 0.5; g.beginPath(); g.arc(p.x, p.y, (100 + 480*v)*p.s, 0, TAU); g.stroke(); } } g.globalAlpha = 1;
 }
 /* the thermometer, standing in the cup */
@@ -19015,7 +19052,7 @@ NLAB.cell = {name:'Batteries', aim:'To find how the voltage of a cell depends on
     if(on) ceStep(dt); if(C.st === 'run'){ C.t = (C.t||0) + dt; if(C.flat || !ceRun(C)) C.end = (C.end||0) + dt; if(C.end > 2.4){ C.st = 'res'; C.rec.push([C.l.m, C.l.c, C.r.m, C.r.c, C.V]); if(C.rec.length > 12) C.rec.shift(); sfx('win'); labRender(); } } },
   data(){ const C = LAB.cell; return C && C.rec.length ? {h:['Left metal', 'Its ions / mol dm\u207b\u00b3', 'Right metal', 'Its ions / mol dm\u207b\u00b3', 'Voltage / V'], r:C.rec.map(r=>[r[0], r[1], r[2], r[3], r[4].toFixed(2)])} : null; },
   bare:() => !(LAB.cell && LAB.cell.rec.length),
-  scene:{hush:1, get view(){ return window.innerWidth < 760 ? {k:7.1, y:-0.52} : {k:6.1, y:-0.42}; }, back:ceBack, mid:ceMid, front:ceFront},
+  scene:{tank:1, hush:1, get view(){ return window.innerWidth < 760 ? {k:7.1, y:-0.52} : {k:6.1, y:-0.42}; }, back:ceBack, mid:ceMid, front:ceFront},
   real:{ok:'Atoms of one metal really leave as ions, and ions really settle on the other, with the electrons counted so the two sides match. The voltages come from measured electrode potentials.', no:'Real cells read lower. Magnesium and aluminium fall far short of these figures, because they react with the water or wear a tough oxide skin. A real battery also holds far more ions, so it lasts far longer.'}};
 const CE_W = {Cu:'96,168,236', Fe:'168,212,160'};
 function ceBack(g, P3, B){
@@ -19028,7 +19065,7 @@ function ceMid(g, P3, B){
   /* the wall between the two sides */
   const H = [[-B*0.97, -B], [-B*0.97, B], [B, B], [B, -B]].map(([y, z])=>{ const p = P3({x:0, y, z}); return [p.x, p.y]; }), q = g.createLinearGradient(H[0][0], H[0][1], H[2][0], H[2][1]); q.addColorStop(0, 'rgba(255,252,240,.8)'); q.addColorStop(0.5, 'rgba(232,214,170,.5)'); q.addColorStop(1, 'rgba(255,250,236,.7)'); eqPoly(g, H); g.fillStyle = q; g.fill(); g.setLineDash([6, 5]); g.strokeStyle = 'rgba(170,140,80,.8)'; g.lineWidth = 1.5; g.stroke(); g.setLineDash([]);
   const hex = h => [1, 3, 5].map(i=>parseInt(h.slice(i, i + 2), 16)), sh = (c, k) => 'rgb('+c.map(v=>Math.round(clamp(v*k, 0, 255))).join(',')+')'; for(const t of 'lr'){ const k = t === 'l' ? -1 : 1, c = hex(CELL_M[C[t].m][2]); ewPlate(g, P3, k*B*0.84, k*B*0.96, -B*1.25, B*0.8, B*0.62, [sh(c, 1.16), sh(c, 0.94), sh(c, 0.62)]); }
-  const now = performance.now(); for(const a of L3.atoms){ if(!(a.ion > 0)) continue; const p = P3(a), R = 290*p.s; g.globalAlpha = 0.42; g.drawImage(labHalo('240,84,72'), p.x - R, p.y - R, 2*R, 2*R); } g.globalAlpha = 1;
+  const now = performance.now(); for(const a of L3.atoms){ if(!(a.ion > 0)) continue; const p = P3(a), R = 290*p.s; labSpot(g, p, R, '228,0,43', 0.5); } g.globalAlpha = 1;
   for(const f of C.fl){ const u = (now - f.t)/1100, p = P3(f), Q = (260 + 420*u)*p.s; if(u > 1) continue; g.globalAlpha = 1 - u; g.drawImage(labHalo(f.c === '#4E84F0' ? '110,160,255' : '255,180,90'), p.x - Q, p.y - Q, 2*Q, 2*Q); g.strokeStyle = f.c; g.lineWidth = 3.4*(1 - u) + 0.5; g.beginPath(); g.arc(p.x, p.y, (120 + 360*u)*p.s, 0, TAU); g.stroke(); g.globalAlpha = 1; }
 }
 /* the name of each metal on its strip, and the voltmeter under the bulb */
@@ -19090,19 +19127,19 @@ NLAB.elec = {name:'Electrolysis', aim:'To split water with an electric current a
   draw(g, W, H){ const E = LAB.el, P = E.pts, xm = Math.max(120, E.t*1.05), an = EL_AN[EL_LYTES[E.lyte].an], p = nlPlot(g, 34, 8, W - 46, H - 30, {x0:0, x1:xm, y0:0, y1:E.max*EL_C3*1.15, xl:'time / s', yl:'gas / cm\u00b3'}, [{col:'#3F7FE0', w:2.4, pts:P.map(q=>[q[0], q[1]])}, {col:'rgb('+an[2]+')', w:2.4, pts:P.map(q=>[q[0], q[2]])}]), q = P[P.length - 1]; g.font = '600 11px var(--font-ui), sans-serif'; g.textAlign = 'right'; g.textBaseline = 'bottom'; if(q[1]){ g.fillStyle = '#2F66C4'; g.fillText('H\u2082', p.X(q[0]) - 4, p.Y(q[1]) - 3); if(q[2] && q[2] !== q[1]){ g.fillStyle = 'rgb('+an[2]+')'; g.fillText(an[0], p.X(q[0]) - 4, p.Y(q[2]) - 3); } } },
   data(){ return LAB.el && LAB.el.log.length ? {h:['Solution', 'Volts', 'Hydrogen', 'Other gas', 'Its volume'], r:LAB.el.log} : null; },
   bare:() => !(LAB.el && LAB.el.log.length),
-  scene:{hush:1, get view(){ return window.innerWidth < 760 ? {k:6.2, y:0.1} : {k:5.8, y:0.08}; }, back(g, P3, B){ mbWater(g, P3, B, {c:LAB.el.lyte === 'brine' ? '190,222,226' : '176,212,246', a:0.24}); }, mid:elMid, front:elFront},
+  scene:{tank:1, hush:1, get view(){ return window.innerWidth < 760 ? {k:6.5, y:0.2} : {k:6.1, y:0.2}; }, back(g, P3, B){ mbWater(g, P3, B, {c:LAB.el.lyte === 'brine' ? '190,222,226' : '176,212,246', a:0.24}); }, mid:elMid, front:elFront},
   real:{ok:'Water really is split at each electrode, two electrons at a time, and the gases come out two to one. The volumes follow Faraday\u2019s law.', no:'Real oxygen and chlorine dissolve a little, so a class often measures slightly less of them. The clock runs 40 times too fast, and every molecule in a tube stands for 5 cm\u00b3.'}};
 function elMid(g, P3, B){
-  const E = LAB.el, s = P3({x:0, y:0, z:0}).s, now = performance.now(), L = P3({x:elTubeX('c', B), y:B, z:0}), R = P3({x:elTubeX('a', B), y:B, z:0}), m = P3({x:0, y:B*1.42, z:0}), w = 250*s, h = 120*s;
+  const E = LAB.el, s = P3({x:0, y:0, z:0}).s, now = performance.now(), L = P3({x:elTubeX('c', B), y:B, z:0}), R = P3({x:elTubeX('a', B), y:B, z:0}), m = P3({x:0, y:B*1.62, z:0}), w = 250*s, h = 110*s; m.y = Math.max(...eqHull(P3, B*LT_W, B, B + 70).map(p=>p[1])) + h + 10;
   for(const t of 'ca') elTube(g, P3, B, t, 0);
   /* the battery and its wires, under the box */
   ewWire(g, [[m.x - w, m.y], [L.x, m.y], [L.x, L.y]], E.ph, E.b); ewWire(g, [[R.x, R.y], [R.x, m.y], [m.x + w, m.y]], E.ph, E.b); const G = g.createLinearGradient(0, m.y - h, 0, m.y + h); G.addColorStop(0, '#5E6780'); G.addColorStop(0.35, '#8E98B2'); G.addColorStop(1, '#343B50'); g.save(); g.shadowColor = 'rgba(40,50,100,.35)'; g.shadowBlur = 12; g.shadowOffsetY = 5; g.fillStyle = G; g.beginPath(); g.roundRect(m.x - w, m.y - h, 2*w, 2*h, h*0.35); g.fill(); g.restore(); const K = g.createLinearGradient(0, m.y - h, 0, m.y + h); K.addColorStop(0, '#E8A24E'); K.addColorStop(0.35, '#FFD493'); K.addColorStop(1, '#B4651E'); g.save(); g.beginPath(); g.roundRect(m.x - w, m.y - h, 2*w, 2*h, h*0.35); g.clip(); g.fillStyle = K; g.fillRect(m.x + w*0.5, m.y - h, w*0.5, 2*h); g.restore(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 '+Math.max(11, 120*s)+'px "IBM Plex Mono", monospace'; g.fillText(E.V+' V', m.x - w*0.05, m.y); g.fillText('\u2212', m.x - w*0.78, m.y); g.fillText('+', m.x + w*0.76, m.y);
-  for(const t of 'ca'){ const x = elTubeX(t, B); ewPlate(g, P3, x - B*0.035, x + B*0.035, B*0.28, B, B*0.17, ['#F2F4F9', '#C3CAD9', '#8A93A8']); const p = P3({x, y:B*0.45, z:0}), col = t === 'c' ? '72,112,240' : '240,84,72', q = B*0.5*p.s; g.globalAlpha = 0.2 + 0.55*E.b; g.drawImage(labHalo(col), p.x - q, p.y - q, 2*q, 2*q); g.globalAlpha = 1; }
+  for(const t of 'ca'){ const x = elTubeX(t, B); ewPlate(g, P3, x - B*0.035, x + B*0.035, B*0.28, B, B*0.17, ['#F2F4F9', '#C3CAD9', '#8A93A8']); const p = P3({x, y:B*0.45, z:0}), col = t === 'c' ? '72,112,240' : '240,84,72', q = B*0.3*p.s; g.globalAlpha = 0.7*E.b; g.drawImage(labHalo(col), p.x - q, p.y - q, 2*q, 2*q); g.globalAlpha = 1; }
   for(const f of E.fl){ const u = (now - f.t)/1000, p = P3({x:elTubeX(f.s, B), y:B*0.36, z:0}), r = (80 + 420*u)*p.s, q = 460*p.s*(0.5 + u); if(u > 1) continue; g.globalAlpha = 1 - u; g.drawImage(labHalo('255,236,150'), p.x - q, p.y - q, 2*q, 2*q); g.strokeStyle = f.s === 'c' ? '#4E84F0' : '#F08040'; g.lineWidth = 3.4*(1 - u) + 0.5; g.beginPath(); g.arc(p.x, p.y, r, 0, TAU); g.stroke(); g.globalAlpha = 1; }
   if(E.lyte === 'brine'){ const H = [[-B*0.97, -B], [-B*0.97, B], [B, B], [B, -B]].map(([y, z])=>{ const p = P3({x:0, y, z}); return [p.x, p.y]; }), q = g.createLinearGradient(H[0][0], H[0][1], H[2][0], H[2][1]); q.addColorStop(0, 'rgba(255,255,255,.5)'); q.addColorStop(0.5, 'rgba(196,180,236,.3)'); q.addColorStop(1, 'rgba(255,255,255,.42)'); eqPoly(g, H); g.fillStyle = q; g.fill(); g.setLineDash([6, 5]); g.strokeStyle = 'rgba(126,106,190,.7)'; g.lineWidth = 1.4; g.stroke(); g.setLineDash([]); }
   ewGlow(g, P3, 0.55); for(const b of E.bang){ const a = l3Find(b.id), u = (now - b.t)/1300; if(!a) continue; const p = P3(a); g.globalAlpha = (1 - u)*0.8; g.strokeStyle = '#8A7BE0'; g.lineWidth = 2.4*(1 - u) + 0.4; g.beginPath(); g.arc(p.x, p.y, (100 + 300*u)*p.s, 0, TAU); g.stroke(); g.globalAlpha = 1; }
   /* each gas molecule in a bubble of its own colour */
-  for(const t of 'ca'){ const c = t === 'c' ? '96,160,250' : EL_AN[EL_LYTES[E.lyte].an][2]; for(const id of E.gas[t]){ const at = id.map(l3Find).filter(Boolean); if(!at.length) continue; const p = P3(dsMid(at)), r = 130*p.s, q = 250*p.s; g.globalAlpha = 0.75; g.drawImage(labHalo(c), p.x - q, p.y - q, 2*q, 2*q); g.globalAlpha = 1; const F = g.createRadialGradient(p.x - r*0.35, p.y - r*0.4, 0, p.x, p.y, r); F.addColorStop(0, 'rgba(255,255,255,.85)'); F.addColorStop(0.5, 'rgba(255,255,255,.22)'); F.addColorStop(1, 'rgba('+c+',.35)'); g.fillStyle = F; g.beginPath(); g.arc(p.x, p.y, r, 0, TAU); g.fill(); g.strokeStyle = 'rgba('+c+',.75)'; g.lineWidth = 1.2; g.stroke(); } }
+  for(const t of 'ca'){ const c = t === 'c' ? '96,160,250' : EL_AN[EL_LYTES[E.lyte].an][2]; for(const id of E.gas[t]){ const at = id.map(l3Find).filter(Boolean); if(!at.length) continue; const p = P3(dsMid(at)), r = 130*p.s, q = 250*p.s;  g.globalAlpha = 1; const F = g.createRadialGradient(p.x - r*0.35, p.y - r*0.4, 0, p.x, p.y, r); F.addColorStop(0, 'rgba(255,255,255,.85)'); F.addColorStop(0.5, 'rgba(255,255,255,.22)'); F.addColorStop(1, 'rgba('+c+',.35)'); g.fillStyle = F; g.beginPath(); g.arc(p.x, p.y, r, 0, TAU); g.fill(); g.strokeStyle = 'rgba('+c+',.75)'; g.lineWidth = 1.2; g.stroke(); } }
 }
 /* one tube: the glass behind (k 0) and in front (k 1), with the gas at the top */
 function elTube(g, P3, B, t, k){
@@ -19138,7 +19175,7 @@ function ewBulb(g, x, y, r, b){
 }
 /* a charged piece glows red (+) or blue (-) */
 const ewChg = a => (a.ion||0) + (a.fq||0);
-function ewGlow(g, P3, al){ const pu = (al || 0.8) + 0.1*Math.sin(performance.now()/320); for(const a of L3.atoms){ const q = ewChg(a); if(!q || a.site) continue; const p = P3(a), R = (q > 0 ? 250 : 290)*p.s; g.globalAlpha = pu; g.drawImage(labHalo(q > 0 ? '240,84,72' : '72,112,240'), p.x - R, p.y - R, 2*R, 2*R); } g.globalAlpha = 1; }
+function ewGlow(g, P3, al){ const pu = (al || 0.8) + 0.1*Math.sin(performance.now()/320); for(const a of L3.atoms){ const q = ewChg(a); if(!q || a.site) continue; const p = P3(a), R = (q > 0 ? 250 : 290)*p.s; labSpot(g, p, R, q > 0 ? '228,0,43' : '0,114,206', pu); } g.globalAlpha = 1; }
 
 /* ---- does it conduct? ----
    The supply swaps its plates every second or so, as a real conductivity tester does. Ions are pulled to and fro, and the
@@ -19166,13 +19203,13 @@ NLAB.cond = {name:'Does it conduct?', aim:'To find which substances make water c
     const I = C.n ? C.sum/C.n/(2*4*CO_E) : 0; C.sum = C.n = 0; C.I += (Math.max(0, I) - C.I)*(1 - Math.exp(-dt/0.9)); const weak = C.k === 'acetic' && C.st !== 'pick' && t - C.t0 > 1.5 ? 0.1 : 0; C.b = Math.max(weak, clamp(C.I*2.6, 0, 1)); C.ph += dt*C.dir*110*C.b; if(C.st === 'run' && t - C.t0 > (C.k === 'hcl' ? 8 : 6)){ C.st = 'res'; if(!C.log.includes(C.k)) C.log.push(C.k); sfx(CO_T[C.k].y ? 'win' : 'turn'); labRender(); } },
   data(){ return LAB.added && LAB.added.length ? {h:['Added to the water', 'Bulb', 'Why'], r:LAB.added.map(k=>[CO_N[k], CO_T[k].w, CO_T[k].why])} : null; },
   bare:() => !(LAB.co && LAB.co.log.length),
-  scene:{hush:1, get view(){ return window.innerWidth < 760 ? {k:7.1, y:-0.52} : {k:6.1, y:-0.42}; }, back(g, P3, B){ mbWater(g, P3, B, {c:'176,212,246', a:0.24}); }, mid:coMid, front(g, P3, B){}},
+  scene:{tank:1, hush:1, get view(){ return window.innerWidth < 760 ? {k:7.1, y:-0.52} : {k:6.1, y:-0.42}; }, back(g, P3, B){ mbWater(g, P3, B, {c:'176,212,246', a:0.24}); }, mid:coMid, front(g, P3, B){}},
   real:{ok:'The ions really are pulled to and fro, and the bulb is as bright as the charge they carry past. HCl really gives its protons to the water first.', no:'Three molecules of vinegar are too few to catch one splitting, so its faint glow is set by hand to match a real beaker. The pull of the plates is made far stronger than real, so you can see it.'}};
 function coMid(g, P3, B){
   const C = LAB.co, s = P3({x:0, y:0, z:0}).s, b = P3({x:0, y:-B*1.95, z:0}), r = 135*s, tl = P3({x:-B*0.93, y:-B*1.22, z:0}), tr = P3({x:B*0.93, y:-B*1.22, z:0}), y = b.y + r*1.3;
   if(C.b > 0.03){ const p = P3({x:0, y:-B*0.96, z:0}), R = B*1.25*p.s; g.save(); g.globalAlpha = C.b*0.75; g.translate(p.x, p.y); g.scale(1, 0.42); g.drawImage(labHalo('255,214,110'), -R, -R, 2*R, 2*R); g.restore(); }
   ewWire(g, [[tl.x, tl.y], [tl.x, y], [b.x - r*0.4, y]], C.ph, C.b); ewWire(g, [[b.x + r*0.4, y], [tr.x, y], [tr.x, tr.y]], C.ph, C.b); ewBulb(g, b.x, b.y, r, C.b);
-  for(const k of [-1, 1]) ewPlate(g, P3, k*B*0.9, k*B*0.96, -B*1.25, B*0.72, B*0.5, EW_STEEL); const on = L3.atoms.some(a=>ewChg(a)); if(on) for(const k of [-1, 1]){ const p = P3({x:k*B*0.9, y:-B*0.1, z:0}), R = B*0.75*p.s; g.globalAlpha = 0.5; g.drawImage(labHalo(k*C.dir > 0 ? '72,112,240' : '240,84,72'), p.x - R, p.y - R, 2*R, 2*R); g.globalAlpha = 1; g.fillStyle = k*C.dir > 0 ? '#0072CE' : '#D0402F'; g.font = '700 '+Math.max(15, 110*s)+'px "IBM Plex Mono", monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(k*C.dir > 0 ? '\u2212' : '+', p.x, P3({x:k*B*0.9, y:-B*1.1, z:0}).y); }
+  for(const k of [-1, 1]) ewPlate(g, P3, k*B*0.9, k*B*0.96, -B*1.25, B*0.72, B*0.5, EW_STEEL); const on = L3.atoms.some(a=>ewChg(a)); if(on) for(const k of [-1, 1]){ const p = P3({x:k*B*0.9, y:-B*0.1, z:0}), R = B*0.4*p.s; g.globalAlpha = 0.45; g.drawImage(labHalo(k*C.dir > 0 ? '72,112,240' : '240,84,72'), p.x - R, p.y - R, 2*R, 2*R); g.globalAlpha = 1; g.fillStyle = k*C.dir > 0 ? '#0072CE' : '#D0402F'; g.font = '700 '+Math.max(15, 110*s)+'px "IBM Plex Mono", monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(k*C.dir > 0 ? '\u2212' : '+', p.x, P3({x:k*B*0.9, y:-B*1.1, z:0}).y); }
   ewGlow(g, P3); for(const a of L3.atoms){ const q = ewChg(a); if(!q) continue; const p = P3(a), e = P3({x:a.x - a.vx*0.45, y:a.y - a.vy*0.1, z:a.z}), G = g.createLinearGradient(p.x, p.y, e.x, e.y), c = q > 0 ? '240,84,72' : '72,112,240'; G.addColorStop(0, 'rgba('+c+',.6)'); G.addColorStop(1, 'rgba('+c+',0)'); g.strokeStyle = G; g.lineWidth = 70*p.s; g.lineCap = 'round'; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(e.x, e.y); g.stroke(); }
 }
 
@@ -19237,7 +19274,7 @@ NLAB.melt = {name:'Heating curve', aim:'To follow the temperature of water as it
     const z = L[L.length - 1]; g.fillStyle = '#fff'; g.strokeStyle = '#D23B4E'; g.lineWidth = 2.4; g.beginPath(); g.arc(p.X(z[0]), p.Y(z[1]), 4.6, 0, TAU); g.fill(); g.stroke(); },
   data(){ const P = LAB.pts || []; if(P.length < 2) return null; const s = Math.ceil(P.length/25); return {h:['Heat in / kJ per mole', 'Temperature / \u00b0C'], r:P.filter((p, i)=>i % s === 0).map(p=>[+p[0].toFixed(1), Math.round(p[1] - 273)])}; },
   bare:() => !LAB.mg || LAB.mg.st !== 'done' && LAB.mg.st !== 'free',
-  scene:{hush:1, get view(){ return window.innerWidth < 760 ? {k:6.1, y:-0.14} : {k:5.7, y:-0.14}; }, back:meBack, mid:meMid, front(g, P3, B){ eqLid(g, P3, B); meSteam(g, P3, B); const G = LAB.mg; caThermo(g, P3, B, {T:G.T - 273, lo:-60, hi:160, step:10, big:50, num:[0, 100], top:-1.62, d:0}); }},
+  scene:{tank:2, hush:1, get view(){ return window.innerWidth < 760 ? {k:6.1, y:-0.14} : {k:5.7, y:-0.14}; }, back:meBack, mid:meMid, front(g, P3, B){ eqLid(g, P3, B); meSteam(g, P3, B); const G = LAB.mg; caThermo(g, P3, B, {T:G.T - 273, lo:-60, hi:160, step:10, big:50, num:[0, 100], top:-1.62, d:0}); }},
   real:{ok:'The melting and boiling points, the heat capacities and the 6.0 and 40.7 kJ per mole are measured values.', no:'The curve is worked out from those values and the molecules are led along it. Real steam would fill 1600 times the room the water did, so the piston here moves far too little.'}};
 /* the smallest outline round some points on the screen */
 function meHull(P){ const K = P.slice().sort((a, b)=>a[0] - b[0] || a[1] - b[1]), half = L => { const h = []; for(const p of L){ while(h.length > 1 && (h[h.length-1][0] - h[h.length-2][0])*(p[1] - h[h.length-2][1]) - (h[h.length-1][1] - h[h.length-2][1])*(p[0] - h[h.length-2][0]) <= 0) h.pop(); h.push(p); } return h; }; return half(K).slice(0, -1).concat(half(K.slice().reverse()).slice(0, -1)); }
@@ -19245,8 +19282,7 @@ const meRing = (P3, r, y, n, f) => Array.from({length:n}, (_, i)=>{ const a = (i
 /* the block of ice and the pool under it */
 function meBack(g, P3, B){
   const G = LAB.mg, c = meltCurve(LAB.Q), t = performance.now()/1000; eqPoly(g, eqHull(P3, B, L3.lid == null ? -B : L3.lid, B)); g.fillStyle = 'rgba(236,243,253,.5)'; g.fill();
-  if(G.w > 0.01){ const d = 420*Math.min(1, G.w), boil = c.st === 'boiling' ? 1 : 0, y = B - d, wav = (x, z) => { const p = P3({x:x*B, y:y + (7 + 12*boil*G.heat)*Math.sin(t*(2 + 4*boil) + x*5 + z*4), z:z*B}); return [p.x, p.y]; }, top = []; for(const [a, b, e, f] of [[-1, -1, 1, 0], [1, -1, 0, 1], [1, 1, -1, 0], [-1, 1, 0, -1]]) for(let i=0;i<10;i++) top.push(wav(a + e*i/5, b + f*i/5));
-    const H = eqHull(P3, B, y, B), p0 = P3({x:0, y, z:0}), p1 = P3({x:0, y:B, z:0}), q = g.createLinearGradient(0, p0.y, 0, p1.y); q.addColorStop(0, 'rgba(120,186,244,.42)'); q.addColorStop(1, 'rgba(58,124,220,.6)'); g.fillStyle = q; eqPoly(g, H); g.fill(); eqPoly(g, top); g.fillStyle = 'rgba(214,236,255,.55)'; g.fill(); g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 1.6; g.stroke(); }
+  if(G.w > 0.01){ const boil = c.st === 'boiling' ? 1 : 0; labLiquid(g, P3, B, B - 420*Math.min(1, G.w), '96,164,236', 0.42, 6 + 9*boil*G.heat, 2 + 4*boil); }
   if(c.fm < 1){ const k = Math.cbrt(1 - c.fm), r = ME_W*1.17*k, h = ME_H*1.06*k, f = c.fm > 0.02 ? a => 1 + 0.05*Math.sin(a*5 + 1) + 0.04*Math.sin(a*9) : null, n = f ? 36 : 6, lo = meRing(P3, r, B - 6, n, f), hi = meRing(P3, r*(f ? 0.94 : 1), B - h, n, f), H = meHull(lo.concat(hi)), ys = H.map(p=>p[1]), y0 = Math.min(...ys), y1 = Math.max(...ys), xs = H.map(p=>p[0]), x0 = Math.min(...xs), x1 = Math.max(...xs);
     g.save(); g.shadowColor = 'rgba(60,110,190,.35)'; g.shadowBlur = 26; g.shadowOffsetY = 8; const q = g.createLinearGradient(x0, y0, x1, y1); q.addColorStop(0, 'rgba(240,250,255,.95)'); q.addColorStop(0.45, 'rgba(186,222,250,.85)'); q.addColorStop(1, 'rgba(128,184,238,.9)'); eqPoly(g, H); g.fillStyle = q; g.fill(); g.restore(); g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 2; g.stroke();
     eqPoly(g, hi); g.fillStyle = 'rgba(255,255,255,.6)'; g.fill(); g.strokeStyle = 'rgba(255,255,255,1)'; g.lineWidth = 1.6; g.stroke(); if(!f) for(let i=0;i<6;i++){ g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(hi[i][0], hi[i][1]); g.lineTo(lo[i][0], lo[i][1]); g.stroke(); }
@@ -19258,7 +19294,7 @@ function meMid(g, P3, B){
   const G = LAB.mg, c = meltCurve(LAB.Q), t = performance.now()/1000; eqPlate(g, P3, B, {heat:G.heat}); g.lineCap = 'round';
   if(G.heat > 0.03) for(let i=0;i<12;i++){ const u = (t*0.5 + i*0.31) % 1, x = B*(-0.82 + 0.15*i), z = B*(((i*0.618) % 1.5) - 0.75); g.strokeStyle = 'rgba(255,'+(110 + i*6)+',40,'+(0.55*G.heat*Math.sin(Math.PI*u)).toFixed(3)+')'; g.lineWidth = 3.2; g.beginPath(); for(let j=0;j<=8;j++){ const v = j/8, p = P3({x:x + 26*Math.sin(v*7 + t*3 + i), y:B - B*(0.5*u + 0.22*v), z}); j ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y); } g.stroke(); }
   if(c.st === 'boiling' && G.w > 0.03) for(let i=0;i<22;i++){ const u = (t*(0.7 + 0.02*i) + i*0.37) % 1, d = 420*G.w, p = P3({x:B*(((i*0.618) % 1)*1.7 - 0.85) + 14*Math.sin(t*6 + i), y:B - d*u, z:B*(((i*0.414) % 1)*1.7 - 0.85)}), r = (18 + 34*u + (i % 4)*7)*p.s; g.globalAlpha = (0.35 + 0.65*G.heat)*Math.min(1, 4*(1 - u)); g.fillStyle = 'rgba(255,255,255,.5)'; g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 1.3; g.beginPath(); g.arc(p.x, p.y, r, 0, TAU); g.fill(); g.stroke(); }
-  for(const m of LAB.ice||[]){ if(l3Find(m.o.id) !== m.o) continue; const p = P3(m.o), R = (m.o.steam ? 330 : 240)*p.s; g.globalAlpha = m.o.steam ? 0.6 : m.o.site ? 0.4 : 0.55; g.drawImage(labHalo(m.o.steam ? '255,176,112' : m.o.site ? '214,240,255' : '70,150,246'), p.x - R, p.y - R, 2*R, 2*R); } g.globalAlpha = 1;
+  for(const m of LAB.ice||[]){ if(l3Find(m.o.id) !== m.o) continue; const p = P3(m.o), R = (m.o.steam ? 330 : 240)*p.s; if(!m.o.site) labSpot(g, p, R, m.o.steam ? '240,130,50' : '40,120,230', m.o.steam ? 0.6 : 0.5); } g.globalAlpha = 1;
 }
 /* a puff of white where each molecule leaves the water */
 function meSteam(g, P3, B){ const now = performance.now(); for(const f of LAB.mg.puffs){ const u = (now - f.t)/1600; if(u > 1) continue; for(let i=0;i<3;i++){ const p = P3({x:f.x + 90*Math.sin(i*2.1 + u*2), y:Math.max(f.y - B*0.7*u - i*60, L3.lid == null ? -B : L3.lid), z:f.z}), R = (160 + 330*u)*p.s; g.globalAlpha = 0.5*(1 - u); g.drawImage(labHalo('255,255,255'), p.x - R, p.y - R, 2*R, 2*R); } } g.globalAlpha = 1; }
@@ -19296,17 +19332,16 @@ NLAB.rate = {name:'Rates of reaction', aim:'To find how one condition changes th
   draw(g, W, H){ rateDraw(g, W, H); },
   data(){ const D = LAB.rt.runs.filter(r=>r.done); return D.length ? {h:['Run', 'Reaction', 'Temperature / \u00b0C', 'Concentration / mol dm\u207b\u00b3', 'Form or catalyst', 'Starting rate / cm\u00b3 s\u207b\u00b9', 'Time for half / s', 'Total gas / cm\u00b3'], r:D.map(r=>[r.n, RATE_RX[r.rx].n, r.T, r.c, RATE_RX[r.rx].fs[r.f][0], rateInit(r).toFixed(2), rateHalf(r) ? rateHalf(r).toFixed(1) : '\u2013', r.V.toFixed(0)])} : null; },
   bare:() => !LAB.rt || !LAB.rt.free && LAB.rt.g.st !== 'done',
-  scene:{hush:1, calm:1, get view(){ return window.innerWidth < 760 ? {k:6.1, y:-0.14} : {k:5.7, y:-0.14}; }, back:rtBack, mid:rtMid, front:rtFront},
+  scene:{tank:2, hush:1, calm:1, get view(){ return window.innerWidth < 760 ? {k:6.1, y:-0.14} : {k:5.7, y:-0.14}; }, back:rtBack, mid:rtMid, front:rtFront},
   real:{ok:'The curve follows a real rate law: it slows as the reactants run out, and a warmer mixture speeds it up in the way measured for reactions like these. The iodide figures are measured ones, and the total gas follows from the amounts.', no:'The magnesium speeds are set to match a typical school run, not one measured sample. The box shows a few of the atoms and follows the curve, and the acid is drawn to the metal when a hit is due. Real magnesium also warms the acid, which speeds it up.'}};
 const rtTint = A => A.rx === 'per' ? '196,214,246' : A.T > 20 ? [206 + A.heat*46, 216 - A.heat*34, 240 - A.heat*86].map(Math.round).join(',') : '190,216,248';
 function rtBack(g, P3, B){
   const A = LAB.rt, t = performance.now()/1000, y = RT_TOP, c = rtTint(A), cc = clamp(A.c/(A.rx === 'mg' ? 2 : 0.12), 0.25, 1), lid = L3.lid == null ? -B : L3.lid; eqPoly(g, eqHull(P3, B, lid, B)); g.fillStyle = 'rgba(240,245,254,.5)'; g.fill();
-  const H = eqHull(P3, B, y, B), p0 = P3({x:0, y, z:0}), p1 = P3({x:0, y:B, z:0}), q = g.createLinearGradient(0, p0.y, 0, p1.y); q.addColorStop(0, 'rgba('+c+','+(0.3 + 0.2*cc)+')'); q.addColorStop(1, 'rgba('+c+','+(0.5 + 0.35*cc)+')'); eqPoly(g, H); g.fillStyle = q; g.fill();
-  const r = A.run ? Math.min(1, rateNow(A.run, A.run.V)/3) : 0, wav = (x, z) => { const p = P3({x:x*B, y:y + (7 + 16*r)*Math.sin(t*(2 + 5*r) + x*5 + z*4), z:z*B}); return [p.x, p.y]; }, top = []; for(const [a, b, e, f] of [[-1, -1, 1, 0], [1, -1, 0, 1], [1, 1, -1, 0], [-1, 1, 0, -1]]) for(let i=0;i<10;i++) top.push(wav(a + e*i/5, b + f*i/5)); eqPoly(g, top); g.fillStyle = 'rgba(255,255,255,.45)'; g.fill(); g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 1.6; g.stroke();
+  const r = A.run ? Math.min(1, rateNow(A.run, A.run.V)/3) : 0; labLiquid(g, P3, B, y, c, 0.28 + 0.26*cc, 6 + 12*r, 2 + 4*r);
 }
 /* the metal's shine, the acid's glow, bubbles of gas, and a spark where each hit lands */
 function rtMid(g, P3, B){
-  const A = LAB.rt, now = performance.now(), t = now/1000, at = (a, col, R0, al) => { const p = P3(a), R = R0*p.s; g.globalAlpha = al; g.drawImage(labHalo(col), p.x - R, p.y - R, 2*R, 2*R); }; eqPlate(g, P3, B, {heat:A.heat});
+  const A = LAB.rt, now = performance.now(), t = now/1000, at = (a, col, R0, al) => { const p = P3(a); labSpot(g, p, R0*p.s, col, al); }; eqPlate(g, P3, B, {heat:A.heat});
   /* each lump of solid, as one piece */
   const lump = (L, d, c0, c1, c2) => { const left = new Set(L); while(left.size){ const todo = [left.values().next().value], G = []; left.delete(todo[0]); while(todo.length){ const a = todo.pop(); G.push(a); for(const b of [...left]) if(Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) < d){ left.delete(b); todo.push(b); } } const P = []; for(const a of G){ const p = P3(a), R = 205*p.s; for(let k=0;k<10;k++) P.push([p.x + Math.cos(k*TAU/10)*R, p.y + Math.sin(k*TAU/10)*R]); } const H = meHull(P), xs = H.map(p=>p[0]), ys = H.map(p=>p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), q = g.createLinearGradient(x0, y0, x1, y1); q.addColorStop(0, c0); q.addColorStop(0.45, c1); q.addColorStop(1, c2); g.save(); g.shadowColor = 'rgba(40,50,90,.35)'; g.shadowBlur = 14; g.shadowOffsetY = 5; g.lineJoin = 'round'; eqPoly(g, H); g.fillStyle = q; g.fill(); g.restore(); g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 1.5; eqPoly(g, H); g.stroke(); } };
   g.globalAlpha = 1; lump(L3.atoms.filter(a=>a.site && EL[a.e].sym === 'Mg'), 380, '#F4F6FA', '#B9C1CF', '#7E889B'); lump(L3.atoms.filter(a=>a.rtCat && EL[a.e].sym === 'Mn'), 400, '#6A5F66', '#3A3338', '#1E1A1E');
@@ -19397,7 +19432,7 @@ function rateGuide(c){
   c.hidden = false; c.innerHTML = '<div class="gm-top"><span>Lab \u00b7 rates of reaction</span><button type="button" data-lb="menu">Labs \u2039</button></div><div class="gl">'+guideDots(4, at)+
     (st === 'ask' ? '<h3>What makes a reaction go faster?</h3><p>Magnesium fizzes in acid and gives off hydrogen. The quicker the gas comes, the faster the reaction.</p>'+guideAsk('Your guess: which of these speeds it up most?', Object.entries(RATE_WAYS).map(([k, w])=>[k, w[0], w[1]]), 'data-rt')
     : st === 'ready' ? '<h3>First, a run to compare with</h3><p>One strip of magnesium, in acid at 20 \u00b0C. The gas it gives off pushes the plunger up.</p><button type="button" class="mx-big" data-rt="way:">Start the reaction</button>'
-    : st === 'run' ? '<h3>'+(G.way ? RATE_WAYS[G.way][0] : 'The first run')+'</h3><p>Red glows are acid. White sparks are hits that bounce off. An orange burst is a hit that reacts: hydrogen comes off and that magnesium dissolves.</p>'+live+read
+    : st === 'run' ? '<h3>'+(G.way ? RATE_WAYS[G.way][0] : 'The first run')+'</h3><p>Red circles are acid. White sparks are hits that bounce off. An orange burst is a hit that reacts: hydrogen comes off and that magnesium dissolves.</p>'+live+read
     : st === 'pick' ? '<h3>'+(G.last ? RATE_WAYS[G.last][0]+': '+X(G.res[G.last])+' the speed' : 'Now change one thing')+'</h3><p>'+(G.last ? RATE_WAYS[G.last][3] : 'Keep everything else the same, so you know what made the difference.')+'</p>'+(G.last ? read : '')+'<div class="gl-opts">'+Object.entries(RATE_WAYS).map(([k, w])=>'<button type="button" data-rt="way:'+k+'"'+(G.res[k] ? ' class="did"' : '')+'><b>'+w[0]+'</b><i>'+(G.res[k] ? X(G.res[k]) : w[1])+'</i></button>').join('')+'</div>'
     : '<h3>'+RATE_WAYS[best[0]][0]+' won, at '+X(best[1])+'</h3><p>'+(G.guess === best[0] ? 'You guessed it.' : 'You guessed '+RATE_WAYS[G.guess][0].toLowerCase()+', which came out at '+X(G.res[G.guess])+'.')+'</p>'+read+'<ul class="gl-why">'+Object.entries(RATE_WAYS).map(([k, w])=>'<li><b>'+w[0]+' <i>'+X(G.res[k])+'</i></b>'+w[3]+'</li>').join('')+'</ul><p class="gl-sum">A reaction goes faster when there are <b>more hits</b>, or when <b>more of the hits are hard enough</b>.</p><button type="button" class="mx-big" data-rt="free">Change more things</button><button type="button" class="mx-small" data-rt="restart">\u21ba Start again</button>')+
     (st === 'ask' ? '<button type="button" class="mx-small" data-rt="free">Skip to the full lab</button>' : st === 'done' || st === 'pick' && G.last ? '<p class="gl-fine">The gas is worked out from the rate equation for 0.08 g of magnesium. The box shows a few of its atoms, slowed down.</p>' : '')+'</div>';
@@ -19500,18 +19535,17 @@ NLAB.vol = {name:'Weigh and titrate', aim:'To find the concentration of hydrochl
     V.bang = V.bang.filter(b=>performance.now() - b.t < 1400); V.drip = V.drip.filter(t=>performance.now() - t < 420); const to = V.run || V.shown ? volColour2(V) : [250, 205, 60], k = 1 - Math.exp(-dt/0.5); V.col = V.col.map((c, i)=>c + (to[i] - c)*k);
     const e = el('voSay'); if(e && V.run){ const t = voSay(V); if(e._t !== t){ e._t = t; e.innerHTML = t; } } labDraw(); },
   draw(g, W, H){ volDraw(g, W, H); }, data:() => volData(), bare:() => !LAB.vol || LAB.vol.stage < 2 || !LAB.vol.runs.length,
-  scene:{hush:1, get calm(){ return !LAB.vol || LAB.vol.stage < 2 ? 1 : 0; }, get view(){ const w = LAB.vol && LAB.vol.stage > 1, p = window.innerWidth < 760; return w ? {k:p ? 7.6 : 6.9, y:p ? -0.6 : -0.56} : {k:p ? 6 : 5.4, y:p ? -0.02 : 0.02}; }, back:voBack, mid:voMid, front:voFront},
+  scene:{get tank(){ return 2; }, hush:1, get calm(){ return !LAB.vol || LAB.vol.stage < 2 ? 1 : 0; }, get view(){ const w = LAB.vol && LAB.vol.stage > 1, p = window.innerWidth < 760; return w ? {k:p ? 7.6 : 6.9, y:p ? -0.6 : -0.56} : {k:p ? 6 : 5.4, y:p ? -0.02 : 0.02}; }, back:voBack, mid:voMid, front:voFront},
   real:{ok:'The tolerances are those of real school glassware, the pH comes from the measured acid constants of carbonic acid, and you read every scale by eye.', no:'It leaves out some real errors: an air bubble in the burette tip, drops left on the flask wall, and powder lost while transferring it. Four carbonate ions stand for everything in the flask, and the acid is helped towards them.'}};
 /* the flask keeps its last colour until the next run starts */
 const volColour2 = V => { const R = V.run; if(!R) V.run = V.shown; const c = volColour(); V.run = R; return c; };
 function voBack(g, P3, B){
   const V = LAB.vol; if(V.stage < 2){ eqPoly(g, eqHull(P3, B, -B, B)); g.fillStyle = 'rgba(240,245,254,.4)'; g.fill(); return; }
-  const t = performance.now()/1000, c = V.col.map(Math.round).join(','), y = VO_Y, H = eqHull(P3, B, y, B), p0 = P3({x:0, y, z:0}), p1 = P3({x:0, y:B, z:0}), q = g.createLinearGradient(0, p0.y, 0, p1.y); eqPoly(g, eqHull(P3, B, -B, B)); g.fillStyle = 'rgba(244,247,254,.4)'; g.fill(); q.addColorStop(0, 'rgba('+c+',.34)'); q.addColorStop(1, 'rgba('+c+',.66)'); eqPoly(g, H); g.fillStyle = q; g.fill();
-  const wav = (x, z) => { const p = P3({x:x*B, y:y + 8*Math.sin(t*2 + x*5 + z*4), z:z*B}); return [p.x, p.y]; }, top = []; for(const [a, b, e, f] of [[-1, -1, 1, 0], [1, -1, 0, 1], [1, 1, -1, 0], [-1, 1, 0, -1]]) for(let i=0;i<10;i++) top.push(wav(a + e*i/5, b + f*i/5)); eqPoly(g, top); g.fillStyle = 'rgba(255,255,255,.4)'; g.fill(); g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 1.6; g.stroke();
+  labLiquid(g, P3, B, VO_Y, V.col.map(Math.round).join(','), 0.4);
 }
 /* the balance or the white tile it stands on, and a glow on what is about to react */
 function voMid(g, P3, B){
-  const V = LAB.vol, now = performance.now(), at = (a, col, R0, al) => { const p = P3(a), R = R0*p.s; g.globalAlpha = al; g.drawImage(labHalo(col), p.x - R, p.y - R, 2*R, 2*R); }; eqPlate(g, P3, B, {heat:0});
+  const V = LAB.vol, now = performance.now(), at = (a, col, R0, al) => { const p = P3(a); labSpot(g, p, R0*p.s, col, al); }; eqPlate(g, P3, B, {heat:0});
   if(V.stage < 2){ for(const a of L3.atoms) if(EL[a.e].sym === 'C') at(a, '255,255,255', 330, 0.9); g.globalAlpha = 1; return; }
   for(const id of V.h3){ const a = l3Find(id); if(a) at(a, '236,84,72', 250, 0.8); } for(const a of L3.atoms) if(EL[a.e].sym === 'C'){ if(a.voG){ const p = P3(a), R = 250*p.s, q = g.createRadialGradient(p.x - R*0.35, p.y - R*0.4, 0, p.x, p.y, R); q.addColorStop(0, 'rgba(255,255,255,.9)'); q.addColorStop(0.6, 'rgba(232,240,255,.35)'); q.addColorStop(1, 'rgba(150,180,235,.55)'); g.globalAlpha = 0.9; g.fillStyle = q; g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 1.4; g.beginPath(); g.arc(p.x, p.y, R, 0, TAU); g.fill(); g.stroke(); } else at(a, '92,110,226', 330, 0.65); }
   for(const b of V.bang){ const a = l3Find(b.id), u = (now - b.t)/1400; if(!a) continue; at(a, b.g ? '255,255,255' : '255,206,96', 260 + 440*u, 1 - u); const p = P3(a); g.globalAlpha = 1 - u; g.strokeStyle = b.g ? '#7FA0E0' : '#E8962C'; g.lineWidth = 3.2*(1 - u) + 0.5; g.beginPath(); g.arc(p.x, p.y, (110 + 360*u)*p.s, 0, TAU); g.stroke(); } g.globalAlpha = 1;
@@ -30091,25 +30125,26 @@ function l3Draw(){
   const P3 = p => l3Project(p, W3, H3), B = L3.box;
   /* a lab can set a scene in the box: behind everything, over the floor, and in front */
   const scene = LAB.on && !LAB._in && NLAB[LAB.kind] && NLAB[LAB.kind].scene, scn = k => { if(scene && scene[k]) try{ g.save(); scene[k](g, P3, B, W3, H3); }catch(e){ if(!scene._e){ scene._e = 1; console.error(e); } } finally{ g.restore(); } };
+  const tank = scene && scene.tank || 0; if(scene && !scene.dark) labGround(g, P3, B, B + (tank === 1 ? 70 : 90)); if(tank){ g.save(); labTank(g, P3, B, 0, tank); g.restore(); }
   scn('back');
   /* the floor: a faint grid, so depth and tilt read at a glance */
   const floorAt = (x, z) => P3({x, y:B, z});
   const floor = [[-B,-B],[B,-B],[B,B],[-B,B]].map(([x,z])=>floorAt(x,z));
   const fl = g.createLinearGradient(0, Math.min(...floor.map(f=>f.y)), 0, Math.max(...floor.map(f=>f.y)));
   fl.addColorStop(0, 'rgba(168,190,245,.10)'); fl.addColorStop(0.55, 'rgba(201,174,238,.16)'); fl.addColorStop(1, 'rgba(159,213,214,.30)');
-  g.fillStyle = fl;
+  if(!scene){ g.fillStyle = fl;
   g.beginPath(); floor.forEach((p,i)=>i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y)); g.closePath(); g.fill();
   g.strokeStyle = 'rgba(92,104,168,.11)'; g.lineWidth = 1;
   for(let i=1;i<8;i++){
     const u = -B + i*(2*B/8);
     let a1 = floorAt(u,-B), a2 = floorAt(u,B); g.beginPath(); g.moveTo(a1.x,a1.y); g.lineTo(a2.x,a2.y); g.stroke();
     a1 = floorAt(-B,u); a2 = floorAt(B,u); g.beginPath(); g.moveTo(a1.x,a1.y); g.lineTo(a2.x,a2.y); g.stroke();
-  }
+  } }
   /* the box edges, fainter at the back */
   const corners = [];
   for(const x of [-B,B]) for(const y of [-B,B]) for(const z of [-B,B]) corners.push(P3({x,y,z}));
   const zs = corners.map(k=>k.z), zc0 = Math.min(...zs), zc1 = Math.max(...zs);
-  for(let i=0;i<8;i++) for(let j=i+1;j<8;j++){
+  if(!scene) for(let i=0;i<8;i++) for(let j=i+1;j<8;j++){
     const d = (i^j); if(d!==1 && d!==2 && d!==4) continue;
     const depth = ((corners[i].z + corners[j].z)/2 - zc0)/((zc1 - zc0)||1);
     g.strokeStyle = 'rgba(84,96,158,'+(0.34 - depth*0.22).toFixed(3)+')';
@@ -30729,7 +30764,7 @@ function l3Draw(){
     else { g.fillText('Click an element in the table, type a name like caffeine into Build,', cx, cy+52); g.fillText('or pick a reaction on the left.', cx, cy+70); }
     g.restore();
   }
-  scn('front');
+  if(tank){ g.save(); g.globalAlpha = 1; labTank(g, P3, B, 1, tank); g.restore(); } scn('front');
   if(L3.hitFx && L3.hitFx.length){ const tn = performance.now(); L3.hitFx = L3.hitFx.filter(f=>tn - f.t < (f.go ? 900 : 380));
     for(const f of L3.hitFx){ const k = (tn - f.t)/(f.go ? 900 : 380), pp = l3Project(f, W3, H3); g.save(); g.globalAlpha = (1 - k)*(f.go ? 0.95 : 0.55); g.strokeStyle = f.go ? '#E8742A' : '#7F8A97'; g.lineWidth = f.go ? 4*(1 - k) + 1 : 1.6; g.beginPath(); g.arc(pp.x, pp.y, (f.go ? 14 + 46*k : 7 + 9*k)*Math.max(0.5, Math.min(1.6, pp.s*3)), 0, 6.3); g.stroke(); g.restore(); } }
   if(STEP.on && STEP.focus.length && STEP.bench === '3D'){ const tn = performance.now();
@@ -32424,8 +32459,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 284;
+const VERSION = 285;
 const CHANGELOG = [
+  [285, 'Better graphics in every lab: real glass tanks, water with a moving surface, a smoother flame, and clean coloured circles instead of blurry glows.'],
   [284, 'Fixed: choosing Space-filling, Sticks or Charge cloud in View and labels no longer breaks the bench.'],
   [283, 'Clearer names: Mix and react, Labs and Quick labs. Analyse has its own button in the top bar again. Class is one window with two tabs, My class and Build a lesson, and signing in happens there. The Labs list fits long names.'],
   [282, 'Make your own experiment is tidier. Crystal or loose is one small switch in the row. Save sits beside React and keeps experiments with several steps too. Add a step turns what you have typed into step 1.'],
