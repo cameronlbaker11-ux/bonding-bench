@@ -15792,9 +15792,6 @@ function labStart(kind){
     labTint(null); showEmpty3D(MELT.T0, MELT.box); L3.hideHB = false;
     LAB.ice = meltIce(); LAB.Q = 0; LAB.ramp = false; LAB.pow = LAB.pow || 'low'; LAB.pts = [[0, MELT.T0]]; LAB.hbE = null; LAB.st = 'solid'; LAB.sT = null; LAB.mg = EXP.on || POOL.job || LAB.mgFull ? null : {st:'ask', g1:null, g2:null}; LAB.mgFull = false; LAB.hold = false;
     if(!LAB.mg) say('A crystal of ice at '+MELT.T0+' K ('+(MELT.T0 - 273)+' \u00b0C). Each water molecule hydrogen-bonds to four neighbours, which holds them in an open, six-sided lattice.', 'bench');
-  } else if(kind === 'calor'){
-    labTint(null); calInit();
-    say('Calorimetry: '+LAB.cal.vA+' cm³ of acid in an insulated cup, with a thermometer. Read the starting temperature, then pour in the alkali.', 'bench');
   } else if(kind === 'elec'){
     labTint(null); elInit();
     say('Electrolysis of water: a current splits it into hydrogen and oxygen. Turn the supply up past about 1.8 V.', 'bench');
@@ -15818,29 +15815,7 @@ function labStart(kind){
    line back to the moment of mixing. */
 const CAL_ACIDS = {hcl:{n:'hydrochloric acid', f:'HCl', dH:-57.1, bench:'[OH3+]', anion:'[Cl-]'}, eth:{n:'ethanoic acid', f:'CH₃COOH', dH:-56.1, bench:'acetic acid', anion:null}};
 const CAL_CUPS = {poly:{n:'polystyrene cup with a lid', C:4, k:0.0007}, glass:{n:'glass beaker, no lid', C:42, k:0.0045}};
-function calInit(){
-  const o = LAB.cal || {}, C = LAB.cal = {acid:o.acid || 'hcl', cA:o.cA || 1, cB:o.cB || 1, vA:o.vA || 25, vB:o.vB || 25, cup:o.cup || 'poly',
-    phase:'base', t:0, T0:21 + Math.round((Math.random() - 0.5)*20)/10, pts:[], tMix:null, p:0, ohIn:0};
-  C.Tsol = C.T0; C.Tr = C.T0; C.Troom = C.T0;
-  LAB._in = true; showEmpty3D(298, 400); LAB._in = false;
-  const A = CAL_ACIDS[C.acid];
-  l3Bulk([['water', 44]], true);
-  for(let i=0;i<6;i++){ l3BuildAny(A.bench); if(A.anion) l3BuildAny(A.anion); }
-  labCloseIn([['water', 56]], 80);
-  try{ l3MixToggle(true); }catch(e){}
-  C.pts.push([0, C.Tr]);
-}
 const calN = C => Math.min(C.cA*C.vA, C.cB*C.vB)/1000;
-function calMix(){
-  const C = LAB.cal; if(!C || C.phase !== 'base') return;
-  if(C.t < 30){ const m = el('lbMsg'); if(m) m.innerHTML = 'Take a steady starting temperature first: read it for at least 30 s.'; return; }
-  /* on the bench, OH- in proportion: six H3O+ stand for the acid, so the limiting reagent is the same */
-  const nb = clamp(Math.round(6*(C.cB*C.vB)/(C.cA*C.vA)), 1, 12);
-  L3.quiet = (L3.quiet||0) + 1; try{ for(let i=0;i<nb;i++){ l3BuildAny('[OH-]'); l3BuildAny('[Na+]'); } } finally { L3.quiet--; }
-  C.ohIn = nb; C.oh0 = labPH().oh; C.phase = 'run'; C.tMix = C.t; sfx('drop');
-  try{ l3Build(); renderLeft3D(); }catch(e){}
-  labRender();
-}
 function calTick(){
   const C = LAB.cal; if(!C) return;
   if(C.phase === 'done') return;
@@ -15848,7 +15823,7 @@ function calTick(){
   C.t += dt;
   if(C.phase === 'run'){
     /* how far the bench has got: OH- used up, out of what can react */
-    const r = labPH(), cap = Math.min(C.ohIn, 6), used = clamp((C.ohIn - r.oh)/cap, 0, 1);
+    const r = labPH(), cap = Math.min(C.nA, C.nB), used = clamp((C.ohIn - r.oh)/cap, 0, 1);
     const p = Math.max(C.p, used), Cp = (C.vA + C.vB)*4.18 + CAL_CUPS[C.cup].C;
     C.Tsol += calN(C)*-CAL_ACIDS[C.acid].dH*1000*(p - C.p)/Cp; C.p = p;
     if(C.t - C.tMix >= 240) C.phase = 'done';
@@ -15856,11 +15831,10 @@ function calTick(){
   C.Tsol -= CAL_CUPS[C.cup].k*(C.Tsol - C.Troom)*dt;
   C.Tr += (C.Tsol - C.Tr)*(1 - Math.exp(-dt/6));
   C.pts.push([C.t, Math.round((C.Tr + (Math.random() - 0.5)*0.06)*10)/10]);
-  const b = el('lbT'); if(b) b.innerHTML = C.pts[C.pts.length-1][1].toFixed(1)+' <small>°C</small>';
+  const b = el('lbT'); if(b) b.innerHTML = C.pts[C.pts.length-1][1].toFixed(1)+'\u00a0°C';
   const tt = el('lbTime'); if(tt) tt.textContent = C.t+' s';
-  const st = el('lbStage'); if(st) st.textContent = C.phase === 'base' ? 'reading the acid' : C.phase === 'run' ? 'reacting: '+Math.round(C.p*100)+'%' : 'finished';
-  if(C.phase === 'done'){ sfx('turn'); labRender(); return; }
-  if(C.phase === 'run' && C.t - C.tMix === 120){ const w = el('lbWork'); if(w) w.innerHTML = calWorkHTML(); }
+  const st = el('lbStage'); if(st) st.textContent = Math.round(C.p*100)+'%';
+  if(C.phase === 'done'){ const O = caOut(C); C.st = 'res'; if(O) C.log.push([C.vA+' cm\u00b3, '+C.cA+' M'+(C.acid === 'eth' ? ' weak' : ''), C.vB+' cm\u00b3, '+C.cB+' M', C.cup === 'poly' ? 'foam' : 'glass', O.dT, O.dH]); sfx('win'); labRender(); return; }
   labDraw();
 }
 /* the line through the cooling part, drawn back to the moment of mixing */
@@ -15903,27 +15877,6 @@ function calDraw(g, W, H){
   if(X0){ g.strokeStyle = 'rgba(47,91,234,.75)'; g.lineWidth = 1.2; g.setLineDash([5, 3]); g.beginPath(); g.moveTo(X(C.tMix), Y(X0.Tx)); g.lineTo(X(C.pts[C.pts.length-1][0]), Y(X0.a + X0.b*C.pts[C.pts.length-1][0])); g.stroke(); g.setLineDash([]);
     g.fillStyle = '#2F5BEA'; g.beginPath(); g.arc(X(C.tMix), Y(X0.Tx), 3, 0, TAU); g.fill(); g.textAlign = 'left'; g.fillText(X0.Tx.toFixed(1)+' °C', X(C.tMix) + 6, Y(X0.Tx) - 2); }
 }
-function calRenderHTML(){
-  const C = LAB.cal, pre = C.phase === 'base', A = CAL_ACIDS[C.acid];
-  const seg = (key, opts, cur) => '<div class="lb-seg cal-seg">'+opts.map(([v, l])=>'<button type="button" data-lb="cal:'+key+':'+v+'"'+(String(cur) === String(v) ? ' class="on"' : '')+(pre ? '' : ' disabled')+'>'+l+'</button>').join('')+'</div>';
-  return '<div class="gm-top"><span>Lab · calorimetry</span><button type="button" data-lb="menu">Labs ‹</button></div>'+
-    '<div class="lb-read"><span><i>Thermometer</i><b id="lbT">'+C.Tr.toFixed(1)+' <small>°C</small></b></span><span><i>Clock</i><b id="lbTime">'+C.t+' s</b></span><span><i>Now</i><b id="lbStage" style="font-size:13px">'+(pre ? 'reading the acid' : C.phase === 'run' ? 'reacting' : 'finished')+'</b></span></div>'+
-    '<canvas id="lbChart" class="lb-chart" style="height:170px"></canvas>'+
-    (pre ? '<div class="cal-opts"><span>Acid</span>'+seg('acid', [['hcl', 'hydrochloric'], ['eth', 'ethanoic (weak)']], C.acid)+
-      '<span>Acid</span>'+seg('cA', [[0.5, '0.5 M'], [1, '1.0 M'], [2, '2.0 M']], C.cA)+seg('vA', [[25, '25 cm³'], [50, '50 cm³']], C.vA)+
-      '<span>NaOH</span>'+seg('cB', [[0.5, '0.5 M'], [1, '1.0 M'], [2, '2.0 M']], C.cB)+seg('vB', [[25, '25 cm³'], [50, '50 cm³']], C.vB)+
-      '<span>Cup</span>'+seg('cup', [['poly', 'polystyrene + lid'], ['glass', 'glass beaker']], C.cup)+'</div>' : '<p class="gm-hint" style="margin:4px 0">'+C.vA+' cm³ of '+C.cA+' M '+A.n+' + '+C.vB+' cm³ of '+C.cB+' M sodium hydroxide, in a '+CAL_CUPS[C.cup].n+'.</p>')+
-    '<div class="gm-row">'+(pre ? '<button type="button" class="gm-btn gm-go" data-lb="cal:mix">Pour in the alkali</button>' : '')+'<button type="button" class="gm-btn" data-lb="cal:again" style="margin-left:auto">Start again</button></div>'+
-    '<p class="gm-hint" id="lbMsg">'+(pre ? 'H₃O⁺ + OH⁻ → 2 H₂O gives out heat. Watch the acid’s temperature hold steady first, then pour in the alkali.' : 'On the bench, every OH⁻ that meets an H₃O⁺ makes water and gives out heat. The thermometer climbs, peaks, then slowly cools as the cup leaks heat.')+'</p>'+
-    '<div id="lbWork">'+(C.tMix != null && C.t - C.tMix >= 120 ? calWorkHTML() : '')+'</div>';
-}
-function calSet(key, v){
-  const C = LAB.cal; if(!C || C.phase !== 'base') return;
-  if(key === 'acid' || key === 'cup') C[key] = v; else C[key] = +v;
-  if(key === 'acid'){ LAB._in = true; calInit(); LAB._in = false; try{ renderLeft3D(); l3Build(); l3FitView(true); }catch(e){} }
-  labRender();
-}
-
 /* ---------- Electrolysis of water ----------
    A Hofmann voltameter: three glass tubes joined at the bottom, platinum electrodes in the
    two outer ones. Water barely conducts, so a little salt or acid goes in to carry the
@@ -17251,7 +17204,6 @@ function labTick(){
   if(LAB.kind === 'mix'){ const t = el('mxTally'); if(t && MIX.started){ const h = MIX.hold ? t._h : mixTallyHTML(); if(t._h !== h){ const f = document.activeElement, fk = f && t.contains(f) ? f.classList.contains('mx-chart') ? '.mx-chart' : f.dataset.mxk ? '[data-mxk="'+CSS.escape(f.dataset.mxk)+'"]' : '' : ''; t.innerHTML = h; t._h = h; if(fk){ const g = t.querySelector(fk); if(g) g.focus({preventScroll:true}); } } if(MIX.gpick || MIX.lit) mixPickLight(); mixChartPaint(); mixWaterWarn(); mixQuiet(); }
     const tk = el('mxTake'); if(tk && MIX.started){ const h = mixTakeHTML(); if(tk._h !== h){ tk.innerHTML = h; tk._h = h; } }
     mixFlameUI(); return; }
-  if(LAB.kind === 'calor'){ calTick(); return; }
   if(LAB.kind === 'elec'){ elTick(); return; }
   if(LAB.kind === 'melt'){
     /* heat goes in at the burner's rate, counted in simulated seconds so a paused bench waits */
@@ -17296,7 +17248,6 @@ function labDraw(){
   const cv = el('lbChart'); if(!cv) return; const dpr = Math.min(window.devicePixelRatio||1, 2), W = cv.clientWidth || 290, H = cv.clientHeight || 150;
   if(cv.width !== W*dpr || cv.height !== H*dpr){ cv.width = W*dpr; cv.height = H*dpr; }
   const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
-  if(LAB.kind === 'calor'){ calDraw(g, W, H); return; }
   if(LAB.kind === 'elec'){ elDraw(g, W, H); return; }
   const L = 30, R = 8, T = 8, B = 22, pw = W - L - R, ph = H - T - B;
   g.strokeStyle = '#D9DCE0'; g.lineWidth = 1; g.strokeRect(L + 0.5, T + 0.5, pw, ph);
@@ -17417,9 +17368,6 @@ function labRender(){
       '<p class="gm-hint" id="lbMsg">One mole of ice (18 g) at '+(MELT.T0 - 273)+' \u00b0C, heated at a steady rate. Watch where the temperature stops climbing, and for how long.</p>'+
       '<p class="gm-hint">A hotter flame shortens the flat parts but does not raise them: ice melts at 0 \u00b0C and water boils at 100 \u00b0C however fast you heat them.</p>';
     LAB.st = null;
-  } else if(LAB.kind === 'calor'){
-    c.innerHTML = calRenderHTML();
-    requestAnimationFrame(labDraw);
   } else if(LAB.kind === 'elec'){
     c.innerHTML = elRenderHTML();
     const vs = el('elV'); if(vs) vs.oninput = ()=>{ LAB.el.V = +vs.value; const b = el('elVv'); if(b) b.textContent = LAB.el.V.toFixed(1)+' V'; elTick(); };
@@ -17449,9 +17397,9 @@ function labInit(){
     else if(k === 'mxana'){ const names = MIX.rows.map(r=>String(r[0]).trim()).filter(Boolean).slice(0, 4), side = SIDE; labStop(); SIDE = side; anaStart(names); ANA.fromLab = true; renderAna(true); }
     else if(k === 'menu') labMenu();
     else if(NLAB[k] || k === 'titr' || k === 'rate' || k === 'myst' || k === 'vol' || k === 'gas' || k === 'cond' || k === 'melt' || k === 'flame' || k === 'calor' || k === 'elec') labStart(k);
-    else if(k === 'cal:mix') calMix();
-    else if(k === 'cal:again'){ LAB._in = true; calInit(); LAB._in = false; try{ renderLeft3D(); l3Build(); l3FitView(true); }catch(e){} labRender(); }
-    else if(k.indexOf('cal:') === 0){ const [, key, v] = k.split(':'); calSet(key, v); }
+
+
+
     else if(k.indexOf('el:lyte:') === 0){ LAB.el.lyte = k.slice(8); LAB._in = true; elInit(); LAB._in = false; try{ renderLeft3D(); l3Build(); l3FitView(true); }catch(e){} labRender(); }
     else if(k === 'el:test:c' || k === 'el:test:a') elTest(k.slice(-1));
     else if(k === 'el:taps'){ const E = LAB.el; E.vH = 0; E.vA = 0; E.Q = 0; E.t = 0; sfx('turn'); const m = el('lbMsg'); if(m) m.innerHTML = 'Taps open: the gas is let out and the tubes refill with solution. The volumes and charge start again from zero.'; elTick(); }
@@ -17570,13 +17518,13 @@ function expReportHTML(x, res, o){
 }
 function expReportOpen(){ if(!EXP.x) return; repOpen((EXP.x.t || 'Experiment')+' report', expReportHTML(EXP.x, EXP.res, {name:EXP.name, ms:Date.now() - EXP.t0 + (EXP.ms0||0)})); }
 /* ---- a lab report from whichever lab is open ---- */
-const LAB_AIM = {cond:'To find which substances make water conduct electricity.', calor:'To measure the enthalpy of neutralisation.', elec:'To split water with an electric current and compare the gases.',
+const LAB_AIM = {cond:'To find which substances make water conduct electricity.', elec:'To split water with an electric current and compare the gases.',
   melt:'To follow the temperature of water as it is heated from ice to steam.', flame:'To identify metals by the colour of their flames.', vol:'To find the concentration of hydrochloric acid by titrating it against a sodium carbonate solution of known concentration.'};
-const LAB_NAME = {cond:'Does it conduct?', calor:'Calorimetry', elec:'Electrolysis of water', melt:'Heating curve', flame:'Flame tests', mix:'Make your own experiment', vol:'Weigh, measure, titrate'};
+const LAB_NAME = {cond:'Does it conduct?', elec:'Electrolysis of water', melt:'Heating curve', flame:'Flame tests', mix:'Make your own experiment', vol:'Weigh, measure, titrate'};
 function labData(){
   const thin = (a, n) => { if(a.length <= n) return a; const o = []; for(let i=0;i<n;i++) o.push(a[Math.round(i*(a.length - 1)/(n - 1))]); return o; };
   if(LAB.kind === 'melt') return {h:['Heat in / kJ per mole', 'Temperature / K'], r:thin(LAB.pts||[], 25).map(p=>[+p[0].toFixed(1), Math.round(p[1])])};
-  if(LAB.kind === 'calor' && LAB.cal) return {h:['Time / s', 'Temperature / \u00b0C'], r:thin(LAB.cal.pts||[], 30).map(p=>[p[0], p[1]])};
+
   if(LAB.kind === 'cond') return {h:['Added to the water', 'Result'], r:(LAB.added||[]).map(k=>[LAB_SUBS[k][0], LAB_SUBS[k][2]])};
   if(LAB.kind === 'vol') return volData();
   return null;
@@ -17685,7 +17633,7 @@ function expSafeCheck(j){
 const REAL = {
   mix:{ok:'Every atom moves under real forces, and bond lengths, angles and bond energies are matched to measured values. Which reactions go, and what they make, follows measured energies, reactivities and solubilities.', no:'There are only a few dozen molecules, for seconds, where a test tube has about 10\u00b2\u00b2: single runs vary by luck, so use Repeat trials and compare averages. Reactions are sped up enormously, and comparing how fast two reactions go is not reliable.'},
   cond:{ok:'Salts and acids break into ions in the water and sugar and alcohol do not, which is why only some conduct.', no:'The bulb simply counts free ions. A real meter also depends on how fast each ion moves, and weak acids split only slightly.'},
-  calor:{ok:'The heat given out, 57 kJ for each mole of water made, is the measured value. The slow cooling and the lag of the thermometer are like the real thing.', no:'The temperature in the cup is calculated from how far the bench reaction has gone. The bench itself is held at a steady temperature.'},
+
   elec:{ok:'The gas volumes follow Faraday\u2019s law, two hydrogen for each oxygen.', no:'Real cells lose some current to side reactions and dissolve a little oxygen, so a class often measures slightly less oxygen than half.'},
   melt:{ok:'The melting and boiling points, the heat capacities and the 6.0 and 40.7 kJ per mole are measured values.', no:'The curve is calculated from those values and the molecules are led along it. Real water heated quickly is never at quite one temperature throughout.'},
   flame:{ok:'The colours and spectral lines are the measured wavelengths for each metal.', no:'Real samples are nearly always tainted with sodium, whose yellow hides fainter colours. Here every salt is pure.'},
@@ -19361,13 +19309,14 @@ function tiSet(x){
   const was = LAB.ti || {}; LAB.ti = {st:x ? 'run' : 'ask', x:!!x, n:x ? 4 + Math.floor(Math.random()*5) : TI_N, pink:0, pinkT:0, wait:0, poured:-9, drops:[], run:'naoh', bang:[], pr:null, pick:null, msg:'', guess:was.guess, known:was.known};
   if(x && LAB.ti.n === TI_N) LAB.ti.n = TI_N + 1;
   nlBench(298, 520, ()=>{ l3Bulk([['water', 40]], true); for(let i=0;i<LAB.ti.n;i++){ l3BuildAny('[OH3+]'); l3BuildAny('[Cl-]'); } labCloseIn([['water', 62]], 100); });
-  LAB.drops = 0; LAB.ind = 'phph'; LAB.trace = [[0, labPH().pH]]; L3.glass = tiMeet; try{ beakerToggle(false); if(!L3.mix) l3MixToggle(true); }catch(e){}
+  LAB.drops = 0; LAB.ind = 'phph'; LAB.trace = [[0, labPH().pH]]; L3.glass = tiPull; try{ beakerToggle(false); if(!L3.mix) l3MixToggle(true); }catch(e){}
 }
 const tiIs = (a, q) => EL[a.e].sym === 'O' && (a.fq||0) + (a.ion||0) === q && l3Bonds(a).filter(b=>b.type !== 'ionic').every(b=>{ const o = l3Find(l3Other(b, a.id)); return o && EL[o.e].sym === 'H'; });
 /* in real water a proton is passed along from molecule to molecule, so the two find each other fast: here they are drawn together */
-function tiMeet(){
-  const T = LAB.ti; if(!T || !T.oh || !T.h3) return; for(const id of T.oh){ const a = l3Find(id); if(!a) continue; let n = null, d = 1e9; for(const k of T.h3){ const b = l3Find(k); if(!b) continue; const r = Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z); if(r < d){ d = r; n = b; } } if(!n || d < 200) continue; const f = 16000/d; a.fx += (n.x - a.x)*f; a.fy += (n.y - a.y)*f; a.fz += (n.z - a.z)*f; n.fx -= (n.x - a.x)*f; n.fy -= (n.y - a.y)*f; n.fz -= (n.z - a.z)*f; }
+function tiMeet(T){
+  if(!T || !T.oh || !T.h3) return; for(const id of T.oh){ const a = l3Find(id); if(!a) continue; let n = null, d = 1e9; for(const k of T.h3){ const b = l3Find(k); if(!b) continue; const r = Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z); if(r < d){ d = r; n = b; } } if(!n || d < 200) continue; const f = 16000/d; a.fx += (n.x - a.x)*f; a.fy += (n.y - a.y)*f; a.fz += (n.z - a.z)*f; n.fx -= (n.x - a.x)*f; n.fy -= (n.y - a.y)*f; n.fz -= (n.z - a.z)*f; }
 }
+const tiPull = () => tiMeet(LAB.ti);
 function tiDrop(){
   const T = LAB.ti, B = L3.box, t = performance.now(); L3.quiet = (L3.quiet||0) + 1; const n0 = L3.atoms.length; try{ l3BuildAny('[Na+].[OH-]'); }finally{ L3.quiet--; } const at = L3.atoms.slice(n0), c = dsMid(at); at.forEach(a=>{ a.x -= c.x; a.y += -B + 110 - c.y; a.z -= c.z; a.vx = a.vz = 0; a.vy = 260; }); T.drops = at.filter(a=>EL[a.e].sym !== 'H').map(a=>({id:a.id, t}));
   LAB.drops++; LAB.trace.push([LAB.drops, labPH().pH]); T.poured = L3.simT||0; T.busy = true; L3.dirty = true; sfx('drop');
@@ -19382,7 +19331,7 @@ NLAB.titr = {name:'Titration', aim:'To find how much acid is in a flask by addin
       : T.x ? '<h3>'+T.n+' it is</h3><p>'+T.n+' drops used up '+T.n+' H\u2083O\u207a. The next one had nothing left to react with, so it turned the indicator pink. '+TI_N+' in this box stands for 0.10 mol/L, so your acid was <b>'+(0.1*T.n/TI_N).toFixed(2)+' mol/L</b>.</p>'+nums+cv+'<button type="button" class="mx-big" data-nl="x">Another unknown acid</button>'
       : '<h3>One drop too many</h3><p>'+(T.guess === 'j' ? 'You guessed it. ' : '')+'The first '+TI_N+' OH\u207b each met an H\u2083O\u207a and made water, so the pH hardly moved. The next found none left, and the pH jumped by '+(LAB.trace[n][1] - LAB.trace[n - 2][1]).toFixed(0)+'. That is the <b>end point</b>.</p><p class="gl-fine">H\u2083O\u207a + OH\u207b \u2192 2 H\u2082O. Sodium and chloride only watch.</p>'+nums+cv+'<button type="button" class="mx-big" data-nl="x">Now measure an unknown acid</button>')+'</div>'; },
   click(k, v){ const T = LAB.ti; if(k === 'guess'){ T.guess = v; T.st = 'run'; } else if(k === 'drop'){ if(T.busy || T.st !== 'run') return; tiDrop(); } else if(k === 'x') tiSet(true); else if(k === 'pick'){ if(+v === T.n){ T.st = 'done'; T.known = 1; T.msg = ''; sfx('win'); } else { T.msg = +v === LAB.drops ? 'Nearly. The last drop is the one that had no acid left to meet.' : 'Each drop uses up one. How many drops did their job before it went pink?'; sfx('skip'); } } return true; },
-  tick(dt){ const T = LAB.ti; if(!T) return; if(paused){ labDraw(); return; } if(!L3.atoms.length){ tiSet(T.x); labRender(); return; } L3.glass = tiMeet;
+  tick(dt){ const T = LAB.ti; if(!T) return; if(paused){ labDraw(); return; } if(!L3.atoms.length){ tiSet(T.x); labRender(); return; } L3.glass = tiPull;
     const oh = [], h3 = []; for(const a of L3.atoms){ if(tiIs(a, 1)) h3.push(a.id); else if(tiIs(a, -1)) oh.push(a.id); }
     /* a pair that has gone made water: light it up */
     if(T.oh && T.oh.length > oh.length) for(const id of T.oh) if(!oh.includes(id)){ T.bang.push({id, t:performance.now()}); sfx('turn'); } T.oh = oh; T.h3 = h3; T.bang = T.bang.filter(b=>performance.now() - b.t < 1300);
@@ -19461,6 +19410,70 @@ function gsDial(g, P3, B){
   g.lineCap = 'butt'; for(const [a, b, c] of [[0, 200, '#7CC79A'], [200, 375, '#F0C15A'], [375, 500, '#E4705C']]){ g.strokeStyle = c; g.lineWidth = r*0.09; g.beginPath(); g.arc(x, y, r*0.74, A(a), A(b)); g.stroke(); } g.strokeStyle = '#4A5268'; for(let v=0;v<=500;v+=50){ const a = A(v), k = v % 100 ? 0.62 : 0.56; g.lineWidth = v % 100 ? 1 : 1.6; g.beginPath(); g.moveTo(x + Math.cos(a)*r*0.69, y + Math.sin(a)*r*0.69); g.lineTo(x + Math.cos(a)*r*k, y + Math.sin(a)*r*k); g.stroke(); }
   const a = A(G.dl) + 0.012*Math.sin(performance.now()/90); g.strokeStyle = '#C8352B'; g.lineWidth = Math.max(2, r*0.05); g.lineCap = 'round'; g.beginPath(); g.moveTo(x - Math.cos(a)*r*0.14, y - Math.sin(a)*r*0.14); g.lineTo(x + Math.cos(a)*r*0.62, y + Math.sin(a)*r*0.62); g.stroke(); g.fillStyle = '#3C4358'; g.beginPath(); g.arc(x, y, r*0.08, 0, TAU); g.fill();
   if(r > 24){ g.fillStyle = '#39405A'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '600 '+Math.max(9, r*0.2)+'px "IBM Plex Mono", monospace'; g.fillText(P.toFixed(0), x, y + r*0.4); g.font = Math.max(7, r*0.13)+'px "IBM Plex Mono", monospace'; g.fillText('atm', x, y + r*0.58); } g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.ellipse(x - r*0.25, y - r*0.42, r*0.42, r*0.22, -0.5, 0, TAU); g.fill();
+}
+
+/* ---- calorimetry, in the box ----
+   Every OH- that takes a proton gives out heat. How many have done it sets how warm the cup gets (calTick); the cup leaks a
+   little of it and the thermometer lags, so the rise is read by drawing the cooling line back. */
+function caSet(go){
+  const o = LAB.cal || {}, C = LAB.cal = {st:go ? 'run' : 'ask', guess:o.guess, log:o.log || [], acid:o.acid || 'hcl', cA:o.cA || 1, cB:o.cB || 1, vA:o.vA || 25, vB:o.vB || 25, cup:o.cup || 'poly', phase:'base', t:0, T0:21 + Math.round((Math.random() - 0.5)*20)/10, pts:[], tMix:null, p:0, ohIn:0, acc:0, heat:0, bang:[], oh:[], h3:[], dp:{st:'run', wait:1, poured:-9, drops:[]}};
+  C.Tsol = C.Tr = C.Troom = C.T0; C.nA = Math.round(6*C.cA*C.vA/25); C.nB = Math.round(6*C.cB*C.vB/25); while(C.nA > 12 || C.nB > 12){ C.nA /= 2; C.nB /= 2; } C.nA = Math.max(1, Math.round(C.nA)); C.nB = Math.max(1, Math.round(C.nB)); const A = CAL_ACIDS[C.acid]; C.pts.push([0, C.Tr]);
+  nlBench(298, 520, ()=>{ l3Bulk([['water', 40]], true); for(let i=0;i<C.nA;i++){ l3BuildAny(A.bench); if(A.anion) l3BuildAny(A.anion); } labCloseIn([['water', 62]], 100); });
+  L3.glass = () => tiMeet(LAB.cal); try{ beakerToggle(false); if(!L3.mix) l3MixToggle(true); }catch(e){}
+}
+function caDrop(){
+  const C = LAB.cal, B = L3.box, t = performance.now(); L3.quiet = (L3.quiet||0) + 1; const n0 = L3.atoms.length; try{ l3BuildAny('[Na+].[OH-]'); }finally{ L3.quiet--; } const at = L3.atoms.slice(n0), c = dsMid(at); at.forEach(a=>{ a.x -= c.x; a.y += -B + 110 - c.y; a.z -= c.z; a.vx = a.vz = 0; a.vy = 260; }); C.dp.drops = at.filter(a=>EL[a.e].sym !== 'H').map(a=>({id:a.id, t})); C.dp.poured = L3.simT||0; C.ohIn++; L3.dirty = true; sfx('drop');
+}
+/* temperature rise from the cooling line, and the molar heat it gives */
+const caOut = C => { const X = calExtrap(C); if(!X) return null; const b = C.pts.filter(p=>p[0] <= C.tMix), T0 = b.reduce((t, p)=>t + p[1], 0)/b.length, dT = X.Tx - T0, q = (C.vA + C.vB)*4.18*dT; return {dT, q, n:calN(C), dH:-q/1000/calN(C)}; };
+const caMsg = C => C.t < 30 || C.tMix == null ? 'First, the starting temperature.' : C.ohIn < C.nB || C.p < 0.97 ? 'Each flash is an H\u207a joining an OH\u207b. It lets out heat.' : 'All reacted. Now it slowly cools.';
+NLAB.calor = {name:'Calorimetry', aim:'To measure the enthalpy of neutralisation.', say:'Acid in a cup, with a thermometer in it. Pour in alkali and watch it warm.', start(){ LAB.cal = null; caSet(false); },
+  render(c){ const C = LAB.cal, A = CAL_ACIDS[C.acid], O = C.st === 'res' ? caOut(C) : null, cv = nlCv(170, 'The thermometer reading over time'),
+      nums = '<div class="lb-read"><span><i>Thermometer</i><b id="lbT">'+C.pts[C.pts.length-1][1].toFixed(1)+'\u00a0\u00b0C</b></span><span><i>Clock</i><b id="lbTime">'+C.t+' s</b></span><span><i>Reacted</i><b id="lbStage">'+Math.round(C.p*100)+'%</b></span></div>';
+    c.innerHTML = nlTop('calorimetry')+'<div class="gl">'+guideDots(4, C.st === 'ask' ? 0 : C.log.length > (C.st === 'res' ? 1 : 0) || C.st === 'set' ? 3 : C.st === 'run' ? 1 : 2)+
+      (C.st === 'ask' ? '<h3>Heat from a reaction</h3><p>The cup holds hydrochloric acid. Sodium hydroxide, an alkali at the same temperature, is about to go in.</p>'+nums+guideAsk('What will the thermometer do?', [['u', 'Go up', ''], ['s', 'Stay the same', ''], ['d', 'Go down', '']], 'data-nl')
+      : C.st === 'run' ? '<h3>Pouring in the alkali</h3><p id="lbMsg">'+caMsg(C)+'</p>'+nums+cv
+      : C.st === 'res' && O ? '<h3>It warmed by '+O.dT.toFixed(1)+' \u00b0C</h3><p>'+(C.log.length === 1 && C.guess === 'u' ? 'You guessed it. ' : '')+'Making water from H\u207a and OH\u207b gives out heat. This is an <b>exothermic</b> reaction.</p>'+cv+
+        '<table class="tri"><tr><td>Heat, '+(C.vA + C.vB)+' g \u00d7 4.18 \u00d7 '+O.dT.toFixed(1)+'</td><td><b>'+(O.q/1000).toFixed(2)+' kJ</b></td></tr><tr><td>Water made</td><td><b>'+O.n.toFixed(4)+' mol</b></td></tr><tr><td>Heat for each mole</td><td><b>'+O.dH.toFixed(1).replace('-', '\u2212')+' kJ</b></td></tr></table><p class="gl-fine">The data book says \u2212'+Math.abs(A.dH)+' kJ/mol. '+(C.cup === 'glass' ? 'The glass soaked up the missing heat.' : 'The cup kept nearly all of it in.')+'</p><button type="button" class="mx-big" data-nl="set">Change something</button>'+(C.log.length > 1 ? caLog(C) : '')+'<details class="gl-more"><summary>Show all the working</summary>'+calWorkHTML()+'</details>'
+      : '<h3>Change something</h3><p>What would make it warm up more?</p>'+nlSeg('acid', C.acid, [['hcl', 'strong'], ['eth', 'weak']], 'Acid type')+nlSeg('cA', C.cA, [[0.5, '0.5'], [1, '1'], [2, '2 mol/L']], 'Acid, how much per litre')+nlSeg('cB', C.cB, [[0.5, '0.5'], [1, '1'], [2, '2 mol/L']], 'Alkali, how much per litre')+nlSeg('vA', C.vA, [[25, '25'], [50, '50 cm\u00b3']], 'Acid amount')+nlSeg('vB', C.vB, [[25, '25'], [50, '50 cm\u00b3']], 'Alkali amount')+nlSeg('cup', C.cup, [['poly', 'foam'], ['glass', 'glass']], 'Cup')+'<button type="button" class="mx-big" data-nl="go">Run it</button>'+caLog(C))+'</div>'; },
+  click(k, v){ const C = LAB.cal; if(k === 'guess'){ C.guess = v; C.st = 'run'; } else if(k === 'set'){ C.st = 'set'; } else if(k === 'go') caSet(true); else if(C.st === 'set' && (k === 'acid' || k === 'cup')){ C[k] = v; if(k === 'cup') C.phase = 'done'; } else if(C.st === 'set' && k in C) C[k] = +v; return true; },
+  tick(dt){ const C = LAB.cal; if(!C) return; if(paused){ labDraw(); return; } if(!L3.atoms.length){ caSet(C.st !== 'ask'); labRender(); return; } L3.glass = () => tiMeet(LAB.cal);
+    const oh = [], h3 = []; for(const a of L3.atoms){ if(tiIs(a, 1)) h3.push(a.id); else if(tiIs(a, -1)) oh.push(a.id); else if(C.acid === 'eth' && EL[a.e].sym === 'H'){ const o = l3Bonds(a).filter(b=>b.type === 'covalent').map(b=>l3Find(l3Other(b, a.id)))[0]; if(o && EL[o.e].sym === 'O' && l3Bonds(o).some(b=>b.type === 'covalent' && EL[l3Find(l3Other(b, o.id)).e].sym === 'C')) h3.push(a.id); } }
+    for(const id of C.oh) if(!oh.includes(id)){ C.bang.push({id, t:performance.now()}); } if(C.oh.length > oh.length) sfx('turn'); C.oh = oh; C.h3 = h3; C.bang = C.bang.filter(b=>performance.now() - b.t < 1500);
+    if(C.st === 'run' && C.phase === 'base' && C.t >= 30){ C.phase = 'run'; C.tMix = C.t; labRender(); }
+    if(C.phase === 'run' && C.ohIn < C.nB && (L3.simT||0) - C.dp.poured > 0.45) caDrop(); C.dp.wait = C.ohIn < C.nB && C.phase === 'run' ? 0 : 1;
+    C.heat += (clamp((C.Tr - C.T0)/11, 0, 1) - C.heat)*(1 - Math.exp(-dt/0.5)); C.acc += dt; if(C.acc >= 0.3 && C.st !== 'set'){ C.acc = 0; if(!(C.st === 'ask' && C.t >= 60)) calTick(); } nlSet('lbMsg', caMsg(C)); labDraw(); },
+  draw(g, W, H){ calDraw(g, W, H); },
+  data(){ const P = LAB.cal && LAB.cal.pts; if(!P || P.length < 2) return null; const s = Math.ceil(P.length/30); return {h:['Time / s', 'Temperature / \u00b0C'], r:P.filter((p, i)=>i % s === 0).map(p=>[p[0], p[1]])}; },
+  bare:() => !(LAB.cal && LAB.cal.log.length),
+  scene:{hush:1, get view(){ return window.innerWidth < 760 ? {k:6.7, y:-0.14} : {k:5.9, y:-0.02}; }, back:caBack, mid:caMid,
+    front(g, P3, B){ caCupFront(g, P3, B); mbDropper(g, P3, B, LAB.cal.dp, ['', '', '#7C6BD0']); caThermo(g, P3, B); }},
+  real:{ok:'Each OH\u207b really takes a proton when the two meet, and the cup warms only as they do. The heat for each mole of water made, 57 kJ, is the measured value.', no:'The temperature of the cup is worked out from how many have reacted, because a handful of molecules cannot heat a real cup. The clock runs fast, and the ions are helped towards each other.'}};
+const caLog = C => C.log.length ? '<table class="tri"><tr><th>Acid</th><th>Alkali</th><th>Cup</th><th>Warmed by</th><th>kJ/mol</th></tr>'+C.log.slice(-5).map(r=>'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+r[2]+'</td><td><b>'+r[3].toFixed(1)+' \u00b0C</b></td><td>'+r[4].toFixed(0).replace('-', '\u2212')+'</td></tr>').join('')+'</table>' : '';
+/* the cup: thick white foam, or thin glass */
+const caCol = h => (h < 0.35 ? [186 + 185*h, 214 + 54*h, 246 - 86*h] : [251 + 2*(h - 0.35), 233 - 66*(h - 0.35), 216 - 130*(h - 0.35)]).map(Math.round).join(',');
+function caBack(g, P3, B){
+  const C = LAB.cal, out = eqHull(P3, B*1.17, -B*1.02, B*1.14), inn = eqHull(P3, B*1.01, -B*1.02, B), xs = out.map(p=>p[0]), ys = out.map(p=>p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys); g.save(); g.shadowColor = 'rgba(60,66,110,.28)'; g.shadowBlur = 34; g.shadowOffsetY = 16; const q = g.createLinearGradient(x0, 0, x1, 0);
+  if(C.cup === 'poly'){ q.addColorStop(0, '#E4E6EF'); q.addColorStop(0.3, '#FFFFFF'); q.addColorStop(0.75, '#F3F3F8'); q.addColorStop(1, '#CFD3E0'); } else { q.addColorStop(0, 'rgba(160,190,220,.55)'); q.addColorStop(0.15, 'rgba(236,245,253,.5)'); q.addColorStop(0.85, 'rgba(226,238,250,.5)'); q.addColorStop(1, 'rgba(140,172,208,.6)'); }
+  eqPoly(g, out); g.fillStyle = q; g.fill(); g.restore();
+  if(C.cup === 'poly'){ g.save(); eqPoly(g, out); g.clip(); for(let i=0;i<170;i++){ const x = x0 + (x1 - x0)*((i*0.6180339) % 1), y = y0 + (y1 - y0)*((i*0.7548777) % 1), r = 5 + (i*37 % 7); g.strokeStyle = 'rgba(168,174,198,.3)'; g.lineWidth = 1; g.beginPath(); g.arc(x, y, r, 0, TAU); g.stroke(); } g.restore(); }
+  const c = caCol(C.heat), w = g.createLinearGradient(0, y0, 0, y1); w.addColorStop(0, 'rgb('+[...c.split(',')].map(v=>Math.round(+v + (255 - v)*0.5)).join(',')+')'); w.addColorStop(1, 'rgb('+c+')'); eqPoly(g, inn); g.fillStyle = w; g.fill(); g.strokeStyle = C.cup === 'poly' ? 'rgba(150,158,186,.55)' : 'rgba(120,150,190,.7)'; g.lineWidth = 1.4; g.stroke();
+  if(C.heat > 0.03){ const m = P3({x:0, y:B*0.3, z:0}), R = B*1.25*m.s; g.save(); eqPoly(g, inn); g.clip(); g.globalAlpha = Math.min(0.85, C.heat*1.1); g.drawImage(labHalo('255,166,72'), m.x - R, m.y - R, 2*R, 2*R); g.restore(); }
+}
+/* a soft shine over the front of the cup, and the heat that leaks out of the top */
+function caCupFront(g, P3, B){
+  const C = LAB.cal, t = performance.now()/1000, k = C.cup === 'glass' ? 1 : 0.35; if(C.heat < 0.04) return; g.lineCap = 'round'; for(let i=0;i<7;i++){ const u = (t*0.22 + i*0.37) % 1, x0 = B*(-0.75 + 0.25*i), pts = []; for(let j=0;j<=10;j++){ const v = j/10; pts.push(P3({x:x0 + 46*Math.sin(v*6 + t*2 + i), y:-B*1.04 - B*(0.1 + 0.55*u + 0.28*v), z:B*(((i*0.61) % 1) - 0.5)})); } g.strokeStyle = 'rgba(244,140,60,'+(0.55*k*C.heat*Math.sin(Math.PI*u)).toFixed(3)+')'; g.lineWidth = 3.4; g.beginPath(); pts.forEach((p, j)=>j ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.stroke(); }
+}
+function caMid(g, P3, B){
+  const C = LAB.cal, now = performance.now(), at = (a, col, R0, al) => { const p = P3(a), R = R0*p.s; g.globalAlpha = al; g.drawImage(labHalo(col), p.x - R, p.y - R, 2*R, 2*R); }, pu = 0.75 + 0.12*Math.sin(now/300); for(const id of C.h3){ const a = l3Find(id); if(a) at(a, '236,84,72', 260, pu); } for(const id of C.oh){ const a = l3Find(id); if(a) at(a, '108,96,230', 290, pu + 0.1); }
+  for(const b of C.bang){ const a = l3Find(b.id), u = (now - b.t)/1500; if(!a) continue; at(a, '255,190,80', 320 + 620*u, 1 - u); const p = P3(a); for(const d of [0, 0.22]){ const v = u - d; if(v < 0) continue; g.globalAlpha = (1 - u)*0.9; g.strokeStyle = '#F08A2C'; g.lineWidth = 3.4*(1 - u) + 0.5; g.beginPath(); g.arc(p.x, p.y, (100 + 480*v)*p.s, 0, TAU); g.stroke(); } } g.globalAlpha = 1;
+}
+/* the thermometer, standing in the cup */
+function caThermo(g, P3, B){
+  const C = LAB.cal, s = P3({x:0, y:0, z:0}).s, a = P3({x:B*0.68, y:-B*1.55, z:B*0.5}), b = P3({x:B*0.68, y:B*0.42, z:B*0.5}), x = b.x, y0 = a.y, y1 = b.y, r = Math.max(5, 40*s), T = C.Tr, lo = 15, hi = 40, Y = v => y1 - r*1.6 - (v - lo)/(hi - lo)*(y1 - y0 - r*3.2);
+  const q = g.createLinearGradient(x - r, 0, x + r, 0); q.addColorStop(0, 'rgba(150,166,196,.85)'); q.addColorStop(0.3, 'rgba(255,255,255,.95)'); q.addColorStop(0.7, 'rgba(240,244,252,.9)'); q.addColorStop(1, 'rgba(140,156,190,.9)'); g.save(); g.shadowColor = 'rgba(50,60,110,.35)'; g.shadowBlur = 9; g.shadowOffsetX = 2; g.fillStyle = q; g.beginPath(); g.roundRect(x - r, y0, 2*r, y1 - y0, r); g.fill(); g.beginPath(); g.arc(x, y1, r*1.45, 0, TAU); g.fill(); g.restore();
+  g.strokeStyle = '#4A5268'; g.lineWidth = 1; for(let v=lo;v<=hi;v+=1){ const l = v % 5 ? 0.4 : 0.8; g.beginPath(); g.moveTo(x + r*0.95, Y(v)); g.lineTo(x + r*(0.95 - l*0.8), Y(v)); g.stroke(); } const R = g.createLinearGradient(x - r*0.5, 0, x + r*0.5, 0); R.addColorStop(0, '#B81E2C'); R.addColorStop(0.4, '#FF6A5E'); R.addColorStop(1, '#C42433'); g.fillStyle = R; g.beginPath(); g.roundRect(x - r*0.3, Y(T), r*0.6, y1 - Y(T), r*0.25); g.fill(); g.beginPath(); g.arc(x, y1, r*1.05, 0, TAU); g.fill(); g.fillStyle = 'rgba(255,255,255,.6)'; g.beginPath(); g.arc(x - r*0.35, y1 - r*0.35, r*0.25, 0, TAU); g.fill();
+  const tx = T.toFixed(1)+' \u00b0C'; g.font = '600 13px "IBM Plex Mono", monospace'; const w = g.measureText(tx).width + 16, lx = x + r + 8, ly = Y(T); g.save(); g.shadowColor = 'rgba(50,60,110,.25)'; g.shadowBlur = 8; g.fillStyle = '#fff'; g.beginPath(); g.roundRect(lx, ly - 12, w, 24, 12); g.fill(); g.restore(); g.fillStyle = '#B8283A'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(tx, lx + 8, ly + 0.5);
 }
 
 /* ==== end of rebuilt labs ==== */
@@ -32342,8 +32355,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 269;
+const VERSION = 270;
 const CHANGELOG = [
+  [270, 'Calorimetry is rebuilt in the box: a foam or glass cup, a thermometer standing in it, and alkali from a dropper. Every flash is an acid proton meeting a hydroxide ion, and the cup warms only as they meet. Change the acid, the amounts or the cup and compare.'],
   [269, 'Gas laws are rebuilt in the box: a real piston, a hotplate and a pressure gauge, with a ring wherever an atom knocks on a wall. Squeeze it, heat it, then try your own. Also fixed everywhere: light atoms were being nudged towards one corner of the box on every page load, and no longer are.'],
   [268, 'Titration is rebuilt in the box. A dropper adds one hydroxide at a time, each finds an H3O+ and flashes into water, and the drop with nothing left to meet turns the whole box pink. Then measure an unknown acid by counting drops.'],
   [267, 'Chromatography is back, in the box. Real dye molecules sit on a sheet of paper and water climbs through them. Each one keeps catching on the paper and letting go, so a brown food colouring splits into yellow, blue and red. Take the paper out, read each Rf, then use it to tell two red dyes apart. Distillation also counts the beaker more fairly when the heat goes off.'],
