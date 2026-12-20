@@ -2516,6 +2516,8 @@ body.hello .hud{display:none!important}body.hello .panel,body.hello .l3-bar,body
 @media (max-width:820px){#eqPop{left:0!important;right:0;bottom:0;top:auto!important;width:auto;max-width:none;max-height:62vh;border-radius:16px 16px 0 0;padding-bottom:calc(14px + env(safe-area-inset-bottom))}.eq-go,.eq-seg button,.eq-f input:not([type=range]),.eq-f select,.mx-eq{min-height:44px}}
 #beaker .bk-big{margin-left:auto}#beaker .bk-big svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#beaker.big{width:min(380px,44vw)}#beaker.big canvas{height:min(340px,44vh)}
 @media (max-width:600px){#beaker.big{width:calc(100vw - 12px)}#beaker.big canvas{height:38vh}}
+.tc-ai{margin-top:12px;padding-top:4px;border-top:1px solid var(--line);text-align:left}.tc-ai .tc-row{margin-top:8px}.tc-ai2{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.tc-ai2 .tc-main{margin-top:8px}
+.tc-f textarea{font-weight:400}
 </style>
 
 <div class="app">
@@ -14674,7 +14676,8 @@ function teachRender(){
     '<datalist id="mxNames2">'+['water','cellulose','starch','protein','DNA','polyethylene','nylon','olive oil','soap','hydrogen','oxygen','nitrogen','methane','ethane','ethene','ethanol','ammonia','hydrogen chloride','hydrochloric acid','sodium hydroxide','sodium chloride','carbon dioxide','acetic acid','glucose','ozone','hydrogen peroxide','benzene','acetone','sodium','zinc','magnesium'].map(n=>'<option value="'+n+'">').join('')+'</datalist>';
 }
 function teachInput(ev){
-  const t = ev.target, x = TEACH.exps[TEACH.cur]; if(!x) return;
+  const t = ev.target; if(t.id === 'aiAsk'){ AI.ask = t.value; return; } if(t.id === 'aiBack'){ AI.back = t.value; return; }
+  const x = TEACH.exps[TEACH.cur]; if(!x) return;
   const val = (f) => t.type === 'checkbox' ? (t.checked ? 1 : 0) : EXP_NUM.includes(f) ? +t.value : t.value;
   if(t.dataset.ef){ x[t.dataset.ef] = val(t.dataset.ef); teachSave(); return; }
   if(t.dataset.stepnew != null){ if(ev.type !== 'change' || !t.value) return; x.steps.push(expStepOfKind(t.value)); teachSave(); teachRender(); return; }
@@ -14777,6 +14780,11 @@ async function teachClick(ev){
   else if(k === 'assign'){ const x = TEACH.exps[+a], bad = expProblems(x); if(bad.length){ TEACH.cur = +a; teachRender(); msg('<b>Fix first:</b> '+bad.map(escH).join('; ')+'.'); return; }
     closeTeach(); ACC.pick = +a; if(ACC.me && ACC.me.role === 'teacher') accOpen('home'); else { ACC.role = 'teacher'; accOpen(ACC.s ? 'home' : 'in'); ACC.msg = ACC.s ? 'Classes need a teacher account.' : 'Sign in with a teacher account (or create one) to assign this to a class.'; accRender(); } }
   else if(k === 'pack'){ const i = +a.slice(1), T = a.charAt(0) === 't', x = T ? expMigrate(expTemplates()[i]) : TEACH.exps[i]; if(x) packOpen(x, x.title); }
+  else if(k === 'ai'){ AI.on = !AI.on; AI.msg = ''; teachRender(); const q = el('aiAsk'); if(q) q.focus(); }
+  else if(k === 'aigo') aiGo();
+  else if(k === 'aiway'){ AI.way = AI.way ? '' : '1'; AI.msg = ''; teachRender(); }
+  else if(k === 'aicopy'){ if(AI.ask.trim().length < 10){ AI.msg = 'First say what the lesson should be about.'; teachRender(); return; } let ok = false; try{ await navigator.clipboard.writeText(aiPrompt(AI.ask.trim())); ok = true; }catch(e){} b.textContent = ok ? 'Copied' : 'This browser would not copy it'; }
+  else if(k === 'aiback'){ try{ aiOpen(AI.back); }catch(e){ AI.msg = escH(e.message); teachRender(); } }
   else if(k === 'vote') voteOpen();
   else if(k === 'pool') poolOpen();
   else if(k === 'golab'){ closeTeach(); if(a === 'mix') mixOpen(); else labStart(a); }
@@ -20200,9 +20208,97 @@ expStepOfKind = (f => function(k){
 const tcChips = st => (st.reqs||[]).map(q=>({pred:'predict', safe:'safety', myst:'mystery', build:'build '+q.g, made:'make '+q.g, gone:'use up '+q.g, temp:'temperature', select:'find '+q.g, show:'labels', time:'watch', num:q.v ? 'own numbers' : 'number', mc:'question', text:'writing', lab:'lab: '+(LAB_NAME[q.g]||'')})[q.k]||q.k);
 const tcChipHTML = st => { const c = tcChips(st); return c.length ? '<span class="tc-chips">'+c.map(t=>'<i>'+escH(t)+'</i>').join('')+'</span>' : ''; };
 const tcTake = (t, i, go) => '<ol class="tc-take">'+t.steps.map((st, j)=>'<li><div><span>'+escH(st.text)+'</span>'+tcChipHTML(st)+'</div><button type="button" class="ghost-btn" data-tc="take:'+i+':'+j+'">'+go+'</button></li>').join('')+'</ol>';
+/* ---------- Describe a lesson, get a lesson ----------
+   The teacher says what they want in plain words. Claude writes it as a list of steps in the form below, and it
+   opens in the editor like any other lesson. If the class server has no AI set up, the same request can be pasted
+   into any AI and its answer pasted back here. Either way the answer is only data: every field is checked. */
+const AI = {ask:'', back:'', on:false, busy:false, msg:'', way:'', t0:0};
+function aiSpec(){
+  const list = l => l.map(x=>x[0]+' = '+x[1]).join('; ');
+  return ['You write chemistry lessons for Bonding Sandbox, a website with a 3D bench where students watch and handle real molecules moving and reacting. A teacher describes a lesson. Turn it into steps that run on the bench.',
+  'What makes a good lesson here:',
+  '- 3 to 6 steps. Each one is something students do or watch on the bench, then a question about what they saw. Ask for a prediction before a reaction when it fits.',
+  '- "text" speaks to the student in plain, short sentences at the level the teacher asked for. Say what to do and what to look at.',
+  '- Every fact, equation and right answer must be correct. Wrong answers should be mistakes students really make, and only one answer may be right.',
+  '- Do not give away the answer in the step text or the hint. Explain why in "explanation", which is shown once the step is done.',
+  '- If the teacher asks for something the bench cannot do, do the nearest thing it can, and say so in "note".',
+  'The bench at the start of a step ("bench"): "keep" leaves it as the last step left it; "clear" empties it; "mix" puts in the molecules listed in "mix"; "scene" loads the ready-made reaction named in "scene". The first step must not be "keep". The bench is a few dozen molecules, so keep each mix under 60 molecules in total, use simple whole-number ratios that match the balanced equation, and add about 20 to 30 water when things need to dissolve. Reactions that need heat need a temperature.',
+  'Name molecules by their common English names ("water", "hydrochloric acid", "sodium hydroxide", "copper sulfate", "methane") or formulas. Metals by name ("zinc").',
+  'Ready-made reactions for "scene": '+SCENES.map(s=>s.k+' = '+s.label).join('; ')+'.',
+  '"temperature" is in kelvin, or 0 to leave it alone (room temperature is 298).',
+  'Labels to switch on ("labels"): '+list(EXP_SHOWS)+'.',
+  'Equipment to put out ("equipment", usually none): '+list(EQ_KIT)+'; round = Round beaker.',
+  '"tasks" is what the student must do before they can go on. 1 to 3 in a step. Kinds, and the fields each one uses:',
+  '- predict: question, options (3 or 4), right (index of what really happens, from 0). The bench waits until they have predicted. Put it first.',
+  '- choice: question, options (3 or 4), right (index, from 0).',
+  '- write: question. A sentence or two in their own words.',
+  '- number: question, answer, margin (how far off is still right), unit.',
+  '- build: molecule, count. They build it from atoms. Use it with bench "clear", for small molecules.',
+  '- product: molecule, count. Waits until this many have formed in a reaction. Only for something this mix or scene really makes.',
+  '- used_up: molecule. Waits until none is left.',
+  '- heat: kelvin, seconds. Heat the bench to at least this and hold it.',
+  '- cool: kelvin, seconds. Cool it to at most this and hold it.',
+  '- click: molecule (a molecule, or an element symbol such as O).',
+  '- label: label (one of the labels above). They switch it on themselves.',
+  '- watch: seconds (10 to 60).',
+  '- safety: molecule (what they would handle in a real lab, separated by commas). They read the hazards and choose precautions.',
+  '- lab: lab. They do a whole virtual lab and bring back the results. Labs: '+Object.keys(LAB_GOALS).filter(k=>!labShelved(k)).map(k=>k+' = '+LAB_NAME[k]+' ('+LAB_GOALS[k].map(g=>g[0]+': '+g[1]).join(' / ')+')').join('; ')+'. Write the lab and the goal as "rate:temps".',
+  '- mystery: no fields. Each student identifies their own unlabelled sample.',
+  'Fill a field a task does not use with "", 0 or an empty list. Set "in_order" to true when the tasks must be done one after another.'].join('\n');
+}
+/* the shape of an answer, for an AI we cannot hold to a schema */
+const AI_SHAPE = '{"title":"","intro":"one or two sentences for students","note":"anything the teacher should know, or empty","steps":[{"text":"","bench":"mix","mix":[{"name":"water","count":20}],"scene":"","temperature":0,"labels":[],"equipment":[],"tasks":[{"kind":"choice","question":"","options":["","",""],"right":0,"answer":0,"margin":0,"unit":"","molecule":"","count":1,"kelvin":0,"seconds":0,"label":"","lab":""}],"in_order":false,"hint":"","explanation":""}]}';
+const aiPrompt = ask => aiSpec()+'\n\nAnswer with one JSON object in exactly this shape, and nothing else:\n'+AI_SHAPE+'\n\nThe teacher\u2019s lesson:\n'+ask;
+/* an answer, however it was pasted, as a lesson for the editor; throws in plain words */
+function aiRead(txt){
+  let j = txt; if(typeof txt === 'string'){ const a = txt.indexOf('{'), b = txt.lastIndexOf('}'); if(a < 0 || b <= a) throw new Error('That does not look like a lesson. Copy the whole answer, from the first { to the last }.'); const s = txt.slice(a, b + 1);
+    try{ j = JSON.parse(s); }catch(e){ try{ j = JSON.parse(s.replace(/[\u201c\u201d]/g, '"').replace(/,\s*([}\]])/g, '$1').replace(/[\u0000-\u001f]+/g, ' ')); }catch(e2){ throw new Error('That answer is cut short or damaged. Ask the AI for it again, then copy all of it.'); } } }
+  if(!j || !Array.isArray(j.steps) || !j.steps.length) throw new Error('That answer has no steps in it. Ask the AI again.');
+  const S = (v, n) => String(v == null || typeof v === 'object' ? '' : v).trim().slice(0, n || 600), N = (v, lo, hi, d) => { const n = +v; return v !== '' && v != null && isFinite(n) ? Math.max(lo, Math.min(hi, n)) : d; }, A = v => Array.isArray(v) ? v : [], notes = [];
+  const task = (q, n) => { q = q || {}; const g = S(q.molecule, 120), cnt = Math.round(N(q.count, 1, 40, 1)), sec = Math.round(N(q.seconds, 0, 300, 0));
+    const pick = k => { const o = A(q.options).map(x=>S(x, 300)), r = Math.round(N(q.right, 0, 9, -1)), full = o.map((x, i)=>[x, i]).filter(x=>x[0]).slice(0, 5), at = full.findIndex(x=>x[1] === r); if(at < 0) notes.push('Step '+n+': tick the right answer to \u201c'+S(q.question, 80)+'\u201d'); return {k, q:S(q.question), o:full.map(x=>x[0]), r:Math.max(0, at), must:k === 'mc' ? 1 : 0}; };
+    switch(S(q.kind)){
+      case 'predict': return pick('pred'); case 'choice': return pick('mc'); case 'write': return {k:'text', q:S(q.question), min:5};
+      case 'number': { if(q.answer === '' || q.answer == null || !isFinite(+q.answer)){ notes.push('Step '+n+': fill in the answer to \u201c'+S(q.question, 80)+'\u201d'); } const a = N(q.answer, -1e9, 1e9, 0); return {k:'num', q:S(q.question), a, tol:N(q.margin, 0, 1e9, 0) || Math.abs(a)*0.02, u:S(q.unit, 12), must:0}; }
+      case 'build': return {k:'build', g, n:Math.min(cnt, 20), h:1}; case 'product': return {k:'made', g, n:cnt}; case 'used_up': return {k:'gone', g};
+      case 'heat': case 'cool': return {k:'temp', c:q.kind === 'heat' ? 'above' : 'below', K:Math.round(N(q.kelvin, 1, 3000, q.kind === 'heat' ? 400 : 250)), K2:500, hold:Math.min(sec, 60)};
+      case 'click': return {k:'select', g}; case 'watch': return {k:'time', sec:Math.max(5, sec || 15)}; case 'safety': return {k:'safe', g}; case 'mystery': return {k:'myst'};
+      case 'label': { const l = EXP_SHOWS.find(x=>x[0] === S(q.label) || x[1].toLowerCase() === S(q.label).toLowerCase()); return l ? {k:'show', s:l[0]} : null; }
+      case 'lab': { const [k, s] = S(q.lab).split(':'); if(!Object.prototype.hasOwnProperty.call(LAB_GOALS, k) || labShelved(k)) return null; const go = LAB_GOALS[k].find(x=>x[0] === (s||'').trim()) || LAB_GOALS[k][0]; return {k:'lab', g:k, s:go[0]}; } }
+    return null; };
+  const x = {title:S(j.title, 160) || 'Untitled lesson', intro:S(j.intro, 1200), skip:0, steps:A(j.steps).slice(0, 20).map((s, i)=>{ s = s || {}; const n = i + 1, st = expNewStep(); st.text = S(s.text, 2000); st.hn = S(s.hint, 1000); st.ex = S(s.explanation, 2000);
+    let b = S(s.bench); if(!['keep', 'clear', 'mix', 'scene'].includes(b)) b = A(s.mix).length ? 'mix' : 'keep';
+    if(b === 'scene' && !SCENES.some(c=>c.k === S(s.scene))){ notes.push('Step '+n+': choose what is on the bench (there is no ready-made reaction called \u201c'+S(s.scene, 40)+'\u201d)'); b = A(s.mix).length ? 'mix' : 'clear'; }
+    if(b === 'scene') st.scene = S(s.scene);
+    if(b === 'mix'){ const m = A(s.mix).slice(0, 8).map(r=>[S(r && r.name, 80), Math.round(N(r && r.count, 1, 80, 1))]).filter(r=>{ if(!r[0]) return false; let ok = null; try{ ok = mixTemplate(r[0]); }catch(e){} if(!ok) notes.push('Step '+n+': the bench does not know \u201c'+r[0]+'\u201d, so it was left out of the mix'); return !!ok; }), all = m.reduce((t, r)=>t + r[1], 0); if(all > 90) m.forEach(r=>{ r[1] = Math.max(1, Math.round(r[1]*90/all)); }); if(m.length) st.mix = m; else b = 'clear'; }
+    if(i === 0 && b === 'keep') b = 'clear'; st.setup = b; const T = N(s.temperature, 0, 3000, 0); st.T = T > 0 ? String(Math.round(T)) : '';
+    st.shows = A(s.labels).map(String).filter((k, q, l)=>EXP_SHOWS.some(e=>e[0] === k) && l.indexOf(k) === q); st.eq = A(s.equipment).map(String).filter((k, q, l)=>(k === 'round' || EQ_KIT.some(e=>e[0] === k)) && l.indexOf(k) === q);
+    st.reqs = A(s.tasks).slice(0, 8).map(q=>task(q, n)).filter(Boolean); st.ord = s.in_order === true ? 1 : 0; return st; })};
+  return {x:expMigrate(x), notes, say:S(j.note, 500)};
+}
+function aiOpen(ans){
+  const r = aiRead(ans); TEACH.exps.push(r.x); TEACH.cur = TEACH.exps.length - 1; TEACH.open = 0; teachSave(); AI.on = false; AI.ask = AI.back = AI.msg = AI.way = ''; teachRender();
+  const m = el('tcMsg'), fix = r.notes.concat(expProblems(r.x).map(capFirst)); if(m) m.innerHTML = (r.say ? escH(r.say)+' ' : '')+(fix.length ? '<b>Fix first:</b> '+fix.map(escH).join('; ')+'.' : 'Your lesson is ready. AI can get chemistry wrong, so read it through and try it as a student before you use it.');
+}
+function aiHTML(){
+  if(!AI.on) return '';
+  return '<div class="tc-ai"><label class="tc-f">What should the lesson be about?<textarea id="aiAsk" rows="4" maxlength="2000" placeholder="e.g. Year 9, 20 minutes: neutralisation. They mix an acid and an alkali, predict what forms, then explain why the pH changes.">'+escH(AI.ask)+'</textarea></label>'+
+    '<div class="tc-row"><button type="button" class="ghost-btn tc-main" data-tc="aigo"'+(AI.busy ? ' disabled' : '')+'>'+(AI.busy ? 'Writing your lesson\u2026' : 'Build it')+'</button>'+(AI.busy ? '' : '<button type="button" class="ghost-btn" data-tc="aiway">Use another AI</button>')+'</div><p class="tc-hint">Goes to Claude, made by Anthropic. Leave out students\u2019 names.</p>'+
+    (AI.msg ? '<p class="tc-msg" role="status">'+AI.msg+'</p>' : '')+
+    (AI.way ? '<div class="tc-ai2"><button type="button" class="ghost-btn" data-tc="aicopy">1. Copy the request</button><label class="tc-f">2. Paste it into any AI chat. 3. Paste the whole answer here.<textarea id="aiBack" rows="3" placeholder="{ &quot;title&quot;: \u2026">'+escH(AI.back)+'</textarea></label><button type="button" class="ghost-btn tc-main" data-tc="aiback">Open the lesson</button></div>' : '')+'</div>';
+}
+async function aiGo(){
+  const ask = AI.ask.trim(); if(ask.length < 10){ AI.msg = 'Say a little more: the topic, the level and how long.'; teachRender(); return; }
+  const show = t => { AI.busy = false; AI.msg = t; if(!el('teach').hidden && TEACH.cur < 0) teachRender(); }; AI.busy = true; AI.msg = ''; teachRender();
+  let up = false; if(accOn()) try{ const r = await fetch(accBase()+'/functions/v1/lesson'); up = r.ok && (await r.json()).ready === true; }catch(e){}
+  if(!up){ AI.way = '1'; show('Building it here is not switched on yet, but any AI chat can write it. It takes a minute.'); return; }
+  if(!ACC.s || !ACC.me || ACC.me.role !== 'teacher'){ show('Sign in with a teacher account (under My class) to build it here, or press \u201cUse another AI\u201d.'); return; }
+  try{ const j = await accApi('/functions/v1/lesson', {method:'POST', body:{ask}}); AI.busy = false; if(el('teach').hidden){ const r = aiRead(j.lesson); TEACH.exps.push(r.x); teachSave(); AI.ask = ''; AI.on = false; say('Your lesson is ready, under Build a lesson.', 'bench'); } else aiOpen(j.lesson); }
+  catch(e){ show(escH(e.message || 'That did not work.')+' You can try again, or use another AI.'); }
+}
 function tcHome(host){
   const on = accOn(), T = expTemplates(), E = TEACH.exps;
-  host.innerHTML = '<div class="tc-hero"><h4>Build a lesson</h4><p>A lesson is a few steps. In each one, students do something on the bench and answer a question.</p><button type="button" class="ghost-btn tc-main" data-tc="new">Start a new lesson</button></div><p class="tc-msg" id="tcMsg"></p>'+
+  host.innerHTML = '<div class="tc-hero"><h4>Build a lesson</h4><p>A lesson is a few steps. In each one, students do something on the bench and answer a question.</p><button type="button" class="ghost-btn tc-main" data-tc="new">Start a new lesson</button> <button type="button" class="ghost-btn" data-tc="ai" aria-expanded="'+AI.on+'">Describe it to AI</button>'+aiHTML()+'</div><p class="tc-msg" id="tcMsg"></p>'+
     (E.length ? '<h4 class="tc-h">Your lessons</h4><div class="tc-list">'+E.map((x, i)=>'<div class="tc-exp"><div><b>'+escH(x.title || 'Untitled lesson')+'</b><span>'+x.steps.length+' step'+(x.steps.length === 1 ? '' : 's')+'</span></div><div class="tc-acts"><button type="button" class="ghost-btn" data-tc="edit:'+i+'">Edit</button><button type="button" class="ghost-btn" data-tc="try:'+i+'">Try it</button>'+(on ? '<button type="button" class="ghost-btn tc-main" data-tc="assign:'+i+'">Assign</button>' : '<button type="button" class="ghost-btn tc-main" data-tc="link:'+i+'">Copy student link</button>')+
         '<details class="tc-dd"><summary aria-label="More for this lesson">\u22ef</summary><div>'+(on ? '<button type="button" data-tc="link:'+i+'">Copy student link</button>' : '')+'<button type="button" data-tc="pack:m'+i+'">Print a lesson pack</button><button type="button" data-tc="dup:'+i+'">Make a copy</button><button type="button" data-tc="del:'+i+'">Delete</button></div></details></div></div>').join('')+'</div>' : '')+
     '<h4 class="tc-h">Examples to borrow from</h4><p class="tc-hint">Try one as a student. Use the whole thing, or take just the step you like.</p><div class="tc-exs">'+T.map((t, i)=>'<div class="tc-ex"><em>'+escH(t.how)+'</em><b>'+escH(t.title)+'</b><p>'+escH(t.d)+'</p><div class="tc-acts"><button type="button" class="ghost-btn" data-tc="tpltry:'+i+'">Try it</button><button type="button" class="ghost-btn tc-main" data-tc="tpl:'+i+'">Use and change</button><button type="button" class="ghost-btn" data-tc="pack:t'+i+'">Lesson pack</button></div><details class="tc-in"><summary>Look inside \u00b7 '+t.steps.length+' steps</summary>'+tcTake(t, i, 'Take')+'</details></div>').join('')+'</div>'+
@@ -32515,8 +32611,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 290;
+const VERSION = 291;
 const CHANGELOG = [
+  [291, 'Teachers can describe a lesson in plain words and have AI write it. It opens in the lesson editor, ready to check and change.'],
   [290, 'Beaker view has real 3D glass, a whirlpool and spinning bar when stirred, and a button to make it bigger.'],
   [289, 'Every lab now uses 3D apparatus: a hotplate with a working dial, a piston, a pressure gauge, thermometers, a battery, a bulb and meter, gas tubes, droppers, a burette, a balance, a burner, a proper still and round glass beakers.'],
   [288, 'New Equipment button: fume hood, divider, drain, pipette, lamp and electrodes as 3D models, usable on the bench, in Mix and react steps and in teacher lessons. The box can be a round beaker. A stirrer bar spins while stirring. The light is back. The library passes 32,000 molecules.'],

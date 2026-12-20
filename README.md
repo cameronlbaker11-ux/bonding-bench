@@ -40,3 +40,21 @@ database. They stay hidden until one is connected.
 
 The public key is meant to be in the page: what each person can read or change is enforced by the
 row-level security policies in `schema.sql`.
+
+### Lessons written by AI (optional)
+
+Teachers can describe a lesson and have Claude write it. Without this set up, the same button gives
+them a request to paste into any AI chat instead. To switch it on (it needs the classes above):
+
+1. In **SQL Editor**, run [`supabase/lessons.sql`](supabase/lessons.sql). It limits each teacher to 10
+   lessons a day, and everyone together to 100. Change the two numbers in it if you like.
+2. Make an API key in the [Claude Console](https://platform.claude.com) and set a monthly spend limit there.
+   Every lesson is paid for by that account.
+3. In Supabase, open **Edge Functions → Secrets** and add it as `ANTHROPIC_API_KEY`. Never put it in
+   `index.html` or in this repository.
+4. Deploy the function: `npx supabase login`, then
+   `npx supabase functions deploy lesson --no-verify-jwt --project-ref YOUR_PROJECT_REF`.
+   (The function checks the sign-in itself, through the database.)
+
+The page notices by itself. The instructions the AI gets are made from the page: after changing what
+lessons can do, run `node tests/ailesson.js --write` and deploy again.
