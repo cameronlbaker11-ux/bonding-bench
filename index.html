@@ -2498,6 +2498,7 @@ body.hello .hud{display:none!important}body.hello .panel,body.hello .l3-bar,body
 #labCard .lm-t{display:grid!important;grid-template-columns:34px minmax(0,1fr)!important;column-gap:12px;align-items:center;min-height:0!important;padding:8px 12px!important}
 #labCard .lm-t i{grid-row:1/3;width:34px;height:34px;margin:0}#labCard .lm-t b{align-self:end;line-height:1.2}#labCard .lm-t span{align-self:start;line-height:1.3}
 @container (min-width:430px){#labCard .lm-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+.ana-bn{margin-top:8px}.ana-bn .ana-sub{margin:0 0 5px}.ana-bn .ana-ex{max-height:96px;overflow-y:auto}.ana-bn button i{font-style:normal;opacity:.65}.ana-bn button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 </style>
 
 <div class="app">
@@ -3103,7 +3104,7 @@ body.hello .hud{display:none!important}body.hello .panel,body.hello .l3-bar,body
    light: spectra in Analyse, the Light tab, the lamp, the light tool, its demonstration
    beaker: the beaker on the bench; labs: the experiments waiting to be rebuilt (any of the keys in SHELF_LABS) */
 const SHELF = {light:false, beaker:true, labs:false};
-const SHELF_LABS = ['life', 'oops', 'esc', 'guide'];
+const SHELF_LABS = ['life', 'oops', 'esc', 'guide', 'chrom'];
 const labShelved = k => !SHELF.labs && SHELF_LABS.includes(k);
 'use strict';
 /* ==========================================================================
@@ -9896,7 +9897,7 @@ function anaMol(entry, A0, B0){
   /* the library writes some formulas the way chemists do (HNO3, not NHO3) */
   if(entry.lib){ const lf = LIB_FORMULA[entry.lib] || (entry.spec && entry.spec.f); if(lf){ try{ const g2 = l3ParseFormula(lf.replace(/[\u00b9\u00b2\u00b3\u2070-\u209f]+$/, '').replace(/[\u00b9\u00b2\u00b3\u2070-\u209f]/g, '')); if(g2 && benchFormula(g2) === benchFormula(counts)) M.f = subPlain(lf.replace(/[\u00b9\u00b2\u00b3\u2070-\u209f]+$/, '')) + chargeSup(q); }catch(e){} } }
   const single = nc === 1;
-  M.name = entry.lib || (single ? speciesOf(atoms, q).name : '') || (single ? '' : pieces.map(p=>p.name || p.f).join(' + '));
+  M.name = entry.lib || (entry.b && entry.label !== M.f ? entry.label : '') || (single ? speciesOf(atoms, q).name : '') || (single ? '' : pieces.map(p=>p.name || p.f).join(' + '));
   /* symmetry classes: atoms that are the same by connectivity (Weisfeiler-Lehman
      refinement), which set the NMR environments and the stereocentres */
   let cls = atoms.map(a=>anaSym(a) + anaQ(a));
@@ -10502,11 +10503,34 @@ function anaResolve(str){
   const s = tryS(); if(s) return s;
   return {err:'I could not read “'+str+'” as a name, formula, SMILES string or ion.'};
 }
+/* a structure's fingerprint: which atoms, with which charges, joined to which */
+function anaPrint(syms, chg, bl){ const nb = syms.map(()=>[]); bl.forEach(b=>{ nb[b.a].push(b.b); nb[b.b].push(b.a); }); let c = syms.map((x, i)=>x + (chg[i]||0)); const h = t => { let x = 5381; for(let i=0;i<t.length;i++) x = ((x << 5) + x + t.charCodeAt(i)) | 0; return (x >>> 0).toString(36); };
+  for(let k=0;k<Math.min(10, syms.length);k++) c = c.map((x, i)=>h(x+'|'+nb[i].map(j=>c[j]).sort().join())); return h(c.sort().join()); }
+/* every different molecule on the bench, each ready to open in Analyse. One the library knows is looked up;
+   any other is kept atom for atom, with its bonds, charges and shape */
+function anaBench(){
+  if(!L3.on || L3.mask) return [];
+  const seen = new Set(), out = new Map(), adj = new Map(L3.atoms.map(a=>[a.id, []])), byId = new Map(L3.atoms.map(a=>[a.id, a]));
+  L3.bonds.forEach(b=>{ if(anaCov(b) && adj.has(b.a) && adj.has(b.b)){ adj.get(b.a).push(b); adj.get(b.b).push(b); } });
+  for(const a0 of L3.atoms){ if(a0.dying || seen.has(a0.id)) continue; const L = [a0], B = new Set(); seen.add(a0.id);
+    for(let i=0;i<L.length;i++) for(const b of adj.get(L[i].id)){ B.add(b); const o = b.a === L[i].id ? b.b : b.a; if(!seen.has(o)){ seen.add(o); L.push(byId.get(o)); } }
+    if(L.length > 400) continue; const at = new Map(L.map((a, i)=>[a.id, i])), syms = L.map(anaSym), chg = L.map(anaQ), bl = [...B].map(b=>({a:at.get(b.a), b:at.get(b.b), o:b.order, t:b.type, E:b.energy, d:b.dat ? at.get(b.dat) + 1 : 0})), k = anaPrint(syms, chg, bl), hit = out.get(k); if(hit){ hit.n++; continue; }
+    out.set(k, {k, n:1, L, syms, chg, bl}); }
+  anaIsomers({counts:{}, q:0, entry:{}});
+  return [...out.values()].map(u=>{
+    const q = u.chg.reduce((t, x)=>t + x, 0), sp = speciesOf(u.L, q); let e = null;
+    if(u.L.length === 1) e = anaResolve(q ? u.syms[0]+(Math.abs(q) > 1 ? Math.abs(q) : '')+(q > 0 ? '+' : '-') : u.syms[0]);
+    else for(const c of [sp.name].concat(ANA_FIDX.get(benchFormula(countsOf(u.L))+'|'+q)||[])){ if(!c) continue; let r = null; try{ r = anaResolve(c); if(r && r.sm){ const g = l3SmilesGraph(r.sm); if(anaPrint(g.syms, g.chg, g.bl) === u.k){ e = r; break; } } }catch(x){} }
+    if(!e || e.err){ const m = [0, 1, 2].map(i=>u.L.reduce((t, a)=>t + [a.x, a.y, a.z][i], 0)/u.L.length); e = {q:'bench '+u.k, lib:'', label:sp.name || sp.f, b:{s:u.syms, c:u.chg, i:u.L.map(a=>a.ion||0), A:u.L.map(a=>a.A||0), P:u.L.map(a=>[a.x - m[0], a.y - m[1], a.z - m[2]].map(Math.round)), bl:u.bl}}; }
+    return {e, n:u.n, size:u.L.length}; }).sort((a, b)=>(a.e.q === 'water') - (b.e.q === 'water') || b.size - a.size || b.n - a.n);
+}
+function anaBenchHTML(){ const L = ANA.bench||[]; if(!L.length) return ''; return '<div class="ana-bn"><b class="ana-sub">On your bench</b><div class="ana-ex">'+L.map((x, i)=>'<button type="button" data-a="bench" data-i="'+i+'"'+(ANA.list.some(e=>e.q === x.e.q) ? ' class="on"' : '')+'>'+anaEsc(x.e.label)+(x.n > 1 ? ' <i>\u00d7'+x.n+'</i>' : '')+'</button>').join('')+'</div></div>'; }
 function anaBuildOne(e, dx, dy){
   const s = L3.seq;
   L3.quiet = (L3.quiet||0) + 1;
   try{
     if(e.atom){ const a = L3.atoms.length ? l3Add(e.atom) : l3Add(e.atom, 0, 0, 0); a.cool = 1; }   /* into free space: two atoms dropped on one spot fly apart */
+    else if(e.b){ const g = e.b, ext = Math.max(...g.P.map(p=>Math.hypot(...p))); if(ext > L3.box - 60) L3.box = L3.boxTo = ext + 90; const o = L3.atoms.length ? l3FindSpot(g.P, ext) : [0, 0, 0], at = g.s.map((x, i)=>{ const a = l3Add(x, g.P[i][0] + o[0], g.P[i][1] + o[1], g.P[i][2] + o[2], g.A[i] || undefined); a.cool = 1; if(g.i[i]) l3SetIon(a, g.i[i]); else if(g.c[i]) l3SetFq(a, g.c[i]); return a; }); g.bl.forEach(b=>L3.bonds.push({id:L3.seq++, a:at[b.a].id, b:at[b.b].id, order:b.o, type:b.t, energy:b.E, age:5, dat:b.d ? at[b.d - 1].id : 0})); }
     else if(e.spec) l3BuildGraph(e.spec.atoms.map(r=>r[0]), (e.spec.bonds||[]).map(b=>({a:b[0], b:b[1], o:b[2]||1})), e.spec.atoms.map(r=>r[4]||0), e.spec.atoms.map(r=>r[3]||0), e.lib);
     else if(e.sm) l3BuildSmiles(e.sm, e.lib || undefined); else l3BuildAny(e.q); }
   catch(err){ console.warn('analysis build', err); }
@@ -11083,7 +11107,7 @@ function anaCompoundHTML(i){
   /* the Lewis structure comes first */
   let lg = null; try{ const sm = e.sm || LEWIS_SM[(e.lib||'').toLowerCase()]; lg = sm ? l3SmilesGraph(sm) : R.g; }catch(x){ lg = R.g; } const lwOK = lg && lg.syms.length <= 40;
   let h = '<div class="ana-hero">'+(lwOK ? anaLewisHTML(lg) : '<div class="ana-pic">'+thumbSVG(R.g, {w:440, h:170, L:36, fs:15, sw:1.6})+'</div><p class="ana-note">Too many atoms for a readable Lewis structure, so this is its skeleton.</p>')+
-    '<div class="ana-id"><b class="ana-f">'+M.f+'</b><span class="ana-n">'+anaEsc(M.name || e.label)+'</span>'+(e.note ? '<span class="ana-note">'+anaEsc(e.note)+'</span>' : '')+'</div>'+
+    '<div class="ana-id"><b class="ana-f">'+M.f+'</b><span class="ana-n">'+anaEsc(M.name || (e.b ? 'from your bench' : e.label))+'</span>'+(e.note ? '<span class="ana-note">'+anaEsc(e.note)+'</span>' : '')+'</div>'+
     '<div class="ana-facts">'+[
       ['Molar mass', anaRnd(M.mass, 2)+' g/mol'], ['Atoms', M.atoms.length+(M.heavy.length !== M.atoms.length ? ' ('+M.heavy.length+' heavy)' : '')],
       M.q ? ['Charge', (M.q > 0 ? '+' : '−')+Math.abs(M.q)] : null,
@@ -11268,7 +11292,7 @@ function anaReactionHTML(){
   return h;
 }
 function anaHomeHTML(){
-  return '<div class="ana-home"><p>Pick one compound to take apart in detail, two or more to compare, or set them reacting. Type a name, formula, SMILES string or ion above, or start from one of these.</p>'+
+  return '<div class="ana-home"><p>Pick one compound to take apart in detail, two or more to compare, or set them reacting. '+((ANA.bench||[]).length ? 'Choose one from your bench, or type' : 'Type')+' a name, formula, SMILES string or ion above, or start from one of these.</p>'+
     ANA_EXAMPLES.map(([t, sets])=>'<b class="ana-sub">'+t+'</b><div class="ana-ex">'+sets.map(s=>'<button type="button" data-a="ex" data-set="'+anaEsc(JSON.stringify(s))+'" data-t="'+(t === 'React' ? 'rx' : t === 'Compare' ? 'cmp' : '0')+'">'+s.map(n=>anaEsc(n)).join(t === 'React' ? ' + ' : ' vs ')+'</button>').join('')+'</div>').join('')+
     '<p class="ana-note">Each compound gets its structure, composition, every bond, its shape, electrons and Lewis structure, polarity, the forces between its molecules, acids and bases, functional groups and isomers, what it reacts with, energetics, and simulated infrared, NMR, mass and UV spectra. Everything is measured from the molecule as the 3D bench builds it.</p></div>';
 }
@@ -11279,7 +11303,7 @@ function anaHTML(){
     (L.length >= 2 ? '<button type="button" class="ana-chip t'+(ANA.tab === 'cmp' ? ' on' : '')+'" data-a="tab" data-i="cmp">Compare</button>' : '')+
     (L.length >= 1 ? '<button type="button" class="ana-chip t'+(ANA.tab === 'rx' ? ' on' : '')+'" data-a="tab" data-i="rx">'+(L.length >= 2 ? 'React' : 'Heat it alone')+'</button>' : '')+'</div>'+
     (L.length < 4 ? '<div class="ana-add"><input id="anaIn" type="text" placeholder="Add: caffeine, C2H6O, CCO, NH4+…" autocomplete="off" spellcheck="false"><button type="button" data-a="add">Add</button><div class="ana-ac" id="anaAc"></div></div>' : '')+
-    (ANA.err ? '<p class="ana-err">'+anaEsc(ANA.err)+'</p>' : '')+'</div>';
+    (ANA.err ? '<p class="ana-err">'+anaEsc(ANA.err)+'</p>' : '')+anaBenchHTML()+'</div>';
   h += '<div class="ana-body">'+(!L.length ? anaHomeHTML() : ANA.tab === 'cmp' ? anaCompareHTML() : ANA.tab === 'rx' ? anaReactionHTML() : anaCompoundHTML(ANA.tab))+'</div>';
   return h;
 }
@@ -11312,9 +11336,9 @@ function renderAna(force){
   }
   L3.shiftX = L3.on ? Math.round((host.offsetWidth || 560)/2 + 8) : 0;
 }
-function anaSave(){ try{ localStorage.setItem('bondingbench.analysis', JSON.stringify({list:ANA.list.map(e=>({q:e.q, n:e.n||1})), tab:ANA.tab, water:ANA.water})); }catch(e){} }
+function anaSave(){ try{ localStorage.setItem('bondingbench.analysis', JSON.stringify({list:ANA.list.map(e=>({q:e.q, n:e.n||1, b:e.b, l:e.b && e.label})), tab:ANA.tab, water:ANA.water})); }catch(e){} }
 function anaAdd(str, n){
-  const r = anaResolve(str);
+  const r = typeof str === 'object' ? {...str} : anaResolve(str);
   if(!r){ return false; }
   if(r.err){ ANA.err = r.err; renderAna(true); return false; }
   if(ANA.list.length >= 4){ ANA.err = 'Four at a time: remove one first.'; renderAna(true); return false; }
@@ -11337,8 +11361,9 @@ function anaStart(list, tab){
   if(CRS.on) courseExit();
   if(!ANA.on){
     ANA.keep = {temp:P.temp, bench:L3.on ? '3D' : '2D', snap:JSON.stringify(L3.on ? l3Snap() : snapshot()), step:STEP.on, gear:JSON.stringify(L3.gear||[]), view:L3.view};
+    ANA.bench = ANA.pre || anaBench(); ANA.pre = null;
     ANA.on = true; document.body.classList.add('analysing');
-    if(!ANA.list.length){ try{ const s = JSON.parse(localStorage.getItem('bondingbench.analysis')||'null'); if(s){ s.list.forEach(x=>anaAdd(x.q, x.n)); ANA.tab = s.tab; ANA.water = !!s.water; } }catch(e){} }
+    if(!ANA.list.length){ try{ const s = JSON.parse(localStorage.getItem('bondingbench.analysis')||'null'); if(s){ s.list.forEach(x=>anaAdd(x.b ? {q:x.q, lib:'', label:x.l, b:x.b} : x.q, x.n)); ANA.tab = s.tab; ANA.water = !!s.water; } }catch(e){} }
     setTimeout(()=>{ try{ resize(); }catch(e){} L3.dirty = true; }, 30);
   }
   if(!L3.on) set3D(true);
@@ -11383,6 +11408,7 @@ function wireAna(){
     else if(k === 'side') sideBack();
     else if(k === 'labs'){ anaExit(); labMenu(); }
     else if(k === 'add'){ const v = el('anaIn').value; if(anaAdd(v)){ ANA.tab = ANA.list.length - 1; ANA.shown = ''; } renderAna(true); }
+    else if(k === 'bench'){ const x = ANA.bench[+i]; if(x && anaAdd(x.e)){ ANA.tab = ANA.list.findIndex(e=>e.q === x.e.q); ANA.run = null; ANA.shown = ''; anaSave(); renderAna(true); host.scrollTop = 0; } }
     else if(k === 'acpick' || k === 'addq'){ if(anaAdd(b.dataset.q)){ ANA.tab = k === 'addq' ? 'cmp' : ANA.list.length - 1; } const inp = el('anaIn'); if(inp) inp.value = ''; renderAna(true); }
     else if(k === 'tab'){ ANA.tab = i === 'cmp' || i === 'rx' ? i : +i; ANA.err = ''; if(ANA.tab !== 'rx'){ ANA.run = null; } ANA.shown = ANA.tab === 'rx' ? '' : ANA.shown; anaSave(); renderAna(true); host.scrollTop = 0; }
     else if(k === 'rm'){ ANA.list.splice(+i, 1); ANA.run = null; ANA.shown = ''; if(typeof ANA.tab === 'number' && ANA.tab >= ANA.list.length) ANA.tab = Math.max(0, ANA.list.length - 1); if(ANA.tab === 'cmp' && ANA.list.length < 2) ANA.tab = 0; anaSave(); renderAna(true); }
@@ -11423,7 +11449,7 @@ function wireAna(){
     if(String(ids && [...ids]) !== String(ANA.hl && [...ANA.hl])){ ANA.hl = ids; L3.dirty = true; } });
   host.addEventListener('mouseleave', ()=>{ ANA.hl = null; L3.dirty = true; });
   host.addEventListener('toggle', ev=>{ const d = ev.target; if(d.matches && d.matches('details.ana-sec')){ ANA.open[d.dataset.sec] = d.open; } }, true);
-  const btn = el('anaBtn'); if(btn) btn.onclick = ()=>{ if(ANA.on){ anaExit(); return; } if(LAB.on) labStop(); anaStart(); };
+  const btn = el('anaBtn'); if(btn) btn.onclick = ()=>{ if(ANA.on){ anaExit(); return; } if(LAB.on){ ANA.pre = anaBench(); labStop(); } anaStart(); };
   document.addEventListener('keydown', ev=>{ if(ANA.on && ev.key === 'Escape' && !/INPUT|TEXTAREA/.test((ev.target.tagName||''))){ anaExit(); } });
   setInterval(anaTick, 500);
 }
@@ -19591,7 +19617,7 @@ labRender = (f => function(){ const c = el('labCard'), N = NLAB[LAB.kind]; if(!c
 labTick = (f => function(){ const N = NLAB[LAB.kind]; if(!N) return f.apply(this, arguments); if(!LAB.on) return; const now = performance.now(), dt = Math.min(0.4, (now - (LAB.nlT||now))/1000); LAB.nlT = now; if(N.tick) N.tick(dt); })(labTick);
 labData = (f => function(){ const N = NLAB[LAB.kind]; return N ? (N.data ? N.data() : null) : f.apply(this, arguments); })(labData);
 Object.entries(NLAB).forEach(([k, N])=>{ LAB_AIM[k] = N.aim; LAB_NAME[k] = N.name; REAL[k] = N.real; });
-CUR_MAP.push(['l','eqm',{ap:['7'],ib:['R2.3'],gcse:['4.6'],ngss:['HS-PS1-6']}], ['l','cell',{ap:['9'],ib:['R3.2'],gcse:['4.5'],al:['3.1.11'],ngss:['HS-PS1-2']}], ['l','dist',{ap:['3'],ib:['S1.1'],gcse:['4.1'],ngss:['HS-PS1-3']}], ['l','chrom',{ap:['3'],ib:['S1.1'],gcse:['4.8'],ngss:['HS-PS1-3']}]);
+CUR_MAP.push(['l','eqm',{ap:['7'],ib:['R2.3'],gcse:['4.6'],ngss:['HS-PS1-6']}], ['l','cell',{ap:['9'],ib:['R3.2'],gcse:['4.5'],al:['3.1.11'],ngss:['HS-PS1-2']}], ['l','dist',{ap:['3'],ib:['S1.1'],gcse:['4.1'],ngss:['HS-PS1-3']}]);
 function nlInit(){ el('labCard').addEventListener('click', ev=>{ const b = ev.target.closest('[data-nl]'); if(!b || b.disabled || !nlOn()) return; const [k, v] = b.dataset.nl.split(':'); if(NLAB[LAB.kind].click(k, v)) labRender(); }); }
 
 /* ---------- different numbers for each student ----------
@@ -20124,7 +20150,7 @@ Object.assign(PACKS, {
   'Where does the cold come from?':{obj:['Tell exothermic from endothermic changes', 'Explain an energy change by comparing what is pulled apart with what comes together'], start:'Pass round a hand warmer and an instant cold pack. Where does the heat come from, and where does it go?', talk:'Both salts go through the same two steps. Why does one warm up and the other cool down?', exit:'Ammonium nitrate cools water as it dissolves. Which step takes more energy than the other gives back?', mis:[['The cold pack lets cold out.', 'Cold is not a thing that moves. The pack takes heat in from your hand.'], ['Pulling a crystal apart gives out energy.', 'It always costs energy. The energy comes back when water gathers round the ions.']]}
 });
 Object.assign(REAL, {'Flat or pyramid?':REAL['Molecular shapes (VSEPR)'], 'Where does the cold come from?':REAL['Exothermic and endothermic']});
-{ const tag = (t, n) => (CUR_MAP.find(e=>e[0] === t && e[1] === n)||[0, 0, {}])[2], add = [['Why does a fridge keep food fresh?', tag('l', 'rate')], ['Build a better battery', tag('l', 'cell')], ['Flat or pyramid?', tag('t', 'Molecular shapes (VSEPR)')], ['One dye or many?', tag('l', 'chrom')], ['The gas that pushes back', tag('l', 'eqm')], ['Where does the cold come from?', tag('t', 'Exothermic and endothermic')]], T = new Set(expTemplates().map(t=>t.title));
+{ const tag = (t, n) => (CUR_MAP.find(e=>e[0] === t && e[1] === n)||[0, 0, {}])[2], add = [['Why does a fridge keep food fresh?', tag('l', 'rate')], ['Build a better battery', tag('l', 'cell')], ['Flat or pyramid?', tag('t', 'Molecular shapes (VSEPR)')], ['The gas that pushes back', tag('l', 'eqm')], ['Where does the cold come from?', tag('t', 'Exothermic and endothermic')]], T = new Set(expTemplates().map(t=>t.title));
   for(let i=CUR_MAP.length - 1;i>=0;i--) if(CUR_MAP[i][0] === 't' && !T.has(CUR_MAP[i][1])) CUR_MAP.splice(i, 1); add.forEach(([n, g])=>CUR_MAP.push(['t', n, g])); }
 
 /* ---------- teacher tools: your lessons first, examples to borrow from, the rest folded away ---------- */
@@ -20264,7 +20290,6 @@ const FINDER = [
     ['Push an equilibrium', 'Squeeze, heat or add to a reaction that goes both ways.', 'equilibrium le chatelier reversible NO2 N2O4 nitrogen dioxide piston shift', 'Top bar → Labs', ()=>labStart('eqm')],
     ['Make a battery', 'Two metals, two solutions and a voltmeter.', 'battery cell voltage electrochemical galvanic daniell electrode potential nernst', 'Top bar → Labs', ()=>labStart('cell')],
     ['Distil a mixture', 'Separate ethanol from water by boiling.', 'distillation distil separate ethanol alcohol fractionating column boiling point', 'Top bar → Labs', ()=>labStart('dist')],
-    ['Run a chromatography paper', 'Water carries real dye molecules up the paper: split a colouring, then name a mystery dye from its Rf.', 'chromatography rf dye ink paper separate solvent', 'Top bar → Labs', ()=>labStart('chrom')],
     ['Titrate with a real burette', 'Weigh a solid, make a standard solution and titrate, reading every scale yourself.', 'burette pipette balance weigh standard solution titre meniscus uncertainty concentration measuring cylinder', 'Top bar \u2192 Labs', ()=>labStart('vol')],
     ['Make a lab report', 'Aim, method, results and graph on one page, to print or save as a PDF.', 'report print pdf hand in lab write up export', 'Labs \u2192 Lab report', ()=>{ if(LAB.on && LAB.kind) labReportOpen(); else { labMenu(); say('Open a lab, then press Lab report at the bottom of its card.', 'bench'); } }],
     ['Run a titration', 'Add alkali to acid a drop at a time until it turns pink, then measure an unknown acid.', 'titration lab experiment ph curve indicator acid base neutralise end point equivalence burette', 'Top bar \u2192 Labs', ()=>labStart('titr')],
@@ -32459,8 +32484,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 285;
+const VERSION = 286;
 const CHANGELOG = [
+  [286, 'Analyse now lists every molecule on your bench: tap one to take it apart, even one you made up. The Chromatography lab is gone.'],
   [285, 'Better graphics in every lab: real glass tanks, water with a moving surface, a smoother flame, and clean coloured circles instead of blurry glows.'],
   [284, 'Fixed: choosing Space-filling, Sticks or Charge cloud in View and labels no longer breaks the bench.'],
   [283, 'Clearer names: Mix and react, Labs and Quick labs. Analyse has its own button in the top bar again. Class is one window with two tabs, My class and Build a lesson, and signing in happens there. The Labs list fits long names.'],
