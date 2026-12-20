@@ -17346,7 +17346,7 @@ function trialPaint(){ const h = el('lbTri'); if(h){ const t = trialHTML(); if(h
 function labExtras(){
   const c = el('labCard'); if(!c || !LAB.kind || c.hidden) return; const mix = LAB.kind === 'mix', d = document.createElement('div'); d.className = 'lb-extra';
   const names = mix ? (MIX.mode === 'multi' && MIX.plan ? [].concat(...MIX.plan.steps.map(s=>(s.rows||s.add||[]).map(r=>String(r[0])))) : MIX.rows.map(r=>String(r[0]))).map(t=>t.trim()).filter(Boolean) : [];
-  if((mix && !MIX.started && !TRI.on) || (LAB.kind === 'rate' && LAB.rt && !LAB.rt.free && LAB.rt.g.st !== 'done') || (NLAB[LAB.kind] && NLAB[LAB.kind].bare && NLAB[LAB.kind].bare())) return;   /* the first view stays bare: these come with the result */
+  if((mix && !MIX.started && !TRI.on) || (NLAB[LAB.kind] && NLAB[LAB.kind].bare && NLAB[LAB.kind].bare())) return;   /* the first view stays bare: these come with the result */
   d.innerHTML = (mix && MIX.mode !== 'multi' && !MIX.goal ? '<details class="hr"'+(TRI.open || TRI.on ? ' open' : '')+' data-hr="tri"><summary>Repeat trials</summary><div id="lbTri"></div></details>' : '')+
     (mix && names.length ? '<details class="hr"'+(REAL_UI.safe ? ' open' : '')+' data-hr="safe"><summary>Safety in a real lab</summary>'+hazHTML([...new Set(names)], true)+'</details>' : '')+
     realHTML(mix && MIX.mode === 'multi' && MIX.plan && REAL[MIX.plan.name] ? MIX.plan.name : LAB.kind)+
@@ -18109,155 +18109,9 @@ const RATE_RX = {
   mg:{n:'Magnesium + acid', eq:'Mg + 2 HCl \u2192 MgCl\u2082 + H\u2082', gas:'hydrogen', cs:[0.5, 1, 1.5, 2], cn:'Acid, mol/dm\u00b3', fn:'Magnesium as', fs:{ribbon:['Ribbon', 1, 0.5], turn:['Turnings', 2.5, 0.6], pow:['Powder', 8, 0.67]}, f0:'ribbon', c0:1, txt:'0.08 g of magnesium in 50 cm\u00b3 of hydrochloric acid.'},
   per:{n:'Hydrogen peroxide', eq:'2 H\u2082O\u2082 \u2192 2 H\u2082O + O\u2082', gas:'oxygen', cs:[0.06, 0.09, 0.12], cn:'Peroxide, mol/dm\u00b3', fn:'Catalyst', fs:{none:['None', 1e-7, 75], ki:['Potassium iodide', 0.0044, 56], mn:['Manganese(IV) oxide', 0.015, 45]}, f0:'ki', c0:0.09, txt:'50 cm\u00b3 of hydrogen peroxide solution, which breaks down into water and oxygen.'}};
 const RATE_T = [10, 20, 30, 40, 50, 60], RATE_COL = ['#2F6FD0', '#D0562F', '#2E9467', '#8A4FC0', '#C2962A', '#C2417C'];
-function rateStart(){
-  labLetGo(); LAB.on = true; LAB.kind = 'rate'; labTint(null); const R0 = RATE_RX.mg;
-  LAB.rt = {rx:'mg', T:20, c:R0.c0, f:R0.f0, sp:5, runs:[], run:null, n:0, at:10, last:performance.now(), free:!!(EXP.on || POOL.job), g:{st:'ask', guess:null, res:{}, last:null}}; rateBench(); sfx('start'); labRender(); clearInterval(LAB.timer); LAB.timer = setInterval(labTick, 100);
-}
-/* Close up: a strip is one block of magnesium; powder is the same atoms in small pieces, with far more of
-   them on the outside. Acid strikes it all the time. How many of those hits react is set by the curve, so
-   the bench and the graph always tell the same story. */
-function rateBench(){
-  const A = LAB.rt, was = LAB._in; LAB._in = true; L3.quiet = (L3.quiet||0) + 1; L3.rateHit = false; L3.hitFx = [];
-  try{ showEmpty3D(A.T + 273, A.rx === 'mg' ? 700 : 420);
-    if(A.rx === 'mg'){
-      const q = 316, cube = (n, c)=>{ const P = []; for(let i=0;i<n[0];i++) for(let j=0;j<n[1];j++) for(let k=0;k<n[2];k++) P.push([c[0] + (i - (n[0]-1)/2)*q, c[1] + (j - (n[1]-1)/2)*q, c[2] + (k - (n[2]-1)/2)*q]); return P; };
-      const pts = A.f === 'ribbon' ? cube([2, 2, 2], [0, 0, 0]) : A.f === 'turn' ? [].concat(...[[-60, -330, 0], [60, 330, 0]].map(c=>cube([2, 1, 2], c))) : [-1, 1].flatMap(x=>[-1, 1].flatMap(y=>[-1, 1].map(z=>[x*340, y*340, z*340])));
-      const mg = pts.map(p=>{ const a = l3Add('Mg', p[0], p[1], p[2]); a.site = {x:a.x, y:a.y, z:a.z}; a.cool = 1; return a; });
-      /* acid enough for every atom of the metal (two each) and some over, all there from the start: nothing is taken away or put in during a run */
-      /* each into the emptiest spot left, so nothing starts pressed against anything else */
-      for(let i=0;i<Math.round(A.c*18);i++){ l3BuildAny('[OH3+]'); l3BuildAny('[Cl-]'); } for(let i=0;i<26;i++) l3BuildAny('water');
-      A.nMg = mg.length; L3.rateHit = true; A.hits = 0; A.reacted = 0; A.want = 0; A.wait = 0;
-    } else { l3Bulk([['water', 30]], true); for(let i=0;i<Math.round(A.c*66);i++) l3BuildAny('OO'); if(A.f === 'ki') for(let i=0;i<2;i++){ l3BuildAny('[K+]'); l3BuildAny('[I-]'); } labCloseIn([['water', 44]], 90); }
-    try{ l3MixToggle(true); }catch(e){} renderLeft3D(); l3Build(); l3FitView(true); }catch(e){ console.error(e); } finally{ L3.quiet--; LAB._in = was; }
-}
-/* an acid hydrogen near a magnesium atom: is it a hit, and is it one of those that react? */
-function rateHit(m, x, d){
-  const A = LAB.on && LAB.kind === 'rate' ? LAB.rt : null; if(!A){ L3.rateHit = false; return true; }
-  const due = A.run && A.reacted < A.want, reach = due ? 360 + Math.min(700, (A.wait||0)*350) : 360, t = L3.simT||0;
-  if(d > reach) return false;
-  if(x._hitT == null || t - x._hitT > 1.2){ x._hitT = t; if(A.run){ A.hits++; if(!due) (L3.hitFx = L3.hitFx || []).push({x:(m.x + x.x)/2, y:(m.y + x.y)/2, z:(m.z + x.z)/2, t:performance.now()}); } }
-  if(!due) return false;
-  A.reacted++; A.wait = 0; m.site = null; (L3.hitFx = L3.hitFx || []).push({x:m.x, y:m.y, z:m.z, t:performance.now(), go:true}); return true;
-}
-/* cubic centimetres a second, when V has been collected */
-function rateNow(r, V){
-  const X = RATE_RX[r.rx], F = X.fs[r.f], TT = 1/(r.T + 273) - 1/298, left = Math.max(0, 1 - V/r.Vm);
-  if(r.rx === 'mg'){ const c = Math.max(0, r.c - 2*V/24000/0.05); return r.Vm*0.02*r.j*F[1]*c*Math.exp(-35000/8.314*TT)*Math.pow(left, F[2]); }
-  return r.Vm*F[1]*r.j*Math.exp(-F[2]*1000/8.314*TT)*left;
-}
-function rateGo(){
-  const A = LAB.rt; if(A.run) return; if(A.runs.length >= 6) A.runs.shift(); const used = A.runs.map(r=>r.col);
-  const r = {rx:A.rx, T:A.T, c:A.c, f:A.f, n:++A.n, Vm:A.rx === 'mg' ? 80 : A.c*0.05/2*24000, j:1 + clamp((Math.random() + Math.random() - 1)*0.05, -0.05, 0.05), V:0, t:0, pts:[[0, 0]], col:RATE_COL.find(c=>!used.includes(c)) || RATE_COL[0]};
-  A.runs.push(r); A.run = r; A.sel = r.n; A.conv = 0; A.last = performance.now(); if(A.rx !== 'mg' || A.reacted || A.hits) rateBench(); A.hits = A.reacted = A.want = 0; sfx('start'); labRender();
-}
-function rateTick(){
-  const A = LAB.rt; if(!A) return; const now = performance.now(), d = Math.min(0.5, (now - A.last)/1000); A.last = now; const r = A.run; if(!r || paused) return;
-  let left = d*A.sp; const h = r.rx === 'mg' && r.f === 'pow' ? 0.02 : 0.1; while(left > 1e-6 && !r.done){ const s = Math.min(h, left); r.V = Math.min(r.Vm, r.V + rateNow(r, r.V)*s); r.t += s; left -= s;
-    const L = r.pts[r.pts.length - 1]; if(r.t - L[0] >= (r.t < 10 ? 0.5 : r.t < 60 ? 1 : 3)) r.pts.push([+r.t.toFixed(2), clamp(r.V + (Math.random() - 0.5)*0.7, 0, 100)]);
-    if(r.V >= r.Vm*0.997 || r.t >= 900){ r.done = true; r.pts.push([+r.t.toFixed(2), r.V]); } }
-  /* peroxide: the same share of the molecules on the bench has broken down */
-  if(r.rx === 'per'){ const tot = Math.floor(Math.round(r.c*66)/2), want = Math.floor(tot*r.V/r.Vm + 0.02); if(A.conv < want){ A.conv++; rateSwap(); } }
-  if(r.rx === 'mg'){ A.want = Math.min(A.nMg||0, Math.floor((A.nMg||0)*r.V/r.Vm + 0.05)); A.wait = A.reacted < A.want ? (A.wait||0) + d : 0; const h = el('rtH'), q = el('rtR'); if(h) h.textContent = A.hits; if(q) q.textContent = A.reacted; }
-  const v = el('rtV'), t = el('rtT'); if(v) v.textContent = r.V.toFixed(1)+' cm\u00b3'; if(t) t.textContent = Math.floor(r.t)+' s';
-  if(r.done){ A.run = null; A.at = Math.min(A.at, Math.round(r.t)); sfx('turn'); if(!A.free) rateGuideEnd(r); labRender(); } else labDraw();
-}
-function rateSwap(){
-  const us = mixUnits().filter(u=>/^H2O2\|0$/.test(mixKey(u))).slice(0, 2); if(us.length < 2) return; const ids = new Set(us.flat().map(a=>a.id));
-  L3.bonds = L3.bonds.filter(b=>!ids.has(b.a) && !ids.has(b.b)); L3.atoms = L3.atoms.filter(a=>!ids.has(a.id)); L3.bv = (L3.bv||0) + 1; L3.idx = null; if(L3.sel && ids.has(L3.sel.id)) L3.sel = null;
-  L3.quiet = (L3.quiet||0) + 1; try{ l3BuildAny('water'); l3BuildAny('water'); l3BuildAny('O=O'); }catch(e){} finally{ L3.quiet--; }
-}
-/* read off the curve, the way a student would: a straight line through the readings near t */
-function rateSlope(r, t){
-  const P = r.pts, w = Math.max(1.5, r.t*0.05); let q = P.filter(p=>Math.abs(p[0] - t) <= w); if(q.length < 3) q = P.slice().sort((a, b)=>Math.abs(a[0] - t) - Math.abs(b[0] - t)).slice(0, 4); if(q.length < 2) return {m:0, v:0};
-  const mt = q.reduce((s, p)=>s + p[0], 0)/q.length, mv = q.reduce((s, p)=>s + p[1], 0)/q.length, den = q.reduce((s, p)=>s + (p[0] - mt)**2, 0) || 1, m = q.reduce((s, p)=>s + (p[0] - mt)*(p[1] - mv), 0)/den; return {m:Math.max(0, m), v:mv + m*(t - mt)};
-}
-function rateInit(r){ const q = r.pts.filter(p=>p[1] <= r.Vm*0.18), P = q.length >= 4 ? q : r.pts.slice(0, 4), d = P.reduce((s, p)=>s + p[0]*p[0], 0); return d ? P.reduce((s, p)=>s + p[0]*p[1], 0)/d : 0; }
-function rateHalf(r){ const h = r.Vm/2, i = r.pts.findIndex(p=>p[1] >= h); if(i < 1) return null; const a = r.pts[i-1], b = r.pts[i]; return a[0] + (b[0] - a[0])*(h - a[1])/Math.max(1e-6, b[1] - a[1]); }
-const rateLab = r => r.T+' \u00b0C, '+r.c+' mol/dm\u00b3, '+RATE_RX[r.rx].fs[r.f][0].toLowerCase();
-function rateCompare(){
-  const A = LAB.rt, D = A.runs.filter(r=>r.done); if(D.length < 2) return D.length ? 'Now change <b>one</b> thing and run it again, so you can compare.' : ''; const b = D[D.length-1], a = D.slice(0, -1).reverse().find(r=>r.rx === b.rx); if(!a) return 'These are two different reactions, so their rates cannot be compared fairly.';
-  const diff = [a.T !== b.T ? 'temperature' : '', a.c !== b.c ? 'concentration' : '', a.f !== b.f ? (a.rx === 'mg' ? 'surface area' : 'catalyst') : ''].filter(Boolean), x = rateInit(b)/Math.max(1e-9, rateInit(a));
-  if(!diff.length) return 'Runs '+a.n+' and '+b.n+' had the same conditions. The small difference between them is the spread you get in any experiment.';
-  if(diff.length > 1) return 'Between runs '+a.n+' and '+b.n+' the '+diff.join(' and the ')+' both changed, so you cannot tell which one made the difference. Change one at a time.';
-  if(Math.min(rateInit(a), rateInit(b)) < 0.01) return 'Without a catalyst hardly any gas comes off. With one, it does, and the catalyst is not used up.';
-  const quick = Math.min(rateHalf(a)||99, rateHalf(b)||99) < 2 ? ' The faster one was over too quickly to time by hand: a real class would use a camera or cooler acid.' : '';
-  return 'Only the '+diff[0]+' changed. Run '+b.n+' started <b>'+(x >= 1 ? x.toFixed(1)+' times as fast</b> as' : (1/x).toFixed(1)+' times slower</b> than')+' run '+a.n+(Math.abs(a.Vm - b.Vm) < 1 ? ', but both made the same total volume: the amounts were the same.' : '. The total volume changed too, because there was '+(b.Vm > a.Vm ? 'more' : 'less')+' to react.')+quick;
-}
-/* a gas syringe on its side: a glass barrel with its scale, a plunger with a rubber seal, and the gas in it */
-function drawSyringe(g, x, y, w, h, frac, max, tint){
-  const f = clamp(frac, 0, 1), nose = 16, bx = x + nose, bw = (w - nose)*0.74, px = bx + 4 + (bw - 14)*f, rr = (X, Y, Wd, Hd, r)=>{ g.beginPath(); g.roundRect ? g.roundRect(X, Y, Wd, Hd, r) : g.rect(X, Y, Wd, Hd); };
-  g.save(); g.lineJoin = 'round';
-  /* nozzle */
-  rr(x, y + h/2 - 3, nose + 3, 6, 3); g.fillStyle = '#DDE4EB'; g.fill();
-  /* the rod, behind the glass, and its thumb plate */
-  rr(px + 6, y + h/2 - 3.5, bw*0.98 - 4, 7, 2); g.fillStyle = '#C9D1DA'; g.fill();
-  rr(px + bw*0.98, y + 3, 6, h - 6, 3); g.fillStyle = '#9AA5B1'; g.fill();
-  /* barrel */
-  rr(bx, y, bw, h, 7); const gl = g.createLinearGradient(0, y, 0, y + h); gl.addColorStop(0, '#FFFFFF'); gl.addColorStop(0.45, '#EEF3F8'); gl.addColorStop(1, '#D8E1EA'); g.globalAlpha = 0.8; g.fillStyle = gl; g.fill(); g.globalAlpha = 1;
-  if(f > 0.003){ rr(bx + 2, y + 2, px - bx - 2, h - 4, 5); g.fillStyle = tint || '#BFE3D0'; g.globalAlpha = 0.75; g.fill(); g.globalAlpha = 1; }
-  /* seal */
-  rr(px, y + 1.5, 7, h - 3, 2.5); g.fillStyle = '#3A424C'; g.fill();
-  rr(bx, y, bw, h, 7); g.strokeStyle = '#A9B5C1'; g.lineWidth = 1.4; g.stroke();
-  g.beginPath(); g.moveTo(bx + 8, y + 4.5); g.lineTo(bx + bw - 12, y + 4.5); g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 2; g.lineCap = 'round'; g.stroke();
-  g.font = '500 10px "IBM Plex Mono", monospace'; g.textAlign = 'center'; g.textBaseline = 'top';
-  for(let i=0;i<=10;i++){ const X = bx + 4 + (bw - 14)*i/10; g.strokeStyle = '#6D7985'; g.lineWidth = 1; g.beginPath(); g.moveTo(X, y + h - 1); g.lineTo(X, y + h - (i % 5 ? 5 : 9)); g.stroke(); if(i % 5 === 0){ g.fillStyle = '#5B6570'; g.fillText(Math.round(max*i/10), X, y + h + 4); } }
-  g.restore();
-}
-function rateDraw(g, W, H){
-  const A = LAB.rt, r = A.run || A.runs[A.runs.length-1], V = r ? r.V : 0;
-  drawSyringe(g, 10, 8, W - 20, 28, V/100, 100);
-  g.font = '10px "IBM Plex Mono", monospace';
-  const shown = A.free ? A.runs : A.runs.filter((q, i)=>i === 0 || q === r), L = 34, T = 62, pw = W - L - 10, ph = H - T - 24, tm = Math.max(A.free ? 20 : 60, ...shown.map(q=>q.t))*1.04, step = [5, 10, 20, 30, 60, 120, 180, 300].find(s=>tm/s <= 6) || 300, X = t => L + t/tm*pw, Y = v => T + ph*(1 - v/100);
-  g.strokeStyle = '#E3E6EA'; g.lineWidth = 1; g.fillStyle = '#5B626B'; g.textAlign = 'right'; g.textBaseline = 'middle'; for(let v=0;v<=100;v+=25){ g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(L + pw, Y(v)); g.stroke(); g.fillText(v, L - 5, Y(v)); }
-  g.textAlign = 'center'; g.textBaseline = 'top'; for(let t=0;t<=tm;t+=step){ g.fillText(t, X(t), T + ph + 5); } g.textAlign = 'right'; g.fillText('time / s', L + pw, T + ph - 12); g.textAlign = 'left'; g.fillText('gas / cm\u00b3', L + 4, T + 1);
-  shown.forEach(q=>{ const col = !A.free && q === A.runs[0] && shown.length > 1 ? '#A3ABB5' : q.col; g.strokeStyle = col; g.lineWidth = q.n === A.sel ? 2.8 : 2; g.lineJoin = 'round'; g.beginPath(); q.pts.forEach((p, i)=>i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1]))); if(!q.done) g.lineTo(X(q.t), Y(q.V)); g.stroke(); const e = q.pts[q.pts.length-1]; g.fillStyle = col; g.font = '600 11px "IBM Plex Mono", monospace'; g.textAlign = 'right'; g.textBaseline = 'bottom'; g.fillText(A.free ? q.n : q === A.runs[0] ? 'first run' : 'this run', Math.min(L + pw - 1, X(e[0])), Y(e[1]) - 3); });
-  const s = A.free && A.runs.find(q=>q.n === A.sel && q.done); if(s){ const S = rateSlope(s, A.at), t0 = Math.max(0, A.at - tm*0.16), t1 = Math.min(tm, A.at + tm*0.16); g.save(); g.beginPath(); g.rect(L, T, pw, ph); g.clip(); g.strokeStyle = '#14161A'; g.setLineDash([5, 3]); g.lineWidth = 1.5; g.beginPath(); g.moveTo(X(t0), Y(S.v + S.m*(t0 - A.at))); g.lineTo(X(t1), Y(S.v + S.m*(t1 - A.at))); g.stroke(); g.setLineDash([]); g.fillStyle = '#14161A'; g.beginPath(); g.arc(X(A.at), Y(S.v), 3.5, 0, TAU); g.fill(); g.restore(); }
-}
-const rateSeg = (k, cur, l, lab, dis) => '<label class="mx-opt"><span>'+lab+'</span><select data-rtsel'+(dis ? ' disabled' : '')+'>'+l.map(([v, t])=>'<option value="'+k+':'+v+'"'+(String(cur) === String(v) ? ' selected' : '')+'>'+t+'</option>').join('')+'</select></label>';
 /* ---- the guided labs: one question, one instruction, one button, one reading. Every lab uses this frame ---- */
 const guideDots = (n, at) => '<div class="gl-dots" role="img" aria-label="Step '+(at + 1)+' of '+n+'">'+Array.from({length:n}, (_, i)=>'<i class="'+(i < at ? 'did' : i === at ? 'on' : '')+'"></i>').join('')+'</div>';
 const guideAsk = (q, opts, attr) => '<p class="gl-q">'+q+'</p><div class="gl-opts">'+opts.map(([k, t, sub])=>'<button type="button" '+attr+'="guess:'+k+'"><b>'+t+'</b>'+(sub ? '<i>'+sub+'</i>' : '')+'</button>').join('')+'</div>';
-const RATE_WAYS = {T:['Warmer acid', '20 \u00b0C \u2192 40 \u00b0C', {T:40}, 'Warmer particles move faster. They hit the metal more often, and far more of the hits are hard enough to react.'],
-  c:['More concentrated acid', 'twice as much acid in the water', {c:2}, 'Twice as many acid particles in the same space, so the metal is hit about twice as often.'],
-  f:['Magnesium powder', 'instead of one strip', {f:'pow'}, 'Only atoms on the outside can be hit. Powder puts far more of them on the outside.']};
-function rateGuideEnd(r){ const A = LAB.rt, G = A.g; if(!G.way){ G.st = 'pick'; return; } G.res[G.way] = rateInit(r)/Math.max(1e-9, rateInit(A.runs[0])); G.last = G.way; G.st = Object.keys(G.res).length === 3 ? 'done' : 'pick'; }
-function rateGuideGo(way){ const A = LAB.rt, G = A.g; G.way = way || null; A.rx = 'mg'; Object.assign(A, {T:20, c:1, f:'ribbon'}, way ? RATE_WAYS[way][2] : {}); if(A.runs.length > 1) A.runs.length = 1; G.st = 'run'; A.sp = 5; A.hits = 1; rateGo(); }
-function rateGuide(c){
-  const A = LAB.rt, G = A.g, r = A.run, st = r ? 'run' : G.st, X = v => '\u00d7\u2009'+(v >= 10 ? Math.round(v) : v.toFixed(1)), at = {ask:0, ready:1, run:G.way ? 2 : 1, pick:2, done:3}[st], best = Object.entries(G.res).sort((p, q)=>q[1] - p[1])[0];
-  const read = '<canvas id="lbChart" class="lb-chart" style="height:250px" role="img" aria-label="A gas syringe above a graph of gas collected against time."></canvas>';
-  const live = '<div class="lb-read"><span><i>Gas</i><b id="rtV">'+(r ? r.V : 0).toFixed(0)+' cm\u00b3</b></span><span><i>Hits</i><b id="rtH">'+(A.hits||0)+'</b></span><span><i>That reacted</i><b id="rtR">'+(A.reacted||0)+'</b></span></div>';
-  c.hidden = false; c.innerHTML = '<div class="gm-top"><span>Lab \u00b7 rates of reaction</span><button type="button" data-lb="menu">Labs \u2039</button></div><div class="gl">'+guideDots(4, at)+
-    (st === 'ask' ? '<h3>What makes a reaction go faster?</h3><p>Magnesium fizzes in acid and gives off hydrogen. The quicker the gas comes, the faster the reaction.</p>'+guideAsk('Your guess: which of these speeds it up most?', Object.entries(RATE_WAYS).map(([k, w])=>[k, w[0], w[1]]), 'data-rt')
-    : st === 'ready' ? '<h3>First, a run to compare with</h3><p>One strip of magnesium, in acid at 20 \u00b0C. Watch the metal on the bench.</p><button type="button" class="mx-big" data-rt="way:">Start the reaction</button>'
-    : st === 'run' ? '<h3>'+(G.way ? RATE_WAYS[G.way][0] : 'The first run')+'</h3><p>Grey rings are hits that bounce off. Orange rings are hits that react: that magnesium shrinks into a dissolved ion, marked 2+.</p>'+live+read
-    : st === 'pick' ? '<h3>'+(G.last ? RATE_WAYS[G.last][0]+': '+X(G.res[G.last])+' the speed' : 'Now change one thing')+'</h3><p>'+(G.last ? RATE_WAYS[G.last][3] : 'Keep everything else the same, so you know what made the difference.')+'</p>'+(G.last ? read : '')+'<div class="gl-opts">'+Object.entries(RATE_WAYS).map(([k, w])=>'<button type="button" data-rt="way:'+k+'"'+(G.res[k] ? ' class="did"' : '')+'><b>'+w[0]+'</b><i>'+(G.res[k] ? X(G.res[k]) : w[1])+'</i></button>').join('')+'</div>'
-    : '<h3>'+RATE_WAYS[best[0]][0]+' won, at '+X(best[1])+'</h3><p>'+(G.guess === best[0] ? 'You guessed it.' : 'You guessed '+RATE_WAYS[G.guess][0].toLowerCase()+', which came out at '+X(G.res[G.guess])+'.')+'</p>'+read+'<ul class="gl-why">'+Object.entries(RATE_WAYS).map(([k, w])=>'<li><b>'+w[0]+' <i>'+X(G.res[k])+'</i></b>'+w[3]+'</li>').join('')+'</ul><p class="gl-sum">A reaction goes faster when there are <b>more hits</b>, or when <b>more of the hits are hard enough</b>.</p><button type="button" class="mx-big" data-rt="free">Change more things</button><button type="button" class="mx-small" data-rt="restart">\u21ba Start again</button>')+
-    (st === 'ask' ? '<button type="button" class="mx-small" data-rt="free">Skip to the full lab</button>' : st === 'done' || st === 'pick' && G.last ? '<p class="gl-fine">The gas is worked out from the rate equation for 0.08 g of magnesium. The bench shows a few of its atoms, slowed down.</p>' : '')+'</div>';
-  labDraw();
-}
-function rateRender(c){
-  if(!LAB.rt.free){ rateGuide(c); return; }
-  const A = LAB.rt, X = RATE_RX[A.rx], r = A.run, dis = !!r, D = A.runs.filter(q=>q.done), sel = D.find(q=>q.n === A.sel), cmp = r ? '' : rateCompare();
-  c.hidden = false; c.innerHTML = '<div class="gm-top"><span>Lab \u00b7 rates of reaction</span><button type="button" data-lb="menu">Labs \u2039</button></div>'+
-    '<p class="gm-hint"><b>'+X.eq+'</b><br>'+X.txt+'</p>'+rateSeg('rx', A.rx, Object.entries(RATE_RX).map(([k, o])=>[k, o.n]), 'Reaction', dis)+rateSeg('T', A.T, RATE_T.map(t=>[t, t+'\u00b0']), 'Temperature, \u00b0C', dis)+rateSeg('c', A.c, X.cs.map(t=>[t, t]), X.cn, dis)+rateSeg('f', A.f, Object.entries(X.fs).map(([k, o])=>[k, o[0]]), X.fn, dis)+
-    '<canvas id="lbChart" class="lb-chart" style="height:250px" role="img" aria-label="A gas syringe above a graph of gas volume against time, one line for each run."></canvas>'+
-    '<div class="lb-read"><span><i>Gas</i><b id="rtV">'+(r ? r.V : D.length ? D[D.length-1].V : 0).toFixed(1)+' cm\u00b3</b></span><span><i>Clock</i><b id="rtT">'+Math.floor(r ? r.t : D.length ? D[D.length-1].t : 0)+' s</b></span></div>'+
-    '<div class="gm-row">'+(r ? '<button type="button" class="gm-btn gm-go" data-rt="stop">Stop the run</button>' : '<button type="button" class="gm-btn gm-go" data-rt="go">Start run '+(A.n + 1)+'</button>')+'</div>'+rateSeg('sp', A.sp, [[1, 'Real time'], [5, '5\u00d7'], [20, '20\u00d7']], 'Clock speed')+
-    (cmp ? '<p class="gm-hint" id="lbMsg">'+cmp+'</p>' : '')+
-    (sel ? '<label class="tc-f rt-at">Rate of run '+sel.n+' at <b id="rtAt">'+A.at+' s</b>: <b id="rtM">'+rateSlope(sel, A.at).m.toFixed(2)+' cm\u00b3/s</b><input type="range" id="rtS" min="0" max="'+Math.max(1, Math.floor(sel.t))+'" step="1" value="'+A.at+'" aria-label="Time to measure the gradient at"></label><p class="gm-hint">The dashed line is the tangent: its steepness is the rate at that moment.</p>' : '')+
-    (D.length ? '<div class="tri-wrap"><table class="tri"><tr><th>Run</th><th>Conditions</th><th>Starting rate</th><th>Half the gas</th></tr>'+D.map(q=>{ const h = rateHalf(q); return '<tr'+(q.n === A.sel ? ' class="on"' : '')+'><td><button type="button" class="rt-pick" data-rt="sel:'+q.n+'" style="background:'+q.col+'" aria-label="Measure run '+q.n+'">'+q.n+'</button></td><td style="text-align:left">'+rateLab(q)+'</td><td>'+rateInit(q).toFixed(2)+'</td><td>'+(h ? h.toFixed(1)+' s' : '\u2013')+'</td></tr>'; }).join('')+'</table></div><div class="gm-row"><button type="button" class="gm-btn" data-rt="clear">Clear the runs</button></div>' : '');
-  const s = el('rtS'); if(s) s.oninput = ()=>{ A.at = +s.value; const q = A.runs.find(z=>z.n === A.sel); el('rtAt').textContent = A.at+' s'; el('rtM').textContent = rateSlope(q, A.at).m.toFixed(2)+' cm\u00b3/s'; labDraw(); };
-  labDraw();
-}
-function rateClick(b){
-  const A = LAB.rt, [k, v] = b.dataset.rt.split(':'); if(!A) return;
-  if(k === 'guess'){ A.g.guess = v; A.g.st = 'ready'; labRender(); return; } if(k === 'way'){ rateGuideGo(v); return; } if(k === 'restart'){ rateStart(); return; }
-  if(k === 'free'){ A.free = true; A.runs = A.runs.filter(q=>q.done); A.n = A.runs.length; A.runs.forEach((q, i)=>{ q.n = i + 1; }); A.sel = A.n; Object.assign(A, {T:20, c:1, f:'ribbon'}); rateBench(); labRender(); return; }
-  if(k === 'go'){ rateGo(); return; } if(k === 'stop'){ const r = A.run; if(r){ r.done = true; A.run = null; A.at = Math.min(A.at, Math.floor(r.t)); } } else if(k === 'sp') A.sp = +v; else if(k === 'sel'){ A.sel = +v; const r = A.runs.find(q=>q.n === A.sel); A.at = Math.min(A.at, Math.floor(r.t)); }
-  else if(k === 'clear'){ A.runs = []; A.n = 0; A.run = null; } else if(k === 'rx'){ A.rx = v; A.c = RATE_RX[v].c0; A.f = RATE_RX[v].f0; A.conv = 0; rateBench(); } else if(k === 'T' || k === 'c'){ A[k] = +v; A.conv = 0; rateBench(); } else if(k === 'f'){ A.f = v; A.conv = 0; rateBench(); }
-  labRender();
-}
-
 /* ---------- the mystery substance ----------
    An unlabelled white (or not so white) powder and the tests a school has. The results are the
    real ones for each ion. The bench stays empty until it is solved: its atoms carry their names. */
@@ -18338,18 +18192,7 @@ function myDraw(cv, M){
 }
 expRender = (f => function(){ const r = f.apply(this, arguments); if(document.querySelector('#expCard .my-cv')) myPaint(); return r; })(expRender);
 
-labStart = (f => function(kind){ if(kind === 'rate'){ if(labOpen()) rateStart(); return; } return f.apply(this, arguments); })(labStart);
-labDraw = (f => function(){ if(LAB.kind !== 'rate') return f.apply(this, arguments); const cv = el('lbChart'); if(!cv || !LAB.rt) return; const d = Math.min(window.devicePixelRatio||1, 2), W = cv.clientWidth || 290, H = cv.clientHeight || 250; if(cv.width !== Math.round(W*d)){ cv.width = Math.round(W*d); cv.height = Math.round(H*d); } const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H); rateDraw(g, W, H); })(labDraw);
-labRender = (f => function(){ const c = el('labCard'); if(!c || LAB.kind !== 'rate') return f.apply(this, arguments); const sc = c.scrollTop, same = c._lk === LAB.kind; c._lk = LAB.kind; rateRender(c); try{ labExtras(); }catch(e){ console.error(e); }
-  if(same) c.scrollTop = sc;
-  try{ const rc = l3Canvas().getBoundingClientRect(), rd = c.getBoundingClientRect(), ov = Math.max(0, Math.min(rc.right, rd.right) - Math.max(rc.left, rd.left)); L3.shiftX = rc.width - ov < 280 ? 0 : Math.round(ov/2); }catch(e){} })(labRender);
-labTick = (f => function(){ if(LAB.on && LAB.kind === 'rate'){ rateTick(); return; } return f.apply(this, arguments); })(labTick);
-labData = (f => function(){ if(LAB.kind === 'rate') return {h:['Run', 'Reaction', 'Temperature / \u00b0C', 'Concentration / mol dm\u207b\u00b3', 'Form or catalyst', 'Starting rate / cm\u00b3 s\u207b\u00b9', 'Time for half / s', 'Total gas / cm\u00b3'], r:LAB.rt.runs.filter(r=>r.done).map(r=>[r.n, RATE_RX[r.rx].n, r.T, r.c, RATE_RX[r.rx].fs[r.f][0], rateInit(r).toFixed(2), rateHalf(r) ? rateHalf(r).toFixed(1) : '\u2013', r.V.toFixed(0)])};
-  return f.apply(this, arguments); })(labData);
-Object.assign(LAB_AIM, {rate:'To find how one condition changes the rate of a reaction.'});
-Object.assign(LAB_NAME, {rate:'Rates of reaction'});
 Object.assign(REAL, {
-  rate:{ok:'The curve follows a real rate law: it slows as the reactants run out, and a warmer mixture speeds it up in the way measured for reactions like these. The iodide figures are measured ones, and the total gas follows from the amounts.', no:'The magnesium speeds are set to match a typical school run, not one measured sample. The syringe stands for a real beaker; the few particles on the bench react in their own time, so do not time them. Real magnesium also warms the acid, which speeds it up.'},
   myst:{ok:'Every result is the real one for that ion: the flame colours, the colours of the solids and which ones dissolve.', no:'Real samples are messier. A trace of sodium turns most flames yellow, colours are fainter, and a careful chemist repeats each test and runs a blank.'},
   'Mystery substance':{ok:'Every result is the real one for that ion: the flame colours, the colours of the solids and which ones dissolve.', no:'Real samples are messier: a trace of sodium turns most flames yellow, and colours are fainter.'}});
 CUR_MAP.push(['l','rate',{ap:['5'],ib:['R2.2'],gcse:['4.6'],ngss:['HS-PS1-5']}], ['l','myst',{ap:['1','4'],gcse:['4.8'],al:['3.2.3','3.2.6'],ngss:['MS-PS1-2','HS-PS1-2']}], ['t','Mystery substance',{ap:['1','4'],gcse:['4.8'],al:['3.2.3','3.2.6'],ngss:['MS-PS1-2','HS-PS1-2']}]);
@@ -19400,6 +19243,170 @@ function meMid(g, P3, B){
 }
 /* a puff of white where each molecule leaves the water */
 function meSteam(g, P3, B){ const now = performance.now(); for(const f of LAB.mg.puffs){ const u = (now - f.t)/1600; if(u > 1) continue; for(let i=0;i<3;i++){ const p = P3({x:f.x + 90*Math.sin(i*2.1 + u*2), y:Math.max(f.y - B*0.7*u - i*60, L3.lid == null ? -B : L3.lid), z:f.z}), R = (160 + 330*u)*p.s; g.globalAlpha = 0.5*(1 - u); g.drawImage(labHalo('255,255,255'), p.x - R, p.y - R, 2*R, 2*R); } } g.globalAlpha = 1; }
+/* ---- rates of reaction, in the box ----
+   The box is the gas syringe: acid and metal below, a plunger on top that the gas pushes up. The curve comes from a rate
+   law with an Arrhenius temperature term, for a school-sized sample (rateNow). How many of the hits on the metal react
+   follows the curve, so the box and the graph always tell the same story. */
+const RT_B = 900, RT_TOP = -90, RT_LID0 = -230, rtPer = c => Math.round(c*200), rtY = V => RT_LID0 - (RT_B + RT_LID0)*clamp(V, 0, 100)/100;
+function rateStart(){ const R0 = RATE_RX.mg; LAB.rt = {rx:'mg', T:20, c:R0.c0, f:R0.f0, sp:5, runs:[], run:null, n:0, at:10, last:performance.now(), free:!!(EXP.on || POOL.job), g:{st:'ask', guess:null, res:{}, last:null}}; rateBench(); }
+/* a strip is one block of magnesium; powder is the same twelve atoms apart, with far more of them on the outside */
+function rateBench(){
+  const A = LAB.rt, K = A.T + 273, run = A.run; A.run = null; A.fx = []; A.hits = A.reacted = A.want = A.wait = A.conv = 0; A.used = false; A.lid = RT_LID0; A.heat = clamp((A.T - 20)/35, -1, 1);
+  nlBench(K, RT_B, ()=>{ const q = 316, Y = RT_B - 150, put = (s, x, y, z) => { const a = l3Add(s, x, y, z); a.site = {x, y, z}; a.cool = 1; return a; };
+    if(A.rx === 'mg'){ const P = []; if(A.f === 'ribbon') for(let i=0;i<2;i++) for(let j=0;j<3;j++) for(let k=0;k<2;k++) P.push([(i - 0.5)*q, Y - 40 - j*q*0.92, (k - 0.5)*q]);
+      else if(A.f === 'turn') for(const [x, z, y] of [[-430, -260, 0], [400, -200, 180], [-60, 400, 60]]) for(let i=0;i<2;i++) for(let j=0;j<2;j++) P.push([x + (i - 0.5)*q, Y - y - j*q, z]);
+      else for(let i=0;i<12;i++){ const an = i*2.4, rr = 230 + 470*Math.sqrt(((i*0.618) % 1)); P.push([Math.cos(an)*rr, Y - 690*((i + 0.5)/12), Math.sin(an)*rr]); }
+      P.forEach(p=>put('Mg', ...p)); A.nMg = P.length; for(let i=0;i<Math.max(26, Math.round(26*A.c - (A.c > 1.6 ? 4 : 0)));i++){ l3BuildAny('[OH3+]'); l3BuildAny('[Cl-]'); } for(let i=0;i<(A.c < 1 ? 56 : A.c > 1.6 ? 22 : 36);i++) l3BuildAny('water'); }
+    else { if(A.f === 'mn') for(let i=0;i<8;i++){ const n0 = L3.atoms.length; l3BuildAny('O=[Mn]=O'); const at = L3.atoms.slice(n0), c = dsMid(at), x = ((i & 1) - 0.5)*330, y = Y - 20 - ((i >> 1) & 1)*300, z = ((i >> 2) - 0.5)*330; at.forEach(a=>{ a.x += x - c.x; a.y += y - c.y; a.z += z - c.z; a.site = {x:a.x, y:a.y, z:a.z}; a.wired = a.inTube = 1; a.rtCat = 1; a.vx = a.vy = a.vz = 0; a.cool = 1; }); }
+      const n = rtPer(A.c); for(let i=0;i<n;i++) l3BuildAny('OO'); if(A.f === 'ki') for(let i=0;i<3;i++){ const n0 = L3.atoms.length; l3BuildAny('[K+]'); l3BuildAny('[I-]'); L3.atoms.slice(n0).forEach(a=>{ if(EL[a.e].sym === 'I') a.rtCat = 1; }); } for(let i=0;i<70 - n;i++) l3BuildAny('water'); }
+    /* everything was dealt out over the whole box: bring it down into the liquid */
+    for(const u of mixUnits()) if(!u.some(a=>a.site)){ const c = dsMid(u), y = RT_TOP + 60 + (c.y + RT_B)/(2*RT_B)*(RT_B - RT_TOP - 90); u.forEach(a=>{ a.y += y - c.y; }); } });
+  L3.rateHit = true; L3.lid = A.lid; L3.glass = rtField; L3.hitFx = []; try{ beakerToggle(false); if(!L3.mix) l3MixToggle(true); for(let i=0;i<45;i++) l3Step(1/60); }catch(e){ console.error(e); }
+  A.run = run; A.hits = A.reacted = 0; A.fx = [];
+}
+/* the liquid keeps below its surface; gas goes up through it and stays above; when a hit is due, the nearest acid is drawn to the metal */
+const rtGas = a => { const b = l3Bonds(a); if(b.length !== 1 || b[0].type !== 'covalent') return false; const o = l3Find(l3Other(b[0], a.id)); return !!o && o.e === a.e && (EL[a.e].sym === 'H' || b[0].order === 2) && l3Bonds(o).length === 1; };
+function rtField(A0){
+  const A = LAB.rt; if(!A) return; for(const a of A0){ const m = l3Mass(a); if(a.site){ const k = m*260; a.fx -= k*(a.x - a.site.x) + m*18*a.vx; a.fy -= k*(a.y - a.site.y) + m*18*a.vy; a.fz -= k*(a.z - a.site.z) + m*18*a.vz; continue; } if(a.rtG){ if(a.y > RT_TOP - 70) a.fy += m*9*(-520 - a.vy); continue; } a.fy += m*60; const o = RT_TOP + 60 - a.y; if(o > 0) a.fy += m*Math.min(3000, 26*o); }
+  if(A.rx === 'mg' && A.reacted < A.want && A.h3){ const mg = A0.filter(a=>a.site && EL[a.e].sym === 'Mg'); let B = []; for(const id of A.h3){ const h = l3Find(id); if(!h) continue; for(const m of mg){ const d = Math.hypot(h.x - m.x, h.y - m.y, h.z - m.z); B.push([d, h, m]); } } B.sort((p, q)=>p[0] - q[0]); for(const [d, h, m] of B.slice(0, 2)){ if(d < 220) continue; const f = 15000/d; h.fx += (m.x - h.x)*f; h.fy += (m.y - h.y)*f; h.fz += (m.z - h.z)*f; } }
+}
+NLAB.rate = {name:'Rates of reaction', aim:'To find how one condition changes the rate of a reaction.', say:'Magnesium in acid. The gas it gives off pushes the plunger up.', start(){ rateStart(); },
+  render(c){ rateRender(c); }, click(){},
+  tick(dt){ const A = LAB.rt; if(!A) return; if(!L3.atoms.length){ A.run = null; A.runs = A.runs.filter(q=>q.done); rateBench(); labRender(); return; } L3.glass = rtField; L3.rateHit = true;
+    const h3 = []; for(const a of L3.atoms){ if(!a.rtG && rtGas(a)){ a.rtG = a.inTube = 1; } if(tiIs(a, 1)) h3.push(a.id); } A.h3 = h3; const r = A.run || A.runs[A.runs.length - 1], V = r && A.used ? r.V : 0, to = rtY(V); if(!paused) A.lid += (to - A.lid)*(1 - Math.exp(-dt/0.25)); L3.lid = A.lid; A.fx = A.fx.filter(f=>performance.now() - f.t < 1300); if(!A.run && A.reacted < A.want && !paused) A.wait += dt; rateTick(); },
+  draw(g, W, H){ rateDraw(g, W, H); },
+  data(){ const D = LAB.rt.runs.filter(r=>r.done); return D.length ? {h:['Run', 'Reaction', 'Temperature / \u00b0C', 'Concentration / mol dm\u207b\u00b3', 'Form or catalyst', 'Starting rate / cm\u00b3 s\u207b\u00b9', 'Time for half / s', 'Total gas / cm\u00b3'], r:D.map(r=>[r.n, RATE_RX[r.rx].n, r.T, r.c, RATE_RX[r.rx].fs[r.f][0], rateInit(r).toFixed(2), rateHalf(r) ? rateHalf(r).toFixed(1) : '\u2013', r.V.toFixed(0)])} : null; },
+  bare:() => !LAB.rt || !LAB.rt.free && LAB.rt.g.st !== 'done',
+  scene:{hush:1, calm:1, get view(){ return window.innerWidth < 760 ? {k:6.1, y:-0.14} : {k:5.7, y:-0.14}; }, back:rtBack, mid:rtMid, front:rtFront},
+  real:{ok:'The curve follows a real rate law: it slows as the reactants run out, and a warmer mixture speeds it up in the way measured for reactions like these. The iodide figures are measured ones, and the total gas follows from the amounts.', no:'The magnesium speeds are set to match a typical school run, not one measured sample. The box shows a few of the atoms and follows the curve, and the acid is drawn to the metal when a hit is due. Real magnesium also warms the acid, which speeds it up.'}};
+const rtTint = A => A.rx === 'per' ? '196,214,246' : A.T > 20 ? [206 + A.heat*46, 216 - A.heat*34, 240 - A.heat*86].map(Math.round).join(',') : '190,216,248';
+function rtBack(g, P3, B){
+  const A = LAB.rt, t = performance.now()/1000, y = RT_TOP, c = rtTint(A), cc = clamp(A.c/(A.rx === 'mg' ? 2 : 0.12), 0.25, 1), lid = L3.lid == null ? -B : L3.lid; eqPoly(g, eqHull(P3, B, lid, B)); g.fillStyle = 'rgba(240,245,254,.5)'; g.fill();
+  const H = eqHull(P3, B, y, B), p0 = P3({x:0, y, z:0}), p1 = P3({x:0, y:B, z:0}), q = g.createLinearGradient(0, p0.y, 0, p1.y); q.addColorStop(0, 'rgba('+c+','+(0.3 + 0.2*cc)+')'); q.addColorStop(1, 'rgba('+c+','+(0.5 + 0.35*cc)+')'); eqPoly(g, H); g.fillStyle = q; g.fill();
+  const r = A.run ? Math.min(1, rateNow(A.run, A.run.V)/3) : 0, wav = (x, z) => { const p = P3({x:x*B, y:y + (7 + 16*r)*Math.sin(t*(2 + 5*r) + x*5 + z*4), z:z*B}); return [p.x, p.y]; }, top = []; for(const [a, b, e, f] of [[-1, -1, 1, 0], [1, -1, 0, 1], [1, 1, -1, 0], [-1, 1, 0, -1]]) for(let i=0;i<10;i++) top.push(wav(a + e*i/5, b + f*i/5)); eqPoly(g, top); g.fillStyle = 'rgba(255,255,255,.45)'; g.fill(); g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 1.6; g.stroke();
+}
+/* the metal's shine, the acid's glow, bubbles of gas, and a spark where each hit lands */
+function rtMid(g, P3, B){
+  const A = LAB.rt, now = performance.now(), t = now/1000, at = (a, col, R0, al) => { const p = P3(a), R = R0*p.s; g.globalAlpha = al; g.drawImage(labHalo(col), p.x - R, p.y - R, 2*R, 2*R); }; eqPlate(g, P3, B, {heat:A.heat});
+  /* each lump of solid, as one piece */
+  const lump = (L, d, c0, c1, c2) => { const left = new Set(L); while(left.size){ const todo = [left.values().next().value], G = []; left.delete(todo[0]); while(todo.length){ const a = todo.pop(); G.push(a); for(const b of [...left]) if(Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) < d){ left.delete(b); todo.push(b); } } const P = []; for(const a of G){ const p = P3(a), R = 205*p.s; for(let k=0;k<10;k++) P.push([p.x + Math.cos(k*TAU/10)*R, p.y + Math.sin(k*TAU/10)*R]); } const H = meHull(P), xs = H.map(p=>p[0]), ys = H.map(p=>p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), q = g.createLinearGradient(x0, y0, x1, y1); q.addColorStop(0, c0); q.addColorStop(0.45, c1); q.addColorStop(1, c2); g.save(); g.shadowColor = 'rgba(40,50,90,.35)'; g.shadowBlur = 14; g.shadowOffsetY = 5; g.lineJoin = 'round'; eqPoly(g, H); g.fillStyle = q; g.fill(); g.restore(); g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 1.5; eqPoly(g, H); g.stroke(); } };
+  g.globalAlpha = 1; lump(L3.atoms.filter(a=>a.site && EL[a.e].sym === 'Mg'), 380, '#F4F6FA', '#B9C1CF', '#7E889B'); lump(L3.atoms.filter(a=>a.rtCat && EL[a.e].sym === 'Mn'), 400, '#6A5F66', '#3A3338', '#1E1A1E');
+  if(A.rx === 'mg'){ for(const id of A.h3||[]){ const a = l3Find(id); if(a) at(a, '240,84,72', 230, 0.62); } for(const a of L3.atoms) if(EL[a.e].sym === 'Mg' && a.ion > 0) at(a, '96,190,150', 300, 0.7); } else for(const a of L3.atoms) if(a.rtCat && EL[a.e].sym === 'I') at(a, '150,80,210', 330, 0.6);
+  for(const a of L3.atoms){ if(!a.rtG) continue; const o = l3Find(l3Other(l3Bonds(a)[0]||{}, a.id)); if(!o || o.id < a.id) continue; const m = P3({x:(a.x + o.x)/2, y:(a.y + o.y)/2, z:(a.z + o.z)/2}), wet = (a.y + o.y)/2 > RT_TOP, R = (wet ? 190 : 230)*m.s; g.globalAlpha = wet ? 0.9 : 0.5; const q = g.createRadialGradient(m.x - R*0.35, m.y - R*0.4, 0, m.x, m.y, R); q.addColorStop(0, 'rgba(255,255,255,.9)'); q.addColorStop(0.6, 'rgba(226,238,255,.35)'); q.addColorStop(1, 'rgba(150,180,235,.5)'); g.fillStyle = q; g.beginPath(); g.arc(m.x, m.y, R, 0, TAU); g.fill(); if(wet){ g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 1.4; g.stroke(); } }
+  /* fizz: as much as the rate says */
+  const src = A.rx === 'mg' ? L3.atoms.filter(a=>a.site) : L3.atoms.filter(a=>a.rtCat), v = A.run ? clamp(rateNow(A.run, A.run.V)/2.4, 0, 1) : 0, n = Math.round(6 + 44*v); if(A.run && v > 0.01 && src.length) for(let i=0;i<n;i++){ const s = src[i % src.length], u = (t*(0.75 + 0.011*i) + i*0.377) % 1, p = P3({x:s.x + 150*Math.sin(i*2.4) + 22*Math.sin(t*5 + i), y:s.y - (s.y - RT_TOP)*u, z:s.z + 150*Math.cos(i*2.4)}), r = (9 + 20*u + (i % 4)*5)*p.s; g.globalAlpha = Math.min(1, 5*(1 - u))*0.9; g.fillStyle = 'rgba(255,255,255,.6)'; g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 1.1; g.beginPath(); g.arc(p.x, p.y, r, 0, TAU); g.fill(); g.stroke(); }
+  for(const f of A.fx){ const u = (now - f.t)/(f.go ? 1300 : 420), p = P3(f); if(u >= 1) continue; if(f.go){ at(f, '255,150,60', 260 + 560*u, 1 - u); g.globalAlpha = 1 - u; g.strokeStyle = '#F07A2A'; g.lineWidth = 3.6*(1 - u) + 0.5; g.beginPath(); g.arc(p.x, p.y, (90 + 430*u)*p.s, 0, TAU); g.stroke(); } else { g.globalAlpha = 1 - u; g.strokeStyle = '#fff'; g.lineWidth = 2.2; g.lineCap = 'round'; g.beginPath(); for(let k=0;k<6;k++){ const an = k*TAU/6 + f.x, a = (50 + 90*u)*p.s, b = (90 + 170*u)*p.s; g.moveTo(p.x + Math.cos(an)*a, p.y + Math.sin(an)*a); g.lineTo(p.x + Math.cos(an)*b, p.y + Math.sin(an)*b); } g.stroke(); } } g.globalAlpha = 1;
+}
+/* the plunger, and the scale on the edge of the glass */
+function rtFront(g, P3, B){
+  const A = LAB.rt, r = A.run || A.runs[A.runs.length - 1], V = r && A.used ? r.V : 0; eqLid(g, P3, B); let e = null; for(const x of [-B, B]) for(const z of [-B, B]){ const p = P3({x, y:0, z}); if(!e || p.x > e.p.x) e = {x, z, p}; }
+  const at = v => P3({x:e.x, y:rtY(v), z:e.z}); g.font = '600 10px "IBM Plex Mono", monospace'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.strokeStyle = '#4A5268'; for(let v=0;v<=100;v+=5){ const p = at(v), l = v % 25 ? v % 10 ? 4 : 6 : 10; g.lineWidth = v % 25 ? 1 : 1.6; g.beginPath(); g.moveTo(p.x - l, p.y); g.lineTo(p.x, p.y); g.stroke(); if(v % 50 === 0 && Math.abs(v - V) > 28){ g.fillStyle = '#39425C'; g.fillText(v, p.x + 5, p.y); } }
+  const p = P3({x:e.x, y:L3.lid == null ? rtY(V) : L3.lid, z:e.z}), tx = V.toFixed(0)+' cm\u00b3', w = (g.font = '600 13px "IBM Plex Mono", monospace', g.measureText(tx).width + 16); g.save(); g.shadowColor = 'rgba(50,60,110,.25)'; g.shadowBlur = 8; g.fillStyle = '#fff'; g.beginPath(); g.roundRect(p.x + 6, p.y - 12, w, 24, 12); g.fill(); g.restore(); g.fillStyle = '#3A56B4'; g.fillText(tx, p.x + 14, p.y + 0.5);
+}
+/* an acid hydrogen near a magnesium atom: is it a hit, and is it one of those that react? */
+function rateHit(m, x, d){
+  const A = LAB.on && LAB.kind === 'rate' ? LAB.rt : null; if(!A){ L3.rateHit = false; return true; }
+  const due = A.reacted < A.want, reach = due ? 360 + Math.min(700, (A.wait||0)*350) : 360, t = L3.simT||0;
+  if(d > reach) return false;
+  if(x._hitT == null || t - x._hitT > 1.2){ x._hitT = t; if(A.run){ A.hits++; if(!due) A.fx.push({x:(m.x + x.x)/2, y:(m.y + x.y)/2, z:(m.z + x.z)/2, t:performance.now()}); } }
+  if(!due || (A.h3||[]).filter(id=>{ const h = l3Find(id); return h && Math.hypot(h.x - m.x, h.y - m.y, h.z - m.z) < 820; }).length < 2) return false;
+  A.reacted++; A.wait = 0; m.site = null; A.fx.push({x:m.x, y:m.y, z:m.z, t:performance.now(), go:1}); sfx('drop'); return true;
+}
+/* cubic centimetres a second, when V has been collected */
+function rateNow(r, V){
+  const X = RATE_RX[r.rx], F = X.fs[r.f], TT = 1/(r.T + 273) - 1/298, left = Math.max(0, 1 - V/r.Vm);
+  if(r.rx === 'mg'){ const c = Math.max(0, r.c - 2*V/24000/0.05); return r.Vm*0.02*r.j*F[1]*c*Math.exp(-35000/8.314*TT)*Math.pow(left, F[2]); }
+  return r.Vm*F[1]*r.j*Math.exp(-F[2]*1000/8.314*TT)*left;
+}
+function rateGo(){
+  const A = LAB.rt; if(A.run) return; if(A.runs.length >= 6) A.runs.shift(); const used = A.runs.map(r=>r.col);
+  const r = {rx:A.rx, T:A.T, c:A.c, f:A.f, n:++A.n, Vm:A.rx === 'mg' ? 80 : A.c*0.05/2*24000, j:1 + clamp((Math.random() + Math.random() - 1)*0.05, -0.05, 0.05), V:0, t:0, pts:[[0, 0]], col:RATE_COL.find(c=>!used.includes(c)) || RATE_COL[0]};
+  A.runs.push(r); A.run = r; A.sel = r.n; A.conv = 0; A.last = performance.now(); if(A.used) rateBench(); A.used = true; A.hits = A.reacted = A.want = 0; sfx('start'); labRender();
+}
+function rateTick(){
+  const A = LAB.rt; if(!A) return; const now = performance.now(), d = Math.min(0.5, (now - A.last)/1000); A.last = now; const r = A.run; if(!r || paused) return;
+  let left = d*A.sp; const h = r.rx === 'mg' && r.f === 'pow' ? 0.02 : 0.1; while(left > 1e-6 && !r.done){ const s = Math.min(h, left); r.V = Math.min(r.Vm, r.V + rateNow(r, r.V)*s); r.t += s; left -= s;
+    const L = r.pts[r.pts.length - 1]; if(r.t - L[0] >= (r.t < 10 ? 0.5 : r.t < 60 ? 1 : 3)) r.pts.push([+r.t.toFixed(2), clamp(r.V + (Math.random() - 0.5)*0.7, 0, 100)]);
+    if(r.V >= r.Vm*0.997 || r.t >= 900){ r.done = true; r.pts.push([+r.t.toFixed(2), r.V]); } }
+  /* peroxide: the same share of the molecules on the bench has broken down */
+  if(r.rx === 'per'){ const tot = Math.floor(rtPer(r.c)/2), want = Math.floor(tot*r.V/r.Vm + 0.02); if(A.conv < want){ A.conv++; rateSwap(); } }
+  if(r.rx === 'mg'){ A.want = Math.min(A.nMg||0, Math.floor((A.nMg||0)*r.V/r.Vm + 0.05)); A.wait = A.reacted < A.want ? (A.wait||0) + d : 0; const h = el('rtH'), q = el('rtR'); if(h) h.textContent = A.hits; if(q) q.textContent = A.reacted; }
+  const v = el('rtV'), t = el('rtT'); if(v) v.textContent = r.V.toFixed(1)+' cm\u00b3'; if(t) t.textContent = Math.floor(r.t)+' s';
+  if(r.done){ A.run = null; A.at = Math.min(A.at, Math.round(r.t)); sfx('turn'); if(!A.free) rateGuideEnd(r); labRender(); } else labDraw();
+}
+/* two peroxides next to the catalyst fall apart: two waters and an oxygen, right where they were */
+function rateSwap(){
+  const A = LAB.rt, us = mixUnits().filter(u=>/^H2O2\|0$/.test(mixKey(u))), cat = L3.atoms.filter(a=>a.rtCat), near = p => cat.length ? Math.min(...cat.map(c=>Math.hypot(c.x - p.x, c.y - p.y, c.z - p.z))) : 0; if(us.length < 2) return;
+  const a = us.sort((p, q)=>near(p[0]) - near(q[0]))[0], d = u => Math.hypot(u[0].x - a[0].x, u[0].y - a[0].y, u[0].z - a[0].z), b = us.slice(1).sort((p, q)=>d(p) - d(q))[0], p = dsMid(a), q = dsMid(b); elSwap([a, b], [['O=O', {x:(p.x + q.x)/2, y:(p.y + q.y)/2 - 90, z:(p.z + q.z)/2}], ['water', p], ['water', q]]); A.fx.push({x:p.x, y:p.y, z:p.z, t:performance.now(), go:1}); sfx('drop');
+}
+/* read off the curve, the way a student would: a straight line through the readings near t */
+function rateSlope(r, t){
+  const P = r.pts, w = Math.max(1.5, r.t*0.05); let q = P.filter(p=>Math.abs(p[0] - t) <= w); if(q.length < 3) q = P.slice().sort((a, b)=>Math.abs(a[0] - t) - Math.abs(b[0] - t)).slice(0, 4); if(q.length < 2) return {m:0, v:0};
+  const mt = q.reduce((s, p)=>s + p[0], 0)/q.length, mv = q.reduce((s, p)=>s + p[1], 0)/q.length, den = q.reduce((s, p)=>s + (p[0] - mt)**2, 0) || 1, m = q.reduce((s, p)=>s + (p[0] - mt)*(p[1] - mv), 0)/den; return {m:Math.max(0, m), v:mv + m*(t - mt)};
+}
+function rateInit(r){ const q = r.pts.filter(p=>p[1] <= r.Vm*0.18), P = q.length >= 4 ? q : r.pts.slice(0, 4), d = P.reduce((s, p)=>s + p[0]*p[0], 0); return d ? P.reduce((s, p)=>s + p[0]*p[1], 0)/d : 0; }
+function rateHalf(r){ const h = r.Vm/2, i = r.pts.findIndex(p=>p[1] >= h); if(i < 1) return null; const a = r.pts[i-1], b = r.pts[i]; return a[0] + (b[0] - a[0])*(h - a[1])/Math.max(1e-6, b[1] - a[1]); }
+const rateLab = r => r.T+' \u00b0C, '+r.c+' mol/dm\u00b3, '+RATE_RX[r.rx].fs[r.f][0].toLowerCase();
+function rateCompare(){
+  const A = LAB.rt, D = A.runs.filter(r=>r.done); if(D.length < 2) return D.length ? 'Now change <b>one</b> thing and run it again, so you can compare.' : ''; const b = D[D.length-1], a = D.slice(0, -1).reverse().find(r=>r.rx === b.rx); if(!a) return 'These are two different reactions, so their rates cannot be compared fairly.';
+  const diff = [a.T !== b.T ? 'temperature' : '', a.c !== b.c ? 'concentration' : '', a.f !== b.f ? (a.rx === 'mg' ? 'surface area' : 'catalyst') : ''].filter(Boolean), x = rateInit(b)/Math.max(1e-9, rateInit(a));
+  if(!diff.length) return 'Runs '+a.n+' and '+b.n+' had the same conditions. The small difference between them is the spread you get in any experiment.';
+  if(diff.length > 1) return 'Between runs '+a.n+' and '+b.n+' the '+diff.join(' and the ')+' both changed, so you cannot tell which one made the difference. Change one at a time.';
+  if(Math.min(rateInit(a), rateInit(b)) < 0.01) return 'Without a catalyst hardly any gas comes off. With one, it does, and the catalyst is not used up.';
+  const quick = Math.min(rateHalf(a)||99, rateHalf(b)||99) < 2 ? ' The faster one was over too quickly to time by hand: a real class would use a camera or cooler acid.' : '';
+  return 'Only the '+diff[0]+' changed. Run '+b.n+' started <b>'+(x >= 1 ? x.toFixed(1)+' times as fast</b> as' : (1/x).toFixed(1)+' times slower</b> than')+' run '+a.n+(Math.abs(a.Vm - b.Vm) < 1 ? ', but both made the same total volume: the amounts were the same.' : '. The total volume changed too, because there was '+(b.Vm > a.Vm ? 'more' : 'less')+' to react.')+quick;
+}
+function rateDraw(g, W, H){
+  const A = LAB.rt, r = A.run || A.runs[A.runs.length-1];
+  g.font = '10px "IBM Plex Mono", monospace';
+  const shown = A.free ? A.runs : A.runs.filter((q, i)=>i === 0 || q === r), L = 34, T = 12, pw = W - L - 10, ph = H - T - 24, tm = Math.max(A.free ? 20 : 60, ...shown.map(q=>q.t))*1.04, step = [5, 10, 20, 30, 60, 120, 180, 300].find(s=>tm/s <= 6) || 300, X = t => L + t/tm*pw, Y = v => T + ph*(1 - v/100);
+  g.strokeStyle = '#E3E6EA'; g.lineWidth = 1; g.fillStyle = '#5B626B'; g.textAlign = 'right'; g.textBaseline = 'middle'; for(let v=0;v<=100;v+=25){ g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(L + pw, Y(v)); g.stroke(); g.fillText(v, L - 5, Y(v)); }
+  g.textAlign = 'center'; g.textBaseline = 'top'; for(let t=0;t<=tm;t+=step){ g.fillText(t, X(t), T + ph + 5); } g.textAlign = 'right'; g.fillText('time / s', L + pw, T + ph - 12); g.textAlign = 'left'; g.fillText('gas / cm\u00b3', L + 4, T + 1);
+  shown.forEach(q=>{ const col = !A.free && q === A.runs[0] && shown.length > 1 ? '#A3ABB5' : q.col; g.strokeStyle = col; g.lineWidth = q.n === A.sel ? 2.8 : 2; g.lineJoin = 'round'; g.beginPath(); q.pts.forEach((p, i)=>i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1]))); if(!q.done) g.lineTo(X(q.t), Y(q.V)); g.stroke(); const e = q.pts[q.pts.length-1]; g.fillStyle = col; g.font = '600 11px "IBM Plex Mono", monospace'; g.textAlign = 'right'; g.textBaseline = 'bottom'; g.fillText(A.free ? q.n : q === A.runs[0] ? 'first run' : 'this run', Math.min(L + pw - 1, X(e[0])), Y(e[1]) - 3); });
+  const s = A.free && A.runs.find(q=>q.n === A.sel && q.done); if(s){ const S = rateSlope(s, A.at), t0 = Math.max(0, A.at - tm*0.16), t1 = Math.min(tm, A.at + tm*0.16); g.save(); g.beginPath(); g.rect(L, T, pw, ph); g.clip(); g.strokeStyle = '#14161A'; g.setLineDash([5, 3]); g.lineWidth = 1.5; g.beginPath(); g.moveTo(X(t0), Y(S.v + S.m*(t0 - A.at))); g.lineTo(X(t1), Y(S.v + S.m*(t1 - A.at))); g.stroke(); g.setLineDash([]); g.fillStyle = '#14161A'; g.beginPath(); g.arc(X(A.at), Y(S.v), 3.5, 0, TAU); g.fill(); g.restore(); }
+}
+const rateSeg = (k, cur, l, lab, dis) => '<label class="mx-opt"><span>'+lab+'</span><select data-rtsel'+(dis ? ' disabled' : '')+'>'+l.map(([v, t])=>'<option value="'+k+':'+v+'"'+(String(cur) === String(v) ? ' selected' : '')+'>'+t+'</option>').join('')+'</select></label>';
+const RATE_WAYS = {T:['Warmer acid', '20 \u00b0C \u2192 40 \u00b0C', {T:40}, 'Warmer particles move faster. They hit the metal more often, and far more of the hits are hard enough to react.'],
+  c:['More concentrated acid', 'twice as much acid in the water', {c:2}, 'Twice as many acid particles in the same space, so the metal is hit about twice as often.'],
+  f:['Magnesium powder', 'instead of one strip', {f:'pow'}, 'Only atoms on the outside can be hit. Powder puts far more of them on the outside.']};
+function rateGuideEnd(r){ const A = LAB.rt, G = A.g; if(!G.way){ G.st = 'pick'; return; } G.res[G.way] = rateInit(r)/Math.max(1e-9, rateInit(A.runs[0])); G.last = G.way; G.st = Object.keys(G.res).length === 3 ? 'done' : 'pick'; }
+function rateGuideGo(way){ const A = LAB.rt, G = A.g; G.way = way || null; A.rx = 'mg'; Object.assign(A, {T:20, c:1, f:'ribbon'}, way ? RATE_WAYS[way][2] : {}); if(A.runs.length > 1) A.runs.length = 1; G.st = 'run'; A.sp = 5; if(way) A.used = true; rateGo(); }
+function rateGuide(c){
+  const A = LAB.rt, G = A.g, r = A.run, st = r ? 'run' : G.st, X = v => '\u00d7\u2009'+(v >= 10 ? Math.round(v) : v.toFixed(1)), at = {ask:0, ready:1, run:G.way ? 2 : 1, pick:2, done:3}[st], best = Object.entries(G.res).sort((p, q)=>q[1] - p[1])[0];
+  const read = '<canvas id="lbChart" class="lb-chart" style="height:180px" role="img" aria-label="Gas collected against time."></canvas>';
+  const live = '<div class="lb-read"><span><i>Gas</i><b id="rtV">'+(r ? r.V : 0).toFixed(0)+' cm\u00b3</b></span><span><i>Hits</i><b id="rtH">'+(A.hits||0)+'</b></span><span><i>That reacted</i><b id="rtR">'+(A.reacted||0)+'</b></span></div>';
+  c.hidden = false; c.innerHTML = '<div class="gm-top"><span>Lab \u00b7 rates of reaction</span><button type="button" data-lb="menu">Labs \u2039</button></div><div class="gl">'+guideDots(4, at)+
+    (st === 'ask' ? '<h3>What makes a reaction go faster?</h3><p>Magnesium fizzes in acid and gives off hydrogen. The quicker the gas comes, the faster the reaction.</p>'+guideAsk('Your guess: which of these speeds it up most?', Object.entries(RATE_WAYS).map(([k, w])=>[k, w[0], w[1]]), 'data-rt')
+    : st === 'ready' ? '<h3>First, a run to compare with</h3><p>One strip of magnesium, in acid at 20 \u00b0C. The gas it gives off pushes the plunger up.</p><button type="button" class="mx-big" data-rt="way:">Start the reaction</button>'
+    : st === 'run' ? '<h3>'+(G.way ? RATE_WAYS[G.way][0] : 'The first run')+'</h3><p>Red glows are acid. White sparks are hits that bounce off. An orange burst is a hit that reacts: hydrogen comes off and that magnesium dissolves.</p>'+live+read
+    : st === 'pick' ? '<h3>'+(G.last ? RATE_WAYS[G.last][0]+': '+X(G.res[G.last])+' the speed' : 'Now change one thing')+'</h3><p>'+(G.last ? RATE_WAYS[G.last][3] : 'Keep everything else the same, so you know what made the difference.')+'</p>'+(G.last ? read : '')+'<div class="gl-opts">'+Object.entries(RATE_WAYS).map(([k, w])=>'<button type="button" data-rt="way:'+k+'"'+(G.res[k] ? ' class="did"' : '')+'><b>'+w[0]+'</b><i>'+(G.res[k] ? X(G.res[k]) : w[1])+'</i></button>').join('')+'</div>'
+    : '<h3>'+RATE_WAYS[best[0]][0]+' won, at '+X(best[1])+'</h3><p>'+(G.guess === best[0] ? 'You guessed it.' : 'You guessed '+RATE_WAYS[G.guess][0].toLowerCase()+', which came out at '+X(G.res[G.guess])+'.')+'</p>'+read+'<ul class="gl-why">'+Object.entries(RATE_WAYS).map(([k, w])=>'<li><b>'+w[0]+' <i>'+X(G.res[k])+'</i></b>'+w[3]+'</li>').join('')+'</ul><p class="gl-sum">A reaction goes faster when there are <b>more hits</b>, or when <b>more of the hits are hard enough</b>.</p><button type="button" class="mx-big" data-rt="free">Change more things</button><button type="button" class="mx-small" data-rt="restart">\u21ba Start again</button>')+
+    (st === 'ask' ? '<button type="button" class="mx-small" data-rt="free">Skip to the full lab</button>' : st === 'done' || st === 'pick' && G.last ? '<p class="gl-fine">The gas is worked out from the rate equation for 0.08 g of magnesium. The box shows a few of its atoms, slowed down.</p>' : '')+'</div>';
+  labDraw();
+}
+function rateRender(c){
+  if(!LAB.rt.free){ rateGuide(c); return; }
+  const A = LAB.rt, X = RATE_RX[A.rx], r = A.run, dis = !!r, D = A.runs.filter(q=>q.done), sel = D.find(q=>q.n === A.sel), cmp = r ? '' : rateCompare();
+  c.hidden = false; c.innerHTML = '<div class="gm-top"><span>Lab \u00b7 rates of reaction</span><button type="button" data-lb="menu">Labs \u2039</button></div>'+
+    '<p class="gm-hint"><b>'+X.eq+'</b><br>'+X.txt+'</p>'+rateSeg('rx', A.rx, Object.entries(RATE_RX).map(([k, o])=>[k, o.n]), 'Reaction', dis)+rateSeg('T', A.T, RATE_T.map(t=>[t, t+'\u00b0']), 'Temperature, \u00b0C', dis)+rateSeg('c', A.c, X.cs.map(t=>[t, t]), X.cn, dis)+rateSeg('f', A.f, Object.entries(X.fs).map(([k, o])=>[k, o[0]]), X.fn, dis)+
+    '<canvas id="lbChart" class="lb-chart" style="height:180px" role="img" aria-label="Gas volume against time, one line for each run."></canvas>'+
+    '<div class="lb-read"><span><i>Gas</i><b id="rtV">'+(r ? r.V : D.length ? D[D.length-1].V : 0).toFixed(1)+' cm\u00b3</b></span><span><i>Clock</i><b id="rtT">'+Math.floor(r ? r.t : D.length ? D[D.length-1].t : 0)+' s</b></span></div>'+
+    '<div class="gm-row">'+(r ? '<button type="button" class="gm-btn gm-go" data-rt="stop">Stop the run</button>' : '<button type="button" class="gm-btn gm-go" data-rt="go">Start run '+(A.n + 1)+'</button>')+'</div>'+rateSeg('sp', A.sp, [[1, 'Real time'], [5, '5\u00d7'], [20, '20\u00d7']], 'Clock speed')+
+    (cmp ? '<p class="gm-hint" id="lbMsg">'+cmp+'</p>' : '')+
+    (sel ? '<label class="tc-f rt-at">Rate of run '+sel.n+' at <b id="rtAt">'+A.at+' s</b>: <b id="rtM">'+rateSlope(sel, A.at).m.toFixed(2)+' cm\u00b3/s</b><input type="range" id="rtS" min="0" max="'+Math.max(1, Math.floor(sel.t))+'" step="1" value="'+A.at+'" aria-label="Time to measure the gradient at"></label><p class="gm-hint">The dashed line is the tangent: its steepness is the rate at that moment.</p>' : '')+
+    (D.length ? '<div class="tri-wrap"><table class="tri"><tr><th>Run</th><th>Conditions</th><th>Starting rate</th><th>Half the gas</th></tr>'+D.map(q=>{ const h = rateHalf(q); return '<tr'+(q.n === A.sel ? ' class="on"' : '')+'><td><button type="button" class="rt-pick" data-rt="sel:'+q.n+'" style="background:'+q.col+'" aria-label="Measure run '+q.n+'">'+q.n+'</button></td><td style="text-align:left">'+rateLab(q)+'</td><td>'+rateInit(q).toFixed(2)+'</td><td>'+(h ? h.toFixed(1)+' s' : '\u2013')+'</td></tr>'; }).join('')+'</table></div><div class="gm-row"><button type="button" class="gm-btn" data-rt="clear">Clear the runs</button></div>' : '');
+  const s = el('rtS'); if(s) s.oninput = ()=>{ A.at = +s.value; const q = A.runs.find(z=>z.n === A.sel); el('rtAt').textContent = A.at+' s'; el('rtM').textContent = rateSlope(q, A.at).m.toFixed(2)+' cm\u00b3/s'; labDraw(); };
+  labDraw();
+}
+function rateClick(b){
+  const A = LAB.rt, [k, v] = b.dataset.rt.split(':'); if(!A) return;
+  if(k === 'guess'){ A.g.guess = v; A.g.st = 'ready'; labRender(); return; } if(k === 'way'){ rateGuideGo(v); return; } if(k === 'restart'){ rateStart(); labRender(); return; }
+  if(k === 'free'){ A.free = true; A.runs = A.runs.filter(q=>q.done); A.n = A.runs.length; A.runs.forEach((q, i)=>{ q.n = i + 1; }); A.sel = A.n; Object.assign(A, {T:20, c:1, f:'ribbon'}); rateBench(); labRender(); return; }
+  if(k === 'go'){ rateGo(); return; } if(k === 'stop'){ const r = A.run; if(r){ r.done = true; A.run = null; A.at = Math.min(A.at, Math.floor(r.t)); } } else if(k === 'sp') A.sp = +v; else if(k === 'sel'){ A.sel = +v; const r = A.runs.find(q=>q.n === A.sel); A.at = Math.min(A.at, Math.floor(r.t)); }
+  else if(k === 'clear'){ A.runs = []; A.n = 0; A.run = null; } else if(k === 'rx'){ A.rx = v; A.c = RATE_RX[v].c0; A.f = RATE_RX[v].f0; A.conv = 0; rateBench(); } else if(k === 'T' || k === 'c'){ A[k] = +v; A.conv = 0; rateBench(); } else if(k === 'f'){ A.f = v; A.conv = 0; rateBench(); }
+  labRender();
+}
+
 /* ==== end of rebuilt labs ==== */
 labStart = (f => function(kind){ if(kind === 'mix'){ if(labOpen()){ labLetGo(); labTint(null); mixOpen(); } return; } if(NLAB[kind]){ if(labOpen()) nlStart(kind); return; } return f.apply(this, arguments); })(labStart);
 labDraw = (f => function(){ const N = NLAB[LAB.kind]; if(!N) return f.apply(this, arguments); const cv = el('lbChart'); if(!cv || !N.draw) return; const d = Math.min(window.devicePixelRatio||1, 2), W = cv.clientWidth || 290, H = cv.clientHeight || 250; if(cv.width !== Math.round(W*d)){ cv.width = Math.round(W*d); cv.height = Math.round(H*d); } const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H); try{ N.draw(g, W, H); }catch(e){ if(!N._e){ N._e = 1; console.error(e); } } })(labDraw);
@@ -32282,8 +32289,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 274;
+const VERSION = 275;
 const CHANGELOG = [
+  [275, 'Rates of reaction is rebuilt in the sandbox box. A strip of real magnesium stands in acid, hydrogen bubbles up through it, and the box is the gas syringe: the gas pushes the plunger up its scale. Peroxide and its catalysts work the same way.'],
   [274, 'The copper cycle no longer gets stuck on step 2. Its brown NO\u2082 was dissolving back into the water, so there was no gas to let off and Do next step refused to go on. In strong nitric acid the gas now stays a gas, and no route can get stuck that way. The heating curve is rebuilt: a real block of ice on a hotplate under a piston, with a thermometer standing in it.'],
   [273, 'Batteries are rebuilt in the box: two metal strips made of real atoms, a wire, a bulb and a voltmeter. Atoms leave one strip as ions, ions settle on the other, and the bulb goes out when they run out. That is the last lab: all of them now happen in the sandbox.'],
   [272, 'Electrolysis is rebuilt in the box: two electrodes, a battery and two upturned tubes. Real waters are split at each electrode and the gas rises into its tube, two to one. Try acid, salt water (with its membrane) or pure water, and test the gases with a splint.'],
