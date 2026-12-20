@@ -2557,6 +2557,19 @@ body.hello .hud{display:none!important}body.hello .panel,body.hello .l3-bar,body
 @media (min-width:761px){.l3-pop.vl .l3-seg{margin-bottom:22px}#left3d > .slider{margin-top:20px!important}#left3d > .slider input{margin-top:8px}#left3d .l3-build{margin-top:16px!important}
 #labCard h3 + p,#labCard h4 + p,#labCard .nl-h + p,#demoCard h3 + p,#expCard h3 + p{margin-top:8px}}
 @media (min-width:821px) and (max-width:1340px){.l3-bar.l3-bar.l3-bar{gap:5px}.l3-bar .l3-speed input{width:30px}}
+/* ---- the right panel: every tab fits, and space round every number ---- */
+.eq-hd{margin:18px 2px 10px;font:500 13px var(--font-ui);letter-spacing:0;text-transform:none;color:var(--muted)}
+.panel.right .tabs{padding:0 8px}.panel.right .tabs button{flex:1 1 auto;padding:14px 3px 13px;font-size:13px}.panel.right .tabs .tab-menu{flex:0 0 28px;width:28px;padding:14px 0 13px;font-size:14px;letter-spacing:0}
+.l3-charts{padding:12px;margin:0 0 14px;border-radius:14px}.l3-charts canvas{height:132px;margin-top:12px}
+.l3-ctabs{display:flex;gap:2px;margin:0}.l3-ctabs button{flex:1 1 auto;min-width:0;padding:8px 5px;font-size:12px;font-weight:500;text-align:center;white-space:nowrap}
+#panel3d .rx{margin:0 0 14px;padding:14px 16px;border-radius:14px;background:var(--sunk)}#panel3d .rx .eq{line-height:1.5;overflow-wrap:anywhere}#panel3d .rx .dh{margin-top:6px}
+.p3-meas{padding:13px 16px;margin:0 0 14px;border-radius:12px;font-size:14px;gap:10px}.p3-meas b{font-size:13px;white-space:nowrap}
+.p3-tiles{gap:10px;margin-bottom:14px}.p3-tiles div{padding:14px;border-radius:12px;min-width:0}.p3-tiles b{font-size:18px;line-height:1.2;white-space:nowrap}
+.p3-tiles span,.p3-sol span:not(.ph-dial){display:block;margin-top:5px;font:400 12px/1.35 var(--font-ui);letter-spacing:0;text-transform:none;color:var(--muted)}
+.p3-bar{margin-top:10px}
+.p3-sol{padding:14px;gap:14px;border-radius:12px;margin-bottom:10px}.p3-sol-ions{font:400 12px/1.5 var(--font-ui);margin:0 2px 16px}
+.p3-solid{font-size:12px;line-height:1.5;margin:0 2px 12px}.p3-feed{padding:14px 16px;margin:14px 0;border-radius:14px}.p3-ev{font-size:12.5px;padding:7px 0;gap:8px}
+.panel.right .readout{gap:14px}
 </style>
 
 <div class="app">
@@ -27967,7 +27980,8 @@ function l3Step(dt){
    kJ/mol: one that meets a bond weaker than that breaks it (photodissociation),
    one that does not only warms the atom it hits. */
 const l3Has = k => L3.gear.some(g=>g.kind===k && g.on);
-function l3GearTidy(){ if(L3.gear && L3.gear.some(g=>!L3_GEAR.includes(g.kind))) L3.gear = L3.gear.filter(g=>L3_GEAR.includes(g.kind)); }
+function l3GearTidy(){ { const T = (L3.gear||[]).filter(g=>EQ_TOPS.includes(g.kind)); if(T.length > 1){ const k = T.find(g=>g.on) || T[0]; L3.gear = L3.gear.filter(g=>g === k || !T.includes(g)); } }
+  if(L3.gear && L3.gear.some(g=>!L3_GEAR.includes(g.kind))) L3.gear = L3.gear.filter(g=>L3_GEAR.includes(g.kind)); }
 function l3Field(a){
   /* the field at an atom, along x, in kinetic force per unit charge */
   const an = l3Has('anode'), ca = l3Has('cathode'), B = L3.box, E0 = L3.volts*260;
@@ -28079,10 +28093,10 @@ function l3Gauge(dt){
 }
 /* the charts: temperature and pressure over time, the atoms' speeds against the
    Maxwell-Boltzmann curve for that temperature, and how many of each molecule */
-const L3_CHARTS = {T:'Temperature', P:'Pressure', v:'Speeds', n:'Molecules'};
+const L3_CHARTS = {T:'Temp', P:'Pressure', v:'Speeds', n:'Molecules'};
 function l3Chart(cv){
-  const dpr = window.devicePixelRatio || 1, w = cv.clientWidth || 260, h = 150;
-  if(cv.width !== Math.round(w*dpr)){ cv.width = Math.round(w*dpr); cv.height = Math.round(h*dpr); }
+  const dpr = window.devicePixelRatio || 1, w = cv.clientWidth || 260, h = cv.clientHeight || 150;
+  if(cv.width !== Math.round(w*dpr) || cv.height !== Math.round(h*dpr)){ cv.width = Math.round(w*dpr); cv.height = Math.round(h*dpr); }
   const g = cv.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,w,h);
   const L = 34, R = w-8, T = 10, Bm = h-20;
   g.strokeStyle = 'rgba(20,20,19,.12)'; g.lineWidth = 1;
@@ -28098,8 +28112,7 @@ function l3Chart(cv){
   const line = (vals, lo, hi, col, n, fill)=>{
     const pts = vals.map((v,i)=>[L + (R-L)*i/Math.max(1,(n||vals.length)-1), Bm - (Bm-T)*(v-lo)/(hi-lo||1)]);
     if(fill && pts.length > 1 && /^#[0-9a-f]{6}$/i.test(col)){
-      const gr = g.createLinearGradient(0, T, 0, Bm); gr.addColorStop(0, col+'3a'); gr.addColorStop(1, col+'00');
-      g.fillStyle = gr; g.beginPath(); g.moveTo(pts[0][0], Bm); pts.forEach(p=>g.lineTo(p[0], p[1])); g.lineTo(pts[pts.length-1][0], Bm); g.closePath(); g.fill();
+      g.fillStyle = col+'1c'; g.beginPath(); g.moveTo(pts[0][0], Bm); pts.forEach(p=>g.lineTo(p[0], p[1])); g.lineTo(pts[pts.length-1][0], Bm); g.closePath(); g.fill();
     }
     g.strokeStyle = col; g.lineWidth = 1.8; g.lineJoin = 'round'; g.beginPath();
     pts.forEach((p,i)=>i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]));
@@ -31243,10 +31256,10 @@ function renderPanel3D(){
     (groups.some(g=>g.length >= 8 && (g.every(l3Metal) || g.every(x=>x.ion))) ? '<div title="PV/nRT describes a gas: with a crystal or a metal lump on the bench it has nothing to compare"><b>Z \u2014</b><span>needs a gas \u00b7 PV/nRT</span></div>' :
     '<div class="'+(L3.Z<0.85?'exo':L3.Z>1.15?'endo':'')+'" title="PV/nRT: 1 for an ideal gas; under 1 where the molecules attract, over 1 where they crowd"><b>Z = '+L3.Z.toFixed(2)+'</b><span>'+
       (L3.Z<0.85 ? 'attraction wins' : L3.Z>1.15 ? 'crowded' : 'close to ideal')+' \u00b7 PV/nRT</span></div>')+
-    '<div><b>'+Math.round(totalE)+'</b><span>\u03a3 bonds, kJ/mol</span></div>'+
+    '<div><b>'+Math.round(totalE)+'</b><span>kJ/mol in all the bonds</span></div>'+
     (L3.electrons ? '<div><b>'+L3.electrons+'</b><span>electrons through the circuit</span></div>' : '')+
     (L3.fissions||L3.fusions||L3.decays ? '<div><b>'+L3.fissions+' \u00b7 '+L3.fusions+' \u00b7 '+L3.decays+'</b><span>fissions \u00b7 fusions \u00b7 decays</span></div>' : '')+
-    '<div class="'+(dH<-1?'exo':dH>1?'endo':'')+'"><b>'+(dH>0?'+':dH<0?'\u2212':'')+Math.abs(Math.round(dH))+'</b><span>\u0394H, last 8 s'+(Math.abs(dH)>1?(dH<0?' \u00b7 exo':' \u00b7 endo'):'')+'</span></div>'+
+    '<div class="'+(dH<-1?'exo':dH>1?'endo':'')+'"><b>'+(dH>0?'+':dH<0?'\u2212':'')+Math.abs(Math.round(dH))+'</b><span>kJ/mol, \u0394H over the last 8 s</span></div>'+
     '</div>' : '') + l3SolutionCard();
   /* the atom you have picked out */
   const a = L3.sel && L3.atoms.includes(L3.sel) ? L3.sel : null;
@@ -32651,8 +32664,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 293;
+const VERSION = 294;
 const CHANGELOG = [
+  [294, 'Electrodes curve to fit the round beaker and hook over its rim. Only one thing sits on top at a time: adding the fume hood, pipette or lamp takes the other one away. The right panel has room: every tab fits, the chart caption is no longer cut off, and the measurements are easier to read. On phones the view leaves room for equipment above the box.'],
   [293, 'More breathing room: wider margins and steadier spacing in the left panel, equipment, the tool card, the View menu and every card over the bench. Nothing is cut off or sits on top of anything else.'],
   [292, 'Equipment now lives in the left panel with a picture of each piece, and every piece is redrawn: a steel fume hood, a clear divider with a handle, gauze electrodes on leads, a drain with a tap, a proper dropper and a lamp.'],
   [291, 'Teachers can describe a lesson in plain words and have AI write it. It opens in the lesson editor, ready to check and change.'],
@@ -33083,13 +33097,14 @@ function m3Side(P3, w){ let b = null; for(const n of [[1, 0], [-1, 0], [0, 1], [
    Things that stand round the box and do a job: a fume hood that draws gases off, a divider that keeps two halves apart
    until it is lifted, a drain, a lamp, a pipette that adds something drop by drop, and a round beaker in place of the box. */
 const EQ = {vent:new Map(), gone:new Map(), t:0, raw:false, put:''};
-const EQ_KIT = [['hood', 'Fume hood', 'Draws gases up and away'], ['divider', 'Divider', 'Keeps two halves apart until you lift it'], ['drain', 'Drain', 'Runs the liquid out at the bottom'], ['pipette', 'Pipette', 'Adds something a drop at a time'], ['lamp', 'Lamp', 'Shines one colour of light, or ultraviolet'], ['plates', 'Electrodes', 'A positive and a negative plate']];
+const EQ_TOPS = ['hood', 'pipette', 'lamp'], EQ_KIT = [['hood', 'Fume hood', 'Draws gases up and away'], ['pipette', 'Pipette', 'Adds something a drop at a time'], ['lamp', 'Lamp', 'Shines one colour of light, or ultraviolet'], ['divider', 'Divider', 'Keeps two halves apart until you lift it'], ['drain', 'Drain', 'Runs the liquid out at the bottom'], ['plates', 'Electrodes', 'A positive and a negative plate']];
 const EQ_ICO = {hood:'<path d="M9 3h6v4l5 5H4l5-5z"/><path d="M8 16v2M12 15v4M16 16v2"/>', divider:'<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M12 3v18"/>', drain:'<path d="M4 5v9a4 4 0 0 0 4 4h8a4 4 0 0 0 4-4V5M12 18v4M9 14h6"/>', pipette:'<path d="M12 2v5M9.500 7h5v8L12 20l-2.500-5z"/>', lamp:'<path d="M9 3h6l4 8H5zM12 14v3M7 14l-2 3M17 14l2 3"/>', plates:'<path d="M6 5v14M18 5v14M3 12h1M20 12h1M21 8v8"/>'};
 ['hood', 'divider', 'drain', 'pipette', 'lamp'].forEach(k=>{ if(!L3_GEAR.includes(k)) L3_GEAR.push(k); });
 const eqOf = k => L3.gear.find(g=>g.kind === k), eqOn = k => { const g = eqOf(k); return g && g.on ? g : null; }, eqLab = () => !!(LAB.on && !LAB._in && NLAB[LAB.kind] && NLAB[LAB.kind].scene), eqRound = () => eqLab() ? !!NLAB[LAB.kind].scene.round : !!L3.round, EQ_R = 1.128;
 const EQ_NEW = {hood:()=>({f:''}), divider:()=>({x:0}), drain:()=>({f:'', on:false}), pipette:()=>({n:'water', k:10, s:'mid', x:0, on:false, got:0}), lamp:()=>({})};
 function eqAdd(k, set){
   if(!eqOf(k)) [...EQ.gone.keys()].forEach(x=>{ if(x.startsWith(k+'|')) EQ.gone.delete(x); });
+  if(EQ_TOPS.includes(k)) EQ_TOPS.forEach(x=>{ if(x !== k && eqOf(x)) eqDrop(x); });   /* there is room for one thing above the box */
   if(k === 'plates'){ ['anode', 'cathode'].forEach(x=>{ if(!eqOf(x)) L3.gear.push({kind:x, on:true}); }); }
   else if(!eqOf(k)) L3.gear.push(Object.assign({kind:k, on:true}, (EQ_NEW[k] || (()=>({})))()));
   if(set){ const g = eqOf(k); if(g) Object.assign(g, set); } L3.dirty = true;
@@ -33222,7 +33237,7 @@ const EQ_GO = {hood:['Switch on', 'Switch off'], divider:['Put it in', 'Lift it 
 const eqLabel = () => [...new Set(L3.gear.map(g=>g.kind === 'anode' || g.kind === 'cathode' ? 'electrodes' : (EQ_KIT.find(x=>x[0] === g.kind)||['', ''])[1].toLowerCase()))].join(', ');
 function eqInner(){
   return '<div class="eq-f eq-shape"><span>Container</span><span class="eq-seg"><button type="button" data-eq="round:0"'+(L3.round ? '' : ' class="on"')+'>Box</button><button type="button" data-eq="round:1"'+(L3.round ? ' class="on"' : '')+'>Round beaker</button></span></div>'+
-    EQ_KIT.map(([k, n, d])=>{ const has = eqHas(k), g = has && (k === 'plates' ? eqOf('anode') || eqOf('cathode') : eqOf(k)), go = g && (EQ_GO[k] || EQ_GO.anode); return '<div class="eq-i'+(has ? ' has' : '')+'"><button type="button" class="eq-t" role="switch" aria-checked="'+has+'" data-eq="add:'+k+'"><img src="'+eqPic(k)+'" alt="" width="44" height="44"><span><b>'+n+'</b><small>'+d+'</small></span><i></i></button>'+(has ? '<div class="eq-c"><button type="button" class="eq-go'+(g.on ? ' on' : '')+'" data-eq="go:'+k+'">'+go[g.on ? 1 : 0]+'</button>'+eqCtl(k === 'plates' ? Object.assign({}, g, {kind:'anode'}) : g)+'</div>' : '')+'</div>'; }).join('');
+    EQ_KIT.map(([k, n, d])=>{ const hd = k === 'hood' ? '<h5 class="eq-hd">On top, one at a time</h5>' : k === 'divider' ? '<h5 class="eq-hd">In the box</h5>' : '', has = eqHas(k), g = has && (k === 'plates' ? eqOf('anode') || eqOf('cathode') : eqOf(k)), go = g && (EQ_GO[k] || EQ_GO.anode); return hd+'<div class="eq-i'+(has ? ' has' : '')+'"><button type="button" class="eq-t" role="switch" aria-checked="'+has+'" data-eq="add:'+k+'"><img src="'+eqPic(k)+'" alt="" width="44" height="44"><span><b>'+n+'</b><small>'+d+'</small></span><i></i></button>'+(has ? '<div class="eq-c"><button type="button" class="eq-go'+(g.on ? ' on' : '')+'" data-eq="go:'+k+'">'+go[g.on ? 1 : 0]+'</button>'+eqCtl(k === 'plates' ? Object.assign({}, g, {kind:'anode'}) : g)+'</div>' : '')+'</div>'; }).join('');
 }
 function eqPanel(open){
   { const sd = el('eqSide'), f = document.activeElement; if(sd && !(f && sd.contains(f) && /^(INPUT|SELECT)$/.test(f.tagName))) sd.innerHTML = eqInner(); }
@@ -33254,10 +33269,9 @@ try{ L3.round = localStorage.getItem('bondingbench.round') === '1'; }catch(e){}
 /* from a square box into a round one: molecules in the corners are eased inwards */
 function eqSquash(){ const B = L3.box, R = B*EQ_R - 40; mixUnits().forEach(u=>{ const x = eqMid(u, 'x'), z = eqMid(u, 'z'), k = Math.sqrt(Math.max(0.3, 1 - Math.min(x*x, z*z)/(2*B*B))), r = Math.hypot(x, z)*k, f = r > R ? k*R/r : k; u.forEach(a=>{ a.x += x*(f - 1); a.z += z*(f - 1); a.cool = Math.max(a.cool||0, 0.6); }); }); L3.idx = null; }
 /* ---------- drawing it ---------- */
-/* with the hood overhead the pipette leans in from the side */
-const eqTipX = P => { const x = P.x||0; return (eqOf('hood') && !M3.cam && Math.abs(x) < 0.62 ? (x < 0 || !x && eqOf('lamp') ? -0.62 : 0.62) : x)*L3.box; }, EQ_TOPS = ['hood', 'lamp', 'pipette'];
-l3FitView = (f => function(anim, only){ if(only || eqLab() || !(L3.gear.some(g=>EQ_TOPS.includes(g.kind)) || eqOf('drain'))) return f.apply(this, arguments);
-  const B = L3.boxTo || L3.box, top = eqOf('pipette') || eqOf('hood') ? 2.15 : eqOf('lamp') ? 1.85 : 1.05, bot = eqOf('drain') ? 1.5 : 1.1, cv = l3Canvas(), W = cv.clientWidth||800, H = cv.clientHeight||600, m = Math.max(200, Math.min(W - 2*Math.abs(L3.shiftX||0), H - 2*Math.abs(L3.shiftY||0))), R = (top + bot)/2*B*0.98; l3CamTo({x:0, y:(bot - top)/2*B, z:0}, R*0.6 + R*Math.min(W, H)*1.25/(0.47*m), anim); })(l3FitView);
+const eqTipX = P => (P.x||0)*L3.box;
+l3FitView = (f => function(anim, only){ if(only || eqLab() || !(L3.gear.some(g=>EQ_TOPS.includes(g.kind)) || eqOf('drain') || eqHas('plates'))) return f.apply(this, arguments);
+  const B = L3.boxTo || L3.box, top = eqOf('pipette') || eqOf('hood') ? 2.15 : eqOf('lamp') ? 1.85 : eqHas('plates') ? 1.6 : 1.05, bot = eqOf('drain') ? 1.5 : 1.25, cv = l3Canvas(), W = cv.clientWidth||800, H = cv.clientHeight||600, bar = isPhone() ? 54 : 0 /* the toolbar lies over the top of the canvas on a phone */, m = Math.max(200, Math.min(W - 2*Math.abs(L3.shiftX||0), H - bar - 2*Math.abs(L3.shiftY||0))), R = (top + bot)/2*B*0.98, fl = Math.min(W, H)*1.25, D = R*0.6 + R*fl/(0.47*m); l3CamTo({x:0, y:(bot - top)/2*B - bar/2*D/fl, z:0}, D, anim); })(l3FitView);
 const eqStirU = () => { const now = performance.now(), dt = Math.min(0.1, (now - (EQ.st||now))/1000); EQ.st = now; EQ.su = (EQ.su||0) + ((L3.mix && L3.atoms.length ? 1 : 0) - (EQ.su||0))*Math.min(1, dt*5); if(!paused) EQ.sa = (EQ.sa||0) + dt*Math.min(16, 5*l3StirS())*EQ.su; return EQ.su; };
 /* the stirrer bar, spinning on the floor of whatever the mix is in */
 function eqStir(B){ const u = eqStirU(); if(u < 0.02 || LAB.on && /^(gas|flame|dist|eqm|melt)$/.test(LAB.kind||'')) return; const a = EQ.sa||0, L = B*0.36*u, r = Math.max(14, B*0.05)*Math.min(1, u*1.5), d = [Math.cos(a), 0, Math.sin(a)], y = B - r*1.05, c = [-d[0]*L, y, -d[2]*L];
@@ -33277,8 +33291,8 @@ function eqHood3(g, P3, B, H){
   /* the control strip on the side you are looking at */
   const s = m3Side(P3, w), o = [s.n[0]*w*1.022, y, s.n[1]*w*1.022]; m3Plane(g, P3, o, [s.r[0], 0, s.r[1]], [0, 1, 0], ()=>{ const u = B*0.01; g.fillStyle = '#1A1C20'; g.beginPath(); g.roundRect(-17*u, -3.6*u, 34*u, 7.2*u, 2*u); g.fill(); g.fillStyle = H.on ? '#35C56B' : '#5A616C'; g.beginPath(); g.arc(-12*u, 0, 1.7*u, 0, TAU); g.fill(); for(let i=0;i<4;i++){ g.fillStyle = H.on && i <= (t*3 % 4) ? '#4C9BE0' : '#4A505A'; g.fillRect((-6 + i*3.6)*u, -1.5*u, 2.4*u, 3*u); } g.fillStyle = '#D6DBE3'; g.beginPath(); g.arc(12*u, 0, 2.2*u, 0, TAU); g.fill(); });
 }
-function eqLamp3(g, P3, B, Lm, H, Pp){
-  const x = H ? B*1.22 : Pp ? B*0.95 : 0, y = H ? -B*1.12 : -B*1.42, r = B*0.34, c = m3Rgb(lampTint(L3.nm)), ax = m3Norm(H ? [-1, 0.75, 0] : Pp ? [-0.62, 1, 0] : [0, 1, 0]), at = k => [x + ax[0]*k, y + ax[1]*k, 0], body = {c:[52, 60, 76], k:'metal'};
+function eqLamp3(g, P3, B, Lm){
+  const x = 0, y = -B*1.42, r = B*0.34, c = m3Rgb(lampTint(L3.nm)), ax = [0, 1, 0], at = k => [x + ax[0]*k, y + ax[1]*k, 0], body = {c:[52, 60, 76], k:'metal'};
   if(Lm.on){ g.save(); const a = [], Rb = eqRound() ? B*EQ_R : B, low = M3.cam ? B*0.05 : -B; for(let i=0;i<28;i++){ const th = i/28*TAU; a.push(P3({x:Math.cos(th)*Rb, y:low, z:Math.sin(th)*Rb})); } const top = P3({x, y, z:0}), G = g.createLinearGradient(top.x, top.y, top.x, P3({x:0, y:low, z:0}).y + 40*top.s); G.addColorStop(0, 'rgba('+c.join(',')+',.5)'); G.addColorStop(1, 'rgba('+c.join(',')+',.05)'); g.fillStyle = G; const pts = a.concat([{x:top.x - r*0.8*top.s, y:top.y}, {x:top.x + r*0.8*top.s, y:top.y}]); g.beginPath(); m3Hull(pts).forEach((p, i)=>i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.closePath(); g.fill(); g.restore(); }
   m3Begin(g, P3); const fin = []; for(let i=0;i<4;i++){ const k = -r*(1.12 - i*0.11); fin.push([r*0.3, k], [r*0.3, k + r*0.05], [r*0.23, k + r*0.055], [r*0.23, k + r*0.1]); }
   m3Lathe([x, y, 0], [[0, -r*1.14], ...fin, [r*0.3, -r*0.66], [r*0.5, -r*0.56], [r*0.7, -r*0.38], [r*0.86, -r*0.14], [r*0.96, r*0.08], [r, r*0.12, 'steel'], [r*1.04, r*0.14, 'steel'], [r*1.04, r*0.2, 'steel'], [r*0.98, r*0.2]], body, {seg:40, ax, two:1});
@@ -33287,7 +33301,7 @@ function eqLamp3(g, P3, B, Lm, H, Pp){
   if(Lm.on){ const q = at(r*0.2), p = P3({x:q[0], y:q[1], z:q[2]}), R = r*1.5*p.s, G = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, R); G.addColorStop(0, 'rgba(255,255,255,.75)'); G.addColorStop(0.3, 'rgba('+c.join(',')+',.35)'); G.addColorStop(1, 'rgba('+c.join(',')+',0)'); g.fillStyle = G; g.beginPath(); g.arc(p.x, p.y, R, 0, TAU); g.fill(); }
 }
 function eqPip3(g, P3, B, Pp){
-  const x = eqTipX(Pp), y = -B*0.97, left = 1 - Math.min(1, (Pp.got||0)/Math.max(1, Pp.k)), r = B*0.08, sq = performance.now() - (EQ.fall||0) < 180 ? 0.8 : 1, tint = eqTint(Pp.n), lean = !M3.cam && eqOf('hood') ? x < 0 ? -1 : 1 : 0, ax = lean ? m3Norm([-lean*0.8, 0.6, 0]) : [0, 1, 0], top = -B*0.84, full = B*0.5*left, O = {seg:26, ax};
+  const x = eqTipX(Pp), y = -B*0.97, left = 1 - Math.min(1, (Pp.got||0)/Math.max(1, Pp.k)), r = B*0.08, sq = performance.now() - (EQ.fall||0) < 180 ? 0.8 : 1, tint = eqTint(Pp.n), ax = [0, 1, 0], top = -B*0.84, full = B*0.5*left, O = {seg:26, ax};
   EQ.lv = M3.cam ? full : (EQ.lv == null ? full : EQ.lv) + (full - (EQ.lv||0))*0.12; m3Begin(g, P3);
   if(EQ.lv > 3) m3Lathe([x, y, 0], [[0, -B*0.2 - EQ.lv, {c:tint.map(v=>v + (255 - v)*0.35), k:'glow', a:0.9}], [r*0.84, -B*0.2 - EQ.lv], [r*0.84, -B*0.22], [r*0.5, -B*0.12], [r*0.18, -B*0.03], [r*0.14, 0]], {c:tint, k:'paint', a:0.88}, O);
   m3Lathe([x, y, 0], [[r, top], [r, -B*0.22], [r*0.62, -B*0.12], [r*0.3, -B*0.04], [r*0.24, 0]], 'glass', O);
@@ -33305,14 +33319,19 @@ function eqDrain3(g, P3, B, D){
   m3Plane(g, P3, [0, y - 6, 0], [1, 0, 0], [0, 0, 1], ()=>{ g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = r*0.05; g.beginPath(); g.arc(0, 0, r*1.1, 0, TAU); g.stroke(); g.fillStyle = '#2B323E'; [[0, 1], [0.38, 6], [0.76, 12]].forEach(([k, n])=>{ for(let i=0;i<n;i++){ const q = i/n*TAU; g.beginPath(); g.arc(Math.cos(q)*r*k, Math.sin(q)*r*k, r*0.1, 0, TAU); g.fill(); } }); });
   if(D.on && !M3.cam && performance.now() - (EQ.drip||-1e9) < 900) for(let i=0;i<3;i++){ const u = (performance.now()/520 + i/3) % 1, p = P3({x:0, y:y + B*0.52 + u*u*B*0.4, z:0}); g.globalAlpha = 1 - u; g.fillStyle = '#4C9BE0'; g.beginPath(); g.ellipse(p.x, p.y, B*0.028*p.s, B*0.046*p.s, 0, 0, TAU); g.fill(); g.globalAlpha = 1; }
 }
-/* an electrode is a metal gauze in a frame, so you see the molecules through it; red and blue leads run to it */
-function eqPlate3(k, B, half, G){ const g = G || eqOf(k); if(!g) return; const sd = k === 'anode' ? -1 : 1, x = sd*(B + 8), far = M3.P({x, y:0, z:0}).z > M3.P({x:0, y:0, z:0}).z; if(half && (half === 'back') !== far) return;
-  const m = k === 'anode' ? {c:[224, 138, 92], k:'metal'} : {c:[176, 188, 206], k:'metal'}, wire = Object.assign({a:far ? 0.75 : 0.5}, m), lead = !g.on ? 'dark' : k === 'anode' ? 'red' : 'blue', w = B*0.72, h = B*0.8, f = B*0.02;
-  m3Face([[x, -h, -w], [x, -h, w], [x, h, w], [x, h, -w]], [1, 0, 0], {c:m.c, k:'glow', a:far ? 0.16 : 0.07}, {two:1});
-  for(let i=1;i<12;i++) m3Rod([x, -h, -w + 2*w*i/12], [x, h, -w + 2*w*i/12], B*0.0045, wire, {seg:4}); for(let i=1;i<14;i++) m3Rod([x, -h + 2*h*i/14, -w], [x, -h + 2*h*i/14, w], B*0.0045, wire, {seg:4});
-  [[-w, -h, -w, h], [w, -h, w, h], [-w, -h, w, -h], [-w, h, w, h]].forEach(([a, b, c, d])=>m3Rod([x, b, a], [x, d, c], f, m, {seg:10})); [[-w, -h], [w, -h], [-w, h], [w, h]].forEach(([a, b])=>m3Ball([x, b, a], f*1.02, m, {seg:10}));
-  m3Rod([x, -h, 0], [x, -h - B*0.2, 0], B*0.03, m, {seg:14}); m3Block([x, -h - B*0.2, 0], B*0.035, B*0.05, B*0.06, B*0.075, B*0.14, lead); m3Rod([x, -h - B*0.26, 0], [x, -h - B*0.33, 0], B*0.028, lead, {seg:12});
-  let p = [x, -h - B*0.31, 0]; for(let i=1;i<=9;i++){ const u = i/9, q = [x + sd*B*0.34*u*u, -h - B*0.31 - B*0.24*Math.sin(u*Math.PI*0.62), 0]; m3Rod(p, q, B*0.016, lead, {seg:8}); p = q; }
+/* an electrode is a metal gauze in a frame, hung over the rim: flat against the side of the box, curved to the glass in the round beaker */
+function eqPlate3(k, B, half, G){ const g = G || eqOf(k); if(!g) return; const sd = k === 'anode' ? -1 : 1, far = M3.P({x:sd*B, y:0, z:0}).z > M3.P({x:0, y:0, z:0}).z; if(half && (half === 'back') !== far) return;
+  const rd = !G && eqRound(), R = B*(EQ_R - 0.045), sw = 0.66, w = B*0.72, h = B*0.8, f = B*0.02, m = k === 'anode' ? {c:[224, 138, 92], k:'metal'} : {c:[176, 188, 206], k:'metal'}, lead = !g.on ? 'dark' : k === 'anode' ? 'red' : 'blue';
+  /* a point on it: u across from -1 to 1, y up and down */
+  const at = (u, y) => rd ? [sd*Math.cos(u*sw)*R, y, Math.sin(u*sw)*R] : [sd*(B + 8), y, u*w], N = rd ? 10 : 1, c = M3.g, pt = (u, y) => { const q = at(u, y); return M3.P({x:q[0], y:q[1], z:q[2]}); }, X = at(0, 0)[0], col = a => 'rgba('+m.c.map(v=>Math.round(v*0.86)).join(',')+','+a+')';
+  c.save(); if(M3.al != null) c.globalAlpha = M3.al; c.lineCap = 'round'; c.beginPath(); for(let i=0;i<=N;i++){ const q = pt(-1 + 2*i/N, -h); i ? c.lineTo(q.x, q.y) : c.moveTo(q.x, q.y); } for(let i=N;i>=0;i--){ const q = pt(-1 + 2*i/N, h); c.lineTo(q.x, q.y); } c.closePath(); c.fillStyle = col(far ? 0.2 : 0.09); c.fill();
+  c.strokeStyle = col(far ? 0.85 : 0.6); c.lineWidth = Math.max(0.6, B*0.0095*M3.P({x:X, y:0, z:0}).s); c.beginPath(); for(let i=1;i<14;i++){ const a = pt(-1 + 2*i/14, -h), b = pt(-1 + 2*i/14, h); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); } for(let j=1;j<15;j++) for(let i=0;i<=N;i++){ const q = pt(-1 + 2*i/N, -h + 2*h*j/15); i ? c.lineTo(q.x, q.y) : c.moveTo(q.x, q.y); } c.stroke(); c.restore();
+  [-1, 1].forEach(u=>{ m3Rod(at(u, -h), at(u, h), f, m, {seg:10}); [-h, h].forEach(y=>m3Ball(at(u, y), f*1.02, m, {seg:10})); }); [-h, h].forEach(y=>{ for(let i=0;i<N;i++) m3Rod(at(-1 + 2*i/N, y), at(-1 + 2*(i + 1)/N, y), f, m, {seg:N > 1 ? 8 : 10}); });
+  /* the stem; in the beaker it bends over the rim and hangs on the outside */
+  const top = rd ? -B*1.15 : -h - B*0.2; m3Rod([X, -h, 0], [X, top, 0], B*0.03, m, {seg:14});
+  if(rd){ const o = sd*B*(EQ_R + 0.15); m3Ball([X, top, 0], B*0.031, m, {seg:12}); m3Rod([X, top, 0], [o, top, 0], B*0.03, m, {seg:14}); m3Ball([o, top, 0], B*0.031, m, {seg:12}); m3Rod([o, top, 0], [o, -B*0.9, 0], B*0.03, m, {seg:14}); }
+  const L = top - (rd ? B*0.05 : 0); m3Block([X, L, 0], B*0.035, B*0.05, B*0.06, B*0.075, B*0.14, lead); m3Rod([X, L - B*0.06, 0], [X, L - B*0.13, 0], B*0.028, lead, {seg:12});
+  let p = [X, L - B*0.11, 0]; for(let i=1;i<=9;i++){ const u = i/9, q = [X + sd*B*0.34*u*u, L - B*0.11 - B*0.24*Math.sin(u*Math.PI*0.62), 0]; m3Rod(p, q, B*0.016, lead, {seg:8}); p = q; }
 }
 function eqBack(g, P3, B){
   if(eqLab()){ const s = NLAB[LAB.kind].scene; if(!s.dark){ m3Begin(g, P3); eqStir(B); m3End(); } return; }
@@ -33349,7 +33368,7 @@ function eqWall(g, P3){
 function eqFront(g, P3, B){
   if(eqLab()) return; m3Begin(g, P3); eqPlate3('anode', B, 'front'); eqPlate3('cathode', B, 'front'); if(eqRound()) eqGlass(B, B*EQ_R, 'front');
   m3End(); const H = eqOf('hood'), Lm = eqOf('lamp'), Pp = eqOf('pipette');
-  if(Lm) eqLamp3(g, P3, B, Lm, H, Pp); if(H) eqHood3(g, P3, B, H); if(Pp) eqPip3(g, P3, B, Pp);
+  if(Lm) eqLamp3(g, P3, B, Lm); if(H) eqHood3(g, P3, B, H); if(Pp) eqPip3(g, P3, B, Pp);
 }
 function m3Hull(P){ const p = P.slice().sort((a, b)=>a.x - b.x || a.y - b.y), c = (o, a, b)=>(a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), h = s => { const r = []; for(const q of s){ while(r.length > 1 && c(r[r.length-2], r[r.length-1], q) <= 0) r.pop(); r.push(q); } r.pop(); return r; }; return h(p).concat(h(p.reverse())); }
 const eqTint = n => { n = String(n).toLowerCase(); return /copper/.test(n) ? [38, 132, 214] : /permanganate/.test(n) ? [140, 30, 130] : /dichromate/.test(n) ? [240, 130, 20] : /nickel/.test(n) ? [60, 170, 100] : /cobalt/.test(n) ? [224, 92, 130] : /iron\(iii\)|ferric/.test(n) ? [214, 146, 48] : /bromine/.test(n) ? [170, 60, 20] : /iodine/.test(n) ? [110, 50, 120] : [122, 182, 236]; };
@@ -33447,8 +33466,8 @@ function initGutters(){
   let lw = rd('bondingbench.leftw', tableMode==='all' ? 352 : 300), rw = rd('bondingbench.rightw',322);
   function put(){
     const room = Math.max(640, window.innerWidth);
-    lw = clamp(lw, 300, Math.max(300, room - rw - 340));   /* any narrower and the words and the buttons have no room */
-    rw = clamp(rw, 240, Math.max(240, room - lw - 340));
+    lw = clamp(lw, 300, Math.max(300, room - Math.max(310, rw) - 340));   /* any narrower and the words and the buttons have no room */
+    rw = clamp(rw, 310, Math.max(310, room - lw - 340));
     root.style.setProperty('--leftw', Math.round(lw)+'px');
     root.style.setProperty('--rightw', Math.round(rw)+'px');
   }
