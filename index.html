@@ -15786,15 +15786,7 @@ function labStart(kind){
   if(!labOpen()) return;
   labLetGo();
   LAB.on = true; LAB.kind = kind; LAB._in = true;
-  if(kind === 'titr'){
-    showEmpty3D(298, 400);
-    l3Bulk([['water', 44]], true);
-    for(let i=0;i<6;i++){ l3BuildAny('[OH3+]'); l3BuildAny('[Cl-]'); }
-    labCloseIn([['water', 56]], 80);
-    labTint(null); LAB.drops = 0; LAB.trace = [[0, labPH().pH]]; LAB.ind = LAB.ind || 'phph'; LAB.eq = null; LAB.turned = false;
-    try{ l3MixToggle(true); }catch(e){}
-    say('Hydrochloric acid in water, standing for 0.1 mol/L: six H₃O⁺ and six Cl⁻ among the water molecules. Add sodium hydroxide a drop at a time.', 'bench');
-  } else if(kind === 'melt'){
+  if(kind === 'melt'){
     labTint(null); showEmpty3D(MELT.T0, MELT.box); L3.hideHB = false;
     LAB.ice = meltIce(); LAB.Q = 0; LAB.ramp = false; LAB.pow = LAB.pow || 'low'; LAB.pts = [[0, MELT.T0]]; LAB.hbE = null; LAB.st = 'solid'; LAB.sT = null; LAB.mg = EXP.on || POOL.job || LAB.mgFull ? null : {st:'ask', g1:null, g2:null}; LAB.mgFull = false; LAB.hold = false;
     if(!LAB.mg) say('A crystal of ice at '+MELT.T0+' K ('+(MELT.T0 - 273)+' \u00b0C). Each water molecule hydrogen-bonds to four neighbours, which holds them in an open, six-sided lattice.', 'bench');
@@ -17255,10 +17247,6 @@ function mixStoichHTML(){
   if(late) h += '<p class="gm-hint st-starnote"><sup class="st-star">*</sup> Still reacting after a minute: this is the result so far, and it may still change.</p>';
   return h + '</div>';
 }
-function labDrop(n){
-  for(let i=0;i<n;i++){ l3BuildAny('[Na+].[OH-]'); LAB.drops++; LAB.trace.push([LAB.drops, labPH().pH]); }
-  sfx('drop'); labTick();
-}
 /* simulated seconds still needed before the averaged reading is steady */
 const gasReset = () => { L3.gasAv = {n:0, P:0, T:0, t0:L3.simT||0}; LAB.Pe = 0; LAB.Te = 0; }, gasWait = () => { const G = L3.gasAv; return G ? Math.max(0, 4 - ((L3.simT||0) - G.t0)) : 4; };
 function labRecord(){
@@ -17274,17 +17262,7 @@ function labTick(){
     mixFlameUI(); return; }
   if(LAB.kind === 'calor'){ calTick(); return; }
   if(LAB.kind === 'elec'){ elTick(); return; }
-  if(LAB.kind === 'titr'){
-    const r = labPH(), last = LAB.trace[LAB.trace.length-1]; last[1] = r.pH;        /* the newest drop is still reacting: its point moves */
-    if(LAB.eq == null && LAB.drops > 0 && r.net <= 0) { LAB.eq = LAB.drops; }
-    const ph = el('lbPH'); if(ph){ ph.textContent = 'pH '+r.pH.toFixed(1); ph.style.color = r.net > 0 ? '#C0503A' : r.net < 0 ? '#2F5BEA' : '#2A7A48'; }
-    const ct = el('lbCount'); if(ct) ct.textContent = r.h3+' H₃O⁺ · '+r.oh+' OH⁻ · '+LAB.drops+' drop'+(LAB.drops === 1 ? '' : 's')+' added';
-    const col = LAB_IND[LAB.ind].col(r.pH); labTint(col);
-    const sw = el('lbSwatch'); if(sw) sw.style.background = col ? 'rgb('+col.join(',')+')' : '#fff';
-    if(LAB.ind === 'phph' && col && !LAB.turned){ LAB.turned = true; sfx('turn'); say('The indicator has turned pink: the acid is used up. That is the end point.', 'discovery'); }
-    const msg = el('lbMsg'); if(msg){ const t = LAB.eq == null ? 'Each drop brings one OH⁻. It takes a proton from an H₃O⁺ and both become water. The six H₃O⁺ stand for 0.1 mol/L acid.' : r.net === 0 ? 'Neutral: every H₃O⁺ has met an OH⁻. It took '+LAB.eq+' drops for 6 H₃O⁺, one for one.' : 'Past the end point: the extra OH⁻ has nothing left to react with, so the pH jumps. Equivalence was at '+LAB.eq+' drops.'; if(msg.textContent !== t) msg.textContent = t; }
-    labDraw();
-  } else if(LAB.kind === 'melt'){
+  if(LAB.kind === 'melt'){
     /* heat goes in at the burner's rate, counted in simulated seconds so a paused bench waits */
     /* the ice was cleared away (or undone): stop, and say how to start again */
     if(LAB.ice && !LAB.ice.some(m=>L3.atoms.includes(m.o))){
@@ -17350,15 +17328,7 @@ function labDraw(){
   const L = 30, R = 8, T = 8, B = 22, pw = W - L - R, ph = H - T - B;
   g.strokeStyle = '#D9DCE0'; g.lineWidth = 1; g.strokeRect(L + 0.5, T + 0.5, pw, ph);
   g.font = '9px "IBM Plex Mono", monospace'; g.fillStyle = '#8E949C'; g.textBaseline = 'middle';
-  if(LAB.kind === 'titr'){
-    const xmax = Math.max(12, LAB.drops + 2), X = d => L + d/xmax*pw, Y = p => T + (1 - clamp(p, 0, 14)/14)*ph;
-    g.textAlign = 'right'; [0, 7, 14].forEach(v=>{ g.fillText(v, L - 4, Y(v)); });
-    g.strokeStyle = '#E8EAED'; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(L, Y(7)); g.lineTo(L + pw, Y(7)); g.stroke(); g.setLineDash([]);
-    g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillText('drops of NaOH added', L + pw/2, H - 5); g.save(); g.translate(9, T + ph/2); g.rotate(-Math.PI/2); g.fillText('pH', 0, 0); g.restore();
-    if(LAB.eq != null){ g.strokeStyle = 'rgba(42,122,72,.7)'; g.setLineDash([2, 3]); g.beginPath(); g.moveTo(X(LAB.eq), T); g.lineTo(X(LAB.eq), T + ph); g.stroke(); g.setLineDash([]); g.fillStyle = '#2A7A48'; g.fillText('equivalence', Math.min(L + pw - 30, X(LAB.eq)), T + 10); }
-    g.strokeStyle = '#2F5BEA'; g.lineWidth = 2; g.lineJoin = 'round'; g.beginPath(); LAB.trace.forEach(([d, p], k)=>{ k ? g.lineTo(X(d), Y(p)) : g.moveTo(X(d), Y(p)); }); g.stroke();
-    g.fillStyle = '#2F5BEA'; LAB.trace.forEach(([d, p])=>{ g.beginPath(); g.arc(X(d), Y(p), 2.6, 0, 6.3); g.fill(); });
-  } else if(LAB.kind === 'melt'){
+  if(LAB.kind === 'melt'){
     const X = q => L + clamp(q/MELT.Qmax, 0, 1)*pw, Y = t => T + (1 - clamp((t - 200)/240, 0, 1))*ph;
     g.textAlign = 'right'; [223, 273, 373, 423].forEach(v=>g.fillText(String(v - 273).replace('-', '\u2212'), L - 4, Y(v)));
     [[MELT.Tm, 'melts'], [MELT.Tb, 'boils']].forEach(([v, t])=>{ g.strokeStyle = '#E3E6EA'; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(L + pw, Y(v)); g.stroke(); g.setLineDash([]); });
@@ -17475,14 +17445,7 @@ function labRender(){
     labShift();
     return;
   }
-  if(LAB.kind === 'titr'){
-    c.innerHTML = '<div class="gm-top"><span>Lab \u00b7 titration</span><button type="button" data-lb="menu">Labs ‹</button></div>'+
-      '<div class="lb-big"><span id="lbPH">pH</span><i id="lbSwatch" title="the indicator’s colour"></i></div><span class="gm-f" id="lbCount"></span>'+
-      '<canvas id="lbChart" class="lb-chart"></canvas>'+
-      '<div class="gm-row"><button type="button" class="gm-btn gm-go" data-lb="drop1">Add a drop</button><button type="button" class="gm-btn" data-lb="drop3">Add 3</button><button type="button" class="gm-btn" data-lb="again" style="margin-left:auto">Start again</button></div>'+
-      '<div class="lb-seg">'+Object.keys(LAB_IND).map(k=>'<button type="button" data-lbind="'+k+'"'+(LAB.ind === k ? ' class="on"' : '')+' title="'+LAB_IND[k].note+'">'+LAB_IND[k].name+'</button>').join('')+'</div>'+
-      '<p class="gm-hint" id="lbMsg"></p>';
-  } else if(LAB.kind === 'melt'){
+  if(LAB.kind === 'melt'){
     if(LAB.mg){ meltGuide(c); return; }
     const done = LAB.Q >= MELT.Qmax;
     c.innerHTML = '<div class="gm-top"><span>Lab \u00b7 heating curve</span><button type="button" data-lb="menu">Labs \u2039</button></div>'+sideBackHTML('data-lb="side"')+
@@ -17530,7 +17493,6 @@ function labInit(){
   const b = el('labBtn'); if(b) b.onclick = labMenu; const mk = el('makeBtn'); if(mk) mk.onclick = ()=>{ if(LAB.on && LAB.kind && LAB.kind !== 'mix') labStop(); mixOpen(); };
   el('labCard').addEventListener('keydown', ev=>ev.stopPropagation());
   el('labCard').addEventListener('click', ev=>{
-    const im = ev.target.closest('[data-lbind]'); if(im){ LAB.ind = im.dataset.lbind; LAB.turned = false; labRender(); return; }
     const md = ev.target.closest('[data-lbmode]'); if(md){ LAB.mode = md.dataset.lbmode; LAB.pts = []; if(LAB.mode === 'pv') showK(300); gasReset(); labRender(); return; }
     const fm = ev.target.closest('[data-mxform]'); if(fm){ const c = fm.dataset.mxform.lastIndexOf(':'), key = fm.dataset.mxform.slice(0, c); mixFormSet(key, fm.dataset.mxform.slice(c + 1)); fm.parentElement.innerHTML = mixFormHTML(key); return; }
     const t = ev.target.closest('[data-lb]'); if(!t) return; const k = t.dataset.lb;
@@ -17592,8 +17554,6 @@ function labInit(){
     else if(k.indexOf('mpow:') === 0){ LAB.pow = k.slice(5); labRender(); }
     else if(k && k.indexOf('add:') === 0){ labAdd(k.slice(4)); }
     else if(k === 'again') labStart(LAB.kind);
-    else if(k === 'drop1') labDrop(1);
-    else if(k === 'drop3') labDrop(3);
     else if(k === 'rec') labRecord();
     else if(k === 'clr'){ LAB.pts = []; labDraw(); labStats(); } });
 }
@@ -17664,12 +17624,11 @@ function expReportHTML(x, res, o){
 }
 function expReportOpen(){ if(!EXP.x) return; repOpen((EXP.x.t || 'Experiment')+' report', expReportHTML(EXP.x, EXP.res, {name:EXP.name, ms:Date.now() - EXP.t0 + (EXP.ms0||0)})); }
 /* ---- a lab report from whichever lab is open ---- */
-const LAB_AIM = {titr:'To find how much sodium hydroxide neutralises the hydrochloric acid.', cond:'To find which substances make water conduct electricity.', calor:'To measure the enthalpy of neutralisation.', elec:'To split water with an electric current and compare the gases.',
+const LAB_AIM = {cond:'To find which substances make water conduct electricity.', calor:'To measure the enthalpy of neutralisation.', elec:'To split water with an electric current and compare the gases.',
   gas:'To find how the pressure of a gas depends on its volume or temperature.', melt:'To follow the temperature of water as it is heated from ice to steam.', flame:'To identify metals by the colour of their flames.', vol:'To find the concentration of hydrochloric acid by titrating it against a sodium carbonate solution of known concentration.'};
-const LAB_NAME = {titr:'Titration', cond:'Does it conduct?', calor:'Calorimetry', elec:'Electrolysis of water', gas:'Gas laws', melt:'Heating curve', flame:'Flame tests', mix:'Make your own experiment', vol:'Weigh, measure, titrate'};
+const LAB_NAME = {cond:'Does it conduct?', calor:'Calorimetry', elec:'Electrolysis of water', gas:'Gas laws', melt:'Heating curve', flame:'Flame tests', mix:'Make your own experiment', vol:'Weigh, measure, titrate'};
 function labData(){
   const thin = (a, n) => { if(a.length <= n) return a; const o = []; for(let i=0;i<n;i++) o.push(a[Math.round(i*(a.length - 1)/(n - 1))]); return o; };
-  if(LAB.kind === 'titr') return {h:['Drops of NaOH', 'pH'], r:(LAB.trace||[]).map(p=>[p[0], +p[1].toFixed(1)])};
   if(LAB.kind === 'gas') return {h:['Volume / nm\u00b3', 'Temperature / K', 'Pressure / atm'].concat(LAB.mode === 'pv' ? 'P \u00d7 V' : 'P \u00f7 T'), r:(LAB.pts||[]).map(p=>[+p.V.toFixed(2), p.T, +p.P.toFixed(1), +(LAB.mode === 'pv' ? p.P*p.V : p.P/p.T).toFixed(LAB.mode === 'pv' ? 0 : 3)])};
   if(LAB.kind === 'melt') return {h:['Heat in / kJ per mole', 'Temperature / K'], r:thin(LAB.pts||[], 25).map(p=>[+p[0].toFixed(1), Math.round(p[1])])};
   if(LAB.kind === 'calor' && LAB.cal) return {h:['Time / s', 'Temperature / \u00b0C'], r:thin(LAB.cal.pts||[], 30).map(p=>[p[0], p[1]])};
@@ -17780,7 +17739,6 @@ function expSafeCheck(j){
    What each lab gets right and what it simplifies, said plainly. */
 const REAL = {
   mix:{ok:'Every atom moves under real forces, and bond lengths, angles and bond energies are matched to measured values. Which reactions go, and what they make, follows measured energies, reactivities and solubilities.', no:'There are only a few dozen molecules, for seconds, where a test tube has about 10\u00b2\u00b2: single runs vary by luck, so use Repeat trials and compare averages. Reactions are sped up enormously, and comparing how fast two reactions go is not reliable.'},
-  titr:{ok:'Each OH\u207b really does take a proton from an H\u2083O\u207a on the bench, one for one, and the pH is worked out from what is left.', no:'Six H\u2083O\u207a stand for a 0.1 mol/L acid, so the curve moves in big steps. The real one is smooth, with a much sharper jump.'},
   cond:{ok:'Salts and acids break into ions in the water and sugar and alcohol do not, which is why only some conduct.', no:'The bulb simply counts free ions. A real meter also depends on how fast each ion moves, and weak acids split only slightly.'},
   calor:{ok:'The heat given out, 57 kJ for each mole of water made, is the measured value. The slow cooling and the lag of the thermometer are like the real thing.', no:'The temperature in the cup is calculated from how far the bench reaction has gone. The bench itself is held at a steady temperature.'},
   elec:{ok:'The gas volumes follow Faraday\u2019s law, two hydrogen for each oxygen.', no:'Real cells lose some current to side reactions and dissolve a little oxygen, so a class often measures slightly less oxygen than half.'},
@@ -19238,8 +19196,8 @@ const MB_KEY = '<b>Flame.</b> Li\u207a crimson, Na\u207a yellow, K\u207a lilac, 
 function mbDone(r){ const B = LAB.mb, M = LAB.my; M.res[B.run] = r; B.st = 'seen'; sfx('turn'); labRender(); }
 /* the colour of the solution, from its coloured ions */
 function mbCol(){ const S = LAB.mb && LAB.mb.S, io = S && S.ions && S.ions.size ? [...S.ions][0] : null, c = io && BK_ION[io[0]] ? BK_ION[io[0]][0] : [196,220,246]; const D = LAB.mb.col || (LAB.mb.col = c.slice()); for(let i=0;i<3;i++) D[i] += (c[i] - D[i])*0.04; return {c:D.map(Math.round).join(','), a:io ? 0.36 : 0.22}; }
-function mbWater(g, P3, B){
-  const {c, a} = mbCol(), now = performance.now()/1000, y0 = -B*0.96, H = eqHull(P3, B, y0, B), t = P3({x:0, y:y0, z:0}), b = P3({x:0, y:B, z:0}), G = g.createLinearGradient(0, t.y, 0, b.y); G.addColorStop(0, 'rgba('+c+','+a*0.55+')'); G.addColorStop(1, 'rgba('+c+','+Math.min(0.75, a*1.5)+')'); eqPoly(g, H); g.fillStyle = G; g.fill();
+function mbWater(g, P3, B, col){
+  const {c, a} = col || mbCol(), now = performance.now()/1000, y0 = -B*0.96, H = eqHull(P3, B, y0, B), t = P3({x:0, y:y0, z:0}), b = P3({x:0, y:B, z:0}), G = g.createLinearGradient(0, t.y, 0, b.y); G.addColorStop(0, 'rgba('+c+','+a*0.55+')'); G.addColorStop(1, 'rgba('+c+','+Math.min(0.75, a*1.5)+')'); eqPoly(g, H); g.fillStyle = G; g.fill();
   /* light moving on the surface */
   const q = (x, z) => { const p = P3({x:x*B, y:y0 + 9*Math.sin(now*1.6 + x*4 + z*3), z:z*B}); return [p.x, p.y]; }, top = []; for(let i=0;i<=10;i++) top.push(q(-1 + i/5, -1)); for(let i=1;i<=10;i++) top.push(q(1, -1 + i/5)); for(let i=1;i<=10;i++) top.push(q(1 - i/5, 1)); for(let i=1;i<10;i++) top.push(q(-1, 1 - i/5)); eqPoly(g, top); g.fillStyle = 'rgba(255,255,255,.28)'; g.fill(); g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 1.2; g.stroke();
 }
@@ -19251,8 +19209,8 @@ function mbGlow(g, P3, B){
   g.globalAlpha = 1;
 }
 /* a glass dropper over the box while a reagent goes in, and a ring where each ion lands */
-function mbDropper(g, P3, B){
-  const M = LAB.mb, now = performance.now(), T = MB_T[M.run]; if(!T) return; const on = M.st === 'run' && (M.wait > 0 || (L3.simT||0) - (M.poured||0) < 2.6); M.dr = (M.dr||0) + ((on ? 1 : 0) - (M.dr||0))*0.09;
+function mbDropper(g, P3, B, M0, T0){
+  const M = M0 || LAB.mb, now = performance.now(), T = T0 || MB_T[M.run]; if(!T) return; const on = M.st === 'run' && (M.wait > 0 || (L3.simT||0) - (M.poured||0) < 2.6); M.dr = (M.dr||0) + ((on ? 1 : 0) - (M.dr||0))*0.09;
   if(M.dr > 0.02){ const p = P3({x:0, y:-B, z:0}), s = B*0.9*p.s, w = s*0.2, y = p.y - s*0.1 - (1 - M.dr)*s*0.7; g.save(); g.globalAlpha = M.dr; const G = g.createLinearGradient(p.x - w, 0, p.x + w, 0); G.addColorStop(0, 'rgba(255,255,255,.85)'); G.addColorStop(0.5, 'rgba(225,234,250,.45)'); G.addColorStop(1, 'rgba(170,186,220,.7)');
     g.beginPath(); g.moveTo(p.x - w*0.16, y); g.lineTo(p.x - w*0.5, y - s*0.28); g.lineTo(p.x - w*0.5, y - s*0.72); g.lineTo(p.x + w*0.5, y - s*0.72); g.lineTo(p.x + w*0.5, y - s*0.28); g.lineTo(p.x + w*0.16, y); g.closePath(); g.fillStyle = G; g.fill(); g.save(); g.clip(); g.fillStyle = T[2]; g.globalAlpha = M.dr*0.7; const f = M.wait > 0 ? 0.58 : 0.58*Math.max(0, 1 - ((L3.simT||0) - M.poured)/2); g.fillRect(p.x - w, y - s*f, 2*w, s*f); g.restore(); g.strokeStyle = 'rgba(96,110,150,.8)'; g.lineWidth = 1.4; g.stroke();
     g.fillStyle = '#7C6BD0'; g.beginPath(); g.roundRect(p.x - w*0.62, y - s*1.02, w*1.24, s*0.31, w*0.5); g.fill(); g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.roundRect(p.x - w*0.42, y - s*0.97, w*0.22, s*0.2, w*0.1); g.fill();
@@ -19449,6 +19407,57 @@ function chFront(g, P3, B){
   const C = LAB.ch, now = performance.now(); for(const M of C.mol){ const u = (now - M.hit)/650; if(!M.c || !M.hit || u > 1) continue; const p = P3(M.c); g.strokeStyle = 'rgba('+CH_D[M.d].c+','+(1 - u)*0.9+')'; g.lineWidth = 2.6*(1 - u) + 0.4; g.beginPath(); g.ellipse(p.x, p.y, (300 + 620*u)*p.s, (150 + 330*u)*p.s, 0, 0, TAU); g.stroke(); }
   /* the trough of water it stands in */
   const y0 = CH_Y0 + 190, H = eqHull(P3, B, y0, B), t = P3({x:0, y:y0, z:0}), b = P3({x:0, y:B, z:0}), G = g.createLinearGradient(0, t.y, 0, b.y); G.addColorStop(0, 'rgba(120,176,240,.22)'); G.addColorStop(1, 'rgba(76,132,220,.4)'); eqPoly(g, H); g.fillStyle = G; g.fill(); const q = (x, z) => { const p = P3({x:x*B, y:y0 + 12*Math.sin(now/600 + x*4 + z*3), z:z*B}); return [p.x, p.y]; }, top = []; for(let i=0;i<=10;i++) top.push(q(-1 + i/5, -1)); for(let i=1;i<=10;i++) top.push(q(1, -1 + i/5)); for(let i=1;i<=10;i++) top.push(q(1 - i/5, 1)); for(let i=1;i<10;i++) top.push(q(-1, 1 - i/5)); eqPoly(g, top); g.fillStyle = 'rgba(255,255,255,.3)'; g.fill(); g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 1.3; g.stroke();
+}
+
+/* ---- titration, in the box ----
+   Every drop is one sodium ion and one hydroxide ion. The hydroxide takes a proton from an H3O+ when the two meet, and
+   the pH is worked out from the H3O+ and OH- that are really left. */
+const TI_N = 6, TI_PINK = [232, 62, 150];
+function tiSet(x){
+  const was = LAB.ti || {}; LAB.ti = {st:x ? 'run' : 'ask', x:!!x, n:x ? 4 + Math.floor(Math.random()*5) : TI_N, pink:0, pinkT:0, wait:0, poured:-9, drops:[], run:'naoh', bang:[], pr:null, pick:null, msg:'', guess:was.guess, known:was.known};
+  if(x && LAB.ti.n === TI_N) LAB.ti.n = TI_N + 1;
+  nlBench(298, 520, ()=>{ l3Bulk([['water', 40]], true); for(let i=0;i<LAB.ti.n;i++){ l3BuildAny('[OH3+]'); l3BuildAny('[Cl-]'); } labCloseIn([['water', 62]], 100); });
+  LAB.drops = 0; LAB.ind = 'phph'; LAB.trace = [[0, labPH().pH]]; L3.glass = tiMeet; try{ beakerToggle(false); if(!L3.mix) l3MixToggle(true); }catch(e){}
+}
+const tiIs = (a, q) => EL[a.e].sym === 'O' && (a.fq||0) + (a.ion||0) === q && l3Bonds(a).filter(b=>b.type !== 'ionic').every(b=>{ const o = l3Find(l3Other(b, a.id)); return o && EL[o.e].sym === 'H'; });
+/* in real water a proton is passed along from molecule to molecule, so the two find each other fast: here they are drawn together */
+function tiMeet(){
+  const T = LAB.ti; if(!T || !T.oh || !T.h3) return; for(const id of T.oh){ const a = l3Find(id); if(!a) continue; let n = null, d = 1e9; for(const k of T.h3){ const b = l3Find(k); if(!b) continue; const r = Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z); if(r < d){ d = r; n = b; } } if(!n || d < 200) continue; const f = 16000/d; a.fx += (n.x - a.x)*f; a.fy += (n.y - a.y)*f; a.fz += (n.z - a.z)*f; n.fx -= (n.x - a.x)*f; n.fy -= (n.y - a.y)*f; n.fz -= (n.z - a.z)*f; }
+}
+function tiDrop(){
+  const T = LAB.ti, B = L3.box, t = performance.now(); L3.quiet = (L3.quiet||0) + 1; const n0 = L3.atoms.length; try{ l3BuildAny('[Na+].[OH-]'); }finally{ L3.quiet--; } const at = L3.atoms.slice(n0), c = dsMid(at); at.forEach(a=>{ a.x -= c.x; a.y += -B + 110 - c.y; a.z -= c.z; a.vx = a.vz = 0; a.vy = 260; }); T.drops = at.filter(a=>EL[a.e].sym !== 'H').map(a=>({id:a.id, t}));
+  LAB.drops++; LAB.trace.push([LAB.drops, labPH().pH]); T.poured = L3.simT||0; T.busy = true; L3.dirty = true; sfx('drop');
+}
+NLAB.titr = {name:'Titration', aim:'To find how much acid is in a flask by adding alkali until it is used up.', say:'Acid in the box, alkali in the dropper. Find the drop that turns it pink.', start(){ LAB.ti = null; tiSet(false); },
+  render(c){ const T = LAB.ti, r = labPH(), cv = nlCv(160, 'The pH after each drop of alkali'), n = LAB.drops,
+      nums = '<div class="lb-read ti-r"><span><i>pH</i><b id="tiP">'+r.pH.toFixed(1)+'</b></span><span><i>Drops</i><b id="tiD">'+n+'</b></span><span><i>Acid left, H\u2083O\u207a</i><b id="tiH">'+(T.x && T.st !== 'done' ? '?' : r.h3)+'</b></span></div>';
+    c.innerHTML = nlTop('titration')+'<div class="gl">'+guideDots(4, T.st === 'ask' ? 0 : T.x ? (T.st === 'done' ? 3 : 2) : 1)+
+      (T.st === 'ask' ? '<h3>Use up an acid</h3><p>The box holds hydrochloric acid: '+TI_N+' H\u2083O\u207a and '+TI_N+' Cl\u207b in water, at pH 1. Each drop from the dropper brings one OH\u207b, which turns one H\u2083O\u207a into water.</p>'+guideAsk('How will the pH change as you add drops?', [['e', 'It climbs evenly', ''], ['j', 'Slowly, then a jump', ''], ['n', 'It falls', '']], 'data-nl')
+      : T.st === 'run' ? '<h3>'+(T.x ? 'How much acid this time?' : 'Drop by drop')+'</h3><p id="lbMsg">'+tiMsg(T)+'</p>'+nums+cv+'<button type="button" class="mx-big" data-nl="drop"'+(T.busy ? ' disabled' : '')+'>Add a drop</button>'
+      : T.st === 'pick' ? '<h3>Pink after '+n+' drops</h3>'+nums+'<p class="gl-q">How many H\u2083O\u207a were there at the start?</p><div class="mb-p">'+[n - 2, n - 1, n, n + 1].map(k=>'<button type="button" data-nl="pick:'+k+'">'+k+'</button>').join('')+'</div><p class="gl-why" aria-live="polite"'+(T.msg ? '' : ' hidden')+'>'+T.msg+'</p>'+cv
+      : T.x ? '<h3>'+T.n+' it is</h3><p>'+T.n+' drops used up '+T.n+' H\u2083O\u207a. The next one had nothing left to react with, so it turned the indicator pink. '+TI_N+' in this box stands for 0.10 mol/L, so your acid was <b>'+(0.1*T.n/TI_N).toFixed(2)+' mol/L</b>.</p>'+nums+cv+'<button type="button" class="mx-big" data-nl="x">Another unknown acid</button>'
+      : '<h3>One drop too many</h3><p>'+(T.guess === 'j' ? 'You guessed it. ' : '')+'The first '+TI_N+' OH\u207b each met an H\u2083O\u207a and made water, so the pH hardly moved. The next found none left, and the pH jumped by '+(LAB.trace[n][1] - LAB.trace[n - 2][1]).toFixed(0)+'. That is the <b>end point</b>.</p><p class="gl-fine">H\u2083O\u207a + OH\u207b \u2192 2 H\u2082O. Sodium and chloride only watch.</p>'+nums+cv+'<button type="button" class="mx-big" data-nl="x">Now measure an unknown acid</button>')+'</div>'; },
+  click(k, v){ const T = LAB.ti; if(k === 'guess'){ T.guess = v; T.st = 'run'; } else if(k === 'drop'){ if(T.busy || T.st !== 'run') return; tiDrop(); } else if(k === 'x') tiSet(true); else if(k === 'pick'){ if(+v === T.n){ T.st = 'done'; T.known = 1; T.msg = ''; sfx('win'); } else { T.msg = +v === LAB.drops ? 'Nearly. The last drop is the one that had no acid left to meet.' : 'Each drop uses up one. How many drops did their job before it went pink?'; sfx('skip'); } } return true; },
+  tick(dt){ const T = LAB.ti; if(!T) return; if(paused){ labDraw(); return; } if(!L3.atoms.length){ tiSet(T.x); labRender(); return; } L3.glass = tiMeet;
+    const oh = [], h3 = []; for(const a of L3.atoms){ if(tiIs(a, 1)) h3.push(a.id); else if(tiIs(a, -1)) oh.push(a.id); }
+    /* a pair that has gone made water: light it up */
+    if(T.oh && T.oh.length > oh.length) for(const id of T.oh) if(!oh.includes(id)){ T.bang.push({id, t:performance.now()}); sfx('turn'); } T.oh = oh; T.h3 = h3; T.bang = T.bang.filter(b=>performance.now() - b.t < 1300);
+    const r = labPH(), age = (L3.simT||0) - T.poured; if(LAB.trace.length > 1 || LAB.drops === 0) LAB.trace[LAB.trace.length - 1][1] = r.pH; const left = oh.length && h3.length;
+    if(T.busy && (age > 1.1 && !left || age > 12)){ T.busy = false; if(r.pH >= 8.2 && T.st === 'run'){ T.st = T.x ? 'pick' : 'done'; } labRender(); }
+    T.pinkT = r.pH >= 8.2 && !left ? 1 : 0; T.pink += (T.pinkT - T.pink)*(1 - Math.exp(-dt/0.7)); nlSet('tiP', r.pH.toFixed(1)); nlSet('tiD', LAB.drops); nlSet('tiH', T.x && T.st !== 'done' ? '?' : r.h3); nlSet('lbMsg', tiMsg(T)); labDraw(); },
+  draw(g, W, H){ const T = LAB.ti, xm = Math.max(10, LAB.drops + 2), x = 32, y = 8, w = W - 44, h = H - 30, Y = v => y + h - v/14*h, q = g.createLinearGradient(0, Y(14), 0, Y(0)); q.addColorStop(0, 'rgba(150,120,226,.22)'); q.addColorStop(0.5, 'rgba(120,200,150,.2)'); q.addColorStop(1, 'rgba(232,100,90,.22)'); g.fillStyle = q; g.fillRect(x, y, w, h); g.fillStyle = 'rgba(232,62,150,.12)'; g.fillRect(x, y, w, Y(8.2) - y);
+    const p = nlPlot(g, x, y, w, h, {x0:0, x1:xm, y0:0, y1:14, xl:'drops of alkali', yl:'pH'}, [{col:'#4B57C8', w:2.4, pts:LAB.trace}]); g.fillStyle = '#B02A74'; g.font = '600 10px var(--font-ui), sans-serif'; g.textAlign = 'right'; g.textBaseline = 'top'; g.fillText('pink above 8.2', x + w - 4, y + 3); for(const [a, b] of LAB.trace){ g.fillStyle = b >= 8.2 ? 'rgb('+TI_PINK+')' : '#4B57C8'; g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.beginPath(); g.arc(p.X(a), p.Y(b), 4.5, 0, TAU); g.fill(); g.stroke(); } },
+  data(){ return LAB.drops ? {h:['Drops of NaOH', 'pH'], r:LAB.trace.map(p=>[p[0], +p[1].toFixed(1)])} : null; },
+  bare:() => !(LAB.ti && (LAB.ti.x || LAB.ti.st === 'done')),
+  scene:{hush:1, get view(){ return window.innerWidth < 760 ? {k:6, y:-0.14} : {k:5.4, y:-0.02}; },
+    back(g, P3, B){ const p = LAB.ti.pink, m = (a, b) => Math.round(a + (b - a)*p); mbWater(g, P3, B, {c:[m(196, TI_PINK[0]), m(220, TI_PINK[1]), m(246, TI_PINK[2])].join(','), a:0.22 + 0.2*p}); }, mid:tiMid,
+    front(g, P3, B){ const T = LAB.ti; T.wait = T.busy ? 0 : 1; mbDropper(g, P3, B, T, ['', '', '#7C6BD0']); }},
+  real:{ok:'Each OH\u207b really takes a proton from an H\u2083O\u207a when the two meet, one for one, and the pH is worked out from what is left.', no:'Six H\u2083O\u207a stand for a 0.1 mol/L acid, so the curve moves in big steps. A real one is smooth, with a sharper jump. The two ions are helped towards each other, which stands in for the way protons pass along a chain of water molecules.'}};
+const tiMsg = T => T.busy ? (T.oh && T.oh.length && T.h3 && T.h3.length ? 'The OH\u207b is looking for an H\u2083O\u207a.' : 'They met, and made water.') : LAB.drops ? (T.x ? 'Keep going until the water turns pink, then stop.' : 'Still clear. Add another.') : T.x ? 'The same box, with a different amount of acid. Add drops until it turns pink.' : 'The indicator in the water is clear in acid, and pink in alkali.';
+function tiMid(g, P3, B){
+  const T = LAB.ti, now = performance.now(), at = (a, col, R0, al) => { const p = P3(a), R = R0*p.s; g.globalAlpha = al; g.drawImage(labHalo(col), p.x - R, p.y - R, 2*R, 2*R); }, pu = 0.75 + 0.12*Math.sin(now/300);
+  if(!T.x || T.st === 'done') for(const id of T.h3||[]){ const a = l3Find(id); if(a) at(a, '236,84,72', 270, pu); } for(const id of T.oh||[]){ const a = l3Find(id); if(a) at(a, '108,96,230', 300, pu + 0.1); }
+  for(const b of T.bang){ const a = l3Find(b.id), u = (now - b.t)/1300; if(!a) continue; at(a, '255,226,130', 260 + 420*u, 1 - u); const p = P3(a); g.globalAlpha = 1 - u; g.strokeStyle = '#E8A92C'; g.lineWidth = 3*(1 - u) + 0.5; g.beginPath(); g.arc(p.x, p.y, (110 + 380*u)*p.s, 0, TAU); g.stroke(); } g.globalAlpha = 1;
 }
 
 /* ==== end of rebuilt labs ==== */
@@ -20139,7 +20148,7 @@ const FINDER = [
     ['Run a chromatography paper', 'Water carries real dye molecules up the paper: split a colouring, then name a mystery dye from its Rf.', 'chromatography rf dye ink paper separate solvent', 'Top bar → Labs', ()=>labStart('chrom')],
     ['Titrate with a real burette', 'Weigh a solid, make a standard solution and titrate, reading every scale yourself.', 'burette pipette balance weigh standard solution titre meniscus uncertainty concentration measuring cylinder', 'Top bar \u2192 Labs', ()=>labStart('vol')],
     ['Make a lab report', 'Aim, method, results and graph on one page, to print or save as a PDF.', 'report print pdf hand in lab write up export', 'Labs \u2192 Lab report', ()=>{ if(LAB.on && LAB.kind) labReportOpen(); else { labMenu(); say('Open a lab, then press Lab report at the bottom of its card.', 'bench'); } }],
-    ['Run a titration', 'Add base to acid a drop at a time, with a live pH curve and an indicator.', 'titration lab experiment ph curve indicator acid base neutralise end point equivalence burette', 'Top bar \u2192 Labs', ()=>labStart('titr')],
+    ['Run a titration', 'Add alkali to acid a drop at a time until it turns pink, then measure an unknown acid.', 'titration lab experiment ph curve indicator acid base neutralise end point equivalence burette', 'Top bar \u2192 Labs', ()=>labStart('titr')],
     ['Test the gas laws', 'Squeeze or heat a gas, record the pressure and find Boyle\u2019s law.', 'gas law boyle charles pressure volume temperature lab experiment piston', 'Top bar \u2192 Labs', ()=>labStart('gas')],
     ['Make a Build it! set for a class', 'Pick the molecules and share a link your students open.', 'teacher class custom set assignment link share game build', 'More \u2192 Games \u2192 Make your own set', ()=>gameStart()],
     ['Turn the sounds on or off', 'The game and the labs make a few short sounds.', 'sound mute audio volume quiet noise', '\u22ef menu \u2192 Sounds', ()=>{ SFX.on = !SFX.on; try{ localStorage.setItem('bondingbench.sound', SFX.on ? '1' : '0'); l3Build(); }catch(e){} say(SFX.on ? 'Sounds on.' : 'Sounds off.', 'bench'); }],
@@ -32330,8 +32339,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 267;
+const VERSION = 268;
 const CHANGELOG = [
+  [268, 'Titration is rebuilt in the box. A dropper adds one hydroxide at a time, each finds an H3O+ and flashes into water, and the drop with nothing left to meet turns the whole box pink. Then measure an unknown acid by counting drops.'],
   [267, 'Chromatography is back, in the box. Real dye molecules sit on a sheet of paper and water climbs through them. Each one keeps catching on the paper and letting go, so a brown food colouring splits into yellow, blue and red. Take the paper out, read each Rf, then use it to tell two red dyes apart. Distillation also counts the beaker more fairly when the heat goes off.'],
   [266, 'Distillation is back, and there is a still in the box. Four ethanol and twelve water molecules boil in a round flask. They climb the neck one at a time, cool in the condenser and drip into the beaker. Watch the thermometer and take the beaker away before the water comes over, then pack the neck with glass beads and see if you can get purer ethanol.'],
   [265, 'The mystery substance lab is back, in the box. A salt with no label is dissolved in the water and its ions are grey, marked with a question mark. Add sodium hydroxide, silver nitrate, barium chloride or acid from a dropper, or hold a sample in the flame, and watch what the grey ions do: the solids, their colours and the bubbles are read from the box. Then name the two ions. A wrong answer tells you which of your tests to look at again. Teachers can set it as a task once more.'],
