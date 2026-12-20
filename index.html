@@ -2618,6 +2618,36 @@ body.hello .hud{display:none!important}body.hello .panel,body.hello .l3-bar,body
   #tcCard.mini{max-height:62px;overflow:hidden}
   #tcCard.min{left:auto;right:12px;top:104px;bottom:auto;border-radius:14px;padding:0}
 }
+/* goal steps: teacher editor rows and the student's goal card */
+.tc-grow{display:flex;gap:8px;align-items:center;margin:0 0 8px}
+.tc-grow.gl{flex-wrap:wrap;padding:0 0 10px;border-bottom:1px solid var(--line)}
+.tc-grow select{flex:1 1 100%;min-height:40px}
+.tc-grow input[type=text]{flex:1 1 auto;min-width:0;min-height:40px}
+.tc-grow input[type=number]{flex:0 0 72px;min-height:40px}
+.tc-grow .tc-u{font-size:13px;color:var(--muted)}
+.tc-grow2{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.tc-req .tc-sub{margin-top:12px}
+.tc-chks{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0 0 10px}
+.ex-goal{list-style:none;margin:8px 0 12px;padding:0;display:grid;gap:6px}
+.ex-goal li{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;background:#fff}
+.ex-goal li i{flex:0 0 22px;height:22px;border-radius:50%;border:2px solid #1A1C20;display:grid;place-items:center;font-style:normal;font-size:13px;font-weight:700}
+.ex-goal li span{flex:1;min-width:0}
+.ex-goal li em{font-style:normal;font-size:12.5px;color:var(--muted);white-space:nowrap}
+.ex-goal li.ok{border-color:#0072CE;background:#EEF3F8}
+.ex-goal li.ok i{background:#0072CE;border-color:#0072CE;color:#fff}
+.ex-kit{display:grid;gap:8px;margin:0 0 12px}
+.ex-kitrow{display:flex;align-items:center;gap:8px}
+.ex-kitrow span{flex:1;min-width:0;display:flex;flex-direction:column}
+.ex-kitrow small{font-size:12px;color:var(--muted)}
+.ex-kitrow .gm-btn{min-width:52px;min-height:40px}
+.ex-heat{display:flex;align-items:center;gap:10px;margin:0 0 12px}
+.ex-heat .ex-sub{flex:1}
+.ex-heat b{min-width:64px;text-align:center}
+.ex-heat .gm-btn{min-width:44px;min-height:40px;font-size:18px}
+.ex-ctl{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.ex-ctl .gm-btn.on{background:#1A1C20;color:#fff;border-color:#1A1C20}
+.ex-gdone{margin:4px 0 10px;padding:10px 12px;border-radius:10px;background:#FFD100;color:#1A1C20}
+
 </style>
 
 <div class="app">
@@ -14637,7 +14667,7 @@ const TEACH = {exps:[], cur:-1};
 const escH = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 function expReqNew(k){
   return ({build:{k, g:'water', n:1, h:1}, made:{k, g:'water', n:1}, gone:{k, g:'hydrogen chloride'}, temp:{k, c:'above', K:400, K2:500, hold:0},
-    select:{k, g:'O'}, show:{k, s:'dip'}, time:{k, sec:20}, mc:{k, q:'', o:['', '', ''], r:0, must:0}, text:{k, q:'', min:5}, pred:{k, q:'What do you think will happen?', o:['', '', ''], r:0}, safe:{k, g:'hydrochloric acid'}, lab:{k, g:'rate', s:'temps'}, myst:{k}, num:{k, q:'', a:0, tol:1, u:'', must:0}})[k] || {k:'time', sec:20};
+    select:{k, g:'O'}, show:{k, s:'dip'}, time:{k, sec:20}, mc:{k, q:'', o:['', '', ''], r:0, must:0}, text:{k, q:'', min:5}, pred:{k, q:'What do you think will happen?', o:['', '', ''], r:0}, safe:{k, g:'hydrochloric acid'}, lab:{k, g:'rate', s:'temps'}, myst:{k}, num:{k, q:'', a:0, tol:1, u:'', must:0}, goal:{k, ch:[{t:'make', g:'water', n:4}], kit:[['hydrochloric acid', 6], ['sodium hydroxide', 6]], eq:[], heat:1, stir:1}})[k] || {k:'time', sec:20};
 }
 const expAlNew = () => ({m:'auto', e:'', b:0, t:0, l:0, g:0, o:0});
 function expNewStep(){ return {text:'', setup:'keep', mix:[['water', 20]], scene:'neutral', snap:null, T:'', shows:[], reqs:[], ord:0, al:expAlNew(), hn:'', ex:'', rs:1}; }
@@ -14678,6 +14708,7 @@ function expExample(){
 const EXP_STEP_KINDS = [['blank','A blank step'],['read','Read and answer a question'],['build','Build a molecule from atoms'],['react','Watch a reaction and answer'],['heat','Heat or cool it and explain'],['measure','Look closely and give a number']];
 function expStepOfKind(k){
   const S = o => Object.assign(expNewStep(), o);
+  if(k === 'goal') return S({text:'Reach the goal using only what is in your kit. If it goes wrong, press Start again and try something different.', setup:'clear', reqs:[expReqNew('goal')], rs:1});
   if(k === 'read') return S({text:'Look at the bench and answer.', reqs:[expReqNew('mc')]});
   if(k === 'build') return S({text:'Build this molecule from atoms. You only have the elements it needs.', setup:'clear', reqs:[{k:'build', g:'water', n:1, h:1}], shows:['shape']});
   if(k === 'react') return S({text:'Watch the reaction. What forms?', setup:'scene', scene:'neutral', reqs:[{k:'time', sec:15}, expReqNew('mc')], ord:1});
@@ -14778,6 +14809,18 @@ function teachRender(){
     else if(q.k === 'num') b = fl('Question', inp('q', 'text', ' placeholder="e.g. What is the H\u2013O\u2013H angle?"'))+
       chk('v', 'Different numbers for each student')+'<div class="tc-3">'+fl('Answer', inp('a', 'number', ' step="any"'))+fl('Accept \u00b1', inp('tol', 'number', ' step="any" min="0"'))+fl('Unit (optional)', inp('u', 'text', ' placeholder="e.g. \u00b0, K, pm" maxlength="12"'))+'</div>'+
       chk('must', 'They must get it right to go on (they can try again)');
+    else if(q.k === 'goal'){
+      const g = (ci, f) => ' data-egl="'+i+':'+j+':'+ci+':'+f+'"', kk = (ki, c) => ' data-egk="'+i+':'+j+':'+ki+':'+c+'"';
+      b = '<span class="tc-sub">The goal: all of these at the same time</span>'+(q.ch||[]).map((c, ci)=>'<div class="tc-grow gl"><select'+g(ci, 't')+'>'+opt(GOAL_T, c.t)+'</select>'+
+          (c.t === 'temp' ? '<input type="number"'+g(ci, 'K')+' value="'+(+c.K || 373)+'" min="50" max="1500" aria-label="Kelvin"><span class="tc-u">K</span>' :
+            (c.t === 'gone' ? '' : '<input type="number"'+g(ci, 'n')+' value="'+(c.n||1)+'" min="1" max="300" aria-label="How many">')+'<input type="text" list="mxNames2"'+g(ci, 'g')+' value="'+escH(c.g||'')+'" placeholder="e.g. copper" aria-label="Substance">')+
+          '<button type="button" class="tc-x" data-tc="glrm:'+i+':'+j+':'+ci+'" aria-label="Remove">\u2715</button></div>').join('')+
+        ((q.ch||[]).length < 6 ? '<button type="button" class="mx-addrow" data-tc="gladd:'+i+':'+j+'">+ Another part of the goal</button>' : '')+
+        '<span class="tc-sub">Their kit: what they may add, and how much</span>'+(q.kit||[]).map((r, ki)=>'<div class="tc-grow"><input type="text" list="mxNames2"'+kk(ki, 0)+' value="'+escH(r[0]||'')+'" placeholder="e.g. zinc" aria-label="Substance"><input type="number"'+kk(ki, 1)+' value="'+(r[1]||1)+'" min="1" max="80" aria-label="How many"><button type="button" class="tc-x" data-tc="gkrm:'+i+':'+j+':'+ki+'" aria-label="Remove">\u2715</button></div>').join('')+
+        '<div class="tc-grow2">'+((q.kit||[]).length < 10 ? '<button type="button" class="mx-addrow" data-tc="gkadd:'+i+':'+j+'">+ Another substance</button>' : '')+'<button type="button" class="mx-addrow" data-tc="gkfill:'+i+':'+j+'" title="Put what is on the bench now into the kit">Fill the kit from the bench</button></div>'+
+        '<span class="tc-sub">They may also use</span><div class="tc-chks">'+GOAL_EQ.map(([k, t])=>'<label class="tc-chk"><input type="checkbox" data-egq="'+i+':'+j+':'+k+'"'+((q.eq||[]).includes(k) ? ' checked' : '')+'>'+t+'</label>').join('')+chk('heat', 'Heat and cool')+chk('stir', 'Stirring')+'</div>'+
+        '<p class="tc-hint">The step finishes by itself when the bench sees the goal. They can start again as often as they like, and you see the route each student took.</p>';
+    }
     else if(q.k === 'text') b = '<div class="tc-3">'+fl('Question', inp('q', 'text', ' placeholder="Ask them to explain"'))+fl('At least, words', inp('min', 'number', ' min="1" max="300"'))+'<span></span></div>';
     return '<div class="tc-req"><div class="tc-req-h"><b>'+(j+1)+'. '+(EXP_REQS.find(r=>r[0] === q.k)||['',''])[1]+'</b><button type="button" class="tc-x" data-tc="rqrm:'+i+':'+j+'" aria-label="Remove">✕</button></div>'+b+'</div>';
   };
@@ -14824,6 +14867,9 @@ function teachInput(ev){
   if(t.dataset.rqnew != null){ if(ev.type !== 'change' || !t.value) return; x.steps[+t.dataset.rqnew].reqs.push(expReqNew(t.value)); teachSave(); teachRender(); return; }
   if(t.dataset.es){ const [i, f] = t.dataset.es.split(':'), st = x.steps[+i]; st[f] = f === 'ord' || f === 'rs' ? (t.checked ? 1 : 0) : t.type === 'checkbox' ? t.checked : t.value; teachSave(); if(ev.type === 'change' && (f === 'setup')) teachRender(); return; }
   if(t.dataset.erq){ const [i, j, f] = t.dataset.erq.split(':'), q = x.steps[+i].reqs[+j]; q[f] = val(f); teachSave(); if(f === 'v'){ q.v = t.checked ? 1 : 0; if(q.v && !String(q.f||'').trim()){ const S = V_SETS[0]; if(!String(q.q||'').match(V_RE)) q.q = String(q.q||'').trim() ? q.q : S[1]; if(q.q === S[1]){ q.f = S[2]; q.u = S[3]; } q.tol = 2; } teachSave(); teachRender(); return; } if(ev.type === 'change' && (f === 'c' || f === 'g' || f === 'h' || q.v && (f === 'q' || f === 'f' || f === 'u'))) teachRender(); return; }
+  if(t.dataset.egl){ const [i, j, ci, f] = t.dataset.egl.split(':'), c = x.steps[+i].reqs[+j].ch[+ci]; c[f] = f === 'g' || f === 't' ? t.value : +t.value; teachSave(); if(f === 't') teachRender(); return; }
+  if(t.dataset.egk){ const [i, j, ki, c] = t.dataset.egk.split(':').map(Number); x.steps[i].reqs[j].kit[ki][c] = c ? +t.value : t.value; teachSave(); return; }
+  if(t.dataset.egq){ const [i, j, k] = t.dataset.egq.split(':'), q = x.steps[+i].reqs[+j]; q.eq = (q.eq||[]).filter(e=>e !== k); if(t.checked) q.eq.push(k); teachSave(); return; }
   if(t.dataset.erqo){ const [i, j, oi] = t.dataset.erqo.split(':').map(Number); x.steps[i].reqs[j].o[oi] = t.value; teachSave(); return; }
   if(t.dataset.erqr){ const [i, j, oi] = t.dataset.erqr.split(':').map(Number); x.steps[i].reqs[j].r = oi; teachSave(); return; }
   if(t.dataset.eal){ const [i, f] = t.dataset.eal.split(':'), a = x.steps[+i].al; a[f] = f === 'm' || f === 'e' ? t.value : (t.checked ? 1 : 0); teachSave(); if(ev.type === 'change') teachRender(); return; }
@@ -14843,6 +14889,7 @@ function expReqForLink(q){
   else if(q.k === 'time') o.sec = Math.max(1, +q.sec||10);
   else if(q.k === 'mc' || q.k === 'pred'){ const keep = q.o.map((t2, j)=>[t2, j]).filter(p=>String(p[0]).trim()); o.q = q.q; o.o = keep.map(p=>p[0]); o.r = Math.max(0, keep.findIndex(p=>p[1] === q.r)); if(q.must) o.must = 1; }
   else if(q.k === 'text'){ o.q = q.q; o.min = Math.max(1, q.min|0); }
+  else if(q.k === 'goal'){ o.ch = (q.ch||[]).filter(c=>c.t === 'temp' || String(c.g||'').trim()).map(c=>c.t === 'temp' ? {t:'temp', K:+c.K || 373} : {t:c.t, g:String(c.g).trim(), n:Math.max(1, c.n|0)}); o.kit = (q.kit||[]).filter(r=>String(r[0]||'').trim() && +r[1] > 0).map(r=>[String(r[0]).trim(), Math.min(80, r[1]|0)]); o.eq = (q.eq||[]).slice(); if(q.heat) o.heat = 1; if(q.stir) o.stir = 1; }
   else if(q.k === 'num'){ o.q = q.q; o.a = +q.a; o.tol = Math.abs(+q.tol || 0); if(String(q.u||'').trim()) o.u = String(q.u).trim(); if(q.must) o.must = 1; if(q.v){ o.v = 1; o.f = String(q.f||''); o.a = 0; } }
   return o;
 }
@@ -14866,6 +14913,7 @@ function expProblems(x){
   if(!x.steps.length) bad.push('it has no steps');
   x.steps.forEach((st, i)=>{ const n = 'Step '+(i+1);
     st.reqs.forEach((q, j)=>{ const m = n+', requirement '+(j+1);
+      if(q.k === 'goal'){ if(!(q.ch||[]).some(c=>c.t === 'temp' || String(c.g||'').trim())) bad.push(m+': the goal has nothing to reach'); if(!(q.kit||[]).some(r=>String(r[0]||'').trim() && +r[1] > 0)) bad.push(m+': the kit is empty'); (q.kit||[]).concat((q.ch||[]).filter(c=>c.t !== 'temp').map(c=>[c.g, 1])).forEach(r=>{ if(String(r[0]||'').trim() && !goalSig(r[0])) bad.push(m+': \u201c'+r[0]+'\u201d is not a substance the bench knows'); }); }
       if((q.k === 'build' || q.k === 'made' || q.k === 'gone') && !expKey(q.g)) bad.push(m+': the molecule “'+q.g+'” is not one the bench knows');
       if(q.k === 'select' && !expSym(q.g) && !expKey(q.g)) bad.push(m+': “'+q.g+'” is not a molecule or element the bench knows');
       if(q.k === 'safe' && !hazList(q.g).length) bad.push(m+': name at least one substance');
@@ -14910,6 +14958,11 @@ async function teachClick(ev){
   else if(k === 'vset'){ const [,, rj, si] = b.dataset.tc.split(':'), q = X().steps[+a].reqs[+rj], S = V_SETS[+si]; if(q && S){ q.q = S[1]; q.f = S[2]; q.u = S[3]; q.tol = S[4]; q.v = 1; teachSave(); teachRender(); } }
   else if(k === 'rqrm'){ X().steps[+a].reqs.splice(+c, 1); teachSave(); teachRender(); }
   else if(k === 'rqoadd'){ X().steps[+a].reqs[+c].o.push(''); teachSave(); teachRender(); }
+  else if(k === 'gladd' || k === 'gkadd' || k === 'glrm' || k === 'gkrm' || k === 'gkfill'){ const q = X().steps[+a].reqs[+c], d = +b.dataset.tc.split(':')[3];
+    if(k === 'gladd') q.ch.push({t:'make', g:'', n:1}); else if(k === 'gkadd') q.kit.push(['', 4]); else if(k === 'glrm') q.ch.splice(d, 1); else if(k === 'gkrm') q.kit.splice(d, 1);
+    else { const m = new Map(); try{ mixUnits().forEach(u=>{ const L = mixName(u), n = L.n || L.f; if(n && goalSig(n)) m.set(n, (m.get(n)||0) + 1); }); }catch(e){}
+      if(!m.size){ say('Put something on the bench first: then this copies it into the kit.', 'note'); return; } q.kit = [...m].slice(0, 10).map(([n2, v])=>[n2, Math.min(80, v)]); }
+    teachSave(); teachRender(); }
   else if(k === 'snap'){ if(!L3.on || !L3.atoms.length){ msg('The bench is empty. Set it up beside this (add molecules, Mix and react, equipment), then press this again.'); return; } tcSnapInto(X().steps[+a]); teachSave(); teachRender(); msg('Saved the bench for step '+(+a+1)+': '+tcSnapSay(X().steps[+a].snap)+'.'); }
   else if(k === 'empty'){ const st = X().steps[+a]; st.setup = 'clear'; teachSave(); teachRender(); }
   else if(k === 'unsnap'){ const st = X().steps[+a]; st.snap = null; st.setup = 'keep'; teachSave(); teachRender(); }
@@ -14957,6 +15010,7 @@ function expAllowOf(st){
     if(q.k === 'build'){ if(els !== 'all'){ try{ const t = l3Template(q.g); if(t) t.syms.forEach(s=>els.add(s)); }catch(e){} } if(!q.h) build = true; tools = true; }
     else if(q.k === 'temp') temp = true;
     else if(q.k === 'show') labels = true;
+    else if(q.k === 'goal'){ if(q.heat) temp = true; if((q.eq||[]).length) gear = true; }
   });
   if(els === 'all' || els.size) tools = true;
   const tl = new Set(EXP_BASE_TOOLS); if(tools) EXP_BUILD_TOOLS.forEach(k=>tl.add(k)); if(temp){ tl.add('spark'); tl.add('cool'); }
@@ -15024,7 +15078,7 @@ function expClean(x){
     const s = {x:str(st.x), su:str(st.su), sh:arr(st.sh).map(str)};
     if(st.T != null) s.T = num(st.T); if(st.sc != null) s.sc = str(st.sc); if(st.m) s.m = arr(st.m).map(r=>[str(r[0]), num(r[1])]); if(st.sn) s.sn = st.sn;
     if(st.k != null) s.k = str(st.k); ['g','q','c'].forEach(f=>{ if(st[f] != null) s[f] = str(st[f]); }); ['K','r','h'].forEach(f=>{ if(st[f] != null) s[f] = num(st[f]); }); if(st.o) s.o = arr(st.o).map(str);
-    if(st.rq) s.rq = arr(st.rq).slice(0, 24).map(q=>{ const r = {k:str(q.k)}; ['g','q','c','s','u','f'].forEach(f=>{ if(q[f] != null) r[f] = str(q[f]); }); EXP_NUM.forEach(f=>{ if(q[f] != null) r[f] = num(q[f]); }); if(q.o) r.o = arr(q.o).map(str); return r; });
+    if(st.rq) s.rq = arr(st.rq).slice(0, 24).map(q=>{ const r = {k:str(q.k)}; ['g','q','c','s','u','f'].forEach(f=>{ if(q[f] != null) r[f] = str(q[f]); }); EXP_NUM.forEach(f=>{ if(q[f] != null) r[f] = num(q[f]); }); if(q.o) r.o = arr(q.o).map(str); if(q.k === 'goal'){ r.ch = arr(q.ch).slice(0, 8).map(c=>({t:/^(make|keep|out|gone|temp)$/.test(c && c.t) ? c.t : 'make', g:str(c && c.g).slice(0, 80), n:Math.max(1, Math.min(300, num(c && c.n)|0)), K:num(c && c.K)})); r.kit = arr(q.kit).slice(0, 10).map(k=>[str(k && k[0]).slice(0, 80), Math.max(0, Math.min(80, num(k && k[1])|0))]); r.eq = arr(q.eq).map(str).filter(k=>GOAL_EQ.some(x=>x[0] === k)); if(q.heat) r.heat = 1; if(q.stir) r.stir = 1; } return r; });
     if(st.al) s.al = {m:str(st.al.m), e:str(st.al.e), b:num(st.al.b), t:num(st.al.t), l:num(st.al.l), g:num(st.al.g), o:num(st.al.o)};
     if(st.od) s.od = 1; if(st.eq) s.eq = arr(st.eq).map(str).filter(k=>k === 'round' || EQ_KIT.some(x=>x[0] === k));
     if(st.hn) s.hn = str(st.hn).slice(0, 2000); if(st.ex) s.ex = str(st.ex).slice(0, 4000); if(st.rs) s.rs = 1;
@@ -15082,6 +15136,83 @@ function expProg(q, s, cnt){
   return '';
 }
 const expWords = t => String(t||'').trim().split(/\s+/).filter(Boolean).length;
+/* ---------- goal steps: a kit, a goal, and the bench decides when it is reached ---------- */
+/* in a goal step, everything comes out of the kit: no free water from the toolbar */
+const goalNow = () => { try{ return !!(EXP.on && EXP.x && EXP.i >= 0 && EXP.x.s[EXP.i] && expReqs(EXP.x.s[EXP.i]).some(q=>q.k === 'goal')); }catch(e){ return false; } };
+const GOAL_T = [['make', 'Make at least'], ['keep', 'Keep at least'], ['out', 'Get out of the box (hood or drain)'], ['gone', 'Use up all the'], ['temp', 'Reach a temperature of']];
+const GOAL_EQ = [['hood', 'Fume hood'], ['drain', 'Drain'], ['divider', 'Divider']];
+/* what a substance looks like on the bench, piece by piece: sodium chloride is one Na+ and one Cl-, copper sulfate one Cu2+ and one SO4 2- */
+const GOAL_SIG = new Map();
+function goalSig(name){
+  name = String(name||'').trim().toLowerCase(); if(!name) return null; if(GOAL_SIG.has(name)) return GOAL_SIG.get(name);
+  let out = null; try{ const T = mixTemplate(name); if(T){ if(T.atom) out = [[benchFormula({[T.name]:1})+'|0', 1]]; else { const t = l3Template(T.name); if(t && t.syms){ const n = t.syms.length, par = [...Array(n).keys()], f = i => par[i] === i ? i : (par[i] = f(par[i]));
+    (t.bl||[]).forEach(b=>{ const p = f(b.a), q = f(b.b); if(p !== q) par[p] = q; }); const G = new Map(); t.syms.forEach((sy, i)=>{ const r = f(i); if(!G.has(r)) G.set(r, []); G.get(r).push(i); });
+    const M = new Map(); G.forEach(ix=>{ const c = {}; ix.forEach(i=>{ c[t.syms[i]] = (c[t.syms[i]]||0) + 1; }); const k = benchFormula(c)+'|'+ix.reduce((z, i)=>z + ((t.chg||[])[i]||0), 0); M.set(k, (M.get(k)||0) + 1); }); out = [...M]; } } } }catch(e){ out = null; }
+  GOAL_SIG.set(name, out); return out;
+}
+const goalOf = (sig, cnt) => sig ? Math.min(...sig.map(([k, m])=>Math.floor((cnt[k]||0)/m))) : 0;
+function goalCounts(){ const sg = L3.atoms.length+'|'+L3.bv+'|'+L3.bonds.length+'|'+Math.floor((L3.simT||0)*2); if(EXP._gc && EXP._gc.sg === sg) return EXP._gc.c; const c = {}; mixUnits().forEach(u=>{ const k = mixKey(u); c[k] = (c[k]||0) + 1; }); EXP._gc = {sg, c}; return c; }
+const goalSay = c => c.t === 'temp' ? 'reach '+c.K+' K' : (c.t === 'make' ? 'make' : c.t === 'keep' ? 'keep' : c.t === 'out' ? 'get out' : 'use up all the')+(c.t === 'gone' ? ' ' : ' '+(c.n||1)+' ')+c.g;
+const goalTime = ms => { const t = Math.round(ms/1000); return t < 60 ? t+' s' : Math.floor(t/60)+' min '+(t % 60)+' s'; };
+/* how far along one part of the goal is: [done, words] */
+function goalPart(c, s){
+  if(c.t === 'temp'){ const T = Math.round(L3.Tkin || kelvin()); return [T >= c.K, 'now '+T+' K']; }
+  const sig = goalSig(c.g); if(!sig) return [false, ''];
+  if(c.t === 'out'){ const n = goalOf(sig, EQ.outK || {}); return [n >= c.n, Math.min(n, c.n)+' of '+c.n+' out']; }
+  const n = goalOf(sig, goalCounts());
+  if(c.t === 'gone'){ const left = Math.max(...sig.map(([k])=>goalCounts()[k]||0)), had = s.had || (s.had = {}); if(left) had[c.g] = 1; return had[c.g] ? [left === 0 && (L3.simT||0) - (s.ts||0) > 2.5, left ? left+' still here' : 'none left'] : [false, 'none yet']; }
+  return [n >= c.n, Math.min(n, c.n)+' of '+c.n];
+}
+function goalInit(st, s, q){
+  s.kit = (q.kit||[]).map(x=>x[1]); s.route = []; s.tries = 1; s.t0 = Date.now(); s.ts = L3.simT||0; EQ.outK = {};
+  if(st.su === 'clear'){ const b = l3SnugBox((q.kit||[]).map(([n, k])=>{ const T = mixTemplate(n); return T ? [T.name, k] : null; }).filter(Boolean), 110); if(b > L3.box){ L3.box = L3.boxTo = b; try{ l3FitView(true); }catch(e){} } }   /* room for the whole kit from the start: the box never changes in the step */
+  (q.eq||[]).forEach(k=>{ if(!eqOf(k)) eqAdd(k, {on:false}); else eqOf(k).on = false; }); if(q.stir) try{ l3MixToggle(false); }catch(e){}
+  s.seen = {K:kelvin(), at:0, eq:Object.fromEntries((q.eq||[]).map(k=>[k, false])), st:!!L3.mix}; try{ renderLeft3D(); }catch(e){}
+}
+/* each tick: note what the student did (their route) and check the goal */
+function goalTick(q, s, j){
+  if(!s.kit) return false; const R = s.route || (s.route = []), log = t => { R.push(t); if(R.length > 60) R.splice(1, 1); };
+  const sn = s.seen || (s.seen = {K:kelvin(), at:0, eq:{}, st:!!L3.mix}), now = Date.now();
+  if(Math.abs(kelvin() - sn.K) >= 10){ if(!sn.at) sn.at = now; else if(now - sn.at > 1200){ log((kelvin() > sn.K ? 'heated to ' : 'cooled to ')+kelvin()+' K'); sn.K = kelvin(); sn.at = 0; } } else sn.at = 0;
+  (q.eq||[]).forEach(k=>{ const g = eqOf(k), on = !!(g && g.on); if(sn.eq[k] == null) sn.eq[k] = on; else if(sn.eq[k] !== on){ sn.eq[k] = on; log((GOAL_EQ.find(x=>x[0] === k)||[0, k])[1].toLowerCase()+(k === 'drain' ? (on ? ' opened' : ' closed') : on ? ' on' : ' off')); } });
+  if(!!L3.mix !== sn.st){ sn.st = !!L3.mix; log(L3.mix ? 'stirring' : 'stopped stirring'); }
+  let all = true; (q.ch||[]).forEach((c, ci)=>{ const [ok, w] = goalPart(c, s); if(!ok) all = false; const e = el('exG'+j+'_'+ci); if(e){ e.classList.toggle('ok', ok); const p = e.querySelector('em'); if(p && p.textContent !== w) p.textContent = w; const i = e.querySelector('i'); if(i) i.textContent = ok ? '\u2713' : ''; } });
+  const k = el('exGK'+j); if(k){ const t = Math.round(kelvin())+' K'; if(k.textContent !== t) k.textContent = t; }
+  if(all && (q.ch||[]).length){ s.t1 = now; log('goal reached'); try{ for(const a of L3.atoms) if(Math.random() < 0.25) L3.flashes.push({x:a.x, y:a.y, z:a.z, t:0, hot:true}); }catch(e){} return true; }
+  return false;
+}
+function goalHTML(q, s, j, wait){
+  if(!s.kit) return '';
+  const done = s.done, list = '<ul class="ex-goal">'+(q.ch||[]).map((c, ci)=>{ const [ok, w] = goalPart(c, s); return '<li id="exG'+j+'_'+ci+'" class="'+(ok || done ? 'ok' : '')+'"><i>'+(ok || done ? '\u2713' : '')+'</i><span>'+escH(capFirst(goalSay(c)))+'</span><em>'+escH(done ? '' : w)+'</em></li>'; }).join('')+'</ul>';
+  if(done) return list+'<p class="ex-gdone"><b>Goal reached'+(s.tries > 1 ? ' on try '+s.tries : '')+'!</b>'+(s.t1 && s.t0 ? ' It took '+goalTime(s.t1 - s.t0)+'.' : '')+'</p>';
+  const dis = wait ? ' disabled' : '';
+  const kit = '<div class="ex-kit"><span class="ex-sub">Your kit</span>'+(q.kit||[]).map(([n], ki)=>{ const left = s.kit[ki]||0; return '<div class="ex-kitrow"><span><b>'+escH(n)+'</b><small>'+left+' left</small></span><button type="button" class="gm-btn" data-exkit="'+j+':'+ki+':1"'+(left < 1 || wait ? ' disabled' : '')+'>+1</button>'+(left > 1 ? '<button type="button" class="gm-btn" data-exkit="'+j+':'+ki+':5"'+(wait ? ' disabled' : '')+'>+'+Math.min(5, left)+'</button>' : '')+'</div>'; }).join('')+'</div>';
+  const ctl = (q.eq||[]).map(k=>{ const g = eqOf(k), on = !!(g && g.on), nm = (GOAL_EQ.find(x=>x[0] === k)||[0, k])[1]; return '<button type="button" class="gm-btn'+(on ? ' on' : '')+'" data-exeq="'+k+'"'+dis+'>'+escH(nm)+(k === 'drain' ? (on ? ': open' : ': closed') : on ? ': on' : ': off')+'</button>'; }).join('')+
+    (q.stir ? '<button type="button" class="gm-btn'+(L3.mix ? ' on' : '')+'" data-exstir="1"'+dis+'>'+(L3.mix ? 'Stirring' : 'Stir')+'</button>' : '');
+  const heat = q.heat ? '<div class="ex-heat"><span class="ex-sub">Temperature</span><button type="button" class="gm-btn" data-exk="-25"'+dis+' aria-label="Cool by 25 K">\u2212</button><b id="exGK'+j+'">'+Math.round(kelvin())+' K</b><button type="button" class="gm-btn" data-exk="25"'+dis+' aria-label="Heat by 25 K">+</button></div>' : '';
+  return list+kit+heat+(ctl ? '<div class="ex-ctl">'+ctl+'</div>' : '')+'<div class="ex-ctl"><button type="button" class="gm-btn" data-ex="redo"'+dis+'>\u21ba Start again</button></div>';
+}
+/* a few at a time out of the kit, into the box */
+function goalAdd(j, ki, k){
+  const st = EXP.x.s[EXP.i], q = expReqs(st)[j], s = EXP.res[EXP.i].rq[j]; if(!q || !s || s.done || !s.kit) return;
+  const name = q.kit[ki][0], T = mixTemplate(name); k = Math.min(k, s.kit[ki]||0); if(!T || k < 1) return;
+  const had = new Set(L3.atoms.map(a=>a.id)); let n = 0; L3.quiet = (L3.quiet||0) + 1;
+  try{ for(let i=0;i<k;i++){ const m = T.atom ? l3Add(T.name) : l3BuildAny(T.name); if(m){ n++; (Array.isArray(m) ? m : [m]).forEach(a=>{ if(a) a.cool = 1; }); } } }finally{ L3.quiet--; }
+  if(!n) return; try{ mixDissolve(new Set(L3.atoms.filter(a=>!had.has(a.id)).map(a=>a.id))); }catch(e){}
+  s.kit[ki] -= n; const R = s.route || (s.route = []), last = R[R.length - 1], m0 = last && last.match(/^added (\d+) (.+)$/);
+  if(m0 && m0[2] === name) R[R.length - 1] = 'added '+(+m0[1] + n)+' '+name; else R.push('added '+n+' '+name);
+  L3.dirty = true; try{ renderLeft3D(); }catch(e){} expRender();
+}
+function goalClick(ev){
+  if(!EXP.on || EXP.i < 0) return; const b = ev.target.closest('[data-exkit],[data-exeq],[data-exstir],[data-exk]'); if(!b || b.disabled) return;
+  if(b.dataset.exkit){ const [j, ki, k] = b.dataset.exkit.split(':').map(Number); goalAdd(j, ki, k); return; }
+  if(b.dataset.exeq){ const g = eqOf(b.dataset.exeq); if(g){ g.on = !g.on; L3.dirty = true; try{ eqPanel(); }catch(e){} } }
+  else if(b.dataset.exstir) try{ l3MixToggle(!L3.mix, 'gentle'); }catch(e){}
+  else if(b.dataset.exk) showK(clamp(Math.round(kelvin()/5)*5 + +b.dataset.exk, 100, 1500));
+  expRender();
+}
+expGo = (f => function(i){ const r = f.apply(this, arguments); try{ const st = EXP.x && EXP.x.s[EXP.i], R = EXP.res[EXP.i]; if(st && R){ let g = false; expReqs(st).forEach((q, j)=>{ if(q.k === 'goal' && R.rq[j] && !R.rq[j].kit){ goalInit(st, R.rq[j], q); g = true; } }); if(g){ if(st.rs) R.start = l3Pack(); expRender(); } } }catch(e){ console.error(e); } return r; })(expGo);
+expInit = (f => function(){ const r = f.apply(this, arguments); const c = el('expCard'); if(c) c.addEventListener('click', goalClick); return r; })(expInit);
 function expStepCheck(){
   const st = EXP.x.s[EXP.i], r = EXP.res[EXP.i]; if(!st || !r) return;
   const was = r.done; r.done = r.rq.every(s=>s.done);
@@ -15113,9 +15244,10 @@ function expTick(){
     else if(q.k === 'select'){ const a = L3.sel; if(a){ const sy = expSym(q.g); if(sy) ok = EL[a.e].sym === sy; else { const m = l3Molecules().find(mm=>mm.includes(a)); try{ ok = !!m && gameKey3(m) === EXP.keys[j]; }catch(e){} } } }
     else if(q.k === 'show'){ const it = L3_SHOWS.find(x=>x[0] === q.s); ok = !!(it && it[3]()); }
     else if(q.k === 'time'){ if(!paused) s.hold += dt; ok = s.hold >= (q.sec||10); }
+    else if(q.k === 'goal') ok = goalTick(q, s, j);
     if(ok){ s.done = true; s.ok = true; changed = true;
       if(q.k === 'build'){ for(const m of l3Molecules()){ let k2; try{ k2 = gameKey3(m); }catch(e){ continue; } if(k2 === EXP.keys[j]) m.forEach(a=>L3.flashes.push({x:a.x, y:a.y, z:a.z, t:0, hot:true})); } } }
-    else { const p = el('exP'+j); if(p) p.textContent = expProg(q, s, c); }
+    else if(q.k !== 'goal'){ const p = el('exP'+j); if(p) p.textContent = expProg(q, s, c); }
   });
   if(changed){ expStepCheck(); expRender(); }
 }
@@ -15148,6 +15280,7 @@ function expReqHTML(q, s, j, wait){
     more = s.done ? '<p class="ex-numans '+(s.ok ? 'right' : 'wrong')+'">'+(s.ok ? '\u2713 ' : '\u2717 ')+escH(String(s.ans))+(q.u ? ' '+escH(q.u) : '')+(s.ok ? '' : ' \u00b7 the answer was '+q.a+(q.u ? ' '+escH(q.u) : ''))+'</p>' :
       '<div class="ex-num"><input type="number" step="any" id="exNum'+j+'" data-exnv="'+j+'"'+(wait ? ' disabled' : '')+' placeholder="Your answer"><button type="button" class="gm-btn" data-exn="'+j+'"'+(wait ? ' disabled' : '')+'>Check</button></div>'+
       (tried.length ? '<p class="gm-hint">'+escH(tried[tried.length-1])+(q.u ? ' '+escH(q.u) : '')+' is not it'+(q.must ? '. Look again and try another.' : '')+'</p>' : ''); }
+  else if(q.k === 'goal'){ lab = '<b>Your goal</b>'; more = goalHTML(q, s, j, wait); }
   else if(q.k === 'text'){ lab = escH(q.q); more = '<textarea class="ex-text" id="exText'+j+'" data-ext="'+j+'" rows="3" placeholder="Your answer'+(q.min > 1 ? ', at least '+q.min+' words' : '')+'"'+(wait ? ' disabled' : '')+'>'+escH(s.ans||'')+'</textarea>'; }
   return '<div class="ex-req'+(s.done ? ' ok' : '')+(wait ? ' wait' : '')+'"><i class="ex-ck">'+(s.done ? '✓' : j+1)+'</i><div class="ex-rq-b"><span class="ex-rq-t">'+lab+'</span> <span class="ex-prog" id="exP'+j+'">'+expProg(q, s, 0)+'</span>'+more+'</div></div>';
 }
@@ -15168,7 +15301,7 @@ function expRender(){
     const st = S[EXP.i], r = EXP.res[EXP.i] || {rq:[]}, rq = expReqs(st), left = r.rq.filter(s=>!s.done).length;
     const list = rq.length ? '<div class="ex-reqs"><span class="ex-sub">'+(r.done ? 'All done' : 'To go on'+(rq.length > 1 ? (st.od ? ', in order' : '')+' · '+(rq.length - left)+' of '+rq.length+' done' : ''))+'</span>'+rq.map((q, j)=>expReqHTML(q, r.rq[j], j, expWaits(st, r, q, j))).join('')+'</div>' : '';
     const canSkip = !r.done && (x.sk || EXP.preview);
-    const tools = (L3.atoms.length ? '<button type="button" class="gm-btn ex-tool" data-ex="beaker">'+(BKR.on ? 'Hide beaker' : 'Beaker view')+'</button>' : '')+(st.rs && r.start ? '<button type="button" class="gm-btn ex-tool" data-ex="redo" title="Put the bench back as this step started. Your answers are kept.">\u21ba Redo bench</button>' : '')+
+    const tools = (L3.atoms.length ? '<button type="button" class="gm-btn ex-tool" data-ex="beaker">'+(BKR.on ? 'Hide beaker' : 'Beaker view')+'</button>' : '')+(st.rs && r.start && !expReqs(st).some(q=>q.k === 'goal') ? '<button type="button" class="gm-btn ex-tool" data-ex="redo" title="Put the bench back as this step started. Your answers are kept.">\u21ba Redo bench</button>' : '')+
       (st.hn && !r.hint ? '<button type="button" class="gm-btn ex-tool" data-ex="hint">\ud83d\udca1 Hint</button>' : '');
     c.innerHTML = top+'<span class="gm-f">Step '+(EXP.i+1)+' of '+N+'</span><p class="ex-txt">'+escH(st.x).replace(/\n/g, '<br>')+'</p>'+
       (st.hn && r.hint ? '<p class="ex-hint"><b>Hint</b> '+escH(st.hn).replace(/\n/g, '<br>')+'</p>' : '')+list+
@@ -15199,8 +15332,8 @@ function expRedo(){
   try{ showFresh3D(r.start.T || 298); l3Push(); l3Unpack(r.start); if(r.start.T) showK(r.start.T); try{ l3MixToggle(!!r.mixOn); }catch(e){}
     L3_SHOWS.forEach(([k])=>{ if(k === 'hb' || k === 'ionq' || k === 'temp') return; l3ShowSet(k, (st.sh||[]).includes(k)); }); renderLeft3D(); l3Build(); l3FitView(true); }catch(e){ console.error(e); }
   EXP._in = false;
-  const bench = ['build', 'made', 'gone', 'temp', 'time', 'select', 'show'];
-  expReqs(st).forEach((q, j)=>{ const s = r.rq[j]; if(s && bench.includes(q.k)){ s.done = false; s.ok = null; s.hold = 0; } });
+  const bench = ['build', 'made', 'gone', 'temp', 'time', 'select', 'show', 'goal'];
+  expReqs(st).forEach((q, j)=>{ const s = r.rq[j]; if(s && bench.includes(q.k)){ s.done = false; s.ok = null; s.hold = 0; if(q.k === 'goal'){ s.kit = (q.kit||[]).map(x=>x[1]); s.tries = (s.tries||1) + 1; (s.route = s.route || []).push('started again'); s.seen = null; s.had = null; s.ts = L3.simT||0; EQ.outK = {}; } } });
   r.done = r.rq.length ? r.rq.every(x2=>x2.done) : true;
   r.redo = (r.redo||0) + 1; r.t0 = Date.now(); EXP.allow = expAllowOf(st); expLockApply();
   say('The bench is back as this step started.', 'note'); if(EXP.assign) expReport(); expRender();
@@ -17490,7 +17623,7 @@ const repMeta = (name, extra) => '<div class="rep-meta"><span><b>Name</b> <span 
 function expTaskText(q){
   return q.k === 'build' ? 'Build '+(q.n > 1 ? q.n+' \u00d7 ' : '')+q.g+(q.h ? ' from atoms' : '') : q.k === 'made' ? 'Make '+(q.n > 1 ? q.n+' ' : '')+q.g : q.k === 'gone' ? 'Use up the '+q.g :
     q.k === 'temp' ? 'Temperature '+(q.c === 'below' ? '\u2264 '+q.K : q.c === 'between' ? q.K+'\u2013'+q.K2 : '\u2265 '+q.K)+' K'+(q.hold ? ' for '+q.hold+' s' : '') : q.k === 'select' ? 'Find '+q.g :
-    q.k === 'show' ? 'Switch on '+EXP_SHOW_NAME(q.s) : q.k === 'time' ? 'Watch for '+q.sec+' s' : q.k === 'safe' ? 'Safety check: '+q.g : q.k === 'lab' ? 'Lab. '+labGoalText(q) : q.k === 'myst' ? 'Identify a mystery substance' : q.v === 1 ? vPlain(q.q) : String(q.q||'');
+    q.k === 'show' ? 'Switch on '+EXP_SHOW_NAME(q.s) : q.k === 'time' ? 'Watch for '+q.sec+' s' : q.k === 'safe' ? 'Safety check: '+q.g : q.k === 'lab' ? 'Lab. '+labGoalText(q) : q.k === 'myst' ? 'Identify a mystery substance' : q.k === 'goal' ? 'Goal: '+(q.ch||[]).map(goalSay).join('; ') : q.v === 1 ? vPlain(q.q) : String(q.q||'');
 }
 /* what was answered, and how it was marked: '' for a task the bench checks itself */
 function expAnsOf(q, s){
@@ -17501,6 +17634,7 @@ function expAnsOf(q, s){
   if(q.k === 'pred') return {a:s.ans != null ? q.o[s.ans] : '', m:s.ans == null ? '' : 'prediction, not marked', key:q.o[q.r]};
   if(q.k === 'lab') return {a:s.dat ? s.dat.r.length+' result'+(s.dat.r.length === 1 ? '' : 's') : '', m:s.done ? '\u2713 done' : 'not done', key:'Their own results'};
   if(q.k === 'myst') return {a:s.ok ? s.ans : s.tried ? 'sample '+s.tried.r+', not solved' : '', m:s.ok ? '\u2713'+tr : '', key:'Different for each student; marked by the app'};
+  if(q.k === 'goal') return {a:(s.route||[]).length ? s.route.join(', ') : '', m:s.done ? '\u2713 reached'+(s.tries > 1 ? ' (try '+s.tries+')' : '')+(s.t1 && s.t0 ? ' in '+goalTime(s.t1 - s.t0) : '') : 'not reached', key:'Any way that reaches the goal'};
   if(q.k === 'safe') return {a:s.done ? 'Chose the right precautions'+tr : '', m:s.done ? '\u2713' : '', key:hazNeeds(q.g).map(k=>HAZ_NEED[k]).join(', ')};
   return {a:'', m:s.done ? '\u2713 done' : 'not done', key:''};
 }
@@ -20318,7 +20452,14 @@ function expTemplates(){
   const S = o => Object.assign(expNewStep(), {ord:1}, o), mc = (q, o, r, must) => ({k:'mc', q, o, r:r||0, must:must ? 1 : 0}), tx = (q, min) => ({k:'text', q, min:min||10});
   const num = (q, a, tol, u, must) => ({k:'num', q, a, tol, u:u||'', must:must ? 1 : 0}), watch = sec => ({k:'time', sec}), pred = (q, o, r) => ({k:'pred', q, o, r}), lab = (g, s) => ({k:'lab', g, s});
   const cold = {k:'temp', c:'below', K:20, K2:40, hold:2};
+  const goal = (ch, kit, eq) => ({k:'goal', ch, kit, eq, heat:1, stir:1});
   return [
+    {title:'Three chemist challenges', lvl:'Ages 13\u201318', d:'No instructions: a goal, a kit, and the bench. Each student finds their own way, and you see the route they took.', how:'Reach a goal by experimenting, then explain what worked', intro:'Real chemists are given a goal, not a recipe. Here you get a kit and a goal. Try things. If it goes wrong, start again and change something.', skip:0, steps:[
+      S({text:'Make table salt you could hold in your hand. You have an acid and a base: first make the salt, then get rid of all the water.', setup:'clear', rs:1, reqs:[goal([{t:'keep', g:'sodium chloride', n:4}, {t:'gone', g:'water'}], [['hydrochloric acid', 6], ['sodium hydroxide', 6]], ['hood'])], ex:'Acid + base makes salt + water. The salt stays dissolved until the water boils away and the hood takes the steam.'}),
+      S({text:'How did you get the salt out of the water? Why did the salt stay behind?', setup:'keep', reqs:[tx('How did you get the salt out? Why did it stay?', 12)]}),
+      S({text:'Get the copper back out of a copper sulfate solution. Keep the copper, and get the water out of the box.', setup:'clear', rs:1, reqs:[goal([{t:'keep', g:'copper', n:3}, {t:'out', g:'water', n:10}], [['copper sulfate', 3], ['zinc', 4], ['water', 15]], ['drain'])], ex:'Zinc is more reactive than copper, so it gives its electrons to the copper ions. Copper metal forms, and zinc goes into the solution.'}),
+      S({text:'Make carbon dioxide from chalk and acid, and get the gas out of the box safely.', setup:'clear', rs:1, reqs:[goal([{t:'out', g:'carbon dioxide', n:3}], [['calcium carbonate', 3], ['hydrochloric acid', 8], ['water', 15]], ['hood'])], ex:'Acid + carbonate makes a salt, water and carbon dioxide. The fume hood draws gases up and out.'}),
+      S({text:'Which challenge took you the most tries? What did you change that finally worked?', setup:'keep', reqs:[tx('What did you change that made it work?', 12)]})]},
     {title:'Why does a fridge keep food fresh?', lvl:'Ages 14\u201318', d:'Measure how much a little warmth speeds a reaction up, then explain why the answer is so big.', how:'Predict, do a lab, then argue from your own results', intro:'Milk keeps for a week in the fridge and goes off in a day on a warm counter. The reactions are the same. So how much difference can a few degrees make?', skip:0, steps:[
       S({text:'You are going to react magnesium with acid at different temperatures and collect the gas. Before you start, commit to a guess.', setup:'scene', scene:'mgacid', reqs:[pred('Warming the acid from 20 \u00b0C to 40 \u00b0C makes the reaction\u2026', ['a tiny bit faster', 'more than twice as fast', 'exactly the same: it only starts sooner'], 1)], ex:'Now find out how close you were.'}),
       S({text:'Do the experiment. Change only the temperature, so any difference must come from that.', reqs:[lab('rate', 'temps')], hn:'Keep the reaction, the acid and the metal the same. Choose a temperature, press Start, wait for the gas to stop, then change the temperature and go again. Turn the speed up if it is slow.'}),
@@ -20368,7 +20509,7 @@ Object.assign(REAL, {'Flat or pyramid?':REAL['Molecular shapes (VSEPR)'], 'Where
   for(let i=CUR_MAP.length - 1;i>=0;i--) if(CUR_MAP[i][0] === 't' && !T.has(CUR_MAP[i][1])) CUR_MAP.splice(i, 1); add.forEach(([n, g])=>CUR_MAP.push(['t', n, g])); }
 
 /* ---------- teacher tools: your lessons first, examples to borrow from, the rest folded away ---------- */
-const TC_KINDS = [['ask', 'Ask a question', 'Choices, marked for you'], ['write', 'Explain in words', 'You read the answers'], ['watch', 'Predict, then watch', 'A reaction that waits for their guess'], ['lab', 'Do a lab', 'They bring back their own results'], ['build', 'Build a molecule', 'From atoms'], ['measure', 'Measure something', 'Read an angle or a value'], ['heat', 'Heat it or cool it', 'Then explain what changed'], ['calc', 'A calculation', 'Different numbers for everyone'], ['myst', 'A mystery substance', 'A different one for everyone'], ['blank', 'Start from nothing', 'An empty step']];
+const TC_KINDS = [['goal', 'A goal to reach', 'They work out how on the bench, with a kit you choose'], ['ask', 'Ask a question', 'Choices, marked for you'], ['write', 'Explain in words', 'You read the answers'], ['watch', 'Predict, then watch', 'A reaction that waits for their guess'], ['lab', 'Do a lab', 'They bring back their own results'], ['build', 'Build a molecule', 'From atoms'], ['measure', 'Measure something', 'Read an angle or a value'], ['heat', 'Heat it or cool it', 'Then explain what changed'], ['calc', 'A calculation', 'Different numbers for everyone'], ['myst', 'A mystery substance', 'A different one for everyone'], ['blank', 'Start from nothing', 'An empty step']];
 expStepOfKind = (f => function(k){
   const S = o => Object.assign(expNewStep(), {ord:1}, o);
   if(k === 'ask') return S({text:'', reqs:[Object.assign(expReqNew('mc'), {must:1})]});
@@ -32029,7 +32170,7 @@ function l3Build(){
     '<button type="button" class="l3-mix'+(L3.mix ? ' on' : '')+(L3.mix && l3StirS() > 1.4 ? ' vig' : L3.mix && l3StirS() < 0.7 ? ' lite' : '')+'" data-l3="mix" title="Stir the box so new partners meet. Click to go: lightly, stirring, vigorously, off. Adds no heat. (M)">'+(!L3.mix ? 'Stir' : L3.mixPow === 'custom' ? '<i class="l3-mix-spin">⟳</i> Stirring \u00d7'+(+l3StirS().toFixed(1)) : L3.mixPow === 'vigorous' ? '<i class="l3-mix-spin">⟳</i> Stirring vigorously' : L3.mixPow === 'light' ? '<i class="l3-mix-spin">⟳</i> Stirring lightly' : '<i class="l3-mix-spin">⟳</i> Stirring')+'</button>'+
     (SHELF.beaker ? '<button type="button" class="l3-bk'+(BKR.on ? ' on' : '')+'" data-bt="beaker" aria-pressed="'+BKR.on+'" title="See what this would look like in a real beaker">Beaker</button>' : '')+
     (!isPhone() ? '' : '<button type="button" class="l3-eq'+(EQ.open ? ' open' : '')+'" data-eq="panel" title="Fume hood, divider, drain, pipette, lamp, electrodes, round beaker">Equipment</button>')+
-    '<button type="button" class="l3-water" data-l3="water5" title="Add five water molecules">+ 5 waters</button>'+
+    (goalNow() ? '' : '<button type="button" class="l3-water" data-l3="water5" title="Add five water molecules">+ 5 waters</button>')+
     '<label class="l3-speed" title="How fast time runs on the 3D bench: 0.1x (slow motion) to 3x. Double-click for 1x.">Speed'+
       '<input type="range" id="l3Speed" min="-1" max="0.477" step="0.01" value="'+Math.log10(L3.speed||1).toFixed(2)+'">'+
       '<b id="l3SpeedVal">'+l3SpeedText()+'</b></label>';
@@ -32798,8 +32939,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 301;
+const VERSION = 302;
 const CHANGELOG = [
+  [302, 'Goal steps: give students a goal and a kit, and let them work out how on the bench. The step finishes when the bench sees the goal, Start again refills the kit, and teachers see each student route. New example lesson: Three chemist challenges.'],
   [301, 'Build lessons beside the bench. Editing a lesson now opens in a panel at the side (a sheet on phones), so you can set the bench up while you write. Each step has Use the bench as it is now, which saves everything: molecules, box, temperature, beaker, equipment, stirring, labels and the view. Try this step runs just that step as a student would see it, and Back to editing returns you to the same lesson with your bench as you left it. A saved bench no longer starts frozen near absolute zero.'],
   [300, 'You can boil a solution dry. With the fume hood on, water above 100 °C goes up it as steam, the ions left behind join into a solid salt, and that salt stays put when you open the drain. A solution that still has its water drains as before. In narrow cards the name of a substance keeps its room instead of being squeezed out by the powder and crystal button. A newly added drain no longer pours for a moment.'],
   [299, 'Draining looks like draining: the liquid sinks, circles into the hole and runs into the beaker underneath over a few seconds, instead of vanishing. The drain has been redrawn in brushed steel with a holed strainer, and the water in it swirls, splashes and bubbles. Every step of a lab can have its own stirring: choose it above Do next step, or in the step itself. The thermometer no longer jumps about when only a few atoms are left.'],
@@ -33333,7 +33475,7 @@ function eqTake(units, how){
   if(MIX.started && MIX.ustart && LAB.on && LAB.kind === 'mix'){ const now = mixUnitTally();
     units.forEach(u=>{ const k = mixKey(u), s = MIX.ustart.get(k), n = now.get(k), v = EQ.vent.get(k); if(s && s.c > 0 && (!n || n.c - (v ? v.c : 0) <= s.c)){ s.c--; const s2 = MIX.start && MIX.start.get(k); if(s2) s2.c = Math.max(0, s2.c - 1); } else if(v) v.c++; else { let mass = 0; try{ mass = anaMassOf(countsOf(u)); }catch(e){} const L = mixName(u); EQ.vent.set(k, {c:1, L:{f:L.f, n:L.n}, mass}); } }); MIX.sig = null; }
   { const G = EQ.gh || (EQ.gh = []); units.forEach(u=>{ if(G.length <= 60) eqGhost(u, how, performance.now() + (how === 'drain' ? 420 : 0)); }); }
-  units.forEach(u=>{ const L = mixName(u), k = how+'|'+L.f; EQ.gone.set(k, (EQ.gone.get(k) || 0) + 1); });
+  units.forEach(u=>{ const L = mixName(u), k = how+'|'+L.f; EQ.gone.set(k, (EQ.gone.get(k) || 0) + 1); const q = mixKey(u); (EQ.outK || (EQ.outK = {}))[q] = (EQ.outK[q]||0) + 1; });
   L3.bonds = L3.bonds.filter(b=>!ids.has(b.a) && !ids.has(b.b)); L3.atoms = L3.atoms.filter(a=>!ids.has(a.id)); L3.bv = (L3.bv||0) + 1; L3.idx = null; L3.dirty = true; if(L3.sel && ids.has(L3.sel.id)) L3.sel = null;
 }
 function eqRun(dt){
