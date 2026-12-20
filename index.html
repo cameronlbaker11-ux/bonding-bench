@@ -2514,6 +2514,8 @@ body.hello .hud{display:none!important}body.hello .panel,body.hello .l3-bar,body
 .mx-eq{display:flex;align-items:center;gap:8px;width:100%;min-height:38px;margin:8px 0 0;padding:0 11px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:14px;font-weight:600;color:var(--ink);text-align:left}.mx-eq:hover{border-color:var(--ink)}.mx-eq svg{width:20px;height:20px;fill:none;stroke:var(--blue);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.mx-eq i{font-style:normal;font-weight:400;color:var(--ink-2);margin-left:auto}
 #labCard .mx-side{flex:none;min-height:30px;padding:0 9px;border:1px solid var(--blue);border-radius:8px;background:#fff;color:var(--blue);font-size:12.5px;font-weight:600}
 @media (max-width:820px){#eqPop{left:0!important;right:0;bottom:0;top:auto!important;width:auto;max-width:none;max-height:62vh;border-radius:16px 16px 0 0;padding-bottom:calc(14px + env(safe-area-inset-bottom))}.eq-go,.eq-seg button,.eq-f input:not([type=range]),.eq-f select,.mx-eq{min-height:44px}}
+#beaker .bk-big{margin-left:auto}#beaker .bk-big svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#beaker.big{width:min(380px,44vw)}#beaker.big canvas{height:min(340px,44vh)}
+@media (max-width:600px){#beaker.big{width:calc(100vw - 12px)}#beaker.big canvas{height:38vh}}
 </style>
 
 <div class="app">
@@ -17732,8 +17734,8 @@ function beakerWords(S){ if(!S || !S.n) return 'The beaker is empty.'; const r =
 function beakerToggle(force){
   BKR.on = force == null ? !BKR.on : !!force; let h = el('beaker');
   if(BKR.on && (!h || !h.isConnected)){ h = document.createElement('div'); h.id = 'beaker'; h.setAttribute('role', 'region'); h.setAttribute('aria-label', 'Beaker: what you would see');
-    h.innerHTML = '<div class="bk-h"><b>In a beaker</b><button type="button" class="bk-x" aria-label="Close the beaker">\u2715</button></div><canvas></canvas><div class="bk-l"></div><small></small>'; (el('lab3d') || document.body).appendChild(h);
-    h.querySelector('.bk-x').onclick = ()=>beakerToggle(false);
+    h.innerHTML = '<div class="bk-h"><b>In a beaker</b><button type="button" class="bk-x bk-big" aria-label="Make the beaker bigger" aria-pressed="false" title="Bigger"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg></button><button type="button" class="bk-x" aria-label="Close the beaker">\u2715</button></div><canvas></canvas><div class="bk-l"></div><small></small>'; (el('lab3d') || document.body).appendChild(h);
+    h.querySelector('.bk-x:not(.bk-big)').onclick = ()=>beakerToggle(false); { const bb = h.querySelector('.bk-big'); bb.onclick = ()=>{ const on = h.classList.toggle('big'); bb.setAttribute('aria-pressed', on); bb.title = on ? 'Smaller' : 'Bigger'; bb.setAttribute('aria-label', on ? 'Make the beaker smaller' : 'Make the beaker bigger'); try{ labShift(true); }catch(e){} }; }
     h.querySelector('.bk-l').onclick = ev=>{ const b = ev.target.closest('[data-bk]'); if(b) beakerPick(b.dataset.bk); };
     const cv = h.querySelector('canvas'), at = ev => { const r = cv.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top; return BKR.zones.find(z=>x >= z[1] && x <= z[3] && y >= z[2] && y <= z[4]); };
     cv.onclick = ev=>{ const z = at(ev); if(z) beakerPick(z[0]); else if(BKR.pick) beakerPick(null); }; cv.onpointermove = ev=>{ cv.style.cursor = at(ev) ? 'pointer' : ''; }; }
@@ -17792,7 +17794,8 @@ function beakerDraw(cv, S){
   g.lineJoin = g.lineCap = 'round';
   /* shadow under the glass, and its back edge */
   { const s = g.createRadialGradient(cx, yb, 2, cx, yb, w*0.62); s.addColorStop(0, 'rgba(70,80,130,.20)'); s.addColorStop(1, 'rgba(70,80,130,0)'); g.save(); g.translate(0, yb); g.scale(1, 0.2); g.translate(0, -yb); g.fillStyle = s; g.fillRect(0, yb - w, W, w*2); g.restore(); }
-  g.strokeStyle = 'rgba(90,108,140,.45)'; g.lineWidth = 1.2; g.beginPath(); g.ellipse(cx, yt, w/2, e, 0, 0, TAU); g.stroke();
+  const tilt = e/(w/2), cam = {yaw:0, pitch:Math.asin(tilt), dist:1e6}, BP = q => ({x:cx + q.x, y:q.y - q.z*tilt, z:q.z + q.y*tilt, s:1}), rr = w/2, th = Math.max(2, w*0.022), GL = {c:[128, 160, 206], k:'glass', a:1, b:0.02, sh:0.5}, wall = [[rr, yt], [rr + w*0.035, yt - w*0.018], [rr + w*0.04, yt + w*0.005], [rr + th*0.6, yt + w*0.04], [rr + th*0.6, body - w*0.02], [rr + th*0.2, body + w*0.02], [rr*0.95, body + w*0.035]];
+  m3Begin(g, BP, cam); m3Lathe([0, 0, 0], wall, GL, {seg:44, half:'back'}); m3Lathe([0, 0, 0], [[rr*0.97, body + w*0.015], [0, body + w*0.015]], {c:[196, 214, 236], k:'glass', a:1, b:0.35}, {seg:44}); m3End();
   /* a coloured gas fills the space above */
   const gas = by('gas'), tg = gas.filter(t=>BK_GAS[t.k.slice(2)]).sort((a, b)=>b.n - a.n)[0], gc = tg ? BK_GAS[tg.k.slice(2)][0] : S.vap, ga = go('ga', tg ? Math.min(0.62, 0.22 + 0.05*tg.n) : S.vap ? 0.26 : 0, 1.2); if(gc) D.gc = gc;
   if(ga > 0.01 && D.gc){ const G = g.createLinearGradient(0, yt - 14, 0, body); G.addColorStop(0, rgba(D.gc, 0)); G.addColorStop(0.2, rgba(D.gc, ga*0.7)); G.addColorStop(1, rgba(D.gc, ga)); g.fillStyle = G; g.beginPath(); g.moveTo(x0 + 1.5, yt - 12); g.lineTo(x0 + 1.5, body); g.ellipse(cx, body, w/2 - 1.5, e, 0, Math.PI, 0, true); g.lineTo(x1 - 1.5, yt - 12); g.closePath(); g.fill(); }
@@ -17820,14 +17823,15 @@ function beakerDraw(cv, S){
   met.forEach((t, j)=>{ const n = Math.min(8, Math.max(1, Math.round(t.n))), col = hexRGB(isSol(t)); for(let i=0;i<n;i++){ const px = x0 + w*(0.16 + 0.68*((i + 0.5)/n)) + (rnd(i + j*9) - 0.5)*8, s = w*0.14 + 5*rnd(i + 9), py = body + e*0.35*(rnd(i + 30) - 0.2) - 3; g.save(); g.translate(px, py); g.rotate((rnd(i + 5) - 0.5)*0.8); const G = g.createLinearGradient(-s/2, -5, s/2, 5); G.addColorStop(0, rgba(lit(col, 0.6), 1)); G.addColorStop(0.45, rgba(col, 1)); G.addColorStop(1, rgba(lit(col, -0.35), 1)); g.fillStyle = G; g.strokeStyle = rgba(lit(col, -0.5), 0.7); g.lineWidth = 0.8; g.beginPath(); g.roundRect(-s/2, -5, s, 10, 2.5); g.fill(); g.stroke(); g.restore(); } Z.unshift([t.k, x0, body - 11, x1, yb + 2]); });
   by('merc').forEach(t=>{ const s = Math.min(1, 0.4 + t.n/10), G = g.createLinearGradient(0, body - 12*s, 0, body + e); G.addColorStop(0, '#FFFFFF'); G.addColorStop(0.4, '#B9BFC9'); G.addColorStop(1, '#6F7682'); g.fillStyle = G; g.beginPath(); g.ellipse(cx, body - 2*s, (w/2 - 6)*s, e*0.9 + 5*s, 0, 0, TAU); g.fill(); g.strokeStyle = 'rgba(70,78,92,.6)'; g.stroke(); Z.unshift([t.k, x0, body - 14, x1, yb + 2]); });
   /* the stirrer: a white bar spinning on the base */
-  if(stir > 0.03){ const L = w*0.17*Math.abs(Math.cos(ang)) + 3; g.globalAlpha = stir; g.fillStyle = '#FDFDFF'; g.strokeStyle = 'rgba(80,95,125,.6)'; g.lineWidth = 0.9; g.beginPath(); g.roundRect(cx - L, body - 3, L*2, 5.5, 2.7); g.fill(); g.stroke(); g.globalAlpha = 1;
+  if(stir > 0.03){ const L = w*0.2, r = w*0.032, dr = [Math.cos(ang), 0, Math.sin(ang)]; M3.al = stir; m3Begin(g, BP, cam); m3Lathe([-dr[0]*L, body - r*0.7, -dr[2]*L], [[0, 0], [r*0.7, r*0.2], [r, r], [r, L*0.88, 'blue'], [r*1.2, L*0.9, 'blue'], [r*1.2, L*1.1, 'blue'], [r, L*1.12, 'white'], [r, L*2 - r], [r*0.7, L*2 - r*0.2], [0, L*2]], 'white', {ax:dr, seg:14}); m3End(); M3.al = null;
     /* what it lifts: grains of solid, or drops of the other layer */
     const lift = sol.filter(t=>!t.up).length ? [isSol(sol.find(t=>!t.up)), 22, 1.2] : ht > 1 || hb > 1 ? [((tops[0] || bots[0] || {}).col) || [250,246,226], 14, 2.8] : null;
     if(lift) for(let i=0;i<lift[1];i++){ const p = ang*(0.16 + 0.1*rnd(i)) + rnd(i + 3)*TAU, px = cx + (w/2 - 8)*Math.cos(p)*(0.35 + 0.6*rnd(i + 8)), py = yT + 6 + (body - yT - 12)*rnd(i + 12) + Math.sin(p)*4; if(py < yT + 2 || py > body) continue; g.fillStyle = rgba(hexRGB(lift[0]), 0.85*stir); g.strokeStyle = rgba(lit(hexRGB(lift[0]), -0.4), 0.45*stir); g.beginPath(); g.arc(px, py, lift[2]*(0.7 + 0.6*rnd(i + 50)), 0, TAU); g.fill(); if(lift[2] > 2) g.stroke(); } }
   if(hh > 1.5){
     if(ht > 1){ const tc = tops[0] && tops[0].col || [236,226,190]; slab(ys, yT, tc, tops[0] && tops[0].col ? 0.85 : 0.5); skin(yT, lc, 0.28); skin(ys, tc, 0.85); }
     else { skin(ys, ice === 1 ? [226,240,248] : lc, ice === 1 ? 0.95 : Math.min(0.92, la + 0.18)); }
-    if(stir > 0.03 && !ice){ g.strokeStyle = 'rgba(255,255,255,'+(0.75*stir)+')'; g.lineWidth = 1.1; for(let i=0;i<3;i++){ g.beginPath(); g.ellipse(cx, ys + i*1.1*stir, (w/2)*(0.25 + 0.22*i), e*(0.25 + 0.22*i), 0, ang*0.5 + i*2, ang*0.5 + i*2 + 2.1); g.stroke(); } }
+    if(stir > 0.03 && !ice){ const dip = Math.min(hh*0.45, w*(L3.mixPow === 'vigorous' ? 0.2 : 0.1))*stir, tc = ht > 1 ? tops[0] && tops[0].col || [236,226,190] : lc; for(let i=1;i<=14;i++){ const u = i/14, r = Math.pow(1 - u, 1.15), y = ys + dip*u*u; g.fillStyle = rgba(lit(tc, -0.16*u + 0.16), 0.22); g.beginPath(); g.ellipse(cx, y, rr*0.8*r, e*0.8*r, 0, 0, TAU); g.fill(); }
+      g.lineWidth = Math.max(1, w*0.009); for(let i=0;i<6;i++){ const a0 = ang*(0.35 + 0.06*i) + i*2.1, sp = 1.5; g.beginPath(); for(let q=0;q<=14;q++){ const f = q/14, r = 0.78 - 0.1*i - 0.07*f, u = 1 - Math.pow(Math.max(0.02, r/0.8), 0.87), a1 = a0 + sp*f, px = cx + Math.cos(a1)*rr*r, py = ys + dip*u*u + Math.sin(a1)*e*r; q ? g.lineTo(px, py) : g.moveTo(px, py); } g.strokeStyle = 'rgba(255,255,255,'+((0.6 - 0.06*i)*stir).toFixed(2)+')'; g.stroke(); } }
   }
   /* bubbles: off the metal or the solid that makes them, for as long as gas is being made */
   const fz = sum(gas, t=>Math.min(4, t.fz||0)), fizz = hh > 8 && !ice && (fz > 0.1 || S.boil); if(fizz && !paused && BKR.bub.length < 46 && Math.random() < dt*(S.boil ? 16 : 5 + 5*fz)) BKR.bub.push({x:x0 + 9 + Math.random()*(w - 18), y:body - 4 - (heap > 0.05 ? heap*w*0.18 : 0), r:1 + Math.random()*(S.boil ? 3.2 : 2.1), p:Math.random()*6});
@@ -17841,9 +17845,7 @@ function beakerDraw(cv, S){
   const mi = by('mist')[0]; if(mi){ g.fillStyle = 'rgba(196,220,236,.35)'; g.fillRect(x0 + 2, yt + 12, w - 4, body - yt - 14); for(let i=0;i<46;i++){ const px = x0 + 5 + (w - 10)*rnd(i + 200), py = yt + 16 + (body - yt - 20)*rnd(i + 260), r = 0.8 + 1.7*rnd(i + 300); g.fillStyle = 'rgba(255,255,255,.95)'; g.strokeStyle = 'rgba(105,145,180,.55)'; g.lineWidth = 0.6; g.beginPath(); g.ellipse(px, py, r, r*1.25, 0, 0, TAU); g.fill(); g.stroke(); } Z.push([mi.k, x0, yt, x1, body]); }
   const fl = by('fire')[0]; if(fl){ const base = hh > 8 ? ys : body + 2, big = Math.min(w*0.5, (base - yt)*0.62), col = hexRGB(fl.col); for(let i=0;i<3;i++){ const s = big*[1, 0.7, 0.4][i]*(0.94 + 0.06*Math.sin(now*13 + i*2)), sw = Math.sin(now*7 + i)*3, G = g.createLinearGradient(0, base - s*1.75, 0, base); G.addColorStop(0, rgba(lit(col, 0.1*i), 0.1)); G.addColorStop(0.55, rgba(lit(col, 0.28*i), 0.62)); G.addColorStop(1, rgba(lit(col, 0.4*i), 0.85)); g.fillStyle = G; g.beginPath(); g.moveTo(cx + sw, base - s*1.75); g.bezierCurveTo(cx + s*0.25, base - s*1.1, cx + s*0.62, base - s*0.55, cx + s*0.34, base); g.quadraticCurveTo(cx, base + 4, cx - s*0.34, base); g.bezierCurveTo(cx - s*0.62, base - s*0.55, cx - s*0.25, base - s*1.1, cx + sw, base - s*1.75); g.fill(); } Z.push([fl.k, x0, yt, x1, body]); }
   /* the glass over it all: sides, base, rim, marks, shine */
-  g.strokeStyle = 'rgba(84,102,138,.72)'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x0 - 5, yt - 4); g.quadraticCurveTo(x0, yt - 2, x0, yt + 5); g.lineTo(x0, body); g.ellipse(cx, body, w/2, e, 0, Math.PI, 0, true); g.lineTo(x1, yt); g.stroke(); g.beginPath(); g.ellipse(cx, yt, w/2, e, 0, 0, Math.PI); g.stroke();
-  g.strokeStyle = 'rgba(84,102,138,.42)'; g.lineWidth = 1; for(let i=1;i<6;i++){ const yy = body - (body - yt)*i*0.145; g.beginPath(); g.moveTo(x1 - (i % 2 ? 9 : 15), yy); g.lineTo(x1 - 4, yy); g.stroke(); }
-  { const G = g.createLinearGradient(x0 + 6, 0, x0 + 17, 0); G.addColorStop(0, 'rgba(255,255,255,0)'); G.addColorStop(0.4, 'rgba(255,255,255,.75)'); G.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = G; g.fillRect(x0 + 6, yt + 13, 11, body - yt - 20); }
+  m3Begin(g, BP, cam); m3Lathe([0, 0, 0], wall, GL, {seg:44, half:'front'}); m3End(); g.strokeStyle = 'rgba(70,90,130,.55)'; g.lineWidth = Math.max(1, w*0.008); for(let i=1;i<6;i++){ const yy = body - (body - yt)*i*0.145, a1 = 0.62, a2 = a1 + (i % 2 ? 0.16 : 0.3); g.beginPath(); for(let q=0;q<=6;q++){ const an = a1 + (a2 - a1)*q/6, px = cx + Math.cos(an)*rr, py = yy + Math.sin(an)*e; q ? g.lineTo(px, py) : g.moveTo(px, py); } g.stroke(); }
   g.fillStyle = '#5B626B'; g.font = '600 10.5px "IBM Plex Mono", monospace'; g.textAlign = 'left'; g.textBaseline = 'top'; if(!fl) g.fillText(Math.round((S.T||298) - 273)+' \u00b0C', 2, 1);
   tops.forEach(t=>Z.push([t.k, x0, ys - 2, x1, yT])); bots.forEach(t=>Z.push([t.k, x0, yB - e, x1, yb])); if(hh > 4) Z.push([S.wet ? 'liq' : (liqs[0]||{}).k, x0, ys - 3, x1, yb]); const cg = gas.find(t=>!BK_GAS[t.k.slice(2)]); if(tg || cg) Z.push([(tg || cg).k, x0, yt - 6, x1, body]);
   /* a ring round what was pressed */
@@ -32513,8 +32515,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 289;
+const VERSION = 290;
 const CHANGELOG = [
+  [290, 'Beaker view has real 3D glass, a whirlpool and spinning bar when stirred, and a button to make it bigger.'],
   [289, 'Every lab now uses 3D apparatus: a hotplate with a working dial, a piston, a pressure gauge, thermometers, a battery, a bulb and meter, gas tubes, droppers, a burette, a balance, a burner, a proper still and round glass beakers.'],
   [288, 'New Equipment button: fume hood, divider, drain, pipette, lamp and electrodes as 3D models, usable on the bench, in Mix and react steps and in teacher lessons. The box can be a round beaker. A stirrer bar spins while stirring. The light is back. The library passes 32,000 molecules.'],
   [287, 'Fixed: bonds that went missing in big molecules such as DNA, dipole arrows that never appeared in busy mixes, and long molecule names squeezed into a column.'],
@@ -32884,14 +32887,14 @@ l3Draw = (f => function(){
 const M3 = {F:[], g:null, P:null, r:[1, 0, 1, 0]}, M3_L = [-0.42, -0.74, -0.53].map(v=>v/Math.hypot(0.42, 0.74, 0.53)), M3_H = (()=>{ const v = [M3_L[0], M3_L[1], M3_L[2] - 1], n = Math.hypot(...v); return v.map(x=>x/n); })();
 const M3_MAT = {steel:{c:[196, 204, 214], k:'metal'}, dark:{c:[74, 82, 96], k:'metal'}, brass:{c:[214, 172, 84], k:'metal'}, glass:{c:[150, 180, 216], k:'glass', a:1}, white:{c:[244, 246, 250], k:'paint'}, black:{c:[38, 42, 50], k:'paint'}, red:{c:[228, 0, 43], k:'paint'}, blue:{c:[0, 114, 206], k:'paint'}, yellow:{c:[255, 209, 0], k:'paint'}, rubber:{c:[176, 74, 62], k:'paint'}};
 const m3Mat = m => typeof m === 'string' ? M3_MAT[m] : m;
-function m3Begin(g, P3){ M3.F = []; M3.g = g; M3.P = P3; M3.r = [Math.cos(L3.yaw), Math.sin(L3.yaw), Math.cos(L3.pitch), Math.sin(L3.pitch)]; }
+function m3Begin(g, P3, cam){ const c = cam || L3; M3.F = []; M3.g = g; M3.P = P3; M3.T = c.target || {x:0, y:0, z:0}; M3.D = c.dist; M3.r = [Math.cos(c.yaw), Math.sin(c.yaw), Math.cos(c.pitch), Math.sin(c.pitch)]; }
 function m3Turn(n){ const [cy, sy, cp, sp] = M3.r, x = n[0]*cy - n[2]*sy, z = n[0]*sy + n[2]*cy; return [x, n[1]*cp - z*sp, n[1]*sp + z*cp]; }
 /* one flat face: its corners, the way it looks, what it is made of. half: 'back' or 'front' keeps only that side of a glass */
 function m3Face(pts, n, mat, o){
   const m = m3Mat(mat), l = Math.hypot(n[0], n[1], n[2]) || 1, v = m3Turn([n[0]/l, n[1]/l, n[2]/l]), p = pts.map(q=>M3.P({x:q[0], y:q[1], z:q[2]}));
   let A = 0; for(let i=0;i<p.length;i++){ const a = p[i], b = p[(i + 1) % p.length]; A += a.x*b.y - b.x*a.y; }
   /* towards the camera or away from it, with perspective: from the face's middle */
-  const c = [0, 1, 2].map(k=>pts.reduce((t, q)=>t + q[k], 0)/pts.length), T = L3.target || {x:0, y:0, z:0}, cv = m3Turn([c[0] - T.x, c[1] - T.y, c[2] - T.z]), see = v[0]*cv[0] + v[1]*cv[1] + v[2]*(cv[2] + L3.dist) < 0;
+  const c = [0, 1, 2].map(k=>pts.reduce((t, q)=>t + q[k], 0)/pts.length), T = M3.T, cv = m3Turn([c[0] - T.x, c[1] - T.y, c[2] - T.z]), see = v[0]*cv[0] + v[1]*cv[1] + v[2]*(cv[2] + M3.D) < 0;
   if(o && o.half && (o.half === 'front') !== see) return; if(m.k !== 'glass' && !see && !(o && o.two)) return;
   if(Math.abs(A) < 0.3) return; const nn = see ? v : v.map(x=>-x), d = Math.max(0, nn[0]*M3_L[0] + nn[1]*M3_L[1] + nn[2]*M3_L[2]), s = Math.max(0, nn[0]*M3_H[0] + nn[1]*M3_H[1] + nn[2]*M3_H[2]);
   let col, a = m.a == null ? 1 : m.a;
