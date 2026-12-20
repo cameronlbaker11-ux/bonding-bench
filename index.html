@@ -4177,7 +4177,9 @@ let potential = 0, energy0 = null, energyDrift = 0;
 let gauss2 = null;
 /* the heat bath's kicks, thousands a frame: drawn from a table of normal numbers
    read from a random place with a random odd stride, far cheaper than fresh ones */
-const GQ = (()=>{ const t = new Float64Array(16384); for(let i=0;i<t.length;i+=2){ let u, v, s2; do{ u = Math.random()*2-1; v = Math.random()*2-1; s2 = u*u+v*v; }while(s2 >= 1 || s2 === 0); const f = Math.sqrt(-2*Math.log(s2)/s2); t[i] = u*f; t[i+1] = v*f; } return t; })();
+const GQ = (()=>{ const t = new Float64Array(16384); for(let i=0;i<t.length;i+=2){ let u, v, s2; do{ u = Math.random()*2-1; v = Math.random()*2-1; s2 = u*u+v*v; }while(s2 >= 1 || s2 === 0); const f = Math.sqrt(-2*Math.log(s2)/s2); t[i] = u*f; t[i+1] = v*f; }
+  /* the table must average exactly nothing: a mean of 0.008, plain luck, pushed every light atom towards one corner of the box */
+  let m = 0, q = 0; for(const x of t) m += x/t.length; for(const x of t) q += (x - m)*(x - m)/t.length; for(let i=0;i<t.length;i++) t[i] = (t[i] - m)/Math.sqrt(q); return t; })();
 let gqI = 0, gqS = 1, gqN = 0;
 function gaussQ(){ if(--gqN <= 0){ gqI = Math.floor(Math.random()*16384); gqS = 2*Math.floor(Math.random()*4000)+1; gqN = 4096; } gqI = (gqI + gqS) & 16383; return GQ[gqI]; }
 function gauss(){
@@ -15801,11 +15803,6 @@ function labStart(kind){
     LAB.added = []; LAB.trace = []; LAB.t0 = performance.now();
     try{ l3MixToggle(true); }catch(e){}
     say('Pure water: almost no ions, so the bulb stays dark. Add something and see.', 'bench');
-  } else {
-    labTint(null); showEmpty3D(300, 1000);
-    for(let i=0;i<50;i++) l3Add('He');
-    LAB.mode = LAB.mode || 'pv'; LAB.pts = []; gasReset(); LAB.t0 = performance.now();
-    say('Fifty helium atoms in a box. The pressure is what their collisions with the walls add up to.', 'bench');
   }
   LAB._in = false;
   try{ renderLeft3D(); l3Build(); l3FitView(true); }catch(e){}
@@ -17249,12 +17246,6 @@ function mixStoichHTML(){
 }
 /* simulated seconds still needed before the averaged reading is steady */
 const gasReset = () => { L3.gasAv = {n:0, P:0, T:0, t0:L3.simT||0}; LAB.Pe = 0; LAB.Te = 0; }, gasWait = () => { const G = L3.gasAv; return G ? Math.max(0, 4 - ((L3.simT||0) - G.t0)) : 4; };
-function labRecord(){
-  const V = Math.pow(2*L3.box/1000, 3), T = Math.round(LAB.Te || L3.Tkin || kelvin());
-  if(Math.abs(L3.box - L3.boxTo) > 12 || gasWait() > 0){ say('Wait for the pressure to settle, then record.', 'note'); return; }
-  LAB.pts.push({V, T, P:LAB.Pe || L3.P || 0}); if(LAB.pts.length > 14) LAB.pts.shift();
-  sfx('record'); labDraw(); labStats();
-}
 function labTick(){
   if(!LAB.on){ clearInterval(LAB.timer); return; }
   if(LAB.kind === 'mix'){ const t = el('mxTally'); if(t && MIX.started){ const h = MIX.hold ? t._h : mixTallyHTML(); if(t._h !== h){ const f = document.activeElement, fk = f && t.contains(f) ? f.classList.contains('mx-chart') ? '.mx-chart' : f.dataset.mxk ? '[data-mxk="'+CSS.escape(f.dataset.mxk)+'"]' : '' : ''; t.innerHTML = h; t._h = h; if(fk){ const g = t.querySelector(fk); if(g) g.focus({preventScroll:true}); } } if(MIX.gpick || MIX.lit) mixPickLight(); mixChartPaint(); mixWaterWarn(); mixQuiet(); }
@@ -17299,25 +17290,7 @@ function labTick(){
     const a = el('lbP'); if(a) a.textContent = n+' free ion'+(n === 1 ? '' : 's');
     const b = el('lbV'); if(b) b.textContent = n === 0 ? ((LAB.added||[]).includes('acetic') ? 'a very faint glow' : 'dark') : n < 3 ? 'a faint glow' : n < 6 ? 'glowing' : 'bright';
     labDraw();
-  } else if(LAB.kind === 'gas'){
-    /* fifty atoms hit the walls in bursts, so one reading swings by a fifth either way: the
-       pressure and temperature shown (and recorded) are averaged over about three seconds of
-       simulated time, and start afresh whenever the box or the temperature is changed */
-    const sN = L3.simT || 0, dS = Math.max(0, sN - (LAB.sT || sN)); LAB.sT = sN;
-    const G = L3.gasAv || (L3.gasAv = {n:0, P:0, T:0, t0:sN}), left = gasWait(); LAB.Pe = G.n ? G.P/G.n : (L3.P||0); LAB.Te = G.n ? G.T/G.n : (L3.Tkin||0);
-    { const rb = document.querySelector('#labCard [data-lb=rec]'); if(rb){ rb.disabled = left > 0; rb.textContent = left > 0 ? 'Settling\u2026' : 'Record this point'; } }
-    const V = Math.pow(2*L3.box/1000, 3), T = Math.round(LAB.Te || L3.Tkin || 0);
-    const a = el('lbP'); if(a) a.textContent = (left > 0 ? '~' : '')+LAB.Pe.toFixed(0)+' atm';
-    const b = el('lbV'); if(b) b.textContent = V.toFixed(2)+' nm³';
-    const c2 = el('lbT'); if(c2) c2.textContent = T+' K';
   }
-}
-function labStats(){
-  const n = el('lbMsg'); if(!n || LAB.kind !== 'gas') return;
-  const P = LAB.pts; if(P.length < 2){ n.textContent = LAB.mode === 'pv' ? 'Move the volume slider, wait a moment for the pressure to settle, and record. Do it at four or five volumes.' : 'Move the temperature slider, wait for the gas to warm or cool, and record. Do it at four or five temperatures.'; return; }
-  const vals = P.map(p=>LAB.mode === 'pv' ? p.P*p.V : p.P/p.T), m = vals.reduce((s2, v)=>s2 + v, 0)/vals.length, sd = Math.sqrt(vals.reduce((s2, v)=>s2 + (v-m)*(v-m), 0)/vals.length);
-  n.innerHTML = LAB.mode === 'pv' ? '<b>P × V = '+m.toFixed(0)+' ± '+sd.toFixed(0)+'</b> for every point: halve the volume and the pressure doubles. That is Boyle’s law, and the curve is P = k/V. (Squeezed much smaller than this box allows, the atoms’ own size starts to count and real gases drift above the curve.)'
-    : '<b>P ÷ T = '+m.toFixed(2)+' ± '+sd.toFixed(2)+'</b> for every point: pressure rises in step with temperature in kelvin, and the line heads for zero pressure at 0 K.';
 }
 function labDraw(){
   const cv = el('lbChart'); if(!cv) return; const dpr = Math.min(window.devicePixelRatio||1, 2), W = cv.clientWidth || 290, H = cv.clientHeight || 150;
@@ -17348,18 +17321,6 @@ function labDraw(){
     g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillText('the last minute', L + pw/2, H - 5);
     g.save(); g.translate(9, T + ph/2); g.rotate(-Math.PI/2); g.fillText('free ions', 0, 0); g.restore();
     g.strokeStyle = '#D9A21B'; g.lineWidth = 2; g.lineJoin = 'round'; g.beginPath(); tr.forEach((v, k)=>{ const x = X(k + 120 - tr.length); k ? g.lineTo(x, Y(v)) : g.moveTo(x, Y(v)); }); g.stroke();
-  } else {
-    const P = LAB.pts, pv = LAB.mode === 'pv', xs = P.map(p=>pv ? p.V : p.T), ys = P.map(p=>p.P);
-    const xmax = Math.max(pv ? 2 : 600, ...xs)*1.1, ymax = Math.max(50, ...ys)*1.15, X = v => L + v/xmax*pw, Y = v => T + (1 - v/ymax)*ph;
-    g.textAlign = 'right'; g.fillText(Math.round(ymax), L - 4, T + 4); g.fillText('0', L - 4, T + ph);
-    g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillText(pv ? 'volume, nm³' : 'temperature, K', L + pw/2, H - 5); g.textAlign = 'right'; g.fillText(pv ? xmax.toFixed(1) : Math.round(xmax), L + pw, H - 5);
-    g.save(); g.translate(9, T + ph/2); g.rotate(-Math.PI/2); g.textAlign = 'center'; g.fillText('pressure, atm', 0, 0); g.restore();
-    if(P.length >= 2){ g.strokeStyle = 'rgba(181,101,29,.75)'; g.lineWidth = 1.5; g.beginPath();
-      if(pv){ const k = P.reduce((s2, p)=>s2 + p.P*p.V, 0)/P.length; let first = true; for(let v = xmax*0.04; v <= xmax; v += xmax/80){ const y = k/v; if(y > ymax) continue; first ? g.moveTo(X(v), Y(y)) : g.lineTo(X(v), Y(y)); first = false; } }
-      else { const k = P.reduce((s2, p)=>s2 + p.P/p.T, 0)/P.length; g.moveTo(X(0), Y(0)); g.lineTo(X(Math.min(xmax, ymax/k)), Y(Math.min(ymax, k*xmax))); }
-      g.stroke(); }
-    g.fillStyle = '#B5651D'; P.forEach(p=>{ g.beginPath(); g.arc(X(pv ? p.V : p.T), Y(p.P), 3.4, 0, 6.3); g.fill(); });
-    if(!P.length){ g.fillStyle = '#A3A8AF'; g.textAlign = 'center'; g.fillText('recorded points appear here', L + pw/2, T + ph/2); }
   }
 }
 /* the bench is centred in the part of the view the lab's panel leaves clear: beside it on a wide screen, above it on a narrow one */
@@ -17471,19 +17432,6 @@ function labRender(){
       '<p class="gm-hint" style="margin-bottom:4px">Add to the water:</p><div class="lb-adds">'+Object.keys(LAB_SUBS).map(k=>'<button type="button" class="gm-btn" data-lb="add:'+k+'">'+LAB_SUBS[k][0]+'</button>').join('')+'</div>'+
       '<div class="gm-row"><button type="button" class="gm-btn" data-lb="again" style="margin-left:auto">Fresh water</button></div>'+
       '<p class="gm-hint" id="lbMsg">'+(last ? '<b>'+last[0]+':</b> '+last[2]+'. Give it a few seconds to dissolve.' : 'A current is carried by charged particles that are free to move. Pure water has almost none.')+'</p>';
-  } else {
-    const pv = LAB.mode === 'pv';
-    c.innerHTML = '<div class="gm-top"><span>Lab · gas laws</span><button type="button" data-lb="menu">Labs ‹</button></div>'+
-      '<div class="lb-seg"><button type="button" data-lbmode="pv"'+(pv ? ' class="on"' : '')+'>Squeeze it: P and V</button><button type="button" data-lbmode="pt"'+(!pv ? ' class="on"' : '')+'>Heat it: P and T</button></div>'+
-      '<div class="lb-read"><span><i>Pressure</i><b id="lbP">–</b></span><span><i>Volume</i><b id="lbV">–</b></span><span><i>Temperature</i><b id="lbT">–</b></span></div>'+
-      (pv ? '<label class="lb-sl">Volume<input type="range" id="lbVol" min="900" max="1300" step="10" value="'+Math.round(L3.boxTo)+'"></label>'
-          : '<label class="lb-sl">Temperature<input type="range" id="lbTemp" min="120" max="900" step="10" value="'+Math.round(kelvin())+'"></label>')+
-      '<canvas id="lbChart" class="lb-chart"></canvas>'+
-      '<div class="gm-row"><button type="button" class="gm-btn gm-go" data-lb="rec">Record this point</button><button type="button" class="gm-btn" data-lb="clr">Clear points</button></div>'+
-      '<p class="gm-hint" id="lbMsg"></p>';
-    const v = el('lbVol'); if(v) v.oninput = ()=>{ L3.boxTo = +v.value; if(L3.boxTo > L3.box) L3.box = L3.boxTo; gasReset(); };
-    const t = el('lbTemp'); if(t) t.oninput = ()=>{ showK(+t.value); gasReset(); };
-    labStats();
   }
   labDraw(); labTick();
   labShift();
@@ -17493,7 +17441,6 @@ function labInit(){
   const b = el('labBtn'); if(b) b.onclick = labMenu; const mk = el('makeBtn'); if(mk) mk.onclick = ()=>{ if(LAB.on && LAB.kind && LAB.kind !== 'mix') labStop(); mixOpen(); };
   el('labCard').addEventListener('keydown', ev=>ev.stopPropagation());
   el('labCard').addEventListener('click', ev=>{
-    const md = ev.target.closest('[data-lbmode]'); if(md){ LAB.mode = md.dataset.lbmode; LAB.pts = []; if(LAB.mode === 'pv') showK(300); gasReset(); labRender(); return; }
     const fm = ev.target.closest('[data-mxform]'); if(fm){ const c = fm.dataset.mxform.lastIndexOf(':'), key = fm.dataset.mxform.slice(0, c); mixFormSet(key, fm.dataset.mxform.slice(c + 1)); fm.parentElement.innerHTML = mixFormHTML(key); return; }
     const t = ev.target.closest('[data-lb]'); if(!t) return; const k = t.dataset.lb;
     if(k === 'close') labStop();
@@ -17554,8 +17501,7 @@ function labInit(){
     else if(k.indexOf('mpow:') === 0){ LAB.pow = k.slice(5); labRender(); }
     else if(k && k.indexOf('add:') === 0){ labAdd(k.slice(4)); }
     else if(k === 'again') labStart(LAB.kind);
-    else if(k === 'rec') labRecord();
-    else if(k === 'clr'){ LAB.pts = []; labDraw(); labStats(); } });
+  });
 }
 /* ---------- For schools: reports, marks, safety, lesson packs, curriculum ----------
    Everything here is worked out and kept on the device: a report or a marks file is
@@ -17625,11 +17571,10 @@ function expReportHTML(x, res, o){
 function expReportOpen(){ if(!EXP.x) return; repOpen((EXP.x.t || 'Experiment')+' report', expReportHTML(EXP.x, EXP.res, {name:EXP.name, ms:Date.now() - EXP.t0 + (EXP.ms0||0)})); }
 /* ---- a lab report from whichever lab is open ---- */
 const LAB_AIM = {cond:'To find which substances make water conduct electricity.', calor:'To measure the enthalpy of neutralisation.', elec:'To split water with an electric current and compare the gases.',
-  gas:'To find how the pressure of a gas depends on its volume or temperature.', melt:'To follow the temperature of water as it is heated from ice to steam.', flame:'To identify metals by the colour of their flames.', vol:'To find the concentration of hydrochloric acid by titrating it against a sodium carbonate solution of known concentration.'};
-const LAB_NAME = {cond:'Does it conduct?', calor:'Calorimetry', elec:'Electrolysis of water', gas:'Gas laws', melt:'Heating curve', flame:'Flame tests', mix:'Make your own experiment', vol:'Weigh, measure, titrate'};
+  melt:'To follow the temperature of water as it is heated from ice to steam.', flame:'To identify metals by the colour of their flames.', vol:'To find the concentration of hydrochloric acid by titrating it against a sodium carbonate solution of known concentration.'};
+const LAB_NAME = {cond:'Does it conduct?', calor:'Calorimetry', elec:'Electrolysis of water', melt:'Heating curve', flame:'Flame tests', mix:'Make your own experiment', vol:'Weigh, measure, titrate'};
 function labData(){
   const thin = (a, n) => { if(a.length <= n) return a; const o = []; for(let i=0;i<n;i++) o.push(a[Math.round(i*(a.length - 1)/(n - 1))]); return o; };
-  if(LAB.kind === 'gas') return {h:['Volume / nm\u00b3', 'Temperature / K', 'Pressure / atm'].concat(LAB.mode === 'pv' ? 'P \u00d7 V' : 'P \u00f7 T'), r:(LAB.pts||[]).map(p=>[+p.V.toFixed(2), p.T, +p.P.toFixed(1), +(LAB.mode === 'pv' ? p.P*p.V : p.P/p.T).toFixed(LAB.mode === 'pv' ? 0 : 3)])};
   if(LAB.kind === 'melt') return {h:['Heat in / kJ per mole', 'Temperature / K'], r:thin(LAB.pts||[], 25).map(p=>[+p[0].toFixed(1), Math.round(p[1])])};
   if(LAB.kind === 'calor' && LAB.cal) return {h:['Time / s', 'Temperature / \u00b0C'], r:thin(LAB.cal.pts||[], 30).map(p=>[p[0], p[1]])};
   if(LAB.kind === 'cond') return {h:['Added to the water', 'Result'], r:(LAB.added||[]).map(k=>[LAB_SUBS[k][0], LAB_SUBS[k][2]])};
@@ -17742,7 +17687,6 @@ const REAL = {
   cond:{ok:'Salts and acids break into ions in the water and sugar and alcohol do not, which is why only some conduct.', no:'The bulb simply counts free ions. A real meter also depends on how fast each ion moves, and weak acids split only slightly.'},
   calor:{ok:'The heat given out, 57 kJ for each mole of water made, is the measured value. The slow cooling and the lag of the thermometer are like the real thing.', no:'The temperature in the cup is calculated from how far the bench reaction has gone. The bench itself is held at a steady temperature.'},
   elec:{ok:'The gas volumes follow Faraday\u2019s law, two hydrogen for each oxygen.', no:'Real cells lose some current to side reactions and dissolve a little oxygen, so a class often measures slightly less oxygen than half.'},
-  gas:{ok:'The pressure is measured from atoms really hitting the walls, so Boyle\u2019s law comes out of the collisions rather than being put in.', no:'With only 50 atoms the reading flickers by several percent. The pressures are tens of atmospheres because the box is so small.'},
   melt:{ok:'The melting and boiling points, the heat capacities and the 6.0 and 40.7 kJ per mole are measured values.', no:'The curve is calculated from those values and the molecules are led along it. Real water heated quickly is never at quite one temperature throughout.'},
   flame:{ok:'The colours and spectral lines are the measured wavelengths for each metal.', no:'Real samples are nearly always tainted with sodium, whose yellow hides fainter colours. Here every salt is pure.'},
   vol:{ok:'The tolerances are those of real school glassware, the pH comes from the measured acid constants of carbonic acid, and you read every scale by eye.', no:'It leaves out some real errors: an air bubble in the burette tip, drops left on the flask wall, and powder lost while transferring it.'},
@@ -19458,6 +19402,65 @@ function tiMid(g, P3, B){
   const T = LAB.ti, now = performance.now(), at = (a, col, R0, al) => { const p = P3(a), R = R0*p.s; g.globalAlpha = al; g.drawImage(labHalo(col), p.x - R, p.y - R, 2*R, 2*R); }, pu = 0.75 + 0.12*Math.sin(now/300);
   if(!T.x || T.st === 'done') for(const id of T.h3||[]){ const a = l3Find(id); if(a) at(a, '236,84,72', 270, pu); } for(const id of T.oh||[]){ const a = l3Find(id); if(a) at(a, '108,96,230', 300, pu + 0.1); }
   for(const b of T.bang){ const a = l3Find(b.id), u = (now - b.t)/1300; if(!a) continue; at(a, '255,226,130', 260 + 420*u, 1 - u); const p = P3(a); g.globalAlpha = 1 - u; g.strokeStyle = '#E8A92C'; g.lineWidth = 3*(1 - u) + 0.5; g.beginPath(); g.arc(p.x, p.y, (110 + 380*u)*p.s, 0, TAU); g.stroke(); } g.globalAlpha = 1;
+}
+
+/* ---- gas laws, in the box ----
+   Forty helium atoms under a piston. The pressure is what their knocks on the walls add up to (l3Gauge), averaged over a
+   few seconds. Nothing here puts in Boyle's law: it comes out. */
+const GS_N = 40, GS_B = 1300;
+const gsV = () => 4*L3.box*L3.box*(L3.box - (L3.lid == null ? -L3.box : L3.lid))/1e9;
+function gsStart(){
+  LAB.gs = {st:'ask1', lid:1, K:300, heat:0, P:0, hits:[], nh:0, hr:0, r:{}, g:{}, still:0, res:{}}; LAB.pts = []; LAB.mode = 'pv';
+  nlBench(300, GS_B, ()=>{ L3.yaw = 0.5; for(let i=0;i<GS_N;i++) l3Add('He', -1000 + 2000*((i*0.618) % 1), -1000 + 2000*((i*0.755) % 1), -1000 + 2000*((i*0.57) % 1)); }); L3.lid = -GS_B; L3.glass = gsHits; gasReset(); try{ beakerToggle(false); if(L3.mix) l3MixToggle(false); }catch(e){}
+}
+/* atoms this small would take half a minute to cross the box: time runs eight times as fast here */
+l3Step = (f => function(dt){ const n = LAB.on && LAB.kind === 'gas' && LAB.gs && !LAB._in ? 8 : 1; for(let i=1;i<n;i++) f.call(this, dt); return f.apply(this, arguments); })(l3Step);
+/* every knock on a wall leaves a ring there */
+function gsHits(A){
+  const G = LAB.gs, B = L3.box, y = L3.lid; if(!G) return; const t = L3.simT||0; for(const a of A){ const w = Math.abs(a.x) >= B ? 'x' : Math.abs(a.z) >= B ? 'z' : a.y >= B || a.y <= y ? 'y' : 0; if(!w || t - (a.gsH||-1) < 0.05) continue; a.gsH = t; G.nh++; G.hits.push({x:a.x, y:a.y, z:a.z, w, t}); if(G.hits.length > 60) G.hits.shift(); }
+}
+function gsTo(lid, K){ const G = LAB.gs; if(lid != null) G.lid = lid; if(K != null && K !== G.K){ G.K = K; try{ showK(K); }catch(e){} } gasReset(); G.still = 0; }
+const gsRec = () => { const G = LAB.gs, p = {V:gsV(), T:G.K, P:G.P}; LAB.pts.push(p); if(LAB.pts.length > 14) LAB.pts.shift(); return p; };
+const GS_Q = {sq:{b:'Push the piston in', q:'You squeeze the gas into half the room. What will the pressure do?', run:'Half the room, so the atoms reach the walls sooner.', t:'Half the room, twice the pressure', law:'Boyle\u2019s law', why:'The atoms move no faster than before, but each has half as far to go, so they knock on the walls twice as often.'},
+  ht:{b:'Heat it up', q:'The piston is back out. You double the temperature, from 300 K to 600 K. What will the pressure do?', run:'Hotter atoms move faster, so they hit more often and harder.', t:'Twice the temperature, twice the pressure', law:'the pressure law', why:'At twice the kelvin temperature each atom has twice the energy. It hits the walls more often, and each knock is harder.'}};
+NLAB.gas = {name:'Gas laws', aim:'To find how the pressure of a gas depends on its volume and its temperature.', say:'Forty helium atoms under a piston. Squeeze them, heat them, and read the gauge.', start:gsStart,
+  render(c){ const G = LAB.gs, k = G.way, Q = GS_Q[k], R = G.r[k], cv = nlCv(150, 'Pressure against volume, with a point for each reading'),
+      nums = '<div class="lb-read"><span><i>Pressure</i><b id="gsP">\u2026</b></span><span><i>Volume</i><b id="gsV">'+gsV().toFixed(1)+' nm\u00b3</b></span><span><i>Temperature</i><b id="gsT">'+G.K+' K</b></span></div>', ask = q => guideAsk(q, [['2', 'Double', ''], ['s', 'Stay the same', ''], ['h', 'Halve', '']], 'data-nl');
+    c.innerHTML = nlTop('gas laws')+'<div class="gl">'+guideDots(5, {ask1:0, run:k === 'ht' ? 3 : 1, res:k === 'ht' ? 3 : 1, ask2:2, free:4}[G.st])+
+      (G.st === 'ask1' ? '<h3>What is pressure?</h3><p>Forty helium atoms fly about under a piston. Every ring is an atom knocking on a wall. All those knocks together are the pressure.</p>'+nums+ask(GS_Q.sq.q)
+      : G.st === 'ask2' ? '<h3>Now heat it</h3>'+nums+ask(GS_Q.ht.q)
+      : G.st === 'run' ? '<h3>'+Q.b+'</h3><p>'+Q.run+'</p>'+nums+'<p class="gl-fine" id="lbMsg">Reading the gauge\u2026</p>'+cv
+      : G.st === 'res' ? '<h3>'+Q.t+'</h3><p>'+(G.g[k] === '2' ? 'You guessed it. ' : '')+'It went from <b>'+R[0].toFixed(0)+'</b> to <b>'+R[1].toFixed(0)+' atm</b>, '+(R[1]/R[0]).toFixed(1)+' times as much. '+Q.why+' This is '+Q.law+'.</p>'+nums+cv+'<button type="button" class="mx-big" data-nl="next">'+(k === 'sq' ? 'Now heat it' : 'Try it yourself')+'</button>'
+      : '<h3>Your turn</h3>'+nums+'<label class="lb-sl">Volume<input type="range" id="gsVs" min="0.3" max="1" step="0.05" value="'+G.lid+'"></label><label class="lb-sl">Temperature<input type="range" id="gsTs" min="150" max="900" step="50" value="'+G.K+'"></label><button type="button" class="mx-big" data-nl="rec">Record this point</button>'+cv+
+        '<table class="tri"><tr><th>V / nm\u00b3</th><th>T / K</th><th>P / atm</th><th>P\u00d7V\u00f7T</th></tr>'+LAB.pts.slice(-6).map(p=>'<tr><td>'+p.V.toFixed(1)+'</td><td>'+p.T+'</td><td>'+p.P.toFixed(0)+'</td><td><b>'+(p.P*p.V/p.T).toFixed(1)+'</b></td></tr>').join('')+'</table><p class="gl-fine">The last column hardly changes, whatever you do. Squeezed hard it creeps up, because the atoms take up room themselves.</p>')+'</div>';
+    const v = el('gsVs'), t = el('gsTs'); fill = x => x.style.setProperty('--pct', 100*(x.value - x.min)/(x.max - x.min)+'%'); if(v){ fill(v); v.oninput = ()=>{ fill(v); gsTo(+v.value); }; } if(t) fill(t); if(t) t.oninput = ()=>{ fill(t); gsTo(null, +t.value); nlSet('gsT', t.value+' K'); }; },
+  click(k, v){ const G = LAB.gs; if(k === 'guess'){ G.way = G.st === 'ask1' ? 'sq' : 'ht'; G.g[G.way] = v; G.st = 'run'; G.go = G.ready ? 1 : 0; if(G.go){ G.r[G.way] = [G.P]; gsRec(); gsTo(G.way === 'sq' ? 0.5 : null, G.way === 'ht' ? 600 : null); } } else if(k === 'next'){ if(G.way === 'sq'){ G.st = 'ask2'; gsTo(1, 300); } else G.st = 'free'; } else if(k === 'rec'){ if(!G.ready) return; gsRec(); sfx('record'); } return true; },
+  tick(dt){ const G = LAB.gs; if(!G) return; if(paused){ labDraw(); return; } if(!L3.atoms.length){ gsStart(); labRender(); return; } L3.glass = gsHits;
+    const B = L3.box, to = B - 2*B*G.lid, y = L3.lid == null ? -B : L3.lid; if(Math.abs(to - y) > 5){ L3.lid = y + Math.sign(to - y)*Math.min(Math.abs(to - y), 900*dt); gasReset(); G.still = 0; } else L3.lid = to;
+    G.heat += (clamp((G.K - 300)/300, -0.8, 1.2) - G.heat)*(1 - Math.exp(-dt/0.6)); const A = L3.gasAv || (gasReset(), L3.gasAv), age = (L3.simT||0) - A.t0; if(!G.still && age > 12){ gasReset(); G.still = 1; } G.ready = G.still && A.n >= 30 && age > 30; if(A.n) G.P = A.P/A.n; G.hr += (G.nh/Math.max(dt, 0.05) - G.hr)*(1 - Math.exp(-dt/1.5)); G.nh = 0; G.hits = G.hits.filter(h=>(L3.simT||0) - h.t < 5);
+    nlSet('gsP', (G.ready ? '' : '~')+(A.n ? G.P : L3.P||0).toFixed(0)+' atm'); nlSet('gsV', gsV().toFixed(1)+' nm\u00b3'); const b = document.querySelector('#labCard [data-nl=rec]'); if(b){ b.disabled = !G.ready; b.textContent = G.ready ? 'Record this point' : 'Settling\u2026'; }
+    if(G.st === 'run' && G.ready){ if(!G.go){ G.go = 1; G.r[G.way] = [G.P]; gsRec(); gsTo(G.way === 'sq' ? 0.5 : null, G.way === 'ht' ? 600 : null); } else { G.r[G.way].push(G.P); gsRec(); G.st = 'res'; sfx('win'); labRender(); } } labDraw(); },
+  draw(g, W, H){ const P = LAB.pts, ym = Math.max(250, ...P.map(p=>p.P*1.15)), x1 = 8*GS_B**3/1e9*1.06, Ts = [...new Set(P.map(p=>p.T))], col = T => T > 450 ? '#D9542B' : T < 250 ? '#3C7FD6' : '#6A5AD0', L = Ts.map(T=>{ const l = P.filter(p=>p.T === T), k = l.reduce((s, p)=>s + p.P*p.V, 0)/l.length, pts = []; for(let v=x1*0.2;v<=x1;v+=x1/60) pts.push([v, k/v]); return {col:col(T)+'66', dash:[5, 4], w:1.6, pts}; });
+    const p = nlPlot(g, 38, 8, W - 50, H - 30, {x0:0, x1, y0:0, y1:ym, xl:'volume / nm\u00b3', yl:'pressure / atm'}, L); const G = LAB.gs; if(G.P && G.st !== 'res'){ g.strokeStyle = col(G.K); g.lineWidth = 1.8; g.globalAlpha = 0.6; g.beginPath(); g.arc(p.X(gsV()), p.Y(Math.min(ym, G.P)), 6, 0, TAU); g.stroke(); g.globalAlpha = 1; } for(const q of P){ g.fillStyle = col(q.T); g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.beginPath(); g.arc(p.X(q.V), p.Y(q.P), 4.8, 0, TAU); g.fill(); g.stroke(); } },
+  data(){ return LAB.pts && LAB.pts.length ? {h:['Volume / nm\u00b3', 'Temperature / K', 'Pressure / atm', 'P \u00d7 V \u00f7 T'], r:LAB.pts.map(p=>[+p.V.toFixed(2), p.T, +p.P.toFixed(1), +(p.P*p.V/p.T).toFixed(2)])} : null; },
+  bare:() => !(LAB.pts && LAB.pts.length > 1),
+  scene:{calm:1, get view(){ return window.innerWidth < 760 ? {k:6.1, y:-0.14} : {k:5.7, y:-0.14}; }, back:gsBack, mid(g, P3, B){ eqPlate(g, P3, B, LAB.gs); gsGlow(g, P3, B); }, front(g, P3, B){ eqLid(g, P3, B, LAB.gs); gsDial(g, P3, B); }},
+  real:{ok:'The pressure is measured from atoms really hitting the walls and each other, so both laws come out of the motion rather than being put in.', no:'A real box holds countless atoms, so its gauge does not flicker. The pressures are high because forty atoms in a box this small are crowded: that is also why a hard squeeze gives a little more than double.'}};
+/* the gas: a faint wash, warmer when hot and denser when squeezed */
+function gsBack(g, P3, B){ const G = LAB.gs, y0 = L3.lid == null ? -B : L3.lid, H = eqHull(P3, B, y0, B), h = clamp(G.heat, 0, 1), c = clamp(-G.heat, 0, 1), d = clamp(0.16/Math.max(0.3, (B - y0)/(2*B)), 0, 0.5), col = [150 + 100*h - 30*c, 170 - 20*h + 20*c, 244 - 130*h].map(Math.round).join(','), t = P3({x:0, y:y0, z:0}), b = P3({x:0, y:B, z:0}), q = g.createLinearGradient(0, t.y, 0, b.y); q.addColorStop(0, 'rgba('+col+','+d*0.6+')'); q.addColorStop(1, 'rgba('+col+','+d*1.5+')'); eqPoly(g, H); g.fillStyle = 'rgba(246,248,255,.5)'; g.fill(); g.fillStyle = q; g.fill(); }
+/* every atom trails a streak behind it: blue when slow, red when fast */
+function gsGlow(g, P3, B){
+  const t = L3.simT||0; g.lineCap = 'round'; for(const a of L3.atoms){ const v = Math.hypot(a.vx, a.vy, a.vz), u = clamp((v - 60)/260, 0, 1), col = u < 0.5 ? [70 + 220*u, 120 - 10*u, 236 - 110*u] : [180 + 120*(u - 0.5), 115 - 60*(u - 0.5), 181 - 250*(u - 0.5)], c = col.map(x=>Math.round(clamp(x, 0, 255))).join(','), p = P3(a), L = 2.2, e = P3({x:a.x - a.vx*L, y:a.y - a.vy*L, z:a.z - a.vz*L}), q = g.createLinearGradient(p.x, p.y, e.x, e.y); q.addColorStop(0, 'rgba('+c+',.8)'); q.addColorStop(1, 'rgba('+c+',0)'); g.strokeStyle = q; g.lineWidth = Math.max(2, 120*p.s); g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(e.x, e.y); g.stroke(); const R = 230*p.s, k = u < 0.33 ? '84,128,240' : u < 0.66 ? '176,100,200' : '236,92,64'; g.globalAlpha = 0.7; g.drawImage(labHalo(k), p.x - R, p.y - R, 2*R, 2*R); g.globalAlpha = 1; }
+  for(const h of LAB.gs.hits){ const u = (t - h.t)/5; if(u < 0 || u > 1) continue; const r = 60 + 300*u; g.beginPath(); for(let i=0;i<=20;i++){ const an = i/20*TAU, m = Math.cos(an)*r, n = Math.sin(an)*r, lim = v => clamp(v, -B, B), p = P3(h.w === 'x' ? {x:h.x, y:clamp(h.y + m, L3.lid, B), z:lim(h.z + n)} : h.w === 'z' ? {x:lim(h.x + m), y:clamp(h.y + n, L3.lid, B), z:h.z} : {x:lim(h.x + m), y:h.y, z:lim(h.z + n)}); i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y); } g.strokeStyle = 'rgba(232,150,40,'+(1 - u)*0.9+')'; g.lineWidth = 2.8*(1 - u) + 0.5; g.stroke(); g.fillStyle = 'rgba(255,206,110,'+(1 - u)*0.25+')'; g.fill(); }
+}
+/* the gauge on its pipe at the side of the box */
+function gsDial(g, P3, B){
+  const G = LAB.gs, p = P3({x:B, y:B*0.55, z:-B}), s = P3({x:0, y:0, z:0}).s, r = 330*s, x = p.x + r*0.95, y = p.y, max = 500, P = G.P || L3.P || 0; G.dl = (G.dl||0) + (clamp(P, 0, max) - (G.dl||0))*0.08; const A = v => Math.PI*0.75 + v/max*Math.PI*1.5;
+  g.strokeStyle = '#8C96AC'; g.lineWidth = 74*s; g.lineCap = 'butt'; g.beginPath(); g.moveTo(p.x - 4, y + r*0.2); g.lineTo(x, y + r*0.2); g.stroke(); g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 20*s; g.stroke();
+  g.save(); g.shadowColor = 'rgba(50,60,110,.3)'; g.shadowBlur = 14; g.shadowOffsetY = 4; const R = g.createLinearGradient(x - r, y - r, x + r, y + r); R.addColorStop(0, '#F2F5FB'); R.addColorStop(0.5, '#9AA4BA'); R.addColorStop(1, '#5E6980'); g.fillStyle = R; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); g.restore(); const F = g.createRadialGradient(x - r*0.2, y - r*0.3, 0, x, y, r*0.86); F.addColorStop(0, '#FFFFFF'); F.addColorStop(1, '#EEF1FA'); g.fillStyle = F; g.beginPath(); g.arc(x, y, r*0.86, 0, TAU); g.fill();
+  g.lineCap = 'butt'; for(const [a, b, c] of [[0, 200, '#7CC79A'], [200, 375, '#F0C15A'], [375, 500, '#E4705C']]){ g.strokeStyle = c; g.lineWidth = r*0.09; g.beginPath(); g.arc(x, y, r*0.74, A(a), A(b)); g.stroke(); } g.strokeStyle = '#4A5268'; for(let v=0;v<=500;v+=50){ const a = A(v), k = v % 100 ? 0.62 : 0.56; g.lineWidth = v % 100 ? 1 : 1.6; g.beginPath(); g.moveTo(x + Math.cos(a)*r*0.69, y + Math.sin(a)*r*0.69); g.lineTo(x + Math.cos(a)*r*k, y + Math.sin(a)*r*k); g.stroke(); }
+  const a = A(G.dl) + 0.012*Math.sin(performance.now()/90); g.strokeStyle = '#C8352B'; g.lineWidth = Math.max(2, r*0.05); g.lineCap = 'round'; g.beginPath(); g.moveTo(x - Math.cos(a)*r*0.14, y - Math.sin(a)*r*0.14); g.lineTo(x + Math.cos(a)*r*0.62, y + Math.sin(a)*r*0.62); g.stroke(); g.fillStyle = '#3C4358'; g.beginPath(); g.arc(x, y, r*0.08, 0, TAU); g.fill();
+  if(r > 24){ g.fillStyle = '#39405A'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '600 '+Math.max(9, r*0.2)+'px "IBM Plex Mono", monospace'; g.fillText(P.toFixed(0), x, y + r*0.4); g.font = Math.max(7, r*0.13)+'px "IBM Plex Mono", monospace'; g.fillText('atm', x, y + r*0.58); } g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.ellipse(x - r*0.25, y - r*0.42, r*0.42, r*0.22, -0.5, 0, TAU); g.fill();
 }
 
 /* ==== end of rebuilt labs ==== */
@@ -27680,7 +27683,7 @@ function l3Gauge(dt){
   /* the push the walls actually feel, from the momentum of everything bouncing
      off them, in atmospheres (the same scale as the gauge) */
   if((L3.wT||0) >= 0.03){
-    const B = L3.box, area = 6*(2*B)*(2*B), Pw = 1.8457e6*(L3.wImp||0)/(L3.wT*area);
+    const B = L3.box, hL = B - (L3.lid == null ? -B : L3.lid), area = 8*B*B + 8*B*hL, Pw = 1.8457e6*(L3.wImp||0)/(L3.wT*area);
     L3.Pwall = L3.Pwall == null ? Pw : L3.Pwall + (Pw - L3.Pwall)*0.3;
     L3.wImp = 0; L3.wT = 0;
   }
@@ -27737,7 +27740,7 @@ function l3Gauge(dt){
   }
   L3.impT += dt;
   if(L3.impT >= 0.5 && L3.nSub){
-    const B = L3.box, V = 8*B*B*B;
+    const B = L3.box, V = 4*B*B*(B - (L3.lid == null ? -B : L3.lid));   /* a piston takes room away */
     const Psim = Math.max(0, (L3.kin + L3.vir)/L3.nSub/(3*V));   /* kinetic units per pm^3 */
     const mols = l3Molecules().length || 1;
     const kT = 22000*Math.max(1, L3.Tkin)/298;
@@ -32339,8 +32342,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 268;
+const VERSION = 269;
 const CHANGELOG = [
+  [269, 'Gas laws are rebuilt in the box: a real piston, a hotplate and a pressure gauge, with a ring wherever an atom knocks on a wall. Squeeze it, heat it, then try your own. Also fixed everywhere: light atoms were being nudged towards one corner of the box on every page load, and no longer are.'],
   [268, 'Titration is rebuilt in the box. A dropper adds one hydroxide at a time, each finds an H3O+ and flashes into water, and the drop with nothing left to meet turns the whole box pink. Then measure an unknown acid by counting drops.'],
   [267, 'Chromatography is back, in the box. Real dye molecules sit on a sheet of paper and water climbs through them. Each one keeps catching on the paper and letting go, so a brown food colouring splits into yellow, blue and red. Take the paper out, read each Rf, then use it to tell two red dyes apart. Distillation also counts the beaker more fairly when the heat goes off.'],
   [266, 'Distillation is back, and there is a still in the box. Four ethanol and twelve water molecules boil in a round flask. They climb the neck one at a time, cool in the condenser and drip into the beaker. Watch the thermometer and take the beaker away before the water comes over, then pack the neck with glass beads and see if you can get purer ethanol.'],
