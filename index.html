@@ -16969,12 +16969,13 @@ function mixChartSVG(rows, kind, fm){
 /* The graph answers to the pointer: slide along it and the buttons under it show the amounts at that moment; press a
    substance (its button or its line) and it alone stays bright, on the graph and in the box. Press again for all. */
 function mixChartPaint(){
-  const w = document.querySelector('#mxTally .mx-chartw'), G = MIX.cg; if(!w || !G) return;
+  const w = document.querySelector('#mxTally .mx-chartw'), G = MIX.cg; if(!w || !G || !G.H.length) return;
   const H = G.H, at = MIX.scrub == null ? H[H.length - 1] : H.reduce((b, h)=>Math.abs(h.t - MIX.scrub) < Math.abs(b.t - MIX.scrub) ? h : b), val = r => at.c[r.k] || 0;
   w.querySelector('span>b').textContent = MIX.scrub == null ? '' : 'at '+Math.round(at.t)+' s';
   w.querySelectorAll('.mx-chart g[data-k]').forEach(g=>{ g.style.opacity = MIX.pick && g.dataset.k !== MIX.pick ? 0.15 : 1; g.firstChild.setAttribute('stroke-width', g.dataset.k === MIX.pick ? 2.8 : 1.8); });
   w.querySelector('.mx-keys').classList.toggle('one', !!MIX.pick);
-  w.querySelectorAll('[data-mxk]').forEach(b=>{ const r = G.ch.find(c=>c.k === b.dataset.mxk), on = b.dataset.mxk === MIX.pick; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.lastChild.textContent = G.per ? +(val(r)*G.per).toPrecision(3) : val(r); });
+  w.querySelectorAll('[data-mxk]').forEach(b=>{ const r = G.ch.find(c=>c.k === b.dataset.mxk), on = b.dataset.mxk === MIX.pick; if(!r) return;   /* used up since the graph was drawn */
+    b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.lastChild.textContent = G.per ? +(val(r)*G.per).toPrecision(3) : val(r); });
   w.querySelector('.mx-cur').innerHTML = MIX.scrub == null ? '' : '<line class="cur" x1="'+G.X(at.t)+'" x2="'+G.X(at.t)+'" y1="'+G.T+'" y2="'+G.yb+'"/>'+G.ch.filter(r=>!MIX.pick || r.k === MIX.pick).map(r=>'<circle cx="'+G.X(at.t)+'" cy="'+G.Y(val(r))+'" r="3.2" fill="'+MIX.keyC.get(r.k)+'" stroke="#fff" stroke-width="1.2"/>').join('');
 }
 function mixPickLight(){
@@ -17305,7 +17306,7 @@ function labRecord(){
 }
 function labTick(){
   if(!LAB.on){ clearInterval(LAB.timer); return; }
-  if(LAB.kind === 'mix'){ const t = el('mxTally'); if(t && MIX.started){ const h = mixTallyHTML(); if(t._h !== h && !MIX.hold){ const f = document.activeElement, fk = f && t.contains(f) ? f.classList.contains('mx-chart') ? '.mx-chart' : f.dataset.mxk ? '[data-mxk="'+CSS.escape(f.dataset.mxk)+'"]' : '' : ''; t.innerHTML = h; t._h = h; if(fk){ const g = t.querySelector(fk); if(g) g.focus({preventScroll:true}); } } if(MIX.pick || MIX.lit) mixPickLight(); mixChartPaint(); mixWaterWarn(); mixQuiet(); }
+  if(LAB.kind === 'mix'){ const t = el('mxTally'); if(t && MIX.started){ const h = MIX.hold ? t._h : mixTallyHTML(); if(t._h !== h){ const f = document.activeElement, fk = f && t.contains(f) ? f.classList.contains('mx-chart') ? '.mx-chart' : f.dataset.mxk ? '[data-mxk="'+CSS.escape(f.dataset.mxk)+'"]' : '' : ''; t.innerHTML = h; t._h = h; if(fk){ const g = t.querySelector(fk); if(g) g.focus({preventScroll:true}); } } if(MIX.pick || MIX.lit) mixPickLight(); mixChartPaint(); mixWaterWarn(); mixQuiet(); }
     const tk = el('mxTake'); if(tk && MIX.started){ const h = mixTakeHTML(); if(tk._h !== h){ tk.innerHTML = h; tk._h = h; } }
     mixFlameUI(); return; }
   if(LAB.kind === 'calor'){ calTick(); return; }
@@ -31809,8 +31810,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 260;
+const VERSION = 261;
 const CHANGELOG = [
+  [261, 'Fixed a crash when pressing on the Mix and react graph while something was burning.'],
   [260, 'Type the name of a long-chain material, like cellulose, starch, protein, DNA, nylon, rubber or polyethylene, and a short piece of the chain is built. Everyday names work too: gasoline, olive oil, soap, candle wax.'],
   [259, 'The graph in Mix and react is interactive. Slide along it to read the amounts at any moment, and press a substance to pick it out on the graph and in the box.'],
   [258, 'Fuels with chlorine or bromine in them burn cleanly to carbon dioxide, water and HCl. Aluminum chloride comes apart into ions in water, and fumes in a little of it. Hot platinum turns sulfur dioxide into sulfur trioxide and carbon monoxide into carbon dioxide.'],
