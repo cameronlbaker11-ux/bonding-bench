@@ -2583,6 +2583,7 @@ body.hello .hud{display:none!important}body.hello .panel,body.hello .l3-bar,body
   .side-b:hover{background:#DDE0E6!important}.side-b.off{background:#1A1C20!important;color:#fff!important}
 }
 .mx-next p{margin-bottom:14px}.mx-next .mx-big{margin-top:0}
+#eqTip{position:fixed;z-index:31;pointer-events:none;background:var(--ink);color:#fff;font:500 13.5px/1.3 var(--font-ui);padding:8px 12px;border-radius:9px;white-space:nowrap}#eqTip[hidden]{display:none}
 </style>
 
 <div class="app">
@@ -14091,7 +14092,7 @@ const SHOWCASE = [
   {g:'Reactions you can watch', t:'Golden rain', d:'Two clear solutions meet and a yellow solid comes out of nowhere.', go:()=>showScene('pbi2'),
     watch:'Pb²⁺ and I⁻ hold each other more tightly than water can hold them apart (Ksp 9.8 × 10⁻⁹), so they gather into a solid that settles. Warm it and more dissolves: that is how the real golden rain is made.',
     tries:[['Heat it to 360 K', ()=>showK(360)], ['Cool it to 280 K', ()=>showK(280)], ['Silver chloride instead', ()=>showScene('agcl')]]},
-  {g:'Reactions you can watch', t:'Acids that dissolve copper', d:'Hydrochloric acid cannot touch copper. Nitric acid can.', go:()=>{ showScene('cunitric'); eqAct('hood:1:NO2|0'); },
+  {g:'Reactions you can watch', t:'Acids that dissolve copper', d:'Hydrochloric acid cannot touch copper. Nitric acid can.', go:()=>{ showScene('cunitric'); eqAct('hood:1'); },
     watch:'Nitrate takes copper’s electrons itself, which H⁺ cannot (copper is at +0.34 V). Copper goes into solution as Cu²⁺ and brown NO₂ comes off and up the fume hood, four nitric acids used per copper.',
     tries:[['Plain hydrochloric acid', ()=>showScene('cuacid')], ['Gold in aqua regia', ()=>showScene('aquaregia')], ['Tungsten in HF + nitric', ()=>showScene('wacid')]]},
   {g:'Reactions you can watch', t:'A metal pushes out another', d:'Zinc gives its electrons to copper ions: the reaction inside a battery.', go:()=>showScene('zncu'),
@@ -16200,7 +16201,7 @@ function mixWater(dir){
     const N0 = units.length; L3.quiet = (L3.quiet||0) + 1;
     try{ for(let i=0;i<n;i++){ const m = l3BuildSmiles('O', 'water'); if(m){ done++; (Array.isArray(m) ? m : []).forEach(a=>{ a.cool = 1; }); } } } finally { L3.quiet--; }
     /* more liquid needs more room */
-    if(done){ const f = Math.cbrt((N0 + done)/Math.max(1, N0)); L3.boxTo = Math.min(3500, (L3.boxTo || L3.box)*f); if(L3.boxTo > L3.box) L3.box = L3.boxTo; }
+    if(done) mixBoxFit(N0 + done);
   } else {
     if(!free.length){ if(msg) msg.textContent = nW ? 'No free water to take out: every water left is holding on to an ion.' : 'There is no water in the box to take out.'; return; }
     /* your own water goes first; the reaction's water only after a warning and a second click */
@@ -16215,7 +16216,7 @@ function mixWater(dir){
     const out = free.sort(()=>Math.random() - 0.5).slice(0, take), ids = new Set(out.flat().map(a=>a.id));
     L3.bonds = L3.bonds.filter(b=>!ids.has(b.a) && !ids.has(b.b)); L3.atoms = L3.atoms.filter(a=>!ids.has(a.id)); L3.bv = (L3.bv||0) + 1;
     done = out.length;
-    const N0 = units.length; if(N0 > done && !mixBoxHold()){ L3.boxTo = Math.max(300, L3.box*Math.cbrt((N0 - done)/N0)); MIX.closing = true; MIX.closeAt = L3.simT||0; }
+    const N0 = units.length; if(N0 > done) mixBoxFit(N0 - done);
   }
   if(!done) return;
   /* the water is an input: move the start of the tally with it */
@@ -16249,6 +16250,7 @@ function mixKind(k, u){
   if(+q) return 'ion';
   if(f === 'H2O') return 'water';
   if(MIX_GASES.has(f)) return 'gas';
+  if((f === 'NH3' || f === 'H3N') && kelvin() >= 340) return 'gas';   /* hot water cannot hold ammonia */
   if(MIX_SOLGASES.has(f)) return u && u.some(a=>EL[a.e].sym !== 'H' && l3InLiquidWater(a)) ? 'other' : 'gas';
   if(u && u.length === 1 && isMetal(EL[u[0].e])) return 'solid';
   return 'other';
@@ -16295,9 +16297,23 @@ function mixBoxHold(){
 }
 function mixBoxFit(N){
   if(mixBoxHold()) return;
-  const k = MIX.kBox || 120, to = clamp(k*Math.cbrt(Math.max(1, N)), 300, 3500);
-  L3.boxTo = to; if(to > L3.box) L3.box = to; else { MIX.closing = true; MIX.closeAt = L3.simT || 0; }
+  /* once a lab is running its box keeps its size: taking things out never shrinks it, and it only grows when what goes in would not fit */
+  const need = clamp((MIX.kBox || 120)*Math.cbrt(Math.max(1, N)), 300, 3500); MIX.closing = false;
+  L3.boxTo = L3.box = need > L3.box*1.1 ? need : L3.box;
 }
+/* a plan of steps starts in the box its fullest step needs, so the box is the same from the first step to the last */
+function mixPlanBox(P){
+  if(+MIX.boxSz > 0 || L3.cat) return; const el0 = new Map(); L3.atoms.forEach(a=>{ const k = EL[a.e].sym; el0.set(k, (el0.get(k)||0) + 1); });
+  const most = Math.max(4, ...P.steps[0].rows.filter(r=>!/^water$/i.test(r[0])).map(r=>(+r[1] || 4)*mixXs())), U = mixUnits(); let N = U.length, top = N;
+  P.steps.slice(1).forEach(st=>{ if(/^keep|solution|brine/.test(st.take||'')) N = Math.min(N, most);
+    (st.add || []).forEach(([n, k, ref, md])=>{ if(md === 'back' || !String(n||'').trim()) return; const m = String(ref||'').match(/^([A-Z][a-z]?)(?: atoms|\d*[+-])$/), c = ref != null ? (+k || 1)*(m ? el0.get(m[1]) || most : most) : mixAmtN(n, k); N += c*(mixSolidKind(n) === 'salt' ? 2 : 1); }); top = Math.max(top, N); });
+  const to = clamp((MIX.kBox || 120)*Math.cbrt(top), L3.box, 3500), f = to/L3.box; if(f < 1.02) return;
+  const G = new Map(); U.forEach(u=>{ if(!u.some(a=>a.site || a.cat || a._piece)) u.forEach(a=>G.set(a, u)); });
+  new Set(G.values()).forEach(u=>{ const c = ['x', 'y', 'z'].map(k=>eqMid(u, k)*(f - 1)); u.forEach(a=>{ a.x += c[0]; a.y += c[1]; a.z += c[2]; }); });
+  L3.box = L3.boxTo = to; L3.dist = to*3.8; L3.idx = null; L3.dirty = true; l3FitView(false);
+}
+/* the equipment a plan will use, so the view leaves room for it from the start */
+function mixPlanGear(P){ const S = new Set(); P.steps.forEach(st=>{ eqParts(st.eq).forEach(([k, on])=>{ if(on === '1') S.add(k); }); if(st.take === 'gas') S.add('hood'); if(/^keep|solution|brine/.test(st.take||'')) S.add('drain'); }); return S; }
 function mixTakeUnits(pred){
   const out = mixUnits().filter(pred); if(!out.length) return 0;
   const ids = new Set(out.flat().map(a=>a.id)), N0 = mixUnits().length;
@@ -16440,7 +16456,7 @@ const MIX_ROUTES = [
      {say:'filter it: the solution runs out through the drain and the white silver chloride stays behind', take:'keepsolid'}],
    end:'H⁺ + OH⁻ made water, then Ag⁺ + Cl⁻ came out as silver chloride, and sodium nitrate went down the drain in solution.'},
   {name:'The copper cycle', intro:'The classic lab: copper metal goes round five reactions and comes back as copper. Cu \u2192 Cu(NO\u2083)\u2082 \u2192 Cu(OH)\u2082 \u2192 CuO \u2192 CuSO\u2084 \u2192 Cu. How much do you get back?',
-   steps:[{say:'(1) copper in nitric acid: Cu + 4HNO\u2083 \u2192 Cu(NO\u2083)\u2082 + 2NO\u2082 + 2H\u2082O. The copper dissolves, the liquid turns blue and brown NO\u2082 comes off. It is poisonous, so the fume hood draws it away. The acid is in excess, so every copper ends up as Cu\u00b2\u207a', rows:[['copper', 3], ['nitric acid', 16], ['water', 36]], eq:'hood:1:NO2|0'},
+   steps:[{say:'(1) copper in nitric acid: Cu + 4HNO\u2083 \u2192 Cu(NO\u2083)\u2082 + 2NO\u2082 + 2H\u2082O. The copper dissolves, the liquid turns blue and brown NO\u2082 comes off. It is poisonous, so the fume hood draws it away. The acid is in excess, so every copper ends up as Cu\u00b2\u207a', rows:[['copper', 3], ['nitric acid', 16], ['water', 36]], eq:'hood:1'},
      {say:'(2) the last of the NO\u2082 goes up the hood, then it is switched off. Add sodium hydroxide: Cu(NO\u2083)\u2082 + 2NaOH \u2192 Cu(OH)\u2082 + 2NaNO\u2083, a pale blue solid. Two for every Cu\u00b2\u207a are needed; three are added, plus four for the nitric acid left over, so the copper all comes out. Give it a minute', take:'gas', eq:'hood:0', add:[['sodium hydroxide', 3, 'Cu atoms', 'now'], ['sodium hydroxide', 4]]},
      {say:'(3) heat it: Cu(OH)\u2082 \u2192 CuO + H\u2082O. The blue solid turns black', K:360},
      {say:'(4) let the CuO settle, then open the drain and run off the liquid (it takes the nitrate with it: left in, nitrate and acid would make nitric acid again and attack the copper at the end), add sulfuric acid and warm it gently: CuO + H\u2082SO\u2084 \u2192 CuSO\u2084 + H\u2082O. The black solid dissolves from the outside in and the solution goes blue. Any copper still dissolved when you drained it is lost', take:'keepsolid', K:330, add:[['water', 30], ['sulfuric acid', 1, 'Cu atoms', 'now'], ['sulfuric acid', 1]]},
@@ -16637,7 +16653,7 @@ function mixPlanRun(){
   MIX.rows = rows.map(r=>{ const o = r[5] === 'lump' ? [r[0], r[1], 'lump'] : r.slice(0, 2); if(r[6]){ while(o.length < 6) o.push(undefined); o[6] = r[6]; } return o; }); eqTidy(P.from != null); if(s0.eq) eqAct(s0.eq); if(P.K == null) P.K = P.from != null ? 298 : MIX.K; MIX.K = s0.K || P.K; MIX.goal = null;   /* Start over goes back to the temperature it began at, not where the last step left it */ MIX.custom = false; MIX.started = false;
   if(MIX.crowd === 'crowd') MIX.crowd = 'normal';   /* dealt out that tight, the collisions split water into radicals */
   if(s0.stir != null) MIX.stir = !!s0.stir;
-  mixReact(); if(!MIX.started) return;
+  MIX.need = mixPlanGear(P); mixReact(); if(!MIX.started) return; mixPlanBox(P);
   MIX.route = {name:P.name, intro:P.intro, end:P.end, steps:P.steps.map((st, i)=>Object.assign({}, st, {add:keep(st.add), say:mixPlanSay(st, i)}))};
   MIX.rstep = 0; MIX.steps = []; MIX.shelf = [];
   MIX.cuStart = L3.atoms.filter(x=>EL[x.e].sym === 'Cu').length;   /* for the copper cycle's percentage recovered */
@@ -17295,7 +17311,7 @@ function labInit(){
     else if(k === 'mxedit'){ MIX.edit = true; labRender(); }
     else if(k === 'mxxs:cus'){ MIX.xsCus = true; labRender(); }
     else if(k === 'mxbox:cus'){ MIX.bxCus = true; labRender(); }
-    else if(k === 'mxreact'){ mixReact(); mixPhoneScroll(); }
+    else if(k === 'mxreact'){ MIX.need = null; mixReact(); mixPhoneScroll(); }
     else if(k === 'mxspark'){ mixSpark(); }
     else if(k.indexOf('mxtake:') === 0){ mixTake(k.slice(7)); }
     else if(k === 'mxaddnext'){ const nm = el('mxNextName'), nn = el('mxNextN'); if(nm && nm.value.trim()) mixAddNext(nm.value, mixAmtN(nm.value, nn ? nn.value : 4), MIX.nextLump); }
@@ -32005,7 +32021,7 @@ function l3Build(){
     return best;
   };
   /* fingers on the view: one turns it or drags an atom, two zoom and slide it */
-  const fing = new Map(); let pin = null;
+  const fing = new Map(); let pin = null; cv3._fing = fing; cv3._pick = pick;
   const two = () => { const [a, b] = [...fing.values()]; return {x:(a.x + b.x)/2, y:(a.y + b.y)/2, d:Math.max(20, Math.hypot(a.x - b.x, a.y - b.y))}; };
   cv3.addEventListener('pointerdown', ev=>{
     const r = cv3.getBoundingClientRect(), sx = ev.clientX-r.left, sy = ev.clientY-r.top;
@@ -32687,8 +32703,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 295;
+const VERSION = 296;
 const CHANGELOG = [
+  [296, 'Equipment works by hand on the bench. Pull the divider up or down, or slide it along by its edge. Click the drain to turn its tap, the fume hood or the lamp to switch it on, and the power supply to switch the electrodes; drag the supply to change the voltage. Click the pipette bulb to squeeze out one drop, click its glass to start or pause, drag it to move it. The box no longer changes size during a lab when something is taken out, and adding equipment no longer zooms the view.'],
   [295, 'Equipment now does its job in the ready-made mixes. In the copper cycle the fume hood takes the NO₂ and the drain runs the solution away at the end; other routes use the divider, the pipette and the drain. Letting a gas off or pouring off a solution in any mix is done by the hood or the drain, and you see it go. The divider slides up and down by its handle, with a new drain, hood, lamp, pipette and beaker. Stirring has three strengths: lightly, stirring and vigorously. It stops when the divider is right down, as the stirrer bar would hit it. Either side panel can be hidden. Boiling water now rises.'],
   [294, 'Electrodes curve to fit the round beaker and hook over its rim. Only one thing sits on top at a time: adding the fume hood, pipette or lamp takes the other one away. The right panel has room: every tab fits, the chart caption is no longer cut off, and the measurements are easier to read. On phones the view leaves room for equipment above the box.'],
   [293, 'More breathing room: wider margins and steadier spacing in the left panel, equipment, the tool card, the View menu and every card over the bench. Nothing is cut off or sits on top of anything else.'],
@@ -33132,7 +33149,7 @@ function m3Side(P3, w){ let b = null; for(const n of [[1, 0], [-1, 0], [0, 1], [
    Things that stand round the box and do a job: a fume hood that draws gases off, a divider that keeps two halves apart
    until it is lifted, a drain, a lamp, a pipette that adds something drop by drop, and a round beaker in place of the box. */
 const EQ = {vent:new Map(), gone:new Map(), t:0, raw:false, put:''};
-const EQ_TOPS = ['hood', 'pipette', 'lamp'], EQ_KIT = [['hood', 'Fume hood', 'Draws gases up and away'], ['pipette', 'Pipette', 'Adds something a drop at a time'], ['lamp', 'Lamp', 'Shines one colour of light, or ultraviolet'], ['divider', 'Divider', 'Keeps two halves apart. Drag it up to open a gap'], ['drain', 'Drain', 'Runs the liquid out at the bottom'], ['plates', 'Electrodes', 'A positive and a negative plate']];
+const EQ_TOPS = ['hood', 'pipette', 'lamp'], EQ_KIT = [['hood', 'Fume hood', 'Draws gases up and away'], ['pipette', 'Pipette', 'Adds a drop at a time. Click its bulb'], ['lamp', 'Lamp', 'Shines one colour of light, or ultraviolet'], ['divider', 'Divider', 'Keeps two halves apart. Drag it on the bench'], ['drain', 'Drain', 'Runs the liquid out. Click its tap'], ['plates', 'Electrodes', 'A positive and a negative plate']];
 const EQ_ICO = {hood:'<path d="M9 3h6v4l5 5H4l5-5z"/><path d="M8 16v2M12 15v4M16 16v2"/>', divider:'<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M12 3v18"/>', drain:'<path d="M4 5v9a4 4 0 0 0 4 4h8a4 4 0 0 0 4-4V5M12 18v4M9 14h6"/>', pipette:'<path d="M12 2v5M9.500 7h5v8L12 20l-2.500-5z"/>', lamp:'<path d="M9 3h6l4 8H5zM12 14v3M7 14l-2 3M17 14l2 3"/>', plates:'<path d="M6 5v14M18 5v14M3 12h1M20 12h1M21 8v8"/>'};
 ['hood', 'divider', 'drain', 'pipette', 'lamp'].forEach(k=>{ if(!L3_GEAR.includes(k)) L3_GEAR.push(k); });
 const eqOf = k => L3.gear.find(g=>g.kind === k), eqOn = k => { const g = eqOf(k); return g && g.on ? g : null; }, eqLab = () => !!(LAB.on && !LAB._in && NLAB[LAB.kind] && NLAB[LAB.kind].scene), eqRound = () => eqLab() ? !!NLAB[LAB.kind].scene.round : !!L3.round, EQ_R = 1.128;
@@ -33225,20 +33242,20 @@ function eqRun(dt){
     W.forEach(({u, x, y, z, r, d}, i)=>{ const near = i < 5; if(near) eqDrift(u, [-x/(d||1)*150, y > B - 90 ? 0 : (B - y)/(d||1)*150, -z/(d||1)*150]); else if(y < B - 260) eqDrift(u, [0, 45, 0]); if(y > B - 150 && r < B*0.36) run.push(u); });
     EQ.bank = Math.min(3, (EQ.bank||0) + dt*7); if(run.length && EQ.bank >= 1){ const n = Math.floor(EQ.bank); EQ.bank -= n; EQ.drip = performance.now(); eqTake(run.sort((a, b)=>eqMid(b, 'y') - eqMid(a, 'y')).slice(0, n), 'drain'); } }
   EQ.fl = EQ.next.size ? EQ.next : null;
-  if(P){ const gap = {slow:1.1, mid:0.45, fast:0.16}[P.s] || 0.45; if(P.got >= P.k){ P.on = false; eqPanel(); } else if((EQ.pt = (EQ.pt||0) + dt) >= gap){ if(eqDropIn(P)){ EQ.pt = 0; EQ.wait = 0; EQ.fall = performance.now(); P.got++; const n = document.getElementById('eqGot'); if(n) n.textContent = P.got+' of '+P.k+' in'; } else if((EQ.wait = (EQ.wait||0) + dt) > 0.8){ EQ.wait = 0; if(!(+MIX.boxSz > 0 && LAB.on) && L3.box < 3000) L3.boxTo = Math.max(L3.boxTo||0, L3.box)*1.03; } } }
+  if(P){ const gap = {slow:1.1, mid:0.45, fast:0.16}[P.s] || 0.45; if(P.got >= P.k){ P.on = false; eqPanel(); } else if((EQ.pt = (EQ.pt||0) + dt) >= gap){ if(eqDropIn(P)){ EQ.pt = 0; EQ.wait = 0; EQ.fall = performance.now(); P.got++; const n = document.getElementById('eqGot'); if(n) n.textContent = P.got+' of '+P.k+' in'; } else if((EQ.wait = (EQ.wait||0) + dt) > 0.8 && !eqInMix()){ EQ.wait = 0; if(!(+MIX.boxSz > 0 && LAB.on) && L3.box < 3000) L3.boxTo = Math.max(L3.boxTo||0, L3.box)*1.03; } } }
 }
 /* one molecule from the tip of the pipette, if there is room under it */
 function eqDropIn(P){
   let t = EQ.tpl; if(!t || t.q !== P.n){ const M = mixTemplate(P.n); if(!M){ P.on = false; EQ.err = 'Not found: '+P.n; eqPanel(); return false; } t = EQ.tpl = Object.assign({q:P.n}, l3Template(M.name)); if(!t.syms){ P.on = false; EQ.err = 'Not found: '+P.n; eqPanel(); return false; } }
   if(L3.atoms.length > 1500){ P.on = false; EQ.err = 'The box is full.'; eqPanel(); return false; }
-  const B = L3.box, e = Math.max(...t.P.map(p=>Math.hypot(...p))) + 20, rot = l3RandRot(), Q = t.P.map(rot), dv = eqOn('divider'), w = dv ? EQ.dx == null ? (dv.x||0)*B : EQ.dx : null, px = eqTipX(P);
+  const B = L3.box, e = Math.max(...t.P.map(p=>Math.hypot(...p))) + 20, rot = l3RandRot(), Q = t.P.map(rot), dv = eqOn('divider'), w = dv ? EQ.dx == null ? (dv.x||0)*B : EQ.dx : null, px = eqTipX(P), near = eqInMix() ? Math.max(125, 205 - 40*(EQ.wait||0)) : 205;   /* in a lab a crowded box is not made bigger: the drop squeezes in */
   for(let k=0;k<40;k++){ const s = B*(0.05 + 0.3*k/40); let x = px + (Math.random()*2 - 1)*s; const z = (Math.random()*2 - 1)*s, y = -B + e + 20 + Math.random()*B*0.4*k/40; if(w != null) x = px < w ? Math.min(x, w - e - EQ_W) : Math.max(x, w + e + EQ_W); x = clamp(x, -B + e, B - e);
-    if(L3.atoms.some(a=>Q.some(p=>Math.hypot(a.x - x - p[0], a.y - y - p[1], a.z - z - p[2]) < 205))) continue;
+    if(L3.atoms.some(a=>Q.some(p=>Math.hypot(a.x - x - p[0], a.y - y - p[1], a.z - z - p[2]) < near))) continue;
     const tag = L3.seq++, made = t.syms.map((s2, i)=>{ const a = l3Add(s2, x + Q[i][0], y + Q[i][1], z + Q[i][2], (t.iso||[])[i] || undefined); a.cool = 0.4; a.lib = t.label; a.libId = tag; a.libN = t.syms.length; if(w != null) a._sd = px < w ? -1 : 1; return a; });
     L3.quiet = (L3.quiet||0) + 1; try{ t.bl.forEach(b=>l3Bond(made[b.a], made[b.b], b.o, 'covalent')); made.forEach((a, i)=>{ const q = (t.chg||[])[i]; if(q) !t.bl.some(b=>b.a === i || b.b === i) ? l3SetIon(a, q) : l3SetFq(a, q); a.vy = 260; }); }finally{ L3.quiet--; }
     L3.idx = null; L3.bv = (L3.bv||0) + 1; try{ mixDissolve(new Set(made.map(a=>a.id))); }catch(x2){}
     if(MIX.started && MIX.ustart && LAB.on && LAB.kind === 'mix'){ const S = new Set(made); mixUnits().filter(u=>u.some(a=>S.has(a))).forEach(u=>{ const k2 = mixKey(u), n = mixName(u); [MIX.ustart, MIX.start].forEach((M, i)=>{ if(!M) return; const o = M.get(k2); if(o) o.c++; else { let mass = 0; try{ mass = anaMassOf(countsOf(u)); }catch(x3){} M.set(k2, i ? {c:1, m:u} : {c:1, L:{f:n.f, n:n.n}, mass}); } }); }); MIX.sig = null;
-      if(!(+MIX.boxSz > 0)){ const n = Math.max(1, mixUnits().length); L3.boxTo = Math.max(L3.boxTo||0, L3.box*Math.cbrt(n/Math.max(1, n - 1))); } }
+      if(!(+MIX.boxSz > 0)) mixBoxFit(mixUnits().length); }
     return true; }
   return false;
 }
@@ -33250,7 +33267,7 @@ mixRebase = (f => function(){ EQ.vent.clear(); return f.apply(this, arguments); 
 const MX_SIDES = [['', 'Both sides'], ['L', 'Left side'], ['R', 'Right side']];
 mixReact = (f => function(){
   if(EQ.held){ MIX.stir = true; MIX.pow = EQ.held; EQ.held = null; } const G = L3.gear.filter(g=>!g.tmp).map(g=>Object.assign({}, g)), was = MIX.t0; EQ.vent.clear(); EQ.gone.clear(); EQ.gh = []; const r = f.apply(this, arguments); if(MIX.t0 === was) return r;
-  G.forEach(g=>{ if(g.kind === 'pipette') g.got = 0; if(g.kind === 'divider'){ g.on = true; g.up = 0; } }); L3.gear = G; eqHold(); if(eqOn('divider')) try{ eqDeal(); }catch(e){ console.error(e); } if(MIX.stir) L3.dirty = true; try{ l3Build(); renderLeft3D(); if(G.length){ l3FitView(false); if(LAB.on && LAB.kind === 'mix') labRender(); } }catch(e){} return r;
+  G.forEach(g=>{ if(g.kind === 'pipette') g.got = 0; if(g.kind === 'divider'){ g.on = true; g.up = 0; } }); L3.gear = G; eqHold(); if(eqOn('divider')) try{ eqDeal(); }catch(e){ console.error(e); } if(MIX.stir) L3.dirty = true; try{ l3Build(); renderLeft3D(); l3FitView(false); if(G.length){ if(LAB.on && LAB.kind === 'mix') labRender(); } }catch(e){} return r;
 })(mixReact);
 /* deal a fresh mix out between the two halves, each substance on the side it was given */
 function eqDeal(){
@@ -33277,7 +33294,7 @@ const eqActOpts = v => EQ_ACT.concat(v && !EQ_ACT.some(x=>x[0] === v) ? [[v, eqA
 function eqAct(v){
   let add = false; for(const [k, on, f] of eqParts(v)){ if(k === 'pipette') continue;   /* what the step adds goes in through it: mixRouteNext */
     if(on === '1'){ const had = eqOf(k); eqAdd(k); const g = eqOf(k); if(!had){ g.auto = true; add = true; } g.tmp = false; g.on = true; if(f != null || g.auto) g.f = f || ''; if(k === 'divider') g.up = 0; } else { const g = eqOf(k); if(g) g.on = false; } }
-  L3.dirty = true; try{ renderLeft3D(); eqPanel(); if(add) l3FitView(true); }catch(e){}
+  L3.dirty = true; try{ renderLeft3D(); eqPanel(); if(add) eqFit(); }catch(e){}
 }
 /* what a ready-made mix or a step brought in goes away with it; what you put there yourself stays */
 function eqTidy(all){ const n = L3.gear.length; L3.gear = L3.gear.filter(g=>!all && !g.auto && !g.tmp); if(L3.gear.length !== n){ L3.dirty = true; try{ renderLeft3D(); eqPanel(); }catch(e){} } }
@@ -33290,13 +33307,13 @@ function eqSend(units){
     const g = eqOf(how), N = Math.min(L.length, 70), span = Math.min(2600, 120*N); g.show = now + span + 1400; if(how === 'drain') EQ.pour = now + span + 600;
     if(how === 'drain') L.sort((a, b)=>eqMid(b, 'y') - eqMid(a, 'y')); else L.sort((a, b)=>eqMid(a, 'y') - eqMid(b, 'y'));
     L.forEach((u, i)=>{ const k = how+'|'+mixName(u).f; EQ.gone.set(k, (EQ.gone.get(k) || 0) + 1); if(i < N) eqGhost(u, how, now + span*i/N); }); }
-  if(add) try{ renderLeft3D(); eqPanel(); l3FitView(true); }catch(e){}
+  if(add) try{ renderLeft3D(); eqPanel(); eqFit(); }catch(e){}
 }
 mixTakeUnits = (f => function(pred){ if(!eqLab()) try{ eqSend(mixUnits().filter(pred)); }catch(e){ console.error(e); } return f.apply(this, arguments); })(mixTakeUnits);
 /* a step's last addition goes in drop by drop */
 function eqDrip(name, n){
   if(!mixTemplate(name)) return false; const eq = mixStepEq(); mixStepLog(eq, 'dripped in '+n+' '+mixTemplate(name).n); mixRebase();
-  const had = eqOf('pipette'); eqAdd('pipette', {n:name, k:n, s:'fast', x:0, on:true, got:0}); if(!had) eqOf('pipette').auto = true; EQ.err = ''; EQ.tpl = null; EQ.pt = 9; try{ renderLeft3D(); eqPanel(); l3FitView(true); }catch(e){} return true;
+  const had = eqOf('pipette'); eqAdd('pipette', {n:name, k:n, s:'fast', x:0, on:true, got:0}); if(!had) eqOf('pipette').auto = true; EQ.err = ''; EQ.tpl = null; EQ.pt = 9; try{ renderLeft3D(); eqPanel(); eqFit(); }catch(e){} return true;
 }
 /* moving on before it has finished: the rest goes in at once */
 function eqDripDone(){ const g = eqOf('pipette'); if(!g || !g.auto || !g.on) return; for(let i=0;i<400 && g.got < g.k;i++){ if(eqDropIn(g)) g.got++; else if(i % 20 === 19) L3.box *= 1.04; } L3.boxTo = Math.max(L3.boxTo||0, L3.box); g.on = false; }
@@ -33329,14 +33346,15 @@ function eqPanel(open){
   h.scrollTop = keep; const bs = [...document.querySelectorAll('[data-eq="panel"]')].filter(x=>x.offsetParent), b = bs.find(x=>EQ.btn && x.closest(EQ.btn)) || bs.find(x=>x.closest('.l3-bar')) || bs[0]; if(b) b.classList.add('open');
   if(!isPhone() && b){ const r = b.getBoundingClientRect(), L = el('labCard'), lr = L && !L.hidden && L.contains(b) ? L.getBoundingClientRect() : null; h.style.left = (lr && lr.left > window.innerWidth/2 ? 8 : window.innerWidth - h.offsetWidth - 10)+'px'; h.style.top = Math.max(8, Math.min(lr ? 96 : r.bottom + 8, window.innerHeight - 220))+'px'; h.style.maxHeight = Math.round(window.innerHeight - parseFloat(h.style.top) - 14)+'px'; } else if(isPhone()){ h.style.left = h.style.top = h.style.maxHeight = ''; }
 }
+function eqGo(a){ const G = a === 'plates' ? L3.gear.filter(g=>g.kind === 'anode' || g.kind === 'cathode') : [eqOf(a)], on = !G[0].on; G.forEach(g=>{ g.on = on; if(a === 'divider' && on) g.up = 0; }); if(a === 'pipette' && on){ EQ.err = ''; EQ.tpl = null; EQ.pt = 9; if(G[0].got >= G[0].k) G[0].got = 0; l3Push(); if(paused) togglePause(); } if(on && (a === 'drain' || a === 'hood')) l3Push(); }
 function eqClick(ev){
   const b = ev.target.closest('[data-eq]'); if(!b) return; const [k, a] = b.dataset.eq.split(':');
   if(k === 'close'){ eqPanel(false); return; }
   if(k === 'round'){ L3.round = a === '1'; if(L3.round) eqSquash(); try{ localStorage.setItem('bondingbench.round', L3.round ? '1' : ''); }catch(e){} }
   else if(k === 'add'){ if(eqHas(a)) eqDrop(a); else eqAdd(a); if(a === 'pipette') EQ.err = ''; if(LAB.on && LAB.kind === 'mix' && a === 'divider') labRender(); }
-  else if(k === 'go'){ const G = a === 'plates' ? L3.gear.filter(g=>g.kind === 'anode' || g.kind === 'cathode') : [eqOf(a)], on = !G[0].on; G.forEach(g=>{ g.on = on; if(a === 'divider' && on) g.up = 0; }); if(a === 'pipette' && on){ EQ.err = ''; EQ.tpl = null; EQ.pt = 9; if(G[0].got >= G[0].k) G[0].got = 0; l3Push(); if(paused) togglePause(); } if(on && (a === 'drain' || a === 'hood')) l3Push(); }
+  else if(k === 'go') eqGo(a);
   else if(k === 'put') EQ.put = a;
-  eqPanel(); try{ renderLeft3D(); l3FitView(true); }catch(e){} L3.dirty = true;
+  eqPanel(); try{ renderLeft3D(); if(k !== 'go' && k !== 'put') eqFit(); }catch(e){} L3.dirty = true;
 }
 function eqInput(ev){
   const t = ev.target.closest('[data-eqv]'); if(!t) return; const [k, f] = t.dataset.eqv.split(':'), num = t.type === 'range' || t.type === 'number', v = num ? +t.value : t.value; if(t.type === 'range') t.style.setProperty('--pct', ((t.value - t.min)/(t.max - t.min)*100)+'%');
@@ -33350,8 +33368,14 @@ try{ L3.round = localStorage.getItem('bondingbench.round') === '1'; }catch(e){}
 function eqSquash(){ const B = L3.box, R = B*EQ_R - 40; mixUnits().forEach(u=>{ const x = eqMid(u, 'x'), z = eqMid(u, 'z'), k = Math.sqrt(Math.max(0.3, 1 - Math.min(x*x, z*z)/(2*B*B))), r = Math.hypot(x, z)*k, f = r > R ? k*R/r : k; u.forEach(a=>{ a.x += x*(f - 1); a.z += z*(f - 1); a.cool = Math.max(a.cool||0, 0.6); }); }); L3.idx = null; }
 /* ---------- drawing it ---------- */
 const eqTipX = P => (P.x||0)*L3.box;
-l3FitView = (f => function(anim, only){ if(only || eqLab() || !(L3.gear.some(g=>EQ_TOPS.includes(g.kind)) || eqOf('drain') || eqHas('plates'))) return f.apply(this, arguments);
-  const B = L3.boxTo || L3.box, top = eqOf('pipette') || eqOf('hood') ? 2.05 : eqOf('lamp') ? 1.85 : eqHas('plates') ? 1.6 : 1.05, bot = eqOf('drain') ? 2.05 : 1.25, cv = l3Canvas(), W = cv.clientWidth||800, H = cv.clientHeight||600, bar = isPhone() ? 54 : 0 /* the toolbar lies over the top of the canvas on a phone */, m = Math.max(200, Math.min(W - 2*Math.abs(L3.shiftX||0), H - bar - 2*Math.abs(L3.shiftY||0))), R = (top + bot)/2*B*0.98, fl = Math.min(W, H)*1.25, D = R*0.6 + R*fl/(0.47*m); l3CamTo({x:0, y:(bot - top)/2*B - bar/2*D/fl, z:0}, D, anim); })(l3FitView);
+const eqInMix = () => LAB.on && LAB.kind === 'mix' && MIX.started;
+/* equipment coming or going never zooms the view of a running lab: at most it slides up or down to show it */
+function eqFit(){
+  if(!eqInMix()){ l3FitView(true); return; } const B = L3.box, top = EQ_TOPS.some(eqOf) ? 1.75 : 1.05, bot = eqOf('drain') ? 1.95 : 1.25; if(l3Zoomed() && Math.hypot(L3.target.x, L3.target.z) > 1) return;
+  l3CamTo({x:0, y:(bot - top)/2*B, z:0}, L3.dist, true);
+}
+l3FitView = (f => function(anim, only){ const mix = eqInMix(), need = k => !!eqOf(k) || mix && !!(MIX.need && MIX.need.has(k)); if(only || eqLab() || !(mix || L3.gear.some(g=>EQ_TOPS.includes(g.kind)) || eqOf('drain') || eqHas('plates'))) return f.apply(this, arguments);
+  const B = L3.boxTo || L3.box, top = need('pipette') || need('hood') ? (need('drain') && mix ? 1.8 : 2.05) : need('lamp') ? 1.85 : eqHas('plates') || mix ? 1.6 : 1.05, bot = need('drain') ? 2.05 : mix ? 1.6 : 1.25, cv = l3Canvas(), W = cv.clientWidth||800, H = cv.clientHeight||600, bar = isPhone() ? 54 : 0 /* the toolbar lies over the top of the canvas on a phone */, m = Math.max(200, Math.min(W - 2*Math.abs(L3.shiftX||0), H - bar - 2*Math.abs(L3.shiftY||0))), R = (top + bot)/2*B*0.98, fl = Math.min(W, H)*1.25, D = R*0.6 + R*fl/(0.47*m); l3CamTo({x:0, y:(bot - top)/2*B - bar/2*D/fl, z:0}, D, anim); })(l3FitView);
 const eqStirU = () => { const now = performance.now(), dt = Math.min(0.1, (now - (EQ.st||now))/1000); EQ.st = now; EQ.su = (EQ.su||0) + ((L3.mix && L3.atoms.length ? 1 : 0) - (EQ.su||0))*Math.min(1, dt*5); if(!paused) EQ.sa = (EQ.sa||0) + dt*Math.min(16, 5*l3StirS())*EQ.su; return EQ.su; };
 /* the stirrer bar, spinning on the floor of whatever the mix is in */
 function eqStir(B){ const u = eqStirU(); if(u < 0.02 || LAB.on && /^(gas|flame|dist|eqm|melt)$/.test(LAB.kind||'')) return; const a = EQ.sa||0, L = B*0.36*u, r = Math.max(14, B*0.05)*Math.min(1, u*1.5), d = [Math.cos(a), 0, Math.sin(a)], y = B - r*1.05, c = [-d[0]*L, y, -d[2]*L];
@@ -33526,19 +33550,68 @@ function eqWall(g, P3){
   const G = eqOf('divider'), B = L3.box, to = G.on ? G.up||0 : 1; EQ.lift = EQ.lift == null ? to : EQ.lift + (to - EQ.lift)*(EQ.pull ? 0.35 : 0.1); if(G.on && Math.abs(to - EQ.lift) < 0.002) EQ.lift = to; if(!G.on && EQ.lift > 0.985) return; const q = eqPane();
   M3.al = G.on ? null : clamp((1 - EQ.lift)*3, 0, 1); eqSheet(g, P3, B, q.x, q.y, q.z); M3.al = null;
 }
-/* taking hold of the divider on the bench: its handle, its top bar or, once it is raised, its lower edge */
-function eqGrip(sx, sy){
-  const G = eqOn('divider'); if(!G || eqLab() || !L3.on) return null; const cv = l3Canvas(), W = cv.clientWidth, H = cv.clientHeight, B = L3.box, q = eqPane(), P = (y, z) => l3Project({x:q.x, y, z}, W, H);
-  const near = (y, z, d) => { const a = P(y, -z), b = P(y, z), dx = b.x - a.x, dy = b.y - a.y, t = clamp(((sx - a.x)*dx + (sy - a.y)*dy)/(dx*dx + dy*dy || 1), 0, 1); return Math.hypot(sx - a.x - dx*t, sy - a.y - dy*t) < d; };
-  return near(q.y - B*1.14, q.z*0.26, 20) || near(q.y - B*1.03, q.z, 10) || q.up > 0.03 && near(q.y + B, q.z, 12) ? {G, s:P(q.y, 0).s} : null;
+/* the equipment can be worked on the bench itself: pull the divider, turn the tap, squeeze the bulb, press the hood, the lamp or the
+   supply. This finds which piece is under the pointer, and which part of it. An atom in front always wins. */
+function eqHit(sx, sy, touch){
+  if(!L3.on || eqLab() || !L3.gear.length) return null; const cv = l3Canvas(), W = cv.clientWidth, H = cv.clientHeight, B = L3.box, P = (x, y, z) => l3Project({x, y, z:z||0}, W, H), pad = touch ? 10 : 3, atom = () => cv._pick && cv._pick(sx, sy);
+  /* near a straight piece: two ends in the box's own space, and how thick it is there */
+  const near = (a, b, r) => { const p = P(...a), q = P(...b), dx = q.x - p.x, dy = q.y - p.y, t = clamp(((sx - p.x)*dx + (sy - p.y)*dy)/(dx*dx + dy*dy || 1), 0, 1); return Math.hypot(sx - p.x - dx*t, sy - p.y - dy*t) < r*(p.s + (q.s - p.s)*t) + pad; };
+  const inside = pts => { const h = m3Hull(pts.map(q=>P(...q))); let s0 = 0; for(let i=0;i<h.length;i++){ const p = h[i], q = h[(i + 1) % h.length], c = (q.x - p.x)*(sy - p.y) - (q.y - p.y)*(sx - p.x); if(Math.abs(c) < 1e-9) continue; if(!s0) s0 = Math.sign(c); else if(Math.sign(c) !== s0) return false; } return !!s0; };
+  const slab = (y0, w0, y1, w1) => [[y0, w0], [y1, w1]].flatMap(([y, w])=>[[-w, y, -w], [w, y, -w], [w, y, w], [-w, y, w]]);
+  const V = eqOn('divider'); let q = null;
+  if(V){ q = eqPane(); const top = q.y - B*1.03, bot = q.y + B, s = P(q.x, q.y).s;
+    if(near([q.x, q.y - B*1.14, -q.z*0.26], [q.x, q.y - B*1.14, q.z*0.26], B*0.06)) return {k:'divider', part:'edge', s};
+    if(near([q.x, top, -q.z], [q.x, top, q.z], B*0.04) && !atom()) return {k:'divider', part:'edge', s}; }
+  if(eqOf('drain') && sy > P(0, B).y){ const v = B*1.165, r = B*0.24; if((near([0, B*1.06, 0], [0, B*1.42, 0], B*0.12) || near([0, v, -r*0.72], [r*1.5, v, -r*0.72], B*0.06) || near([0, v, -r*0.72], [0, v + r*1.5, -r*0.72], B*0.06) || near([0, B*1.72, 0], [0, B*1.74, 0], B*0.27)) && !atom()) return {k:'drain'}; }
+  const Pp = eqOf('pipette'); if(Pp){ const x = eqTipX(Pp); if(near([x, -B*1.9, 0], [x, -B*2.08, 0], B*0.11)) return {k:'pipette', part:'bulb'}; if(near([x, -B*1.0, 0], [x, -B*1.82, 0], B*0.08) && !atom()) return {k:'pipette', part:'glass'}; }
+  if(eqOf('lamp') && near([0, -B*1.42, 0], [0, -B*1.72, 0], B*0.26) && !atom()) return {k:'lamp'};
+  if(eqOf('hood') && (inside(slab(-B*1.31, B*0.74, -B*1.45, B*0.72)) || inside(slab(-B*1.42, B*0.68, -B*1.68, B*0.23))) && !atom()) return {k:'hood'};
+  if(eqHas('plates')){ const K = EQ_PK, x = K.x*B, z = K.z*B, pts = []; for(const i of [-1, 1]) for(const j of [0.03, 0.03 + K.h]) for(const l of [-1, 1]) pts.push([x + i*K.w*B, B - j*B, z + l*K.d*B]); if(inside(pts) && !atom()) return {k:'plates'}; }
+  if(V && ([-1, 1].some(d=>near([q.x, q.y - B, d*q.z], [q.x, q.y + B, d*q.z], B*0.02)) || near([q.x, q.y + B, -q.z], [q.x, q.y + B, q.z], B*0.02)) && !atom()) return {k:'divider', part:'edge', s:P(q.x, q.y).s};
+  if(V && q.up < 0.97 && inside([[q.x, q.y - B, -q.z], [q.x, q.y - B, q.z], [q.x, q.y + B, q.z], [q.x, q.y + B, -q.z]]) && !atom()) return {k:'divider', part:'pane', s:P(q.x, q.y).s};
+  return null;
+}
+const eqAPlate = () => eqOf('anode') || eqOf('cathode');
+function eqSaysWhat(h){
+  if(h.k === 'divider') return h.part === 'pane' ? 'Drag up or down to move the divider' : 'Drag up to raise it, sideways to move it';
+  if(h.k === 'drain') return eqOf('drain').on ? 'Click to close the tap' : 'Click to open the tap';
+  if(h.k === 'pipette') return h.part === 'bulb' ? 'Click to squeeze out one drop' : (eqOf('pipette').on ? 'Click to pause' : 'Click to start adding')+'. Drag to move it';
+  if(h.k === 'plates') return eqAPlate().on ? L3.volts+' V. Click to switch off, drag to change it' : 'Click to switch on';
+  return eqOf(h.k).on ? 'Click to switch off' : 'Click to switch on';
+}
+function eqTip(text, x, y){ let t = el('eqTip'); if(!text){ if(t) t.hidden = true; return; } if(!t){ t = document.createElement('div'); t.id = 'eqTip'; document.body.appendChild(t); } if(t.textContent !== text) t.textContent = text; t.hidden = false; const w = t.offsetWidth; t.style.left = clamp(x + 14, 8, innerWidth - w - 8)+'px'; t.style.top = Math.max(8, y - 44)+'px'; }
+function eqSync(name, v, a, z, txt){ document.querySelectorAll('[data-eqv="'+name+'"]').forEach(x=>{ x.value = v; x.style.setProperty('--pct', ((v - a)/(z - a)*100)+'%'); const b = txt && x.parentNode.querySelector('b'); if(b) b.textContent = txt; }); L3.dirty = true; }
+function eqPress(h){
+  if(h.k === 'divider') return;
+  if(h.k === 'pipette' && h.part === 'bulb'){ const g = eqOf('pipette'); if(g.got >= g.k) g.got = 0; if(!g.got) l3Push(); EQ.err = ''; if(eqDropIn(g)){ g.got++; EQ.fall = performance.now(); } else if(!EQ.err) say('There is no room under the pipette just now. Let things move, then squeeze again.', 'bench'); sfx('drop'); }
+  else { eqGo(h.k); sfx('turn'); }
+  try{ renderLeft3D(); eqPanel(); }catch(e){} L3.dirty = true;
 }
 function eqGripWire(cv){
-  const pos = ev => { const r = cv.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; }, stop = ev => { ev.stopImmediatePropagation(); ev.preventDefault(); };
-  cv.addEventListener('pointerdown', ev=>{ if(ev.button || EQ.pull) return; const p = pos(ev), h = eqGrip(...p); if(!h) return; stop(ev); try{ cv.setPointerCapture(ev.pointerId); }catch(e){} EQ.pull = {id:ev.pointerId, y:p[1], up:h.G.up||0, s:h.s}; cv.style.cursor = 'grabbing'; }, true);
-  cv.addEventListener('pointermove', ev=>{ const p = pos(ev), D = EQ.pull; if(!D){ if(ev.buttons || ev.pointerType === 'touch') return; const h = !!eqGrip(...p); if(h !== EQ.over){ EQ.over = h; cv.style.cursor = h ? 'grab' : ''; } if(h){ atomTip(null); stop(ev); } return; } if(ev.pointerId !== D.id) return; stop(ev);
-    const G = eqOn('divider'); if(!G) return; G.up = clamp(D.up + (D.y - p[1])/(D.s*Math.max(0.35, Math.abs(Math.cos(L3.pitch))))/(L3.box*2.12), 0, 1); if(G.up < 0.03) G.up = 0; document.querySelectorAll('[data-eqv="divider:up"]').forEach(x=>{ x.value = G.up; x.style.setProperty('--pct', G.up*100+'%'); }); L3.dirty = true; }, true);
-  const end = ev => { if(!EQ.pull || ev.pointerId !== EQ.pull.id) return; stop(ev); EQ.pull = null; EQ.over = null; cv.style.cursor = ''; }; cv.addEventListener('pointerup', end, true); cv.addEventListener('pointercancel', end, true);
+  const pos = ev => { const r = cv.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; }, stop = ev => { ev.stopImmediatePropagation(); ev.preventDefault(); }, off = () => { EQ.pull = null; EQ.over = false; cv.style.cursor = ''; eqTip(''); };
+  cv.addEventListener('pointerdown', ev=>{
+    if(EQ.pull){ if(ev.pointerId !== EQ.pull.id) off(); return; }   /* a second finger: both go to the view, to zoom it */
+    if(ev.button) return; const p = pos(ev), h = eqHit(...p, ev.pointerType === 'touch'); if(!h) return; stop(ev); try{ cv.setPointerCapture(ev.pointerId); }catch(e){}
+    if(ev.pointerType === 'touch' && cv._fing){ if(ev.isPrimary) cv._fing.clear(); cv._fing.set(ev.pointerId, {x:p[0], y:p[1]}); if(cv._fing.size > 1) return; }
+    const g = h.k === 'plates' ? eqAPlate() : eqOf(h.k), c = l3Canvas(), P = x => l3Project({x, y:h.k === 'pipette' ? -L3.box*1.4 : 0, z:0}, c.clientWidth, c.clientHeight), x0 = (g.x||0)*L3.box, a = P(x0 - 50), b = P(x0 + 50);
+    EQ.pull = {id:ev.pointerId, h, x:p[0], y:p[1], lx:p[0], ly:p[1], up:g.up||0, gx:g.x||0, volts:L3.volts, ax:[(b.x - a.x)/100, (b.y - a.y)/100], mode:null}; cv.style.cursor = h.k === 'divider' ? 'grabbing' : 'pointer';
+  }, true);
+  cv.addEventListener('pointermove', ev=>{ const p = pos(ev), D = EQ.pull;
+    if(!D){ if(ev.buttons || ev.pointerType === 'touch') return; const h = eqHit(...p); if(h){ cv.style.cursor = h.k === 'divider' ? 'grab' : 'pointer'; EQ.over = true; atomTip(null); eqTip(eqSaysWhat(h), ev.clientX, ev.clientY); stop(ev); } else if(EQ.over) off(); return; }
+    if(ev.pointerId !== D.id) return; stop(ev); const dx = p[0] - D.x, dy = p[1] - D.y, h = D.h, g = h.k === 'plates' ? eqAPlate() : eqOf(h.k); if(!g){ off(); return; }
+    if(!D.mode){ if(Math.hypot(dx, dy) < (ev.pointerType === 'touch' ? 10 : 5)) return; const side = Math.abs(dx) > Math.abs(dy);
+      D.mode = h.k === 'divider' ? !side ? 'lift' : h.part === 'edge' ? 'slide' : 'turn' : h.k === 'pipette' ? 'slide' : h.k === 'plates' && g.on ? 'volts' : 'turn'; D.lx = p[0]; D.ly = p[1]; if(D.mode === 'turn'){ cv.style.cursor = ''; eqTip(''); } }
+    if(D.mode === 'turn'){ if(L3.spin){ L3.spin = false; try{ l3Build(); }catch(e){} } L3.yaw += (p[0] - D.lx)*0.008; L3.pitch = clamp(L3.pitch + (p[1] - D.ly)*0.008, -1.45, 1.45); D.lx = p[0]; D.ly = p[1]; L3.dirty = true; return; }
+    if(D.mode === 'lift'){ g.up = clamp(D.up - dy/(h.s*Math.max(0.35, Math.abs(Math.cos(L3.pitch))))/(L3.box*2.12), 0, 1); if(g.up < 0.03) g.up = 0; eqSync('divider:up', g.up, 0, 1); eqTip('Raised '+Math.round(g.up*100)+'%', ev.clientX, ev.clientY); }
+    else if(D.mode === 'slide'){ const m = h.k === 'divider' ? 0.6 : 0.75, n = Math.hypot(...D.ax) || 1e-6, u = n < h3Min(D) ? Math.sign(D.ax[0]||1)*dx/h3Min(D) : (dx*D.ax[0] + dy*D.ax[1])/(n*n); g.x = clamp(D.gx + u/L3.box, -m, m); eqSync(h.k+':x', g.x, -m, m); eqTip('', 0, 0); }
+    else if(D.mode === 'volts'){ L3.volts = clamp(Math.round((D.volts + dx*0.8)/5)*5, 0, 200); eqSync('anode:volts', L3.volts, 0, 200, L3.volts+' V'); eqTip(L3.volts+' V', ev.clientX, ev.clientY); }
+  }, true);
+  const end = ev => { const D = EQ.pull; if(!D || ev.pointerId !== D.id) return; stop(ev); if(cv._fing) cv._fing.delete(ev.pointerId); off(); if(ev.type === 'pointerup' && !D.mode) eqPress(D.h); };
+  cv.addEventListener('pointerup', end, true); cv.addEventListener('pointercancel', end, true); cv.addEventListener('pointerleave', ()=>{ if(!EQ.pull) eqTip(''); });
+  cv.addEventListener('dblclick', ev=>{ if(eqHit(...pos(ev))) stop(ev); }, true);   /* two quick squeezes are two drops, not a new view */
 }
+/* looking straight along the box, a sideways push still moves things: never less than this many pixels to a picometre */
+const h3Min = D => 0.35*l3Project({x:0, y:0, z:0}, l3Canvas().clientWidth, l3Canvas().clientHeight).s;
 function eqFront(g, P3, B){
   if(eqLab()) return; m3Begin(g, P3); eqPlate3('anode', B, 'front'); eqPlate3('cathode', B, 'front'); m3End(); if(eqRound()){ m3Begin(g, P3); eqGlass(B, B*EQ_R, 'front'); m3End(); }
   eqPack(g, P3, B, false); eqStand(g, P3, B, false); const H = eqOf('hood'), Lm = eqOf('lamp'), Pp = eqOf('pipette');
