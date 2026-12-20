@@ -2588,6 +2588,9 @@ body.hello .hud{display:none!important}body.hello .panel,body.hello .l3-bar,body
 .l3-bar.l3-bar > .side-b{flex:none}.l3-bar.tight > button:not(.side-b),.l3-bar.tight > .l3-dd > button{padding-left:8px;padding-right:8px}.l3-bar.tight .l3-speed{font-size:0;gap:0}.l3-bar.tight2 .l3-water,.l3-bar.tight3 .l3-speed{display:none}
 .eq-size{margin:0 0 22px}.eq-size .eq-f{margin-top:0}.eq-size .eq-f + .eq-f{margin-top:12px}.eq-ends{display:flex;justify-content:space-between;font-size:12.5px;color:var(--ink-2);margin-top:2px}.eq-size .eq-dims{margin:10px 0 0;font-size:13px;color:var(--ink-2)}
 .mx-nstir{gap:12px;margin:12px 0 14px;font-size:14px}.mx-nstir span{flex:none;color:var(--ink-2)}.mx-nstir.mx-nstir select{min-height:40px;border-radius:10px;font-size:14px;padding-left:12px;background-color:#fff}
+/* a narrow card: the name keeps its room, and the crystal/powder switch goes on a line under it */
+.mx-rows{container-type:inline-size}
+@container (max-width:310px){#labCard .mx-row{flex-wrap:wrap;row-gap:8px}#labCard .mx-row > input[type=text]{flex:1 1 90px;min-width:90px}#labCard .mx-row .mx-form .mx-chip{order:5;min-height:36px!important;padding:0 12px}#labCard .mx-row .mx-form .mx-chip:last-child{margin-right:auto}#labCard .mx-row .mx-mode-sel{order:6}}
 /* Bonding Sandbox v2: three ways in. Loaded after everything in the main page. */
 #makeBtn,#labBtn,#showBtn,#anaBtn,#learnBtn,#playBtn,#recBtn,#teachBtn,#hello,#phBar{display:none!important}
 .bar .brand{cursor:pointer}
@@ -16309,10 +16312,17 @@ function mixWater(dir){
 const MIX_GASES = new Set(['H2','O2','N2','Cl2','F2','CO2','CO','NO','NO2','N2O','SO2','O2S','H2S','CH4','C2H6','C2H4','C2H2','C3H8','He','Ne','Ar','O3']);
 /* gases that dissolve in water (ammonia, hydrogen chloride): a gas only once they have come out of it */
 const MIX_SOLGASES = new Set(['NH3','H3N','HCl','ClH','HBr','BrH','HI']);
+/* boiled dry, a salt is a solid again: its ions hold on to each other, with too little water left to keep them apart */
+function mixDryNow(){
+  const sg = L3.atoms.length+'|'+L3.bv+'|'+L3.bonds.length; if(MIX._dry && MIX._dry.sg === sg && MIX._dry.A === L3.atoms) return MIX._dry.v;
+  let w = 0, i = 0; for(const a of L3.atoms){ if(a.ion || a.fq) i++; else if(EL[a.e].sym === 'O'){ const c = l3Bonds(a).filter(b=>b.type === 'covalent'); if(c.length === 2 && c.every(b=>EL[l3Find(l3Other(b, a.id)).e].sym === 'H')) w++; } }
+  const v = i > 1 && w < 6 && w < i/2; MIX._dry = {sg, A:L3.atoms, v}; return v;
+}
+const mixDrySalt = u => !(typeof EQ !== 'undefined' && EQ.wetRun) && mixDryNow() && L3.bonds.some(b=>b.type === 'ionic');
 function mixKind(k, u){
   const [f, q] = k.split('|');
   if(u && u.solid) return 'solid';
-  if(+q) return 'ion';
+  if(+q) return u && mixDrySalt(u) ? 'solid' : 'ion';
   if(f === 'H2O') return 'water';
   if(MIX_GASES.has(f)) return 'gas';
   if((f === 'NH3' || f === 'H3N') && kelvin() >= 340) return 'gas';   /* hot water cannot hold ammonia */
@@ -16401,7 +16411,7 @@ function mixWaterTop(){
   mixWaterTop._t = L3.simT; return mixWaterTop._v = w.length ? w[Math.floor(w.length*0.15)] : Infinity;
 }
 const MIX_TAKE = {
-  gas:['Let the gas off', u=>mixKind(mixKey(u), u) === 'gas', 'The gas bubbles out of the box and away'],
+  gas:['Let the gas off', u=>mixKind(mixKey(u), u) === 'gas' || eqSteam(u), 'The gas bubbles out of the box and away'],
   solid:['Filter off the solid', u=>mixKind(mixKey(u), u) === 'solid', 'The solid stays in the filter paper and is taken away'],
   keepsolid:['Keep only the solid', u=>mixKind(mixKey(u), u) !== 'solid', 'Filtered: the solution runs through and is thrown away, the solid stays'],
   keepgas:['Collect the gas', u=>mixKind(mixKey(u), u) !== 'gas', 'Only the gas is kept, collected in a gas jar; the rest is poured away'],
@@ -32775,8 +32785,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 299;
+const VERSION = 300;
 const CHANGELOG = [
+  [300, 'You can boil a solution dry. With the fume hood on, water above 100 °C goes up it as steam, the ions left behind join into a solid salt, and that salt stays put when you open the drain. A solution that still has its water drains as before. In narrow cards the name of a substance keeps its room instead of being squeezed out by the powder and crystal button. A newly added drain no longer pours for a moment.'],
   [299, 'Draining looks like draining: the liquid sinks, circles into the hole and runs into the beaker underneath over a few seconds, instead of vanishing. The drain has been redrawn in brushed steel with a holed strainer, and the water in it swirls, splashes and bubbles. Every step of a lab can have its own stirring: choose it above Do next step, or in the step itself. The thermometer no longer jumps about when only a few atoms are left.'],
   [298, 'The round beaker can be made taller and narrower or shorter and wider, with a Shape slider under Container in Equipment. It keeps the same room inside, so nothing is squeezed. A Size slider next to it scales the box or beaker as a whole. A thermometer now stands beside the box and shows how hot the molecules are, and the floor turns blue with cold and red with heat. Turn it off in View and labels.'],
   [297, 'The empty box hint goes away once there is equipment or a beaker on the bench, the Box and Round beaker switch has more room, and on a narrower window the toolbar no longer slides under the bin button.'],
@@ -33286,7 +33297,7 @@ l3Step = (f => function(dt){
     if(!eqLab()) try{ eqRun(dt||0); }catch(e){ if(!EQ._e){ EQ._e = 1; console.error(e); } } }
 })(l3Step);
 /* ---------- what the equipment does each step ---------- */
-const eqIsGas = u => mixKind(mixKey(u), u) === 'gas', eqFluid = u => { const k = mixKind(mixKey(u), u); return k === 'water' || k === 'ion' || k === 'other'; };
+const eqSteam = u => kelvin() >= 373 && mixKey(u) === 'H2O|0' && !u.solid, eqIsGas = u => mixKind(mixKey(u), u) === 'gas' || eqSteam(u), eqFluid = u => { const k = mixKind(mixKey(u), u); return k === 'water' || k === 'ion' || k === 'other'; };
 const eqMid = (u, k) => u.reduce((t, a)=>t + a[k], 0)/u.length;
 /* what the hood or the open drain draws along moves with the bath round it, as a stir does: carried, not heated */
 function eqDrift(u, v){ u.forEach(a=>EQ.next.set(a.id, v)); }
@@ -33313,8 +33324,8 @@ function eqTake(units, how){
 }
 function eqRun(dt){
   const H = eqOn('hood'), D = eqOn('drain'), P = eqOn('pipette'), B = L3.box, T = L3.simT||0;
-  EQ.next = new Map();
-  if(H || D){ if(EQ.sig !== L3.atoms.length+'|'+L3.bv || T - EQ.t > 0.35 || T < EQ.t){ EQ.t = T; EQ.sig = L3.atoms.length+'|'+L3.bv; const U = mixUnits(); EQ.up = H ? U.filter(u=>eqIsGas(u) && (!H.f || mixKey(u) === H.f)) : []; EQ.dn = D ? U.filter(u=>eqFluid(u) && (!D.f || mixKey(u) === D.f)) : []; }
+  EQ.next = new Map(); if(!D) EQ.wetRun = false; else if(!EQ.wetRun && L3.atoms.some(a=>a.ion || a.fq) && !mixDryNow()) EQ.wetRun = true;   /* a solution running out takes its last ions with it */
+  if(H || D){ if(EQ.sig !== L3.atoms.length+'|'+L3.bv || T - EQ.t > 0.35 || T < EQ.t){ EQ.t = T; EQ.sig = L3.atoms.length+'|'+L3.bv; const U = mixUnits(); EQ.up = H ? U.filter(u=>eqIsGas(u) && (!H.f || mixKey(u) === H.f)) : []; { const S = EQ.up.filter(eqSteam), n = 8 + Math.floor((kelvin() - 373)/12); if(S.length > n){ const go = new Set(S.sort((p, q)=>eqMid(p, 'y') - eqMid(q, 'y')).slice(0, n)); EQ.up = EQ.up.filter(u=>go.has(u) || !eqSteam(u)); } }   /* it boils off from the top, faster the hotter it is */ EQ.dn = D ? U.filter(u=>eqFluid(u) && (!D.f || mixKey(u) === D.f)) : []; }
     const out = []; (EQ.up||[]).forEach(u=>{ eqDrift(u, [0, -230, 0]); if(eqMid(u, 'y') < -B + 75) out.push(u); }); if(out.length) eqTake(out, 'hood');
     const run = [], W = (EQ.dn||[]).map(u=>{ const x = eqMid(u, 'x'), y = eqMid(u, 'y'), z = eqMid(u, 'z'); return {u, x, y, z, r:Math.hypot(x, z), d:Math.hypot(x, B - y, z)}; }).sort((p, q)=>p.d - q.d);
     W.forEach(({u, x, y, z, r, d}, i)=>{ const near = i < 5; if(near) eqDrift(u, [-x/(d||1)*150, y > B - 90 ? 0 : (B - y)/(d||1)*150, -z/(d||1)*150]); else if(y < B - 260) eqDrift(u, [0, 45, 0]); if(y > B - 150 && r < B*0.36) run.push(u); });
@@ -33379,7 +33390,7 @@ function eqTidy(all){ const n = L3.gear.length; L3.gear = L3.gear.filter(g=>!all
 /* taking something out of a mix is done by the equipment: gas goes up the hood, liquid goes down the drain */
 const eqBusy = g => !!g && (g.on || performance.now() < (g.show||0));
 function eqSend(units){
-  const now = performance.now(), U = {hood:[], drain:[]}; units.forEach(u=>{ if(eqIsGas(u)) U.hood.push(u); else if(eqFluid(u)) U.drain.push(u); });
+  const now = performance.now(), U = {hood:[], drain:[]}, wet = units.some(u=>eqFluid(u) && !eqSteam(u));   /* hot water poured off with what is in it goes down the drain; on its own it is steam */ units.forEach(u=>{ if(eqIsGas(u) && !(wet && eqSteam(u))) U.hood.push(u); else if(eqFluid(u)) U.drain.push(u); });
   let add = false; for(const how of ['hood', 'drain']){ const L = U[how]; if(!L.length) continue;
     if(!eqOf(how)){ if(how === 'hood' && EQ_TOPS.some(eqOf)) continue; eqAdd(how, {on:false, f:''}); eqOf(how).tmp = true; add = true; }
     const g = eqOf(how), N = Math.min(L.length, 240), span = how === 'drain' ? clamp(110*N, 900, 5500) : Math.min(2600, 120*N); g.show = now + span + 1600; if(how === 'drain') EQ.pour = now + span + 1000;
@@ -33534,17 +33545,17 @@ function eqDrain3(g, P3, B, D){
   const r = B*0.24, y = B + 2, pic = !!M3.cam, now = performance.now(), dn = eqBusy(D); if(!pic) EQ.tap = (EQ.tap||0) + ((dn ? 1 : 0) - (EQ.tap||0))*0.15; const tap = pic ? 1 : EQ.tap, th = tap*Math.PI/2, col = dn ? 'blue' : 'red';
   const S = 'steel', v = y + B*0.165, end = y + B*0.42, run = !pic && (D.on && now - (EQ.drip||-1e9) < 900 || now < (EQ.pour||0)), G = {c:[160, 192, 226], k:'glass', a:1, b:0.08}, brass = {c:[206, 168, 92], k:'metal'};
   /* the flask underneath fills as molecules arrive */
-  const n = [...EQ.gone].reduce((t, [k, c])=>t + (k.startsWith('drain|') ? c : 0), 0) - (pic ? 0 : (EQ.gh||[]).reduce((t, h)=>t + (h.how === 'drain' && now < h.t + 420 ? 1 : 0), 0)), F = {r:B*0.28, t:y + B*0.5, b:y + B*0.92}; EQ.fill = pic ? 0.45 : (EQ.fill||0) + ((n > 0 ? 0.12 + 0.76*(1 - Math.exp(-n/16)) : 0) - (EQ.fill||0))*0.05; const lv = F.b - 4 - (F.b - F.t)*0.92*EQ.fill;
+  const n = [...EQ.gone].reduce((t, [k, c])=>t + (k.startsWith('drain|') ? c : 0), 0) - (pic ? 0 : (EQ.gh||[]).reduce((t, h)=>t + (h.how === 'drain' && now < h.t + 420 ? 1 : 0), 0)), F = {r:B*0.28, t:y + B*0.5, b:y + B*0.92}, fl = pic ? 0.45 : EQ.fill = (EQ.fill||0) + ((n > 0 ? 0.12 + 0.76*(1 - Math.exp(-n/16)) : 0) - (EQ.fill||0))*0.05; const lv = F.b - 4 - (F.b - F.t)*0.92*fl;
   if(!pic) m3Shadow(g, P3, 0, F.b + 4, 0, F.r, F.r);
   m3Begin(g, P3); m3Lathe([0, 0, 0], [[F.r*1.1, F.t - B*0.012], [F.r, F.t + B*0.02], [F.r, F.b - B*0.03], [F.r*0.92, F.b], [0, F.b]], G, {seg:36, half:'back'}); m3End();
   const disc = (Y, R0, fill, line) => { g.beginPath(); m3Ring(P3, R0, Y, 40).forEach((q, i)=>i ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y)); g.closePath(); if(fill){ g.fillStyle = fill; g.fill(); } if(line){ g.strokeStyle = line; g.stroke(); } };
-  if(EQ.fill > 0.02){ const H = m3Hull(m3Ring(P3, F.r*0.97, lv, 40).concat(m3Ring(P3, F.r*0.97, F.b - B*0.03, 40), m3Ring(P3, F.r*0.9, F.b - 3, 40))); g.beginPath(); H.forEach((q, i)=>i ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y)); g.closePath(); { const xs = H.map(q=>q.x), x0 = Math.min(...xs), x1 = Math.max(...xs), W = g.createLinearGradient(x0, 0, x1, 0); [[0, '52,122,196', 0.8], [0.12, '96,168,232', 0.66], [0.3, '148,204,246', 0.58], [0.62, '92,166,230', 0.64], [0.9, '64,138,210', 0.74], [1, '44,110,186', 0.84]].forEach(([u, c, al])=>W.addColorStop(u, 'rgba('+c+','+al+')')); g.fillStyle = W; } g.fill();
+  if(fl > 0.02){ const H = m3Hull(m3Ring(P3, F.r*0.97, lv, 40).concat(m3Ring(P3, F.r*0.97, F.b - B*0.03, 40), m3Ring(P3, F.r*0.9, F.b - 3, 40))); g.beginPath(); H.forEach((q, i)=>i ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y)); g.closePath(); { const xs = H.map(q=>q.x), x0 = Math.min(...xs), x1 = Math.max(...xs), W = g.createLinearGradient(x0, 0, x1, 0); [[0, '52,122,196', 0.8], [0.12, '96,168,232', 0.66], [0.3, '148,204,246', 0.58], [0.62, '92,166,230', 0.64], [0.9, '64,138,210', 0.74], [1, '44,110,186', 0.84]].forEach(([u, c, al])=>W.addColorStop(u, 'rgba('+c+','+al+')')); g.fillStyle = W; } g.fill();
     if(run) for(let i=0;i<9;i++){ const u = (now/900 + i*0.37) % 1, an = i*2.4, rr = F.r*(0.12 + 0.3*((i*0.618) % 1)), q = P3({x:Math.cos(an)*rr, y:lv + (F.b - lv)*0.75*(1 - u) + B*0.02, z:Math.sin(an)*rr}); g.fillStyle = 'rgba(255,255,255,'+(0.5*(1 - u*0.5)).toFixed(2)+')'; g.beginPath(); g.arc(q.x, q.y, B*(0.006 + 0.007*((i*0.37) % 1))*q.s, 0, TAU); g.fill(); }
     g.lineWidth = 1.4; disc(lv, F.r*0.97, 'rgba(176,216,248,.92)', 'rgba(255,255,255,.85)'); g.lineWidth = 1; disc(lv + B*0.008, F.r*0.97, null, 'rgba(44,104,172,.35)'); disc(lv, F.r*0.8, 'rgba(206,232,252,.5)');
     if(run) for(let i=0;i<7;i++){ const u = (now/430 + i/7) % 1, an = i*2.4 + Math.floor(now/430 + i/7)*1.7, rr = F.r*(0.1 + 0.36*u), q = P3({x:Math.cos(an)*rr, y:lv - B*0.2*u*(1 - u)*(0.7 + 0.5*((i*0.618) % 1)), z:Math.sin(an)*rr}); g.fillStyle = 'rgba(88,160,226,'+(0.9*(1 - u*u)).toFixed(2)+')'; g.beginPath(); g.arc(q.x, q.y, B*0.011*(1 - 0.4*u)*q.s, 0, TAU); g.fill(); }
     if(run) for(let i=0;i<2;i++){ const u = (now/700 + i/2) % 1; g.lineWidth = 1.4; disc(lv, F.r*(0.15 + 0.75*u), null, 'rgba(255,255,255,'+(0.8*(1 - u)).toFixed(2)+')'); } }
   /* the stream: thick at the spout, drawn thinner as it speeds up, never quite still */
-  const str = EQ.str = pic ? 1 : (EQ.str||0) + ((run ? 1 : 0) - (EQ.str||0))*0.12; if(str > 0.03){ const to = EQ.fill > 0.02 ? lv : F.b - 4, L = [], Rr = []; for(let i=0;i<=12;i++){ const u = i/12, p = P3({x:Math.sin(now/90 + u*7)*B*0.004*u, y:end + (to - end)*u, z:0}), w = B*0.034*str*(1 - 0.45*u)*(1 + 0.12*Math.sin(now/60 - u*14))*p.s; L.push([p.x - w, p.y]); Rr.unshift([p.x + w, p.y]); } { const p = P3({x:0, y:end, z:0}), w = B*0.034*str*p.s, W = g.createLinearGradient(p.x - w, 0, p.x + w, 0); [[0, 'rgba(46,112,188,.9)'], [0.28, 'rgba(190,226,250,.95)'], [0.5, 'rgba(96,170,232,.82)'], [0.82, 'rgba(70,144,214,.9)'], [1, 'rgba(38,100,176,.92)']].forEach(q=>W.addColorStop(...q)); g.fillStyle = W; } g.beginPath(); L.concat(Rr).forEach((q, i)=>i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.fill(); g.strokeStyle = 'rgba(255,255,255,.65)'; g.lineWidth = B*0.01*str*P3({x:0, y:end, z:0}).s; g.beginPath(); L.forEach((q, i)=>i ? g.lineTo(q[0] + g.lineWidth*1.6, q[1]) : g.moveTo(q[0] + g.lineWidth*1.6, q[1])); g.stroke(); }
+  const str = pic ? 1 : EQ.str = (EQ.str||0) + ((run ? 1 : 0) - (EQ.str||0))*0.12; if(str > 0.03){ const to = fl > 0.02 ? lv : F.b - 4, L = [], Rr = []; for(let i=0;i<=12;i++){ const u = i/12, p = P3({x:Math.sin(now/90 + u*7)*B*0.004*u, y:end + (to - end)*u, z:0}), w = B*0.034*str*(1 - 0.45*u)*(1 + 0.12*Math.sin(now/60 - u*14))*p.s; L.push([p.x - w, p.y]); Rr.unshift([p.x + w, p.y]); } { const p = P3({x:0, y:end, z:0}), w = B*0.034*str*p.s, W = g.createLinearGradient(p.x - w, 0, p.x + w, 0); [[0, 'rgba(46,112,188,.9)'], [0.28, 'rgba(190,226,250,.95)'], [0.5, 'rgba(96,170,232,.82)'], [0.82, 'rgba(70,144,214,.9)'], [1, 'rgba(38,100,176,.92)']].forEach(q=>W.addColorStop(...q)); g.fillStyle = W; } g.beginPath(); L.concat(Rr).forEach((q, i)=>i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.fill(); g.strokeStyle = 'rgba(255,255,255,.65)'; g.lineWidth = B*0.01*str*P3({x:0, y:end, z:0}).s; g.beginPath(); L.forEach((q, i)=>i ? g.lineTo(q[0] + g.lineWidth*1.6, q[1]) : g.moveTo(q[0] + g.lineWidth*1.6, q[1])); g.stroke(); }
   /* the fitting: a flange let into the floor, its bowl, two nuts, the ball valve and a glass spout */
   m3Begin(g, P3);
   m3Lathe([0, y, 0], [[r*1.2, -6], [r*1.3, -3], [r*1.3, 6], [r*1.16, 12], ...m3Soft([[r*1.06, 13], [r*0.92, r*0.22], [r*0.6, r*0.36], [r*0.36, r*0.42]], 3)], S, {seg:40});
@@ -33556,7 +33567,7 @@ function eqDrain3(g, P3, B, D){
   /* the stem and its lever: across the pipe when shut, along it when open */
   m3Rod([0, v, -r*0.36], [0, v, -r*0.74], r*0.11, S, {seg:14}); const at = k => [Math.cos(th)*k, v + Math.sin(th)*k, -r*0.72], a0 = at(-r*0.1), a1 = at(r*0.5), a2 = at(r*1.5);
   m3Rod(a0, a1, r*0.085, S, {seg:12}); m3Rod(a1, a2, r*0.125, col, {seg:14}); m3Ball(a1, r*0.125, col, {seg:14}); m3Ball(a2, r*0.135, col, {seg:14}); for(let i=0;i<5;i++) m3Rod(at(r*(0.66 + i*0.17)), at(r*(0.72 + i*0.17)), r*0.146, {c:dn ? [0, 84, 158] : [172, 0, 34], k:'paint'}, {seg:14}); m3Lathe([0, v, -r*0.72], [[0, -r*0.1], [r*0.17, -r*0.08], [r*0.17, r*0.08], [0, r*0.1]], S, {ax:[0, 0, 1], seg:6}); m3End();
-  if(!pic) eqGhosts(g, P3, B, 'drain', {end, lv:EQ.fill > 0.02 ? lv : F.b - B*0.04});
+  if(!pic) eqGhosts(g, P3, B, 'drain', {end, lv:fl > 0.02 ? lv : F.b - B*0.04});
   m3Begin(g, P3); m3Lathe([0, 0, 0], [[F.r*1.1, F.t - B*0.012], [F.r, F.t + B*0.02], [F.r, F.b - B*0.03], [F.r*0.92, F.b]], G, {seg:36, half:'front'}); m3End();
   g.save(); g.lineCap = 'round'; g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = Math.max(1, B*0.016*P3({x:0, y:F.t, z:0}).s); { const f = k => { const a = -(pic ? 0.55 : L3.yaw) - 2.3; return P3({x:Math.cos(a)*F.r, y:k, z:Math.sin(a)*F.r}); }, q = f(F.t + B*0.06), w = f(F.b - B*0.08); g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(w.x, w.y); g.stroke(); } g.restore();
   /* looking down into it: brushed steel, a dished strainer with rows of round holes, and the water turning over it while it runs */
