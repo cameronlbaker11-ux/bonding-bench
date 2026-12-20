@@ -29907,16 +29907,16 @@ function l3Project(p, W3, H3){
   const T = L3.target, px = T ? p.x - T.x : p.x, py = T ? p.y - T.y : p.y, pz = T ? p.z - T.z : p.z;
   const x1 = px*cy - pz*sy, z1 = px*sy + pz*cy;
   const y2 = py*cp - z1*sp, z2 = py*sp + z1*cp;
-  const f = Math.min(W3, H3)*1.25, V = L3.view, s = f*V.k/(L3.dist + z2);
+  const f = Math.min(W3, H3)*1.25, V = L3.mag, s = f*V.k/(L3.dist + z2);
   return {x: W3/2 - (L3.shiftX||0) + V.x + x1*s, y: H3/2 - (L3.shiftY||0) + V.y + y2*s, s, z: z2};
 }
 /* Two fingers on the view: spread them to magnify what is between them, move them to
    slide the picture. This sits on top of the camera, so it can go closer than the
    camera can, and whatever is under the fingers stays there. */
-L3.view = {k:1, x:0, y:0};
-const l3Zoomed = () => L3.view.k > 1.04 || L3.view.k < 0.96 || Math.hypot(L3.view.x, L3.view.y) > 12;
+L3.mag = {k:1, x:0, y:0};
+const l3Zoomed = () => L3.mag.k > 1.04 || L3.mag.k < 0.96 || Math.hypot(L3.mag.x, L3.mag.y) > 12;
 function l3Zoom(q, cx, cy, dx, dy){
-  const V = L3.view, cv = l3Canvas(), W3 = cv.clientWidth || 800, H3 = cv.clientHeight || 600, k = clamp(V.k*q, 0.6, 6), r = k/V.k, ox = cx - (W3/2 - (L3.shiftX||0)), oy = cy - (H3/2 - (L3.shiftY||0));
+  const V = L3.mag, cv = l3Canvas(), W3 = cv.clientWidth || 800, H3 = cv.clientHeight || 600, k = clamp(V.k*q, 0.6, 6), r = k/V.k, ox = cx - (W3/2 - (L3.shiftX||0)), oy = cy - (H3/2 - (L3.shiftY||0));
   L3.camAnim = null; V.k = k; const X = W3*0.5*Math.max(1, k), Y = H3*0.5*Math.max(1, k);   /* never so far that everything is off the screen */
   V.x = clamp(ox - (ox - V.x)*r + (dx||0), -X, X); V.y = clamp(oy - (oy - V.y)*r + (dy||0), -Y, Y); L3.dirty = true; l3ZoomBtn();
 }
@@ -29930,7 +29930,7 @@ function l3MinDist(t){ return Math.max(450, L3.box*1.74 + (t ? Math.hypot(t.x, t
 function l3CamTo(t, dist, anim){
   if(!t || !isFinite(t.x) || !isFinite(t.y) || !isFinite(t.z) || !isFinite(dist)) return;
   const to = {x:t.x, y:t.y, z:t.z, d:clamp(dist, l3MinDist(t), Math.max(6000, L3.box*8))};
-  const V = L3.view; if(!anim){ L3.target = {x:to.x, y:to.y, z:to.z}; L3.dist = to.d; L3.camAnim = null; V.k = 1; V.x = V.y = 0; l3ZoomBtn(); return; }
+  const V = L3.mag; if(!anim){ L3.target = {x:to.x, y:to.y, z:to.z}; L3.dist = to.d; L3.camAnim = null; V.k = 1; V.x = V.y = 0; l3ZoomBtn(); return; }
   const T = L3.target || {x:0, y:0, z:0};
   L3.camAnim = {t0:performance.now(), dur:650, f:{x:T.x, y:T.y, z:T.z, d:L3.dist}, v:{k:V.k, x:V.x, y:V.y}, to};
 }
@@ -30078,7 +30078,7 @@ function l3Draw(){
     const A = L3.camAnim, u = clamp((performance.now() - A.t0)/A.dur, 0, 1), e = u < 0.5 ? 4*u*u*u : 1 - Math.pow(-2*u + 2, 3)/2;
     L3.target = {x:A.f.x + (A.to.x - A.f.x)*e, y:A.f.y + (A.to.y - A.f.y)*e, z:A.f.z + (A.to.z - A.f.z)*e};
     L3.dist = A.f.d + (A.to.d - A.f.d)*e;
-    { const V = L3.view, v = A.v; V.k = v.k + (1 - v.k)*e; V.x = v.x*(1 - e); V.y = v.y*(1 - e); l3ZoomBtn(); }
+    { const V = L3.mag, v = A.v; V.k = v.k + (1 - v.k)*e; V.x = v.x*(1 - e); V.y = v.y*(1 - e); l3ZoomBtn(); }
     if(u >= 1) L3.camAnim = null;
   }
   const cv3 = l3Canvas(); if(!cv3) return;
@@ -30716,7 +30716,7 @@ function l3Draw(){
     g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 1; g.beginPath(); g.arc(pp.x, pp.y, rr + 1.6, 0, TAU); g.stroke(); g.restore(); }
   if(!L3.atoms.length && !LAB.on){
     /* an empty box says what to do, rather than sitting blank */
-    const cx = W3/2 - (L3.shiftX||0) + L3.view.x, cy = H3/2 - (L3.shiftY||0) + L3.view.y, tt = performance.now()/1000;
+    const cx = W3/2 - (L3.shiftX||0) + L3.mag.x, cy = H3/2 - (L3.shiftY||0) + L3.mag.y, tt = performance.now()/1000;
     g.save(); g.strokeStyle = 'rgba(47,91,234,.22)'; g.lineWidth = 1.2; g.setLineDash([3, 6]); g.lineDashOffset = -tt*8;
     [30, 50].forEach(r=>{ g.beginPath(); g.ellipse(cx, cy-40, r, r*0.42, -0.35, 0, TAU); g.stroke(); g.beginPath(); g.ellipse(cx, cy-40, r, r*0.42, 0.9, 0, TAU); g.stroke(); });
     g.setLineDash([]); g.fillStyle = 'rgba(47,91,234,.14)'; g.beginPath(); g.arc(cx, cy-40, 12, 0, TAU); g.fill();
@@ -32424,8 +32424,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 283;
+const VERSION = 284;
 const CHANGELOG = [
+  [284, 'Fixed: choosing Space-filling, Sticks or Charge cloud in View and labels no longer breaks the bench.'],
   [283, 'Clearer names: Mix and react, Labs and Quick labs. Analyse has its own button in the top bar again. Class is one window with two tabs, My class and Build a lesson, and signing in happens there. The Labs list fits long names.'],
   [282, 'Make your own experiment is tidier. Crystal or loose is one small switch in the row. Save sits beside React and keeps experiments with several steps too. Add a step turns what you have typed into step 1.'],
   [281, 'One typeface everywhere: Spectral, the one the titles already used. Formulas keep their proper small numbers.'],
