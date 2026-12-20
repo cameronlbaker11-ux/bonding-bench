@@ -1,4 +1,4 @@
-/* v2 is the main page with another way in on top. This makes v2/index.html from ../index.html, v2.css and v2.js.
+/* v2 is the main page with another way in on top. This makes v2/index.html from ../index.html, v2.css, pics.js (the pictures) and v2.js.
    Run: node v2/build.js (after any change to index.html) */
 const fs = require('fs'), path = require('path'), at = f => path.join(__dirname, f), rd = f => fs.readFileSync(at(f), 'utf8');
 let s = rd('../index.html'); const one = (a, b) => { if(s.split(a).length !== 2) throw new Error('not found once: '+a); s = s.split(a).join(b); };
@@ -8,5 +8,5 @@ s = s.split('href="about.html').join('href="/about.html').split("location.href =
 one('href="apple-touch-icon.png"', 'href="/apple-touch-icon.png"'); one('href="favicon-32.png"', 'href="/favicon-32.png"');
 one('Continue any time from the Course button.', 'Continue any time from Learn.');
 const c = s.indexOf('</style>'); s = s.slice(0, c)+rd('v2.css')+s.slice(c);
-const e = s.lastIndexOf('</script>')+9; s = s.slice(0, e)+'\n<script>\n'+rd('v2.js')+'</script>'+s.slice(e);
+const e = s.lastIndexOf('</script>')+9; s = s.slice(0, e)+'\n<script>\n'+rd('pics.js')+rd('v2.js')+'</script>'+s.slice(e);
 fs.writeFileSync(at('index.html'), s); console.log('v2 built', s.length);
