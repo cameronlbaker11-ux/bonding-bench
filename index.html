@@ -2256,7 +2256,8 @@ svg.lewis .lw-br{stroke:#000;stroke-width:2.2}
 .gl .gl-sum{padding:11px 13px;border-radius:12px;background:var(--t5);color:var(--ink)}.gl .gl-fine{margin:8px 0 0;font-size:12px;color:var(--muted)}
 
 body.masked .panel.right .readout,body.masked .panel.right [data-pane]{visibility:hidden}body.masked #hud,body.lab-calm #hud{display:none!important}.ft-cv{background:none!important;border:0!important;padding:0!important}.ft-jars{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:8px 0 10px}.ft-jars button{display:flex;flex-direction:column;align-items:center;gap:1px;min-height:74px;padding:8px 2px 6px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(180deg,#fff,#F4F5FC);cursor:pointer;color:var(--ink);font:500 11px var(--font-ui)}.ft-jars button:hover{border-color:#8B83E6}.ft-jars button.on{border-color:#8B83E6;box-shadow:0 0 0 2px rgba(139,131,230,.2)}.ft-jars button.no{opacity:.35}.ft-jars i{width:22px;height:26px;margin-bottom:2px;border-radius:50% 50% 50% 50%/62% 62% 38% 38%;background:linear-gradient(180deg,#E9EBF2,#D5D9E6)}.ft-jars i.lit{background:radial-gradient(ellipse at 50% 78%,#fff 0,var(--fc) 46%,var(--fc) 100%);box-shadow:0 0 11px -1px var(--fc)}.ft-jars b{font:600 14px var(--font-ui)}.ft-jars span{color:var(--ink-2);max-width:100%;overflow:hidden;text-overflow:ellipsis}
-.gl .tri + p{margin-top:10px}.eq-r{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;margin:2px 0 10px;font:500 13px var(--font-ui);color:var(--ink)}.eq-r i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}.eq-r b{font-weight:700;font-variant-numeric:tabular-nums}.eq-r em{font-style:normal;color:var(--ink-2);font-size:12px}
+.gl .tri + p{margin-top:10px}.mb-t{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:4px 0 10px}.mb-t button{display:grid;grid-template-columns:14px 1fr;gap:0 8px;align-items:center;text-align:left;min-height:52px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(180deg,#fff,#F6F7FC);cursor:pointer;color:var(--ink);font:500 12px var(--font-ui)}.mb-t button:first-child{grid-column:1/-1}.mb-t i{grid-row:1/3;width:13px;height:17px;border-radius:50% 50% 50% 50%/64% 64% 36% 36%;background:var(--c)}.mb-t b{font-weight:600;font-size:13px}.mb-t span{color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mb-t .did{background:linear-gradient(180deg,#F3FAF5,#EAF5EE);border-color:#BFDFCB}.mb-t .did span{color:#2A6E45;font-weight:600}.mb-t .on{box-shadow:0 0 0 2px rgba(139,131,230,.3);border-color:#8B83E6}.mb-t button:disabled{opacity:.55;cursor:default}.mb-p{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.mb-p button{min-width:44px;min-height:38px;padding:4px 9px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font:600 13px var(--font-ui);cursor:pointer}.mb-p button.on{background:#ECEAFD;border-color:#8B83E6;color:#4A3FB0}
+.eq-r{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;margin:2px 0 10px;font:500 13px var(--font-ui);color:var(--ink)}.eq-r i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}.eq-r b{font-weight:700;font-variant-numeric:tabular-nums}.eq-r em{font-style:normal;color:var(--ink-2);font-size:12px}
 .gl .lb-read{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.gl .lb-read>span{min-width:0}
 /* ---------- colour on the bench ---------- */
 #lab3d{background:radial-gradient(42% 42% at 50% 42%,#fff,rgba(255,255,255,0)),radial-gradient(75% 75% at 10% 6%,#D9E4FC,rgba(217,228,252,0)),radial-gradient(70% 70% at 94% 12%,#EADEF8,rgba(234,222,248,0)),radial-gradient(75% 75% at 90% 100%,#FEF0E6,rgba(254,240,230,0)),radial-gradient(72% 72% at 6% 98%,#E1F4EF,rgba(225,244,239,0)),#F8F9FC}
@@ -3029,7 +3030,7 @@ body.hello .hud{display:none!important}body.hello .panel,body.hello .l3-bar,body
    light: spectra in Analyse, the Light tab, the lamp, the light tool, its demonstration
    beaker: the beaker on the bench; labs: the experiments waiting to be rebuilt (any of the keys in SHELF_LABS) */
 const SHELF = {light:false, beaker:true, labs:false};
-const SHELF_LABS = ['myst', 'chrom', 'dist', 'life', 'oops', 'esc', 'guide'];
+const SHELF_LABS = ['chrom', 'dist', 'life', 'oops', 'esc', 'guide'];
 const labShelved = k => !SHELF.labs && SHELF_LABS.includes(k);
 'use strict';
 /* ==========================================================================
@@ -18062,6 +18063,7 @@ function beakerRows(S){
   const gs = by('gas'), tint = gs.filter(t=>BK_GAS[t.k.slice(2)]), clear = gs.filter(t=>!BK_GAS[t.k.slice(2)]), liq = S.wet || S.things.some(t=>t.slot === 'liquid'), bub = clear.filter(t=>t.fz > 0.4);
   tint.slice(0, 1).forEach(t=>row(t.k, t.see+(liq ? ' above it' : ''), t.of, t.ids, t.col));
   if(clear.length && !S.fire) row(clear[0].k, liq && bub.length ? 'Bubbles' : 'Clear gas', bkList((bub.length && liq ? bub : clear).slice(0, 3).map(t=>t.of))+(liq && bub.length ? '' : ', which you can\u2019t see'), [].concat(...clear.map(t=>t.ids)), null);
+  if(L3.mask) out.forEach(r=>{ r.of = r.k === 'liq' ? 'something is dissolved in it' : 'what could it be?'; });
   return out.slice(0, 6);
 }
 const bkSay = r => r.see+': '+r.of;
@@ -18797,22 +18799,11 @@ function myClick(ev){
   if(k === 't'){ if(!M.t.includes(a)) M.t.push(a); M.l = a; M.msg = ''; sfx('drop'); }
   else if(k === 'guess'){ const v = w.querySelector('select').value; if(v === ''){ M.msg = 'Choose a substance first.'; } else { const g = +v, i = myIdx(M); M.g = g;
       if(!M.t.length) M.msg = 'Do some tests first: a guess without evidence is only a guess.';
-      else if(g === i){ M.ok = 1; M.msg = ''; sfx('win'); if(s){ s.ok = true; s.done = true; s.tries = M.no.length + 1; s.ans = 'sample '+M.r+': '+MYS[i][0]+' ('+M.t.length+' tests)'; } else { LAB.mstreak = M.no.length ? 0 : (LAB.mstreak||0) + 1; myReveal(i); } }
+      else if(g === i){ M.ok = 1; M.msg = ''; sfx('win'); if(s){ s.ok = true; s.done = true; s.tries = M.no.length + 1; s.ans = 'sample '+M.r+': '+MYS[i][0]+' ('+M.t.length+' tests)'; } }
       else { M.no.push(g); M.g = null; M.msg = myWhy(i, g, M.t); sfx('skip'); if(s) s.tries = M.no.length; } } }
   if(inExp){ if(s.done) expStepCheck(); expRender(); expReport(); } else labRender();
 }
 const MY_SM = {Na:'[Na+]', K:'[K+]', Li:'[Li+]', Ca:'[Ca+2]', Sr:'[Sr+2]', Ba:'[Ba+2]', NH4:'[NH4+]', Fe3:'[Fe+3]', Fe2:'[Fe+2]', Cu:'[Cu+2]', Mg:'[Mg+2]', Zn:'[Zn+2]', Cl:'[Cl-]', Br:'[Br-]', I:'[I-]', SO4:'[O-]S(=O)(=O)[O-]', CO3:'[O-]C(=O)[O-]'}, MY_Q = {Ca:2, Sr:2, Ba:2, Fe2:2, Cu:2, Mg:2, Zn:2, Fe3:3, SO4:2, CO3:2};
-function myReveal(i){
-  const [n, , C, A] = MYS[i], was = LAB._in; LAB._in = true; L3.quiet = (L3.quiet||0) + 1;
-  try{ showEmpty3D(298, 420); if(A === 'sand'){ l3Bulk([['water', 12]], true); } else { l3Bulk([['water', 34]], true); if(C){ const p = MY_Q[C]||1, q = MY_Q[A]||1, l = p === q ? 1 : p*q; for(let k=0;k<(l > 2 ? 1 : 2);k++){ for(let a=0;a<l/p;a++) l3BuildAny(MY_SM[C]); for(let a=0;a<l/q;a++) l3BuildAny(MY_SM[A]); } } else l3BuildAny(n); } labCloseIn([['water', 42]], 90); renderLeft3D(); l3Build(); l3FitView(true); }catch(e){ console.error(e); } finally{ L3.quiet--; LAB._in = was; }
-}
-function myStart(){
-  labLetGo(); LAB.on = true; LAB.kind = 'myst'; labTint(null); LAB.my = myNew(); LAB._in = true; try{ showEmpty3D(298, 420); renderLeft3D(); l3Build(); }catch(e){} LAB._in = false; try{ beakerToggle(false); }catch(e){}
-  say('A jar with no label. Test it, and work out what is in it.', 'bench'); sfx('start'); clearInterval(LAB.timer); labRender();
-}
-function myRender(c){
-  const M = LAB.my; c.hidden = false; c.innerHTML = '<div class="gm-top"><span>Lab \u00b7 mystery substance</span><button type="button" data-lb="menu">Labs \u2039</button></div>'+(M.t.length ? '' : '<p class="gm-hint">Someone has left a jar with no label. Use as few tests as you can, then say what it is. Solubility, flame, sodium hydroxide, silver nitrate and barium chloride are the tests real analysts learn first.</p>')+myHTML(M, 'lab')+'<div class="gm-row"><button type="button" class="gm-btn'+(M.ok ? ' gm-go' : '')+'" data-mynew="1">New sample</button></div>'+(M.ok && LAB.mstreak > 1 ? '<p class="gm-hint">'+LAB.mstreak+' in a row at the first guess.</p>' : '');
-}
 function myPaint(){
   const cs = [...document.querySelectorAll('.my-cv')].filter(c=>c.offsetParent !== null); if(!cs.length){ clearInterval(myPaint.t); myPaint.t = null; return; } if(!myPaint.t) myPaint.t = setInterval(myPaint, 90);
   cs.forEach(cv=>{ const key = cv.closest('.my').dataset.myk, M = key === 'lab' ? LAB.my : ((EXP.res[EXP.i]||{rq:[]}).rq[+key]||{}).tried; if(!M) return; myDraw(cv, M); });
@@ -18837,16 +18828,16 @@ function myDraw(cv, M){
 }
 expRender = (f => function(){ const r = f.apply(this, arguments); if(document.querySelector('#expCard .my-cv')) myPaint(); return r; })(expRender);
 
-labStart = (f => function(kind){ if(kind === 'rate' || kind === 'myst'){ if(labOpen()) (kind === 'rate' ? rateStart : myStart)(); return; } return f.apply(this, arguments); })(labStart);
-labDraw = (f => function(){ if(LAB.kind !== 'rate') return LAB.kind === 'myst' ? undefined : f.apply(this, arguments); const cv = el('lbChart'); if(!cv || !LAB.rt) return; const d = Math.min(window.devicePixelRatio||1, 2), W = cv.clientWidth || 290, H = cv.clientHeight || 250; if(cv.width !== Math.round(W*d)){ cv.width = Math.round(W*d); cv.height = Math.round(H*d); } const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H); rateDraw(g, W, H); })(labDraw);
-labRender = (f => function(){ const c = el('labCard'); if(!c || (LAB.kind !== 'rate' && LAB.kind !== 'myst')) return f.apply(this, arguments); const sc = c.scrollTop, same = c._lk === LAB.kind; c._lk = LAB.kind; (LAB.kind === 'rate' ? rateRender : myRender)(c); try{ labExtras(); }catch(e){ console.error(e); }
-  if(LAB.kind === 'myst'){ if(!LAB.my.ok){ const b = c.querySelector('[data-lbx=beaker]'); if(b) b.remove(); } myPaint(); } if(same) c.scrollTop = sc;
+labStart = (f => function(kind){ if(kind === 'rate'){ if(labOpen()) rateStart(); return; } return f.apply(this, arguments); })(labStart);
+labDraw = (f => function(){ if(LAB.kind !== 'rate') return f.apply(this, arguments); const cv = el('lbChart'); if(!cv || !LAB.rt) return; const d = Math.min(window.devicePixelRatio||1, 2), W = cv.clientWidth || 290, H = cv.clientHeight || 250; if(cv.width !== Math.round(W*d)){ cv.width = Math.round(W*d); cv.height = Math.round(H*d); } const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H); rateDraw(g, W, H); })(labDraw);
+labRender = (f => function(){ const c = el('labCard'); if(!c || LAB.kind !== 'rate') return f.apply(this, arguments); const sc = c.scrollTop, same = c._lk === LAB.kind; c._lk = LAB.kind; rateRender(c); try{ labExtras(); }catch(e){ console.error(e); }
+  if(same) c.scrollTop = sc;
   try{ const rc = l3Canvas().getBoundingClientRect(), rd = c.getBoundingClientRect(), ov = Math.max(0, Math.min(rc.right, rd.right) - Math.max(rc.left, rd.left)); L3.shiftX = rc.width - ov < 280 ? 0 : Math.round(ov/2); }catch(e){} })(labRender);
-labTick = (f => function(){ if(LAB.on && LAB.kind === 'rate'){ rateTick(); return; } if(LAB.kind === 'myst') return; return f.apply(this, arguments); })(labTick);
+labTick = (f => function(){ if(LAB.on && LAB.kind === 'rate'){ rateTick(); return; } return f.apply(this, arguments); })(labTick);
 labData = (f => function(){ if(LAB.kind === 'rate') return {h:['Run', 'Reaction', 'Temperature / \u00b0C', 'Concentration / mol dm\u207b\u00b3', 'Form or catalyst', 'Starting rate / cm\u00b3 s\u207b\u00b9', 'Time for half / s', 'Total gas / cm\u00b3'], r:LAB.rt.runs.filter(r=>r.done).map(r=>[r.n, RATE_RX[r.rx].n, r.T, r.c, RATE_RX[r.rx].fs[r.f][0], rateInit(r).toFixed(2), rateHalf(r) ? rateHalf(r).toFixed(1) : '\u2013', r.V.toFixed(0)])};
-  if(LAB.kind === 'myst'){ const M = LAB.my, i = myIdx(M); return {h:['Test on sample '+M.r, 'What happened'], r:M.t.map(k=>[MY_TESTS[k], myTest(i, k).t]).concat(M.ok ? [['Identified as', MYS[i][0]+(M.no.length ? ' (after '+M.no.length+' wrong)' : ' (first try)')]] : [])}; } return f.apply(this, arguments); })(labData);
-Object.assign(LAB_AIM, {rate:'To find how one condition changes the rate of a reaction.', myst:'To identify an unknown substance from its reactions.'});
-Object.assign(LAB_NAME, {rate:'Rates of reaction', myst:'Mystery substance'});
+  return f.apply(this, arguments); })(labData);
+Object.assign(LAB_AIM, {rate:'To find how one condition changes the rate of a reaction.'});
+Object.assign(LAB_NAME, {rate:'Rates of reaction'});
 Object.assign(REAL, {
   rate:{ok:'The curve follows a real rate law: it slows as the reactants run out, and a warmer mixture speeds it up in the way measured for reactions like these. The iodide figures are measured ones, and the total gas follows from the amounts.', no:'The magnesium speeds are set to match a typical school run, not one measured sample. The syringe stands for a real beaker; the few particles on the bench react in their own time, so do not time them. Real magnesium also warms the acid, which speeds it up.'},
   myst:{ok:'Every result is the real one for that ion: the flame colours, the colours of the solids and which ones dissolve.', no:'Real samples are messier. A trace of sodium turns most flames yellow, colours are fainter, and a careful chemist repeats each test and runs a blank.'},
@@ -18926,7 +18917,7 @@ accOpen = (f => function(){ const r = f.apply(this, arguments); POOL.fresh = fal
 function schoolInit(){
   meltGuideInit();
   el('labCard').addEventListener('change', ev=>{ const x = ev.target; if(x.matches && x.matches('[data-rtsel]')) rateClick({dataset:{rt:x.value}}); });
-  ['labCard','expCard'].forEach(id=>el(id).addEventListener('click', ev=>{ const t = ev.target, r = t.closest('[data-rt]'); if(r && id === 'labCard'){ rateClick(r); return; } if(t.closest('[data-mynew]')){ myStart(); return; } myClick(ev); }));
+  ['labCard','expCard'].forEach(id=>el(id).addEventListener('click', ev=>{ const t = ev.target, r = t.closest('[data-rt]'); if(r && id === 'labCard'){ rateClick(r); return; } myClick(ev); }));
   ['labCard','expCard'].forEach(id=>el(id).addEventListener('change', ev=>{ if(ev.target.dataset.mys){ const w = ev.target.closest('.my'), M = w.dataset.myk === 'lab' ? LAB.my : EXP.res[EXP.i].rq[+w.dataset.myk].tried; M.g = ev.target.value === '' ? null : +ev.target.value; } }));
   el('acct').addEventListener('click', ev=>{ const b = ev.target.closest('[data-vs]'); if(b){ const [id, i] = b.dataset.vs.split(':'); voteCast(id, +i); } });
   let n = 0; setInterval(()=>{ n++; if(!el('acct').hidden || n % 4 === 0) voteLook(); }, 3000);
@@ -18944,7 +18935,7 @@ const nlBtn = (k, t, go) => '<button type="button" class="gm-btn'+(go ? ' gm-go'
 const nlRead = l => '<div class="lb-read">'+l.map(([a, id, v])=>'<span><i>'+a+'</i><b id="'+id+'">'+v+'</b></span>').join('')+'</div>';
 const nlCv = (h, label) => '<canvas id="lbChart" class="lb-chart" style="height:'+h+'px" role="img" aria-label="'+label+'"></canvas>';
 const nlSet = (id, t) => { const e = el(id); if(e && e.textContent !== t) e.textContent = t; };
-function nlStart(kind){ labLetGo(); LAB.on = true; LAB.kind = kind; labTint(null); try{ NLAB[kind].start(); }catch(e){ console.error(e); } document.body.classList.toggle('lab-calm', !!(NLAB[kind].scene && NLAB[kind].scene.calm)); LAB.nlT = performance.now(); sfx('start'); say(NLAB[kind].say, 'bench'); labRender(); clearInterval(LAB.timer); LAB.timer = setInterval(labTick, 100); }
+function nlStart(kind){ labLetGo(); LAB.on = true; LAB.kind = kind; labTint(null); try{ NLAB[kind].start(); }catch(e){ console.error(e); } document.body.classList.toggle('lab-calm', !!(NLAB[kind].scene && (NLAB[kind].scene.calm || NLAB[kind].scene.hush))); LAB.nlT = performance.now(); sfx('start'); say(NLAB[kind].say, 'bench'); labRender(); clearInterval(LAB.timer); LAB.timer = setInterval(labTick, 100); }
 /* put molecules on the bench for a lab, without the running commentary */
 function nlBench(K, box, f){ const was = LAB._in; LAB._in = true; L3.quiet = (L3.quiet||0) + 1; try{ showEmpty3D(K, box); f(); renderLeft3D(); l3Build(); l3FitView(true); }catch(e){ console.error(e); } finally{ L3.quiet--; LAB._in = was; } }
 /* axes for a plot of lines: [{col, pts, w}] in data units */
@@ -19046,7 +19037,7 @@ NLAB.chrom = {name:'Chromatography', aim:'To find which dyes are in an unknown f
    Fresh hydrogen and oxygen come in at the bottom and burnt gas leaves, so the flame burns for as
    long as you like. Salt goes in on a wire loop. Each hot metal atom lifts an electron and drops it
    back, and gives the energy out as a wave of light in its own colour. */
-const FT_N = {H2:8, O2:5}, ftName = k => BY_SYM[k].name.toLowerCase(), ftCol = k => 'rgb('+FLAME_EMIT[k].col.join(',')+')';
+const FT_N = {H2:8, O2:5}, ftName = k => BY_SYM[k].name.toLowerCase(), ftEmit = k => FLAME_EMIT[k] || {lines:[], col:[120,160,255], word:'no clear colour'}, ftCol = k => 'rgb('+FLAME_EMIT[k].col.join(',')+')';
 /* what is in the gas, topped up from below as it burns */
 function ftFeed(F){
   const us = mixUnits(), h2 = us.filter(u=>mixKey(u) === 'H2|0').length, o2 = us.filter(u=>mixKey(u) === 'O2|0').length, w = us.filter(u=>/^(H2O|H2O2)\|0$/.test(mixKey(u)));
@@ -19061,11 +19052,11 @@ function ftClean(){
   if(!ids.size) return; L3.bonds = L3.bonds.filter(b=>!ids.has(b.a) && !ids.has(b.b)); L3.atoms = L3.atoms.filter(a=>!ids.has(a.id)); L3.bv = (L3.bv||0) + 1; L3.idx = null; L3.sel = null;
 }
 function ftDip(sym){
-  const F = LAB.fl; ftClean(); F.sym = sym; l3Mask(F.st === 'myst' ? {[sym]:'?', Cl:'?'} : null); F.dip = performance.now(); F.ph = []; F.on = 0; F.told = false;
-  const q = {Ca:2, Sr:2, Ba:2, Cu:2}[sym] || 1, n0 = L3.atoms.length; L3.quiet = (L3.quiet||0) + 1;
+  const F = LAB.fl; ftClean(); F.sym = sym; l3Mask(F.st === 'myst' || F.hide ? 1 : null); F.dip = performance.now(); F.ph = []; F.on = 0; F.told = false;
+  const q = {Ca:2, Sr:2, Ba:2, Cu:2, Mg:2, Fe:2}[sym] || 1, n0 = L3.atoms.length; L3.quiet = (L3.quiet||0) + 1;
   try{ for(let i=0;i<3;i++) l3Add(sym, (i - 1)*210, 20 + (i % 2)*60, (i % 2)*150 - 70); for(let i=0;i<3*Math.min(q, 1.4);i++) l3Add('Cl', (i - 1.2)*200, 190, 120 - (i % 2)*210); }finally{ L3.quiet--; }
   /* held on the loop until the flame has it */
-  L3.atoms.slice(n0).forEach(a=>{ a.site = {x:a.x, y:a.y, z:a.z}; a.cool = 0.4; a.ftS = 1; }); L3.dirty = true; sfx('drop');
+  L3.atoms.slice(n0).forEach(a=>{ a.site = {x:a.x, y:a.y, z:a.z}; a.cool = 0.4; a.ftS = 1; a.unk = 1; if(!FLAME_EMIT[sym]) l3SetIon(a, EL[a.e].sym === 'Cl' ? -1 : q); }); L3.dirty = true; sfx('drop');
 }
 function ftStart(){
   LAB.fl = {st:'ask', sym:null, seen:{}, ph:[], lit:0, dark:0, n:0, won:0, wrong:[]}; nlBench(298, 430, ()=>{ ftFeed(LAB.fl); for(let i=0;i<4;i++) ftFeed(LAB.fl); });
@@ -19098,7 +19089,7 @@ NLAB.flame = {name:'Flame tests', aim:'To name a metal from the colour it gives 
     if(sal.length && F.lit > 0.5 && age > 0.7){ sal.forEach(a=>{ a.site = null; a.vx += (Math.random() - 0.5)*90; a.vy -= 80*Math.random(); a.vz += (Math.random() - 0.5)*90; }); F.off = performance.now(); }
     const own = F.sym && !sal.length ? L3.atoms.filter(a=>EL[a.e].sym === F.sym) : []; F.on = own.length && F.lit > 0.4 ? Math.min(1, (F.on||0) + dt*0.8) : Math.max(0, (F.on||0) - dt);
     /* an electron is lifted, falls back, and a wave of light goes off */
-    const L = F.sym ? FLAME_EMIT[F.sym].lines : []; for(const a of own) if((a.phT||0) < performance.now() && F.on > 0.15){ a.phT = performance.now() + 650 + 900*Math.random(); let r = Math.random()*L.reduce((t, l)=>t + l[1], 0), l = L[0]; for(const x of L){ r -= x[1]; if(r <= 0){ l = x; break; } } const an = Math.random()*TAU; F.ph.push({id:a.id, t:performance.now(), nm:l[0], an, r0:Math.random()*TAU}); } if(F.ph.length > 26) F.ph.splice(0, F.ph.length - 26);
+    const L = F.sym ? ftEmit(F.sym).lines : []; for(const a of own) if((a.phT||0) < performance.now() && F.on > 0.15 && L.length){ a.phT = performance.now() + 650 + 900*Math.random(); let r = Math.random()*L.reduce((t, l)=>t + l[1], 0), l = L[0]; for(const x of L){ r -= x[1]; if(r <= 0){ l = x; break; } } const an = Math.random()*TAU; F.ph.push({id:a.id, t:performance.now(), nm:l[0], an, r0:Math.random()*TAU}); } if(F.ph.length > 26) F.ph.splice(0, F.ph.length - 26);
     if(F.st === 'run' && F.on >= 1 && !F.told && (F.hold = (F.hold||0) + dt) > 2.4){ F.told = true; F.seen.Na = 1; F.st = 'seen'; sfx('turn'); labRender(); return; }
     labDraw(); },
   draw(g, W, H){ const F = LAB.fl, k = F.on||0, my = F.st === 'myst'; ftStrip(g, 0, 0, W, H, F.sym, k, my); },
@@ -19111,7 +19102,7 @@ NLAB.flame = {name:'Flame tests', aim:'To name a metal from the colour it gives 
 /* the edges of the box in pale lines, for a dark room */
 function ftBox(g, P3, B, al){ const K = []; for(const x of [-B, B]) for(const y of [-B, B]) for(const z of [-B, B]) K.push(P3({x, y, z})); g.strokeStyle = 'rgba(190,196,255,'+(0.26*al)+')'; g.lineWidth = 1; g.beginPath(); for(let i=0;i<8;i++) for(let j=i+1;j<8;j++){ const d = i^j; if(d !== 1 && d !== 2 && d !== 4) continue; g.moveTo(K[i].x, K[i].y); g.lineTo(K[j].x, K[j].y); } g.stroke(); }
 function ftFlame(g, P3, B, F){
-  const b = P3({x:0, y:B, z:0}), t = P3({x:0, y:-B, z:0}), e = P3({x:B, y:B, z:0}), e2 = P3({x:0, y:B, z:B}), now = performance.now()/1000, s = b.s, h = (b.y - t.y)*1.12, w = 430*s*0.62, k = F.lit, tc = F.sym ? FLAME_EMIT[F.sym].col : [120, 160, 255], on = F.on||0;
+  const b = P3({x:0, y:B, z:0}), t = P3({x:0, y:-B, z:0}), e = P3({x:B, y:B, z:0}), e2 = P3({x:0, y:B, z:B}), now = performance.now()/1000, s = b.s, h = (b.y - t.y)*1.12, w = 430*s*0.62, k = F.lit, tc = F.sym ? ftEmit(F.sym).col : [120, 160, 255], on = F.on||0;
   /* the burner below the floor: a brass tube with a collar */
   const bw = 120*s, bh = 260*s, G = g.createLinearGradient(b.x - bw, 0, b.x + bw, 0); G.addColorStop(0, '#5C4A33'); G.addColorStop(0.3, '#E8C98E'); G.addColorStop(0.5, '#FFF1CF'); G.addColorStop(0.75, '#B58B4E'); G.addColorStop(1, '#4A3A26'); g.globalAlpha = Math.min(1, F.dark*1.1); g.fillStyle = G;
   g.beginPath(); g.moveTo(b.x - bw, b.y); g.lineTo(b.x - bw, b.y + bh); g.ellipse(b.x, b.y + bh, bw, bw*0.3, 0, Math.PI, 0, true); g.lineTo(b.x + bw, b.y); g.ellipse(b.x, b.y, bw, bw*0.3, 0, 0, Math.PI); g.fill(); g.fillRect(b.x - bw*1.16, b.y + bh*0.5, bw*2.32, bh*0.26);
@@ -19140,7 +19131,7 @@ function ftWaves(g, P3, F){
 function ftStrip(g, x, y, w, h, sym, k, hide){
   const X = nm => x + 8 + (nm - 390)/410*(w - 16), T = y + 6, Hh = h - 28; g.save(); g.beginPath(); g.roundRect(x, y, w, h - 18, 10); g.clip(); const bg = g.createLinearGradient(0, y, 0, y + h); bg.addColorStop(0, '#1D1C33'); bg.addColorStop(1, '#101020'); g.fillStyle = bg; g.fillRect(x, y, w, h);
   for(let nm=390;nm<800;nm+=3){ const c = nmRGB(Math.min(779, nm)); g.fillStyle = 'rgba('+c.join(',')+',0.15)'; g.fillRect(X(nm), y, (w - 16)/136 + 0.7, h); }
-  if(sym && k > 0.02){ g.globalCompositeOperation = 'lighter'; const fk = 0.93 + 0.07*Math.sin(performance.now()/90); for(const [nm, I, band] of FLAME_EMIT[sym].lines){ const c = nmRGB(Math.min(779, nm)), cx = X(Math.min(795, nm)), a = I*k*fk, ww = band ? 15 : 9, G = g.createLinearGradient(cx - ww, 0, cx + ww, 0), q = c.join(','); G.addColorStop(0, 'rgba('+q+',0)'); G.addColorStop(0.5, 'rgba('+q+','+(a*0.85).toFixed(3)+')'); G.addColorStop(1, 'rgba('+q+',0)'); g.fillStyle = G; g.fillRect(cx - ww, y, ww*2, h); if(!band){ g.fillStyle = 'rgba('+c.map(v=>Math.round(v + (255 - v)*0.55)).join(',')+','+a.toFixed(3)+')'; g.fillRect(cx - 1, y, 2, h); } } g.globalCompositeOperation = 'source-over'; }
+  if(sym && k > 0.02){ g.globalCompositeOperation = 'lighter'; const fk = 0.93 + 0.07*Math.sin(performance.now()/90); for(const [nm, I, band] of ftEmit(sym).lines){ const c = nmRGB(Math.min(779, nm)), cx = X(Math.min(795, nm)), a = I*k*fk, ww = band ? 15 : 9, G = g.createLinearGradient(cx - ww, 0, cx + ww, 0), q = c.join(','); G.addColorStop(0, 'rgba('+q+',0)'); G.addColorStop(0.5, 'rgba('+q+','+(a*0.85).toFixed(3)+')'); G.addColorStop(1, 'rgba('+q+',0)'); g.fillStyle = G; g.fillRect(cx - ww, y, ww*2, h); if(!band){ g.fillStyle = 'rgba('+c.map(v=>Math.round(v + (255 - v)*0.55)).join(',')+','+a.toFixed(3)+')'; g.fillRect(cx - 1, y, 2, h); } } g.globalCompositeOperation = 'source-over'; }
   else { g.fillStyle = 'rgba(220,224,255,.6)'; g.font = '500 12px Archivo, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(sym ? 'Waiting for the flame to reach it' : 'No metal in the flame', x + w/2, y + (h - 18)/2); }
   g.restore(); g.font = '9.5px "IBM Plex Mono", monospace'; g.fillStyle = '#6A7180'; g.textBaseline = 'bottom'; for(const nm of [400, 500, 600, 700]){ g.textAlign = 'center'; g.fillText(nm, X(nm), y + h - 2); } g.textAlign = 'right'; g.fillText('nm', x + w - 2, y + h - 2);
 }
@@ -19232,6 +19223,91 @@ function eqLid(g, P3, B, E){
   const G = g.createLinearGradient(x0, 0, x1, 0); G.addColorStop(0, '#7F8AA3'); G.addColorStop(0.3, '#E4E9F4'); G.addColorStop(0.55, '#B4BED2'); G.addColorStop(1, '#6E7990'); g.globalAlpha = 0.6; eqPoly(g, H); g.fillStyle = G; g.fill(); g.globalAlpha = 0.34; eqPoly(g, top); g.fillStyle = '#F4F7FF'; g.fill(); g.globalAlpha = 1; g.strokeStyle = 'rgba(90,102,134,.8)'; g.lineWidth = 1.2; g.stroke();
   const a = P3({x:0, y:y - T, z:0}), b = P3({x:0, y:y - T - B*0.95, z:0}), r = 52*a.s, r2 = 52*b.s, R = g.createLinearGradient(a.x - r, 0, a.x + r, 0); R.addColorStop(0, '#76819A'); R.addColorStop(0.35, '#F4F7FD'); R.addColorStop(1, '#69738B'); g.fillStyle = R; g.beginPath(); g.moveTo(a.x - r, a.y); g.lineTo(b.x - r2, b.y); g.lineTo(b.x + r2, b.y); g.lineTo(a.x + r, a.y); g.ellipse(a.x, a.y, r, r*0.4, 0, 0, Math.PI); g.fill();
   const k = r2*2.9; g.fillStyle = R; g.beginPath(); g.roundRect(b.x - k, b.y - k*0.28, 2*k, k*0.56, k*0.28); g.fill(); g.strokeStyle = 'rgba(90,102,134,.6)'; g.stroke();
+}
+
+/* ---- the mystery substance, in the box ----
+   A salt is dissolved in the water and its ions are grey: nothing on the page names them. Every test adds
+   the real reagent, and what it did is read back out of the box (beakerRead), not looked up. */
+const MB_POS = ['Li', 'Na', 'K', 'Mg', 'Ca', 'Sr', 'Ba', 'Cu', 'Fe2', 'Fe3'], MB_NEG = ['Cl', 'Br', 'I', 'SO4', 'CO3'], MB_POOL = MYS.map((m, i)=>i).filter(i=>MB_POS.includes(MYS[i][2]) && MB_NEG.includes(MYS[i][3]) && MYS[i][0] !== 'calcium carbonate');
+const MB_T = {flame:['Flame', 'what colour?', '#F0913C'], naoh:['Sodium hydroxide', 'a coloured solid?', '#8C7BD8'], agno3:['Silver nitrate', 'a pale solid?', '#9AA6BC'], bacl2:['Barium chloride', 'a white solid?', '#5FA88B'], hcl:['Acid', 'does it fizz?', '#D96A74']};
+const MB_ADD = {naoh:[['[Na+]', 6], ['[OH-]', 6]], agno3:[['[Ag+]', 4], ['[N+](=O)([O-])[O-]', 4]], bacl2:[['[Ba+2]', 3], ['[Cl-]', 6]], hcl:[['[OH3+]', 6], ['[Cl-]', 6]]};
+/* what a guessed substance would have done: used only to answer a wrong guess */
+function mbWould(i, k){ const C = MYS[i][2], A = MYS[i][3]; if(k === 'flame') return FLAME_EMIT[mbEl(C)] ? FLAME_EMIT[mbEl(C)].word : 'no clear colour'; if(A === 'CO3' && k !== 'naoh') return k === 'hcl' ? 'fizz' : k === 'agno3' ? 'pale yellow solid' : 'white solid'; const r = myTest(i, k); return r.b ? 'fizz' : r.s ? r.t.replace(/^It forms an? /, '').replace(/(, which.*)?\.$/, '').replace('jelly-like ', '').replace('faint ', '') : 'no solid'; }
+const mbEl = C => C.replace(/\d/, '');
+function mbBench(){
+  const M = LAB.my, [ , , C, A] = MYS[myIdx(M)], p = MY_Q[C]||1, q = MY_Q[A]||1, g = p === q ? p : 1, np = 3*q/g, nq = 3*p/g;
+  nlBench(298, 520, ()=>{ l3Bulk([['water', 42]], true); const n0 = L3.atoms.length; for(let i=0;i<np;i++) l3BuildAny(MY_SM[C]); for(let i=0;i<nq;i++) l3BuildAny(MY_SM[A]); mbHide(L3.atoms.slice(n0)); labCloseIn([['water', 62]], 100); });
+  if(!M.ok) l3Mask(1); LAB.mb.t0 = L3.simT||0; LAB.mb.col = null; BKR.m.clear(); BKR.ready = false; if(!L3.mix) l3MixToggle(true);
+}
+/* sulfate and carbonate are drawn as one grey ball, so their shape gives nothing away */
+function mbHide(at){ at.forEach(a=>{ const cov = l3Bonds(a).filter(b=>b.type === 'covalent'); a.unk = !cov.length ? 1 : cov.length > 2 ? 3 : 2; }); }
+/* once acid has got hold of one it is a different molecule, and shows itself */
+function mbShow(){ for(const a of L3.atoms) if(a.unk === 3){ const os = l3Bonds(a).filter(b=>b.type === 'covalent').map(b=>l3Find(l3Other(b, a.id))), ok = os.filter(o=>o && o.unk === 2).length > 2 && os.every(o=>!l3Bonds(o).some(b=>b.type === 'covalent' && l3Other(b, o.id) !== a.id)); if(!ok){ a.unk = 0; os.forEach(o=>{ if(o) o.unk = 0; }); } } for(const a of L3.atoms) if(a.unk === 2 && !l3Bonds(a).some(b=>{ const o = l3Find(l3Other(b, a.id)); return o && o.unk === 3; })) a.unk = 0; }
+function mbStart(){ let m = myNew(); while(!MB_POOL.includes(myIdx(m))) m = myNew(); LAB.my = m; m.res = {}; LAB.mb = {st:'jar', run:null, p:null, n:null, streak:LAB.mb ? LAB.mb.streak : 0, drops:[]}; LAB.fl = null; mbBench(); }
+function mbTest(k){
+  const M = LAB.my, B = LAB.mb; B.run = k; B.st = 'run'; B.seen = null; B.hold = 0; if(!M.t.includes(k)) M.t.push(k); M.l = k;
+  if(k === 'flame'){ if(L3.mix) l3MixToggle(false); LAB.fl = {st:'free', hide:!M.ok, sym:null, seen:{}, ph:[], lit:0, dark:0, n:0, won:0, wrong:[]}; l3Mask(null); nlBench(298, 430, ()=>{ for(let i=0;i<5;i++) ftFeed(LAB.fl); }); ftDip(mbEl(MYS[myIdx(M)][2])); return; }
+  LAB.fl = null; mbBench(); B.wait = 1.2; sfx('drop');
+}
+function mbPour(){ const B = LAB.mb, t = performance.now(); B.wait = 0; B.poured = L3.simT||0; L3.quiet = (L3.quiet||0) + 1; const n0 = L3.atoms.length; try{ MB_ADD[B.run].forEach(([s, n])=>{ for(let i=0;i<n;i++) l3BuildAny(s); }); }catch(e){ console.error(e); } finally{ L3.quiet--; } B.drops = []; const u = new Set(); L3.atoms.slice(n0).forEach((a, i)=>{ if(EL[a.e].sym !== 'H' && i % 2 === 0) B.drops.push({id:a.id, t:t + Math.random()*500}); }); L3.dirty = true; }
+/* what the box shows: a solid, bubbles or nothing */
+function mbRead(S){ if(!S) return null; const s = S.things.filter(t=>t.slot === 'solid' && !t.smoke).sort((a, b)=>b.v - a.v)[0], co2 = mixUnits().some(u=>mixKey(u) === 'CO2|0'); return co2 ? {r:'fizz', t:'It fizzes. Bubbles of gas come off.'} : s ? {r:s.see.toLowerCase(), col:s.col, t:'A <b>'+s.see.toLowerCase().replace(/ solid$/, '')+'</b> solid forms.'} : {r:'no solid', t:'No solid, no bubbles.'}; }
+const MB_SAME = (a, b) => { const w = x => x.replace(/ solid$/, '').split(/[ -]/).pop(); return a === b || w(a) === w(b); };
+NLAB.myst = {name:'Mystery substance', aim:'To identify an unknown salt from its reactions.', say:'Something is dissolved in the box. Test it, and work out what it is.', start:mbStart,
+  render(c){ const M = LAB.my, B = LAB.mb, n = M.t.length, i = myIdx(M), S = MYS[i], R = M.res[M.l], fl = B.run === 'flame' && B.st !== 'jar';
+    const cv = '<canvas id="lbChart" class="lb-chart ft-cv" style="height:'+(fl ? 104 : 168)+'px" role="img" aria-label="'+(fl ? 'The light from the flame, as lines' : 'The same mixture in a beaker')+'"></canvas>';
+    const tests = '<div class="mb-t">'+Object.entries(MB_T).map(([k, [t, q, col]])=>'<button type="button" data-nl="test:'+k+'" class="'+(M.res[k] ? 'did' : '')+(M.l === k ? ' on' : '')+'" style="--c:'+col+'"'+(B.st === 'run' ? ' disabled' : '')+'><i></i><b>'+t+'</b><span>'+(M.res[k] ? M.res[k].r : q)+'</span></button>').join('')+'</div>';
+    const pick = (a, l, cur) => '<div class="mb-p">'+l.map(k=>'<button type="button" data-nl="'+a+':'+k+'" class="'+(cur === k ? 'on' : '')+'">'+MY_ION[k]+'</button>').join('')+'</div>';
+    c.innerHTML = nlTop('mystery substance')+'<div class="gl">'+guideDots(4, M.ok ? 3 : n > 1 ? 2 : n ? 1 : 0)+
+      (M.ok ? '<h3>'+capFirst(S[0])+'</h3><p>'+(M.no.length ? 'You got there' : 'Right first time')+', with '+n+' test'+(n === 1 ? '' : 's')+(B.streak > 1 ? '. That is '+B.streak+' in a row' : '')+'. The grey ions in the box were <b>'+MY_ION[S[2]]+'</b> and <b>'+MY_ION[S[3]]+'</b>, '+S[1]+'.</p>'+cv+'<table class="tri my-nb">'+M.t.filter(k=>M.res[k]).map(k=>'<tr><td>'+MB_T[k][0]+'</td><td>'+M.res[k].r+'</td></tr>').join('')+'</table><button type="button" class="mx-big" data-nl="new">Another mystery</button>'
+      : (B.st === 'run' ? '<h3>'+MB_T[B.run][0]+'</h3><p id="lbMsg">'+(fl ? 'The wire loop is dipped in acid, then in the sample, and held in the flame.' : 'It goes in. Watch the grey ions.')+'</p>'
+        : R && !B.view0 ? '<h3>'+MB_T[M.l][0]+'</h3><p>'+R.t+'</p>' : '<h3>Who are the grey ions?</h3><p>A salt from a jar with no label is dissolved in the water: one kind of positive ion and one kind of negative. Test it to find out which.</p>')+cv+tests+
+        (n ? '<details class="hr"'+(B.key ? ' open' : '')+' data-nl-key="1"><summary>What the tests mean</summary><p>'+MB_KEY+'</p></details>' : '')+
+        (n > 1 && B.st !== 'run' ? '<p class="gl-q">Name it</p>'+pick('p', MB_POS, B.p)+pick('n', MB_NEG, B.n)+'<button type="button" class="mx-big" data-nl="guess"'+(B.p && B.n ? '' : ' disabled')+'>'+(B.p && B.n ? 'It is '+MY_ION[B.p]+' with '+MY_ION[B.n] : 'Choose one of each')+'</button><p class="gl-why" aria-live="polite"'+(M.msg ? '' : ' hidden')+'>'+(M.msg||'')+'</p>' : ''))+'</div>';
+    const d = c.querySelector('[data-nl-key]'); if(d) d.addEventListener('toggle', ()=>{ B.key = d.open; }); },
+  click(k, v){ const M = LAB.my, B = LAB.mb; if(k === 'test'){ if(B.st === 'run') return; M.msg = ''; mbTest(v); } else if(k === 'p' || k === 'n'){ B[k] = v; M.msg = ''; sfx('drop'); } else if(k === 'new'){ mbStart(); }
+    else if(k === 'guess'){ if(!B.p || !B.n) return; const i = myIdx(M), S = MYS[i], bad = B.p !== S[2] ? ['p', B.p] : B.n !== S[3] ? ['n', B.n] : null;
+      if(!bad){ M.ok = 1; M.msg = ''; B.streak = M.no.length ? 0 : B.streak + 1; l3Mask(null); L3.dirty = true; sfx('win'); if(B.run === 'flame'){ LAB.fl = null; mbBench(); B.run = null; } return true; }
+      M.no.push(B.p+B.n); sfx('skip'); let why = '';
+      for(const [h, isP] of [['p', 1], ['n', 0]]){ const g = B[h], real = S[isP ? 2 : 3]; if(g === real) continue; const gi = MYS.findIndex(m=>isP ? m[2] === g && m[3] !== 'CO3' : m[3] === g && m[0] !== 'calcium carbonate'); for(const t of M.t){ if(!M.res[t] || (isP ? !/flame|naoh/.test(t) : !/agno3|bacl2|hcl/.test(t))) continue; const w = mbWould(gi, t); if(!MB_SAME(w, M.res[t].r)){ why = 'It is not <b>'+MY_ION[g]+'</b>. Look at '+MB_T[t][0].toLowerCase()+' again: '+MY_ION[g]+' gives '+w+', and you saw '+M.res[t].r+'.'; break; } } if(why) break; if(!why) why = 'One of them is wrong, and your tests so far do not show which. Try '+(isP ? (M.res.flame ? 'sodium hydroxide' : 'the flame') : !M.res.agno3 ? 'silver nitrate' : !M.res.bacl2 ? 'barium chloride' : 'acid')+'.'; break; }
+      M.msg = why; } return true; },
+  tick(dt){ const M = LAB.my, B = LAB.mb; if(!M || !B) return; if(paused){ labDraw(); return; }
+    if(B.run === 'flame' && LAB.fl){ if(L3.atoms.length){ const was = LAB.fl.st; NLAB.flame.tick(dt); LAB.fl && (LAB.fl.st = was); } if(B.st === 'run' && LAB.fl && LAB.fl.on >= 1 && (B.hold += dt) > 2){ const e = mbEl(MYS[myIdx(M)][2]), w = ftEmit(e).word; mbDone({r:w, t:FLAME_EMIT[e] ? 'The flame burns <b>'+w+'</b>.' : '<b>No clear colour.</b> This metal has none that you can see.'}); } return; }
+    if(!L3.atoms.length){ LAB._in = true; try{ mbBench(); }finally{ LAB._in = false; } return; }
+    if(L3.mask) mbShow(); if(B.wait > 0 && (B.wait -= dt) <= 0) mbPour();
+    if((B.rt = (B.rt||0) - dt) <= 0){ B.rt = 0.3; try{ B.S = beakerSettle(beakerRead(), 0.3); }catch(e){ B.S = null; }
+      if(B.st === 'run' && !(B.wait > 0)){ const age = (L3.simT||0) - B.poured, r = mbRead(B.S); if(r && (!B.seen || B.seen.r !== r.r)){ B.seen = r; B.since = age; } const some = r && r.r !== 'no solid'; if(r && (some ? age > 5 && age - B.since > 2.2 : age > 11)) mbDone(r); } }
+    labDraw(); },
+  draw(g, W, H){ const B = LAB.mb, cv = el('lbChart'); if(B.run === 'flame' && LAB.fl){ ftStrip(g, 0, 0, W, H, LAB.fl.sym, LAB.fl.on||0, 1); return; } if(B.S && cv){ B.S.things.forEach(t=>{ if(t.k === 'g:CO2|0') t.fz = Math.max(t.fz||0, 1.6); }); beakerDraw(cv, B.S); } },
+  bare:() => !LAB.my.ok,
+  data(){ const M = LAB.my, t = M.t.filter(k=>M.res && M.res[k]); return t.length ? {h:['Test on sample '+M.r, 'What happened'], r:t.map(k=>[MB_T[k][0], M.res[k].r]).concat(M.ok ? [['Identified as', MYS[myIdx(M)][0]+(M.no.length ? ' (after '+M.no.length+' wrong)' : ' (first try)')]] : [])} : null; },
+  scene:{hush:1, get calm(){ return LAB.mb && LAB.mb.run === 'flame' && !!LAB.fl; }, get view(){ return LAB.mb && LAB.mb.run === 'flame' && LAB.fl ? NLAB.flame.scene.view : {k:innerWidth < 760 ? 6 : 5.4, y:innerWidth < 760 ? -0.14 : -0.02}; },
+    back(g, P3, B, W, H){ if(LAB.fl) NLAB.flame.scene.back(g, P3, B, W, H); else mbWater(g, P3, B); }, mid(g, P3, B, W, H){ if(LAB.fl) NLAB.flame.scene.mid(g, P3, B, W, H); else mbGlow(g, P3, B); }, front(g, P3, B, W, H){ if(LAB.fl) NLAB.flame.scene.front(g, P3, B, W, H); else mbDropper(g, P3, B); }},
+  real:{ok:'Each result comes from the ions in the box: which solids form, their colours, and which sample fizzes.', no:'A real sample has countless ions, and you would use a fresh portion for each test, as here. The flame is shown with the metal as its chloride.'}};
+const MB_KEY = '<b>Flame.</b> Li\u207a crimson, Na\u207a yellow, K\u207a lilac, Ca\u00b2\u207a orange-red, Sr\u00b2\u207a scarlet, Ba\u00b2\u207a apple green, Cu\u00b2\u207a blue-green.<br><b>Sodium hydroxide.</b> Cu\u00b2\u207a blue solid, Fe\u00b2\u207a green, Fe\u00b3\u207a brown, Mg\u00b2\u207a and Ca\u00b2\u207a white.<br><b>Acid.</b> CO\u2083\u00b2\u207b fizzes. Do this one before the next two.<br><b>Silver nitrate.</b> Cl\u207b white, Br\u207b cream, I\u207b pale yellow.<br><b>Barium chloride.</b> SO\u2084\u00b2\u207b white. (A carbonate gives a solid with both of these too, if there is no acid.)';
+function mbDone(r){ const B = LAB.mb, M = LAB.my; M.res[B.run] = r; B.st = 'seen'; sfx('turn'); labRender(); }
+/* the colour of the solution, from its coloured ions */
+function mbCol(){ const S = LAB.mb && LAB.mb.S, io = S && S.ions && S.ions.size ? [...S.ions][0] : null, c = io && BK_ION[io[0]] ? BK_ION[io[0]][0] : [196,220,246]; const D = LAB.mb.col || (LAB.mb.col = c.slice()); for(let i=0;i<3;i++) D[i] += (c[i] - D[i])*0.04; return {c:D.map(Math.round).join(','), a:io ? 0.36 : 0.22}; }
+function mbWater(g, P3, B){
+  const {c, a} = mbCol(), now = performance.now()/1000, y0 = -B*0.96, H = eqHull(P3, B, y0, B), t = P3({x:0, y:y0, z:0}), b = P3({x:0, y:B, z:0}), G = g.createLinearGradient(0, t.y, 0, b.y); G.addColorStop(0, 'rgba('+c+','+a*0.55+')'); G.addColorStop(1, 'rgba('+c+','+Math.min(0.75, a*1.5)+')'); eqPoly(g, H); g.fillStyle = G; g.fill();
+  /* light moving on the surface */
+  const q = (x, z) => { const p = P3({x:x*B, y:y0 + 9*Math.sin(now*1.6 + x*4 + z*3), z:z*B}); return [p.x, p.y]; }, top = []; for(let i=0;i<=10;i++) top.push(q(-1 + i/5, -1)); for(let i=1;i<=10;i++) top.push(q(1, -1 + i/5)); for(let i=1;i<=10;i++) top.push(q(1 - i/5, 1)); for(let i=1;i<10;i++) top.push(q(-1, 1 - i/5)); eqPoly(g, top); g.fillStyle = 'rgba(255,255,255,.28)'; g.fill(); g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 1.2; g.stroke();
+}
+/* what is unknown glows violet; a solid glows in its own colour; bubbles of gas rise */
+function mbGlow(g, P3, B){
+  const S = LAB.mb.S, at = (a, col, R0, al) => { const p = P3(a), R = R0*p.s; g.globalAlpha = al; g.drawImage(labHalo(col), p.x - R, p.y - R, 2*R, 2*R); }, pulse = 0.4 + 0.12*Math.sin(performance.now()/420);
+  if(L3.mask) for(const a of L3.atoms) if(a.unk === 1 || a.unk === 3) at(a, '138,116,226', 250, pulse);
+  if(S) for(const t of S.things){ const solid = t.slot === 'solid'; if(!solid && t.slot !== 'gas') continue; const col = solid ? ((m => Array.isArray(m) ? m : [1, 3, 5].map(i=>parseInt(m.slice(i, i + 2), 16)))(t.col || '#FFFFFF')).join(',') : null; for(const id of t.ids){ const a = l3Find(id); if(!a || EL[a.e].sym === 'H' || EL[a.e].sym === 'O' && !solid) continue; if(solid) { at(a, col, 300, 0.5); at(a, col, 190, 0.8); } else { const p = P3(a), R = 260*p.s; g.globalAlpha = 0.85; g.fillStyle = 'rgba(255,255,255,.35)'; g.strokeStyle = 'rgba(120,150,210,.75)'; g.lineWidth = 1.5; g.beginPath(); g.arc(p.x, p.y, R, 0, TAU); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.arc(p.x - R*0.4, p.y - R*0.45, R*0.15, 0, TAU); g.fill(); } } }
+  g.globalAlpha = 1;
+}
+/* a glass dropper over the box while a reagent goes in, and a ring where each ion lands */
+function mbDropper(g, P3, B){
+  const M = LAB.mb, now = performance.now(), T = MB_T[M.run]; if(!T) return; const on = M.st === 'run' && (M.wait > 0 || (L3.simT||0) - (M.poured||0) < 2.6); M.dr = (M.dr||0) + ((on ? 1 : 0) - (M.dr||0))*0.09;
+  if(M.dr > 0.02){ const p = P3({x:0, y:-B, z:0}), s = B*0.9*p.s, w = s*0.2, y = p.y - s*0.1 - (1 - M.dr)*s*0.7; g.save(); g.globalAlpha = M.dr; const G = g.createLinearGradient(p.x - w, 0, p.x + w, 0); G.addColorStop(0, 'rgba(255,255,255,.85)'); G.addColorStop(0.5, 'rgba(225,234,250,.45)'); G.addColorStop(1, 'rgba(170,186,220,.7)');
+    g.beginPath(); g.moveTo(p.x - w*0.16, y); g.lineTo(p.x - w*0.5, y - s*0.28); g.lineTo(p.x - w*0.5, y - s*0.72); g.lineTo(p.x + w*0.5, y - s*0.72); g.lineTo(p.x + w*0.5, y - s*0.28); g.lineTo(p.x + w*0.16, y); g.closePath(); g.fillStyle = G; g.fill(); g.save(); g.clip(); g.fillStyle = T[2]; g.globalAlpha = M.dr*0.7; const f = M.wait > 0 ? 0.58 : 0.58*Math.max(0, 1 - ((L3.simT||0) - M.poured)/2); g.fillRect(p.x - w, y - s*f, 2*w, s*f); g.restore(); g.strokeStyle = 'rgba(96,110,150,.8)'; g.lineWidth = 1.4; g.stroke();
+    g.fillStyle = '#7C6BD0'; g.beginPath(); g.roundRect(p.x - w*0.62, y - s*1.02, w*1.24, s*0.31, w*0.5); g.fill(); g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.roundRect(p.x - w*0.42, y - s*0.97, w*0.22, s*0.2, w*0.1); g.fill();
+    if(!(M.wait > 0)) for(let i=0;i<3;i++){ const u = (now/620 + i/3) % 1, dy = u*u*s*0.5; g.fillStyle = T[2]; g.globalAlpha = M.dr*(1 - u*0.5); g.beginPath(); g.ellipse(p.x, y + dy + 4, w*0.12, w*0.17, 0, 0, TAU); g.fill(); } g.restore(); }
+  for(const d of M.drops||[]){ const u = (now - d.t)/900; if(u < 0 || u > 1) continue; const a = l3Find(d.id); if(!a) continue; const p = P3(a); g.globalAlpha = 1 - u; g.strokeStyle = T[2]; g.lineWidth = 2.4*(1 - u) + 0.5; g.beginPath(); g.arc(p.x, p.y, (90 + 260*u)*p.s, 0, TAU); g.stroke(); } g.globalAlpha = 1;
 }
 
 /* ==== end of rebuilt labs ==== */
@@ -19794,7 +19870,6 @@ expStepOfKind = (f => function(k){
   if(k === 'myst') return S({text:'Test the jar until you know what is in it.', reqs:[{k:'myst'}]});
   return f(k);
 })(expStepOfKind);
-if(!SHELF.labs) TC_KINDS.splice(TC_KINDS.findIndex(x=>x[0] === 'myst'), 1);
 const tcChips = st => (st.reqs||[]).map(q=>({pred:'predict', safe:'safety', myst:'mystery', build:'build '+q.g, made:'make '+q.g, gone:'use up '+q.g, temp:'temperature', select:'find '+q.g, show:'labels', time:'watch', num:q.v ? 'own numbers' : 'number', mc:'question', text:'writing', lab:'lab: '+(LAB_NAME[q.g]||'')})[q.k]||q.k);
 const tcChipHTML = st => { const c = tcChips(st); return c.length ? '<span class="tc-chips">'+c.map(t=>'<i>'+escH(t)+'</i>').join('')+'</span>' : ''; };
 const tcTake = (t, i, go) => '<ol class="tc-take">'+t.steps.map((st, j)=>'<li><div><span>'+escH(st.text)+'</span>'+tcChipHTML(st)+'</div><button type="button" class="ghost-btn" data-tc="take:'+i+':'+j+'">'+go+'</button></li>').join('')+'</ol>';
@@ -19915,7 +19990,7 @@ const FINDER = [
     ['Do a reaction in several steps', 'Mix and react, then take out a gas or filter off a solid, add something new and react again. Or follow a guided route like the copper cycle.', 'multi step multistep several steps sequence route copper cycle filter precipitate remove waste product add more next step chain synthesis', 'Top bar → Labs → Mix and react', ()=>{ mixOpen(); }],
     ['Put the whole class’s results on one graph', 'Everyone does one run; see the mean, the spread and the odd ones out.', 'class data pool results graph mean average outlier anomaly repeat teacher spreadsheet', 'Teach → Class data', ()=>poolOpen()],
     ['Hold a class vote', 'Ask what will happen, count the votes, then run the reaction. On students\u2019 devices or by hands up.', 'vote poll quiz class question hands clicker predict teacher board', 'Teach \u2192 Class vote', ()=>voteOpen()],
-    ['Find out what a mystery substance is', 'Nine tests on an unlabelled sample: flame, precipitates, pH and more.', 'mystery unknown identify ion test qualitative analysis flame precipitate silver nitrate barium chloride', 'Top bar \u2192 Labs', ()=>labStart('myst')],
+    ['Find out what a mystery substance is', 'An unlabelled sample: test it with a flame and four solutions, and name its ions.', 'mystery unknown identify ion test qualitative analysis flame precipitate silver nitrate barium chloride', 'Top bar \u2192 Labs', ()=>labStart('myst')],
     ['Measure a rate of reaction', 'A gas syringe, a clock and a graph: change temperature, concentration, surface area or catalyst.', 'rate reaction kinetics speed gas syringe temperature concentration surface area catalyst graph tangent', 'Top bar \u2192 Labs', ()=>labStart('rate')],
     ['Push an equilibrium', 'Squeeze, heat or add to a reaction that goes both ways.', 'equilibrium le chatelier reversible NO2 N2O4 nitrogen dioxide piston shift', 'Top bar → Labs', ()=>labStart('eqm')],
     ['Make a battery', 'Two metals, two solutions and a voltmeter.', 'battery cell voltage electrochemical galvanic daniell electrode potential nernst', 'Top bar → Labs', ()=>labStart('cell')],
@@ -29126,6 +29201,7 @@ function l3BuildAny(str){
   if(e1) return [l3AddNear(e1.sym, {}, true)];
   const name = libLookup(key);
   if(name) return l3BuildSmiles(L3_LIB[name], name);
+  if(str.toUpperCase() === 'N2O4') return l3BuildAny('dinitrogen tetroxide');   /* the formula fits several drawings: this is the real one */
   const raw0 = libLookup(str.toLowerCase()); if(raw0) return l3BuildSmiles(L3_LIB[raw0], raw0);
   const salt = saltRead(str); if(salt) return l3BuildSmiles(salt.sm, salt.name);
   /* the hand-drawn library cards (oxygen, carbon dioxide...) by name */
@@ -29650,7 +29726,7 @@ const l3IonDrawR = a => { const r = radPm({e:a.e, charge:a.ion}), r0 = EL[a.e].r
 /* an atom that gains or loses electrons changes size and, for a metal, colour: it is drawn easing from one to the other, not swapped */
 const ION_MS = 900, l3IonU = a => { if(!a._ct) return 1; const u = (performance.now() - a._ct.t)/ION_MS; if(u >= 1){ a._ct = null; return 1; } return u*u*(3 - 2*u); };
 const IN_MS = 550, l3InU = a => { if(!a._in) return 1; const u = (performance.now() - a._in)/IN_MS; if(u >= 1){ a._in = 0; return 1; } return 0.12 + 0.88*u*u*(3 - 2*u); };
-const l3R = (a, s) => { const r = l3R1(a, s); return a._in ? r*l3InU(a) : r; };
+const l3R = (a, s) => { let r = l3R1(a, s); if(a.unk > 1 && L3.mask) r *= a.unk === 3 ? 1.7 : 0.02; return a._in ? r*l3InU(a) : r; };
 const l3R1 = (a, s) => { const r = l3R0(a, s), c = a._ct; if(!c) return r; const u = l3IonU(a); if(u >= 1) return r; const z = a.ion; a.ion = c.ion; const r0 = l3R0(a, s); a.ion = z; return r0 + (r - r0)*u; };
 const l3R0 = (a, s) => a.ion > 0 && EL[a.e].z === 1 && L3.view !== 'stick' ? Math.max(6, 14*s)   /* a bare proton: far too small to see at its true size, so drawn as a bright speck */
                     : L3.view === 'space' ? Math.max(5, EL[a.e].rv*0.92*s)
@@ -29690,7 +29766,7 @@ const L3_HAZE = '#F1F3FB';
 const L3_VIV = new Map();
 /* an unknown: atoms of these elements are drawn grey, with a question mark, and nothing names them */
 const L3_MASK = 'rgb(150,156,178)';
-const l3MaskedMol = a => !!L3.mask[EL[a.e].sym];
+const l3MaskedMol = a => !!a.unk;
 function l3Mask(m){ L3.mask = m || null; document.body.classList.toggle('masked', !!m); if(m) atomTip(null); L3.dirty = true; }
 function l3Vivid(e){
   if(CB.on) return e.col; let c = L3_VIV.get(e.col); if(c) return c;
@@ -29871,9 +29947,9 @@ function l3Draw(){
   }
   for(const b of L3.bonds){
     const p = pos.get(b.a), q = pos.get(b.b); if(!p || !q) continue;
-    items.push({z:(p.z+q.z)/2 + 1, bond:b, p, q});
+    if(L3.mask && (l3Find(b.a).unk === 2 || l3Find(b.b).unk === 2)) continue; items.push({z:(p.z+q.z)/2 + 1, bond:b, p, q});
   }
-  for(const a of L3.atoms) items.push({z:pos.get(a.id).z, atom:a, p:pos.get(a.id)});
+  for(const a of L3.atoms) if(!(a.unk === 2 && L3.mask)) items.push({z:pos.get(a.id).z, atom:a, p:pos.get(a.id)});
   /* hydrogen bonds join the same back-to-front pass, so one behind an atom is
      hidden by it rather than drawn across its face */
   if(!L3.hideHB && !(scene && scene.calm)){ const F = L3.hbF || (L3.hbF = new Map()), tn = performance.now(), el1 = clamp((tn - (L3.hbT||tn))/1000, 0, 0.1); L3.hbT = tn; F.forEach(f=>{ f.on = false; });
@@ -29976,7 +30052,7 @@ function l3Draw(){
     } else {
       const a = it.atom, p = it.p, e = EL[a.e], r = l3R(a, p.s), shiny = l3Metal(a);
       /* hot atoms glow: past about 800 K they start to shine, red, then orange, then near white */
-      const mk = L3.mask && L3.mask[e.sym], shT = scene && scene.calm ? 0 : l3ShineT(a), hotU = clamp((shT - 800)/2200, 0, 1), glowC = hotU > 0 ? l3Glow(shT) : null;
+      const mk = L3.mask && a.unk && '?', shT = scene && scene.calm ? 0 : l3ShineT(a), hotU = clamp((shT - 800)/2200, 0, 1), glowC = hotU > 0 ? l3Glow(shT) : null;
       let col = fogCol(mk ? L3_MASK : shiny ? l3Look(a) : l3Vivid(e), p.z);
       if(glowC) col = mix3(col, glowC, 0.25 + hotU*0.5);
       /* the sphere, shading and all, stamped from its sprite (see l3Sprite),
@@ -30022,7 +30098,7 @@ function l3Draw(){
         g.fillStyle = ha; g.beginPath(); g.arc(p.x, p.y, r*1.4, 0, TAU); g.fill(); g.restore();
       }
       const bq = L3.atoms.length > 60 && sq.one.has(a.id) ? sq.one.get(a.id) : qz;
-      if(bq && !L3.hideIonQ){
+      if(bq && !L3.hideIonQ && !mk){
         /* a small badge on the atom's shoulder: capped, so a near atom's does not cover the view */
         /* on a small atom (a proton, a hydrogen) it sits clear of the ball rather than over it */
         const frac = Math.abs(bq) % 1 > 0.01;
@@ -32112,8 +32188,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 264;
+const VERSION = 265;
 const CHANGELOG = [
+  [265, 'The mystery substance lab is back, in the box. A salt with no label is dissolved in the water and its ions are grey, marked with a question mark. Add sodium hydroxide, silver nitrate, barium chloride or acid from a dropper, or hold a sample in the flame, and watch what the grey ions do: the solids, their colours and the bubbles are read from the box. Then name the two ions. A wrong answer tells you which of your tests to look at again. Teachers can set it as a task once more.'],
   [264, 'Equilibrium is back as a piston full of real nitrogen dioxide. Brown NO₂ pairs up as clear N₂O₄ when two meet, and the pairs come apart again, faster when hot, so the balance you see is counted from the molecules and not worked out beforehand. Heat it, put it on ice, or push the piston in. In the sandbox too, N₂O₄ now comes apart when warm, and NO₂ pairs nitrogen to nitrogen as it should. Numbers in front of a formula no longer show as subscripts.'],
   [263, 'Flame tests are back, and they happen in the box. A burner is fed with hydrogen and oxygen that really burn, the room goes dark, and you hold a salt in the flame on a wire loop. Each hot metal atom lifts an electron, drops it back and sends out a wave of light in its own colour. Eight salts to try, the spectrum of each one, and a mystery salt to name.'],
   [262, 'The Beaker is back, rebuilt: press Beaker above the box to see what the experiment would look like in a real glass, with its colour, layers, solids, metal, bubbles and flames, each one named. Press any of them to light it up in the box. On a phone or tablet, spread two fingers to zoom in up to six times and slide them to move the view; See all brings everything back. Also fixed: choosing a ready-made mix from the list in Make your own experiment works again.'],
