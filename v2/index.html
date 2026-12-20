@@ -2570,6 +2570,19 @@ body.hello .hud{display:none!important}body.hello .panel,body.hello .l3-bar,body
 .p3-sol{padding:14px;gap:14px;border-radius:12px;margin-bottom:10px}.p3-sol-ions{font:400 12px/1.5 var(--font-ui);margin:0 2px 16px}
 .p3-solid{font-size:12px;line-height:1.5;margin:0 2px 12px}.p3-feed{padding:14px 16px;margin:14px 0;border-radius:14px}.p3-ev{font-size:12.5px;padding:7px 0;gap:8px}
 .panel.right .readout{gap:14px}
+/* ---- side panels that can be put away ---- */
+#sideR{position:absolute;right:12px;top:8px;z-index:5}.side-b{display:none}
+@media (min-width:1141px){
+  body.hide-l .workspace{--leftw:0px!important;grid-template-columns:0 0 minmax(0,1fr) 5px var(--rightw,322px)}
+  body.hide-r .workspace{grid-template-columns:var(--leftw,262px) 5px minmax(0,1fr) 0 0}
+  body.hide-l.hide-r .workspace{grid-template-columns:0 0 minmax(0,1fr) 0 0}
+  body.hide-l .panel.left,body.hide-r .panel.right,body.hide-l #gutL,body.hide-r #gutR{overflow:hidden;visibility:hidden;min-width:0;padding:0;border:0}
+  body.hide-l .panel.left > *,body.hide-r .panel.right > *{display:none!important}
+  .l3-bar.l3-bar > .side-b,#sideR .side-b{display:inline-flex;align-items:center;justify-content:center;width:36px;height:30px;min-height:0;padding:0;border:0;border-radius:8px;background:#EBECF0!important;color:#1A1C20!important;cursor:pointer}
+  .l3-cleartop.l3-cleartop{right:58px}.l3-bar.l3-bar.l3-bar{padding-right:108px!important}body.exp-lock #sideR,body.learning #sideR,body.analysing #sideR,body.coursing #sideR,body.presenting #sideR{display:none}
+  .side-b:hover{background:#DDE0E6!important}.side-b.off{background:#1A1C20!important;color:#fff!important}
+}
+.mx-next p{margin-bottom:14px}.mx-next .mx-big{margin-top:0}
 /* Bonding Sandbox v2: three ways in. Loaded after everything in the main page. */
 #makeBtn,#labBtn,#showBtn,#anaBtn,#learnBtn,#playBtn,#recBtn,#teachBtn,#hello,#phBar{display:none!important}
 .bar .brand{cursor:pointer}
@@ -14133,14 +14146,14 @@ const SHOWCASE = [
   {g:'Reactions you can watch', t:'Acid meets base', d:'Hydronium hands its proton to hydroxide: neutralisation, molecule by molecule.', go:()=>showScene('neutral'),
     watch:'Each H₃O⁺ passes a proton to an OH⁻ and two waters are left. Every pass gives out 57 kJ/mol: the notebook records it, and the energy chart shows the heat.',
     tries:[['Slow it down: step through', ()=>stepMode(true)], ['Stir it', ()=>l3MixToggle(true)]]},
-  {g:'Reactions you can watch', t:'Sodium in water', d:'An alkali metal frees hydrogen from water and leaves hydroxide behind.', go:()=>showScene('naw'),
+  {g:'Reactions you can watch', t:'Sodium in water', d:'An alkali metal frees hydrogen from water and leaves hydroxide behind.', go:()=>{ showScene('naw'); eqAct('hood:1'); },
     watch:'Sodium gives its electron away (E° = −2.71 V): Na⁺ forms, a hydrogen is freed from water and pairs with another as H₂, and the solution turns alkaline with OH⁻.',
     tries:[['Try potassium', ()=>showScene('kw')], ['Try magnesium (slower)', ()=>showScene('mgw')]]},
   {g:'Reactions you can watch', t:'Golden rain', d:'Two clear solutions meet and a yellow solid comes out of nowhere.', go:()=>showScene('pbi2'),
     watch:'Pb²⁺ and I⁻ hold each other more tightly than water can hold them apart (Ksp 9.8 × 10⁻⁹), so they gather into a solid that settles. Warm it and more dissolves: that is how the real golden rain is made.',
     tries:[['Heat it to 360 K', ()=>showK(360)], ['Cool it to 280 K', ()=>showK(280)], ['Silver chloride instead', ()=>showScene('agcl')]]},
-  {g:'Reactions you can watch', t:'Acids that dissolve copper', d:'Hydrochloric acid cannot touch copper. Nitric acid can.', go:()=>showScene('cunitric'),
-    watch:'Nitrate takes copper’s electrons itself, which H⁺ cannot (copper is at +0.34 V). Copper goes into solution as Cu²⁺ and brown NO₂ comes off, four nitric acids used per copper.',
+  {g:'Reactions you can watch', t:'Acids that dissolve copper', d:'Hydrochloric acid cannot touch copper. Nitric acid can.', go:()=>{ showScene('cunitric'); eqAct('hood:1:NO2|0'); },
+    watch:'Nitrate takes copper’s electrons itself, which H⁺ cannot (copper is at +0.34 V). Copper goes into solution as Cu²⁺ and brown NO₂ comes off and up the fume hood, four nitric acids used per copper.',
     tries:[['Plain hydrochloric acid', ()=>showScene('cuacid')], ['Gold in aqua regia', ()=>showScene('aquaregia')], ['Tungsten in HF + nitric', ()=>showScene('wacid')]]},
   {g:'Reactions you can watch', t:'A metal pushes out another', d:'Zinc gives its electrons to copper ions: the reaction inside a battery.', go:()=>showScene('zncu'),
     watch:'Zinc (−0.76 V) gives electrons to Cu²⁺ (+0.34 V): zinc dissolves and copper metal comes out, with a cell voltage of 1.10 V. Separate the two halves with a wire and this is a Daniell cell.',
@@ -14608,14 +14621,14 @@ function l3Pack(){
   const idx = new Map(L3.atoms.map((a, i)=>[a.id, i]));
   return {v:1, a:L3.atoms.map(a=>[a.e, Math.round(a.x), Math.round(a.y), Math.round(a.z), a.A === Math.round(EL[a.e].mass) ? 0 : a.A, a.ion||0, a.fq||0]),
     b:L3.bonds.filter(b=>idx.has(b.a) && idx.has(b.b)).map(b=>[idx.get(b.a), idx.get(b.b), b.order||1, b.type === 'covalent' ? 0 : b.type === 'ionic' ? 1 : b.type === 'dative' ? 2 : 3]),
-    box:L3.box, T:kelvin(), nm:L3.nm, volts:L3.volts, rd:L3.round ? 1 : 0, gear:L3.gear.map(g=>[g.kind, g.on ? 1 : 0, {f:g.f, x:g.x, n:g.n, k:g.k, s:g.s}])};
+    box:L3.box, T:kelvin(), nm:L3.nm, volts:L3.volts, rd:L3.round ? 1 : 0, gear:L3.gear.map(g=>[g.kind, g.on ? 1 : 0, {f:g.f, x:g.x, n:g.n, k:g.k, s:g.s, u:g.up || undefined}])};
 }
 function l3Unpack(p){
   if(!p || !p.a) return;
   const T = ['covalent', 'ionic', 'dative', 'metallic'];
   l3Restore({atoms:p.a.map((r, i)=>({id:i+1, e:r[0], x:r[1], y:r[2], z:r[3], A:r[4] || Math.round(EL[r[0]].mass), ion:r[5]||0, fq:r[6]||0})),
     bonds:p.b.map(r=>{ const pa = EL[p.a[r[0]][0]], pb = EL[p.a[r[1]][0]]; let en = 0; try{ en = bondEnthalpy(pa.sym, pb.sym, r[2]); }catch(e){} return {a:r[0]+1, b:r[1]+1, order:r[2], type:T[r[3]]||'covalent', energy:en, dat:0}; }),
-    round:p.rd == null ? undefined : !!p.rd, gear:(p.gear||[]).map(g=>{ const o = g[2] || {}, d = EQ_NEW[g[0]] ? EQ_NEW[g[0]]() : {}; return Object.assign({kind:String(g[0])}, d, {on:!!g[1]}, o.f != null ? {f:String(o.f).slice(0, 80)} : {}, isFinite(+o.x) ? {x:clamp(+o.x, -0.75, 0.75)} : {}, o.n != null ? {n:String(o.n).slice(0, 200)} : {}, +o.k > 0 ? {k:Math.min(200, +o.k)} : {}, /^(slow|mid|fast)$/.test(o.s) ? {s:o.s} : {}); }).filter(g=>L3_GEAR.includes(g.kind)), box:p.box, nm:p.nm, volts:p.volts});
+    round:p.rd == null ? undefined : !!p.rd, gear:(p.gear||[]).map(g=>{ const o = g[2] || {}, d = EQ_NEW[g[0]] ? EQ_NEW[g[0]]() : {}; return Object.assign({kind:String(g[0])}, d, {on:!!g[1]}, o.f != null ? {f:String(o.f).slice(0, 80)} : {}, isFinite(+o.x) ? {x:clamp(+o.x, -0.75, 0.75)} : {}, +o.u > 0 ? {up:Math.min(1, +o.u)} : {}, o.n != null ? {n:String(o.n).slice(0, 200)} : {}, +o.k > 0 ? {k:Math.min(200, +o.k)} : {}, /^(slow|mid|fast)$/.test(o.s) ? {s:o.s} : {}); }).filter(g=>L3_GEAR.includes(g.kind)), box:p.box, nm:p.nm, volts:p.volts});
   if(p.T) showK(p.T);
   try{ renderLeft3D(); l3Build(); l3FitView(true); }catch(e){}
 }
@@ -15811,7 +15824,7 @@ function labOpen(){
 /* leaving the heating curve lets its ice and steam behave as ordinary water again */
 function labLetGo(){ if(L3.mask) l3Mask(null); document.body.classList.remove('lab-calm'); L3.lid = null; L3.glass = null; L3.no2Hold = false; for(const a of L3.atoms){ a.site = null; a.steam = 0; } LAB.ice = null; }
 function labMenu(){ if(!labOpen()) return; labLetGo(); labTint(null); LAB.on = true; LAB.kind = null; clearInterval(LAB.timer); labRender(); }
-function labStop(){ labLetGo(); SIDE = null; LAB.on = false; LAB.kind = null; clearInterval(LAB.timer); labTint(null); el('labCard').hidden = true; L3.shiftX = 0; L3.shiftY = 0; try{ if(L3.mix) l3MixToggle(false); l3FitView(true); }catch(e){} }
+function labStop(){ labLetGo(); EQ.held = null; eqTidy(); SIDE = null; LAB.on = false; LAB.kind = null; clearInterval(LAB.timer); labTint(null); el('labCard').hidden = true; L3.shiftX = 0; L3.shiftY = 0; try{ if(L3.mix) l3MixToggle(false); l3FitView(true); }catch(e){} }
 function labTint(rgb){ const n = el('lab3d'); if(!n) return; n.style.background = rgb ? 'linear-gradient(rgba('+rgb.join(',')+',.2), rgba('+rgb.join(',')+',.2)), #EDF2F8' : ''; }
 /* dealing molecules out leaves the box big enough for the widest of them with room to
    spare, so the water started out as spread out as steam and a salt dropped into it
@@ -16033,15 +16046,15 @@ const elI = E => { const Y = EL_LYTES[E.lyte]; return E.V > Y.Ed ? Math.min(2, (
 const MIX_PRESETS = [
   ['Acid + alkali', [['hydrochloric acid', 6], ['sodium hydroxide', 6], ['water', 30]], 298, 'Every OH⁻ takes a proton from an acid: water forms, and Na⁺ and Cl⁻ are left over.'],
   ['Too little alkali', [['hydrochloric acid', 6], ['sodium hydroxide', 3], ['water', 30]], 298, 'Only half as much alkali: which runs out first, and what is left over?'],
-  ['Sodium + water', [['sodium', 4], ['water', 30]], 320, 'Each sodium atom gives an electron to a water molecule: hydroxide ions and hydrogen.'],
-  ['Magnesium + acid', [['magnesium', 3], ['hydrochloric acid', 8], ['water', 30]], 320, 'The metal gives its electrons to H⁺: magnesium ions and hydrogen gas.'],
+  ['Sodium + water', [['sodium', 4], ['water', 30]], 320, 'Each sodium atom gives an electron to a water molecule: hydroxide ions and hydrogen. The fume hood draws the hydrogen off.', 'hood:1'],
+  ['Magnesium + acid', [['magnesium', 3], ['hydrochloric acid', 8], ['water', 30]], 320, 'The metal gives its electrons to H⁺: magnesium ions and hydrogen gas, which the fume hood draws off.', 'hood:1'],
   ['HCl in water', [['hydrogen chloride', 6], ['water', 30]], 298, 'A strong acid: nearly every HCl hands its proton to water.'],
-  ['Ammonia + HCl', [['ammonia', 6], ['hydrogen chloride', 6]], 298, 'The proton jumps to nitrogen’s lone pair: ammonium chloride.'],
+  ['Ammonia + HCl', [['ammonia', 6, , , , , 'L'], ['hydrogen chloride', 6, , , , , 'R']], 298, 'Two gases, one each side of the divider. Press React, then drag the divider up: where they meet, the proton jumps to nitrogen’s lone pair and makes ammonium chloride, a white smoke.', 'divider:1'],
   ['Weak acid + base', [['acetic acid', 6], ['ammonia', 6]], 298, 'Acetic acid is weak, so only some of it reacts at a time.'],
   ['Ethene + HBr', [['ethene', 5], ['hydrogen bromide', 5]], 420, 'HBr adds across the double bond: bromoethane.'],
   ['Ethene + bromine', [['ethene', 5], ['bromine', 5]], 330, 'The bromine test: Br₂ adds across C=C.'],
   ['Hydrogen + oxygen', [['hydrogen', 16], ['oxygen', 8]], 298, 'Nothing happens until you press Spark. Then a radical chain runs through it: 2 H₂ + O₂ → 2 H₂O.'],
-  ['Methane burns', [['methane', 5], ['oxygen', 10]], 298, 'Natural gas in air, without the nitrogen. Press React, then Spark: CH₄ + 2 O₂ → CO₂ + 2 H₂O.'],
+  ['Methane burns', [['methane', 5], ['oxygen', 10]], 298, 'Natural gas in air, without the nitrogen. Press React, then Spark: CH₄ + 2 O₂ → CO₂ + 2 H₂O. The fume hood takes the CO₂ away.', 'hood:1:CO2|0'],
   ['Döbereiner’s lamp', [['hydrogen', 40], ['oxygen', 20], ['platinum', 1]], 298, 'A lighter with no flint, from 1823: plenty of hydrogen on platinum. The reactions on the metal heat it faster than it can cool, it glows red, and it sets the gas alight.'],
   ['Platinum catalyst', [['hydrogen', 16], ['oxygen', 8], ['platinum', 1]], 298, 'The same hydrogen and oxygen, with a speck of platinum and no spark. The gases split on the metal and join as water there; watch the platinum warm up. With enough gas it grows red-hot and lights the rest, as in Döbereiner’s lamp of 1823.']
 ];
@@ -16478,49 +16491,50 @@ function mixDissolve(only){
 /* Guided routes: several reactions in a row, each starting from what the last one left */
 const MIX_ROUTES = [
   {name:'Hydrogen, then water', intro:'Magnesium fizzes in acid and gives hydrogen. Collect the gas, add oxygen and set it off.',
-   steps:[{say:'Magnesium in hydrochloric acid', rows:[['magnesium', 3], ['hydrochloric acid', 8], ['water', 24]], K:330},
-     {say:'collect the hydrogen, add just enough oxygen (one O₂ for every two H₂) and spark it', take:'keepgas', add:[['oxygen', 0.5, 'H2']], spark:true}],
+   steps:[{say:'magnesium in hydrochloric acid. Hydrogen fizzes off', rows:[['magnesium', 3], ['hydrochloric acid', 8], ['water', 24]], K:330},
+     {say:'run the acid out through the drain so only the hydrogen is left, add just enough oxygen (one O₂ for every two H₂) and spark it', take:'keepgas', add:[['oxygen', 0.5, 'H2']], spark:true}],
    end:'Mg + 2 HCl gave the hydrogen; 2 H₂ + O₂ turned it into water.'},
   {name:'Salt, then a precipitate', intro:'Neutralise an acid with an alkali, then test the salt solution for chloride with silver nitrate.',
-   steps:[{say:'Hydrochloric acid and sodium hydroxide', rows:[['hydrochloric acid', 5], ['sodium hydroxide', 5], ['water', 30]]},
-     {say:'add silver nitrate to the salt solution: a white solid means chloride', add:[['silver nitrate', 5]]},
-     {say:'filter off the silver chloride', take:'solid'}],
-   end:'H⁺ + OH⁻ made water, then Ag⁺ + Cl⁻ came out as silver chloride, leaving sodium nitrate in solution.'},
+   steps:[{say:'hydrochloric acid on the left of the divider, sodium hydroxide on the right. Nothing can react yet', rows:[['hydrochloric acid', 5, , , , , 'L'], ['sodium hydroxide', 5, , , , , 'R'], ['water', 30]], eq:'divider:1'},
+     {say:'lift the divider. Where the two meet, H\u207a + OH\u207b \u2192 H\u2082O, and salt water is left', eq:'divider:0'},
+     {say:'add silver nitrate from the pipette, a drop at a time: a white solid means chloride', add:[['silver nitrate', 5]], eq:'pipette:1'},
+     {say:'filter it: the solution runs out through the drain and the white silver chloride stays behind', take:'keepsolid'}],
+   end:'H⁺ + OH⁻ made water, then Ag⁺ + Cl⁻ came out as silver chloride, and sodium nitrate went down the drain in solution.'},
   {name:'The copper cycle', intro:'The classic lab: copper metal goes round five reactions and comes back as copper. Cu \u2192 Cu(NO\u2083)\u2082 \u2192 Cu(OH)\u2082 \u2192 CuO \u2192 CuSO\u2084 \u2192 Cu. How much do you get back?',
-   steps:[{say:'(1) copper in nitric acid: Cu + 4HNO\u2083 \u2192 Cu(NO\u2083)\u2082 + 2NO\u2082 + 2H\u2082O. The copper dissolves, the liquid turns blue and brown NO\u2082 comes off. The acid is in excess, so every copper ends up as Cu\u00b2\u207a', rows:[['copper', 3], ['nitric acid', 16], ['water', 36]]},
-     {say:'(2) let the NO\u2082 off, then add sodium hydroxide: Cu(NO\u2083)\u2082 + 2NaOH \u2192 Cu(OH)\u2082 + 2NaNO\u2083, a pale blue solid. Two for every Cu\u00b2\u207a are needed; three are added, plus four for the nitric acid left over, so the copper all comes out. Give it a minute', take:'gas', add:[['sodium hydroxide', 3, 'Cu atoms', 'now'], ['sodium hydroxide', 4]]},
+   steps:[{say:'(1) copper in nitric acid: Cu + 4HNO\u2083 \u2192 Cu(NO\u2083)\u2082 + 2NO\u2082 + 2H\u2082O. The copper dissolves, the liquid turns blue and brown NO\u2082 comes off. It is poisonous, so the fume hood draws it away. The acid is in excess, so every copper ends up as Cu\u00b2\u207a', rows:[['copper', 3], ['nitric acid', 16], ['water', 36]], eq:'hood:1:NO2|0'},
+     {say:'(2) the last of the NO\u2082 goes up the hood, then it is switched off. Add sodium hydroxide: Cu(NO\u2083)\u2082 + 2NaOH \u2192 Cu(OH)\u2082 + 2NaNO\u2083, a pale blue solid. Two for every Cu\u00b2\u207a are needed; three are added, plus four for the nitric acid left over, so the copper all comes out. Give it a minute', take:'gas', eq:'hood:0', add:[['sodium hydroxide', 3, 'Cu atoms', 'now'], ['sodium hydroxide', 4]]},
      {say:'(3) heat it: Cu(OH)\u2082 \u2192 CuO + H\u2082O. The blue solid turns black', K:360},
-     {say:'(4) let the CuO settle, pour off the liquid (it takes the nitrate with it: left in, nitrate and acid would make nitric acid again and attack the copper at the end), add sulfuric acid and warm it gently: CuO + H\u2082SO\u2084 \u2192 CuSO\u2084 + H\u2082O. The black solid dissolves from the outside in and the solution goes blue. Any copper still dissolved when you poured off is lost', take:'keepsolid', K:330, add:[['water', 30], ['sulfuric acid', 1, 'Cu atoms', 'now'], ['sulfuric acid', 1]]},
+     {say:'(4) let the CuO settle, then open the drain and run off the liquid (it takes the nitrate with it: left in, nitrate and acid would make nitric acid again and attack the copper at the end), add sulfuric acid and warm it gently: CuO + H\u2082SO\u2084 \u2192 CuSO\u2084 + H\u2082O. The black solid dissolves from the outside in and the solution goes blue. Any copper still dissolved when you drained it is lost', take:'keepsolid', K:330, add:[['water', 30], ['sulfuric acid', 1, 'Cu atoms', 'now'], ['sulfuric acid', 1]]},
      {say:'(5) cool it and add zinc: Zn + CuSO\u2084 \u2192 ZnSO\u2084 + Cu. Red-brown copper comes back and the blue fades. A little more zinc than copper, so none is left in solution', K:298, add:[['zinc', 1.5, 'Cu atoms', 'now']]},
-     {say:'(6) the zinc left over: add more sulfuric acid, Zn + H\u2082SO\u2084 \u2192 ZnSO\u2084 + H\u2082. It fizzes away as hydrogen', add:[['sulfuric acid', 3]]},
-     {say:'(7) let the hydrogen off and filter: what is left is the copper you got back', take:'gas'}],
+     {say:'(6) the zinc left over: add more sulfuric acid, Zn + H\u2082SO\u2084 \u2192 ZnSO\u2084 + H\u2082. It fizzes away as hydrogen, up the fume hood', add:[['sulfuric acid', 3]], eq:'hood:1'},
+     {say:'(7) open the drain: the zinc sulfate solution runs away, the last of the hydrogen goes up the hood, and what is left is the copper you got back', take:'keepsolid', eq:'hood:0'}],
    end:()=>{ let cu = 0; mixUnits().forEach(u=>{ if(u.length && u.every(a=>EL[a.e].sym === 'Cu' && !a.ion)) cu += u.length; });
      const n0 = MIX.cuStart || 3, pc = Math.round(100*cu/n0);
-     return 'Copper recovered: '+cu+' of '+n0+' atoms ('+pc+'%). '+(pc >= 100 ? 'All of it: atoms are neither made nor destroyed, so in an ideal run every copper atom comes back.' : 'In theory every atom comes back; here some is still in solution or caught in another solid. In a real lab you lose a few percent at each step, to splashing and to filtering.'); }}
+     return 'Copper recovered: '+cu+' of '+n0+' atoms ('+pc+'%). '+(pc >= 100 ? 'All of it: atoms are neither made nor destroyed, so in an ideal run every copper atom comes back.' : 'In theory every atom comes back; here some was still dissolved, or caught in another solid, and went down the drain. In a real lab you lose a few percent at each step, to splashing and to filtering.'); }}
   ,
   {name:'The limestone test', intro:'Acid on limestone gives off a gas. Prove it is carbon dioxide with limewater, then get the gas back out of the chalk it makes. CaCO₃ → CO₂ → CaCO₃ → CO₂.',
    steps:[{say:'(1) limestone (calcium carbonate) in hydrochloric acid: CaCO₃ + 2HCl → CaCl₂ + H₂O + CO₂. Carbonic acid forms and falls apart at once, and the CO₂ fizzes out', rows:[['calcium carbonate', 3], ['hydrochloric acid', 8], ['water', 24]], K:320},
-     {say:'(2) collect the gas and bubble it through limewater: CO₂ + Ca(OH)₂ → CaCO₃ + H₂O. A white solid, so it turns milky: the test for carbon dioxide', take:'keepgas', K:298, add:[['calcium hydroxide', 1, 'CO2'], ['water', 30]]},
-     {say:'(3) filter off the white solid and add acid to it: it fizzes again, so the milkiness was a carbonate, and the same carbon comes off as CO₂ a second time', take:'keepsolid', K:320, add:[['hydrochloric acid', 8], ['water', 20]]}],
+     {say:'(2) run the liquid out through the drain to keep only the gas, and bubble it through limewater: CO₂ + Ca(OH)₂ → CaCO₃ + H₂O. A white solid, so it turns milky: the test for carbon dioxide', take:'keepgas', K:298, add:[['calcium hydroxide', 1, 'CO2'], ['water', 30]]},
+     {say:'(3) drain off the liquid, keep the white solid and add acid to it: it fizzes again, so the milkiness was a carbonate, and the same carbon comes off as CO₂ a second time', take:'keepsolid', K:320, add:[['hydrochloric acid', 8], ['water', 20]]}],
    end:()=>{ let co2 = 0, caco3 = 0; mixUnits().forEach(u=>{ const k = mixKey(u); if(k === 'CO2|0') co2++; if(u.solid && /Ca/.test(k) && /C/.test(k.replace(/Ca|Cl/g, ''))) caco3++; });
      return 'Carbon dioxide on the bench at the end: '+co2+'. The carbon went from limestone to gas, into chalk in the limewater, and back out as gas: CaCO₃ + 2H⁺ → Ca²⁺ + H₂O + CO₂ both times.'+(caco3 ? ' '+caco3+' bit'+(caco3 === 1 ? '' : 's')+' of carbonate had not met the acid yet.' : ''); }},
   {name:'Make hydrochloric acid, then test it', intro:'Burn hydrogen in chlorine, dissolve the gas to make the acid, neutralise it, and prove the chloride is still there with silver nitrate.',
    steps:[{say:'(1) hydrogen and chlorine, then a spark: H₂ + Cl₂ → 2HCl. A radical chain: Cl + H₂ → HCl + H, then H + Cl₂ → HCl + Cl. A little more hydrogen than chlorine, so all the chlorine is used. If the flame dies with greenish chlorine left, press Spark again', rows:[['hydrogen', 8], ['chlorine', 6]], spark:true},
      {say:'(2) add water: hydrogen chloride dissolves and gives its proton to water, HCl + H₂O → H₃O⁺ + Cl⁻. That is hydrochloric acid', add:[['water', 30]]},
-     {say:'(3) neutralise it with exactly enough sodium hydroxide, one for every H₃O⁺: H₃O⁺ + OH⁻ → 2H₂O, leaving salt water', take:'gas', add:[['sodium hydroxide', 1, 'H3O+']]},
-     {say:'(4) add silver nitrate, one for every chloride: Ag⁺ + Cl⁻ → AgCl, a white solid. The chloride that came from the chlorine gas is still there', add:[['silver nitrate', 1, 'Cl-']]},
-     {say:'(5) filter off the silver chloride', take:'solid'}],
-   end:'H₂ + Cl₂ gave 2HCl; in water it was hydrochloric acid; sodium hydroxide neutralised it to salt water; and silver nitrate took the chloride out as silver chloride, leaving sodium nitrate.'},
+     {say:'(3) neutralise it with exactly enough sodium hydroxide, one for every H₃O⁺: H₃O⁺ + OH⁻ → 2H₂O, leaving salt water. The fume hood clears any gas left over first', take:'gas', add:[['sodium hydroxide', 1, 'H3O+']]},
+     {say:'(4) drip in silver nitrate from the pipette, one for every chloride: Ag⁺ + Cl⁻ → AgCl, a white solid. The chloride that came from the chlorine gas is still there', add:[['silver nitrate', 1, 'Cl-']], eq:'pipette:1'},
+     {say:'(5) open the drain: the sodium nitrate solution runs away and the silver chloride stays', take:'keepsolid'}],
+   end:'H₂ + Cl₂ gave 2HCl; in water it was hydrochloric acid; sodium hydroxide neutralised it to salt water; and silver nitrate took the chloride out as silver chloride.'},
   {name:'Ammonia: drive it off, catch it', intro:'The test for an ammonium salt. Warm it with alkali and ammonia comes off; catch the gas with hydrogen chloride as a white smoke of ammonium chloride; then do it again.',
    steps:[{say:'(1) ammonium chloride and sodium hydroxide, warmed: NH₄⁺ + OH⁻ → NH₃ + H₂O. Ammonia dissolves in cold water, but warm it and it comes off as a gas', rows:[['ammonium chloride', 5], ['sodium hydroxide', 5], ['water', 24]], K:350},
-     {say:'(2) collect the gas and meet it with hydrogen chloride: NH₃ + HCl → NH₄Cl, the white smoke you see when the two bottles are opened side by side', take:'keepgas', K:298, add:[['hydrogen chloride', 1, 'NH3']]},
-     {say:'(3) dissolve the ammonium chloride, add sodium hydroxide and warm it: ammonia comes off again. Nothing was lost: the same nitrogen went round', add:[['water', 24], ['sodium hydroxide', 1, 'N atoms']], K:350}],
-   end:()=>{ let nh3 = 0, nh4 = 0; mixUnits().forEach(u=>{ const k = mixKey(u); if(k === 'NH3|0' || k === 'H3N|0') nh3++; if(/^(ClH4N|H4N|NH4)/.test(k)) nh4++; });
-     return 'Ammonia on the bench at the end: '+nh3+(nh4 ? ', and '+nh4+' ammonium still to react' : '')+'. NH₄⁺ + OH⁻ → NH₃ + H₂O both times, and NH₃ + HCl → NH₄Cl between.'; }},
+     {say:'(2) drain off the liquid to keep only the ammonia, and meet it with hydrogen chloride: NH₃ + HCl → NH₄Cl, the white smoke you see when the two bottles are opened side by side', take:'keepgas', K:298, add:[['hydrogen chloride', 1, 'NH3']]},
+     {say:'(3) dissolve the ammonium chloride, add sodium hydroxide and warm it: ammonia comes off again, and this time the fume hood takes it. Nothing was lost: the same nitrogen went round', add:[['water', 24], ['sodium hydroxide', 1, 'N atoms']], K:350, eq:'hood:1'}],
+   end:()=>{ let nh3 = 0, nh4 = 0; mixUnitTally().forEach((e, k)=>{ if(k === 'NH3|0' || k === 'H3N|0') nh3 += e.c; if(/^(ClH4N|H4N|NH4)/.test(k)) nh4 += e.c; });
+     return 'Ammonia driven off at the end: '+nh3+(nh4 ? ', and '+nh4+' ammonium still to react' : '')+'. NH₄⁺ + OH⁻ → NH₃ + H₂O both times, and NH₃ + HCl → NH₄Cl between.'; }},
   {name:'Salting out: get acetone back from water', intro:'Acetone and water mix completely, so you cannot simply pour one off the other. Dissolve enough salt in it and the water is taken up holding the ions: the acetone is pushed out and floats as its own layer, ready to run off in a separating funnel. Chemists use the same trick to pull a product out of a water solution.',
    steps:[{say:'(1) acetone and water, stirred: they mix completely. Acetone\u2019s C=O oxygen takes hydrogen bonds from water, so it dissolves in any amount and there is no layer', rows:[['acetone', 10], ['water', 40]], K:298, stir:true},
      {say:'(2) dissolve plenty of salt in it and stop the stirrer. Water is polar: its \u03b4\u2212 oxygens turn to Na\u207a and its \u03b4+ hydrogens to Cl\u207b, and they hold on to an ion far more tightly than to acetone. As the ions gather their water, the acetone is left with nothing holding it: it is pushed out and floats on the brine (acetone 0.79 g/cm\u00b3, salty water about 1.1). Give it about 45 seconds', add:[['sodium chloride', 6]], stir:false},
-     {say:'(3) open the tap of the separating funnel: the salty water runs out of the bottom and the acetone layer stays behind', take:'brine'}],
+     {say:'(3) open the drain, as you would the tap of a separating funnel: the salty water runs out of the bottom and the acetone layer stays behind', take:'brine'}],
    end:()=>{ let ac = 0, w = 0; mixUnits().forEach(u=>{ const k = mixKey(u); if(k === 'C3H6O|0') ac++; else if(k === 'H2O|0') w++; });
      const n0 = Math.round(10*mixXs());
      return 'Acetone recovered: '+ac+' of '+n0+(w ? ', with '+w+' water still mixed in it (real salted-out acetone keeps a few percent of water too)' : ', with no water in it')+'. Without the salt, running off the bottom would have taken the acetone with it.'; }}
@@ -16613,7 +16627,7 @@ function mixRoutePick(i){
   const R = MIX_ROUTES[i]; if(!R) return;
   MIX.unit = 'n';
   MIX.K = R.steps[0].K || 298; MIX.pick = '';
-  MIX.plan = {name:R.name, intro:R.intro, end:R.end, from:i, K:MIX.K, steps:R.steps.map((st, i)=>({rows:st.rows ? st.rows.map(r=>r.slice()) : undefined, take:st.take || '', add:(st.add || []).map(r=>r.slice()), spark:!!st.spark, K:st.K, temp:i && st.K ? (st.K > 298 ? 'heat' : 'cool') : '', say:st.say, stir:st.stir}))};
+  MIX.plan = {name:R.name, intro:R.intro, end:R.end, from:i, K:MIX.K, steps:R.steps.map((st, i)=>({rows:st.rows ? st.rows.map(r=>r.slice()) : undefined, take:st.take || '', add:(st.add || []).map(r=>r.slice()), spark:!!st.spark, K:st.K, temp:i && st.K ? (st.K > 298 ? 'heat' : 'cool') : '', say:st.say, stir:st.stir, eq:st.eq}))};
 }
 /* what is typed becomes step 1 of a plan, and back again */
 function mixToSteps(){
@@ -16637,7 +16651,7 @@ function mixPlanUnpack(P){
 function mixPlanSay(st, i){
   if(st.say) return st.say;
   const u = MIX.unit || 'n', nm = r => r[3] === 'back' ? 'put back '+(+r[1] > 0 ? r[1]+' ' : '')+(String(r[0]).trim() || 'what was taken out')+' from step '+(r[4] || '?') : r[3] === 'made' ? r[0]+' ('+(+r[1] || 0)+' \u00d7 the '+(r[2] || '?')+' made in step '+(r[4] || '?')+')' : r[2] != null ? r[0]+' ('+(+r[1] || 0)+' \u00d7 the '+(r[2] || '?')+')' : (typeof r[1] === 'function' ? 'enough ' : r[1]+(u === 'g' ? ' g ' : u === 'mol' ? ' mol ' : ' '))+r[0];
-  const eqa = st.eq && EQ_ACT.find(x=>x[0] === st.eq); if(!i) return 'mix '+st.rows.filter(r=>String(r[0]).trim()).map(nm).join(', ')+(eqa ? ', '+eqa[1] : '');
+  const eqa = st.eq && ['', eqActSay(st.eq)]; if(!i) return 'mix '+st.rows.filter(r=>String(r[0]).trim()).map(nm).join(', ')+(eqa ? ', '+eqa[1] : '');
   const parts = []; if(eqa) parts.push(eqa[1]);
   if(st.take){ const o = MIX_TAKE_OPTS.find(x=>x[0] === st.take); if(o) parts.push(o[1]); }
   const ad = (st.add || []).filter(r=>String(r[0]).trim() || r[3] === 'back');
@@ -16671,7 +16685,7 @@ function mixPlanHTML(){
         '<label class="mx-pspark"><input type="checkbox" data-plspark="'+si+'"'+(st.spark ? ' checked' : '')+'> spark</label></div>'+
         '<div class="mx-ptake mx-ptemp"><select data-pltemp="'+si+'" aria-label="Heat or cool"><option value="">keep the temperature</option><option value="heat"'+(st.temp === 'heat' ? ' selected' : '')+'>\u2668 heat it to</option><option value="cool"'+(st.temp === 'cool' ? ' selected' : '')+'>\u2744 cool it to</option></select>'+
           (st.temp ? '<span class="mx-amt"><input type="number" min="100" max="2000" step="10" value="'+(st.K || (st.temp === 'heat' ? 450 : 260))+'" data-pltk="'+si+'" aria-label="temperature in kelvin"><small>K</small></span>' : '')+'</div>' : '')+
-      '<div class="mx-ptake"><select data-pleq="'+si+'" aria-label="Equipment">'+EQ_ACT.map(([v, l])=>'<option value="'+v+'"'+((st.eq||'') === v ? ' selected' : '')+'>'+l+'</option>').join('')+'</select></div>'+
+      '<div class="mx-ptake"><select data-pleq="'+si+'" aria-label="Equipment">'+eqActOpts(st.eq)+'</select></div>'+
       '<div class="mx-rows">'+(si ? st.add : st.rows).map((r, ri)=>row(si, r, ri)).join('')+'</div>'+
       '<button type="button" class="mx-addrow" data-lb="pl:addrow:'+si+'">+ Add a substance</button></div>').join('')+
     (P.steps.length < 5 ? '<button type="button" class="mx-addstep" data-lb="pl:addstep">+ Add a step</button>' : '')+'</div>';
@@ -16681,7 +16695,7 @@ function mixPlanRun(){
   const keep = L => (L || []).filter(r=>r[3] === 'back' || (String(r[0]).trim() && (typeof r[1] === 'function' || +r[1] > 0) && (r[2] == null || String(r[2]).trim())));
   const s0 = P.steps[0], rows = keep(s0.rows), msg = el('mxMsg');
   if(!rows.length){ if(msg) msg.textContent = 'Step 1 needs at least one substance and an amount.'; return; }
-  MIX.rows = rows.map(r=>{ const o = r[5] === 'lump' ? [r[0], r[1], 'lump'] : r.slice(0, 2); if(r[6]){ while(o.length < 6) o.push(undefined); o[6] = r[6]; } return o; }); if(s0.eq) eqAct(s0.eq); if(P.K == null) P.K = P.from != null ? 298 : MIX.K; MIX.K = s0.K || P.K; MIX.goal = null;   /* Start over goes back to the temperature it began at, not where the last step left it */ MIX.custom = false; MIX.started = false;
+  MIX.rows = rows.map(r=>{ const o = r[5] === 'lump' ? [r[0], r[1], 'lump'] : r.slice(0, 2); if(r[6]){ while(o.length < 6) o.push(undefined); o[6] = r[6]; } return o; }); eqTidy(P.from != null); if(s0.eq) eqAct(s0.eq); if(P.K == null) P.K = P.from != null ? 298 : MIX.K; MIX.K = s0.K || P.K; MIX.goal = null;   /* Start over goes back to the temperature it began at, not where the last step left it */ MIX.custom = false; MIX.started = false;
   if(MIX.crowd === 'crowd') MIX.crowd = 'normal';   /* dealt out that tight, the collisions split water into radicals */
   if(s0.stir != null) MIX.stir = !!s0.stir;
   mixReact(); if(!MIX.started) return;
@@ -16700,23 +16714,23 @@ function mixPhoneScroll(){
 const mixSaveRow = () => '<div class="mx-saverow"><input type="text" id="mxSaveName" maxlength="60" value="'+escH(mixDefaultName())+'" aria-label="Name for this experiment"><button type="button" class="gm-btn gm-go" data-lb="mxsavego">Save</button><button type="button" class="gm-btn" data-lb="mxsave">Cancel</button></div>';
 function mixPick(v){
   if(v.indexOf('r:') === 0){ MIX.mode = 'multi'; MIX.started = false; mixRoutePick(+v.slice(2)); labRender(); return; }
-  MIX.mode = 'one';
+  MIX.mode = 'one'; eqTidy();
   MIX.pick = v; MIX.started = false;
   if(v === 'c'){ MIX.rows = [['', ''], ['', '']]; MIX.note = 'Your own mix: type any substances (names, formulas, ions or SMILES, like ethanol, copper nitrate, NH4+ or CC(=O)O) and how much of each.'; MIX.custom = true; labRender(); const f = document.querySelector('#labCard [data-mxn="0"]'); if(f) f.focus(); return; }
-  if(/^p:/.test(v)){ const p = MIX_PRESETS[+v.slice(2)]; if(!p) return; MIX.custom = false; MIX.rows = p[1].map(r=>r.slice()); MIX.K = p[2]; MIX.note = p[3]; }
+  if(/^p:/.test(v)){ const p = MIX_PRESETS[+v.slice(2)]; if(!p) return; MIX.custom = false; mixExample(p); }
   else if(/^m:/.test(v)){ const p = mixMine()[+v.slice(2)]; if(!p) return; MIX.rows = p.rows.map(r=>r.slice()); MIX.unit = p.unit || 'n'; if(p.K) MIX.K = p.K; MIX.note = ''; MIX.custom = false; if(p.opt) Object.assign(MIX, p.opt); if(p.plan){ MIX.mode = 'multi'; MIX.route = null; MIX.plan = mixPlanUnpack(p.plan); } }
   labRender();
 }
 function mixRouteNext(){
   const R = MIX.route; if(!R || MIX.rstep >= R.steps.length - 1) return;
   const st = R.steps[++MIX.rstep];
-  MIX.chain = false; const none = []; MIX._xs = []; if(st.eq) eqAct(st.eq);
-  try{ if(st.take){ if(mixTake(st.take) === false) none.push(/gas$/.test(st.take) ? 'there was no gas to take out' : 'there was nothing like that to take out'); else MIX.chain = true; }   /* nothing there to take must never stop the route */
+  eqDripDone(); MIX.chain = false; const none = [], drip = eqParts(st.eq).some(x=>x[0] === 'pipette' && x[1] === '1'); MIX._xs = []; if(st.eq) eqAct(st.eq);
+  try{ if(st.take){ if(mixTake(st.take) === false){ if(!(st.take === 'gas' && eqOf('hood'))) none.push(/gas$/.test(st.take) ? 'there was no gas to take out' : 'there was nothing like that to take out'); } else MIX.chain = true; }   /* nothing there to take must never stop the route */
     const now = mixUnitTally(), cnt = f => { let c = 0; now.forEach((e, k)=>{ if(k.split('|')[0] === f) c += e.c; }); return c; };
-    (st.add || []).forEach(([n, k, ref, md, sN, form, side])=>{
+    (st.add || []).forEach(([n, k, ref, md, sN, form, side], ai)=>{
       if(md === 'back'){ if(mixPutBack(+sN || null, n, +k || 0) !== false) MIX.chain = true; else none.push('nothing from step '+sN+' to put back'); return; }
       const N = md === 'made' ? Math.round(+k * mixMadeIn(+sN || 1, ref)) : ref != null ? Math.round(+k * mixCountOf(ref)) : typeof k === 'function' ? k(cnt) : mixAmtN(n, k);
-      if(N > 0){ if(mixAddNext(n, N, form === 'lump', side) !== false) MIX.chain = true; } else none.push(ref != null ? 'no '+ref+(md === 'made' ? ' made in step '+sN : '')+' to multiply, so no '+n : 'no '+n); }); } finally { MIX.chain = false; }
+      if(N > 0){ if(drip && ai === st.add.length - 1 && form !== 'lump' && !(mixTemplate(n)||{atom:1}).atom ? eqDrip(n, N) : mixAddNext(n, N, form === 'lump', side) !== false) MIX.chain = true; } else none.push(ref != null ? 'no '+ref+(md === 'made' ? ' made in step '+sN : '')+' to multiply, so no '+n : 'no '+n); }); } finally { MIX.chain = false; }
   if(st.temp && st.K){ MIX.chain = !!(st.take || (st.add || []).length); try{ mixSetTemp(st.K); } finally { MIX.chain = false; } }
   if(st.spark) L3.sparkAt = (L3.simT||0) + 1.2;   /* on the bench's own clock, once what was added has settled in */
   if(st.stir != null){ MIX.stir = !!st.stir; try{ l3MixToggle(!!st.stir, MIX.pow || 'gentle'); }catch(e){} }   /* a step can start or stop the stirrer: layers only form when it stops */
@@ -16789,7 +16803,7 @@ function mixTallyHTML(){
     '<table class="mx-tally"><tr><th>'+(per ? 'Substance <span class="mx-u">mol</span>' : 'Substance <span class="mx-u">molecules</span>')+'</th><th>Start</th><th>Now</th><th></th></tr>'+rows.slice(0, 14).map(r=>{
     const d = r.b - r.a, k = kind(r), tag = k === 0 ? 'used up' : k === 1 ? 'used' : k === 2 ? 'made' : k === 3 ? 'more' : 'unchanged';
     return '<tr class="mx-k'+k+'"><td><b>'+fm(r.L)+'</b> <i>'+nm(r.L)+'</i></td><td>'+amt(r.a)+'</td><td>'+amt(r.b)+'</td><td><em>'+(d ? (d > 0 ? '+' : '−')+amt(Math.abs(d))+' ' : '')+tag+'</em></td></tr>';
-  }).join('')+'</table>'+mixOnSurface()+mixChartSVG(rows, kind, fm)+'<p class="gm-hint">'+sec+' s since you pressed React.'+(L3.heldW > 0.05 && L3.atoms.some(a=>a._org) ? ' The ions are holding '+Math.round(L3.heldW*100)+'% of the water'+(L3.brine ? ': too little is left to hold the acetone in.'.replace('acetone', rows.some(r=>r.k === 'C3H6O|0') ? 'acetone' : 'organic liquid') : '.') : rows.some(r=>!r.a) || MIX.route ? '' : ' Nothing new yet: try warmer, or add a spark.')+'</p>'+mixStoichHTML();
+  }).join('')+'</table>'+mixOnSurface()+mixChartSVG(rows, kind, fm)+'<p class="gm-hint">'+sec+' s since you pressed React.'+(L3.heldW > 0.05 && L3.atoms.some(a=>a._org) ? ' The ions are holding '+Math.round(L3.heldW*100)+'% of the water'+(L3.brine ? ': too little is left to hold the acetone in.'.replace('acetone', rows.some(r=>r.k === 'C3H6O|0') ? 'acetone' : 'organic liquid') : '.') : rows.some(r=>!r.a) || MIX.route ? '' : eqShut() ? ' The divider is keeping the two sides apart: drag it up to let them meet.' : ' Nothing new yet: try warmer, or add a spark.')+'</p>'+mixStoichHTML();
 }
 /* ---------- your own mixes: start from empty rows, and save a mix as a preset (kept on this device) ---------- */
 function mixMine(){ try{ const v = JSON.parse(localStorage.getItem('bondingbench.mixes') || '[]'); return Array.isArray(v) ? v.filter(p=>p && p.name && Array.isArray(p.rows)) : []; }catch(e){ return []; } }
@@ -17272,7 +17286,7 @@ function labRender(){
       (MIX.goal ? '' : opt('Amounts in', 'Count molecules, or use real amounts', [['mxu:n', 'molecules'], ['mxu:mol', 'moles'], ['mxu:g', 'grams']], 'mxu:'+(MIX.unit||'n')))+
       opt('Crowding', 'How close together the molecules start: closer means more meetings, so faster reactions', Object.entries(MIX_CROWD).map(([k2, v])=>['mxc:'+k2, v[0]+': '+v[2]]).concat([['mxc:custom', 'Custom']]), 'mxc:'+(MIX.crowd||'normal'), MIX.crowd === 'custom' ? mixCusHTML('crowd') : '')+
       (!unitN ? opt('Molecules', 'How far real amounts are scaled down: more molecules, steadier numbers, slower to run', Object.entries(MIX_SIZE).map(([k2, v])=>['mxs:'+k2, v[0]]).concat([['mxs:custom', 'Custom']]), 'mxs:'+(MIX.size||'normal'), MIX.size === 'custom' ? mixCusHTML('size') : '') : '')+
-      opt('Stir', 'Stirring carries whole molecules round so they meet new partners. It adds no heat.', [['mxst:off', 'Off'], ['mxst:gentle', 'Gentle'], ['mxst:vigorous', 'Vigorous']], 'mxst:'+(MIX.stir ? MIX.pow||'gentle' : 'off'))+
+      opt('Stir', 'Stirring carries whole molecules round so they meet new partners. It adds no heat.', [['mxst:off', 'Off'], ['mxst:light', 'Lightly'], ['mxst:gentle', 'Medium'], ['mxst:vigorous', 'Vigorously']], 'mxst:'+(MIX.stir ? MIX.pow||'gentle' : 'off'))+
       opt('Gravity', 'Solids sink, bubbles rise, oils float. Off, nothing has an up or a down.', [['mxg:on', 'On'], ['mxg:off', 'Off']], 'mxg:'+(MIX.grav !== false ? 'on' : 'off'))+
       opt('Scale', 'Multiplies every amount. Ratios stay the same.', MIX_XS.map(([x, l])=>['mxxs:'+x, l]).concat([['mxxs:cus', 'Your own']]), 'mxxs:'+xsIn, xsIn === 'cus' ? '<label class="mx-own">\u00d7 <input type="number" min="0.1" max="5" step="0.1" id="mxXsIn" value="'+mixXs()+'"></label>' : '')+
       opt('Box', 'Auto fits the box to what is in it. A size you pick is kept: the lab never shrinks it.', MIX_BOXES.map(([b, l])=>['mxbox:'+b, l+(b ? ' ('+(2*b/1000).toFixed(1)+' nm)' : '')]).concat([['mxbox:cus', 'Your own']]), 'mxbox:'+bxIn, bxIn === 'cus' ? '<label class="mx-own"><input type="number" min="0.6" max="7" step="0.1" id="mxBoxNm" value="'+((+MIX.boxSz||0) > 0 ? (2*MIX.boxSz/1000).toFixed(1) : '')+'" placeholder="2.0"> nm wide</label>' : '')+
@@ -17301,7 +17315,7 @@ function labRender(){
     c.querySelectorAll('[data-plstep]').forEach(sel=>{ sel.onchange = ()=>{ const [si, ri] = sel.dataset.plstep.split(':').map(Number), st = MIX.plan.steps[si]; st.add[ri][4] = +sel.value; st.say = null; }; });
     c.querySelectorAll('[data-plref]').forEach(inp=>{ inp.oninput = ()=>{ const [si, ri] = inp.dataset.plref.split(':').map(Number), st = MIX.plan.steps[si]; st.add[ri][2] = inp.value; st.say = null; }; });
     c.querySelectorAll('[data-pltake]').forEach(sel=>{ sel.onchange = ()=>{ const st = MIX.plan.steps[+sel.dataset.pltake]; st.take = sel.value; st.say = null; }; });
-    c.querySelectorAll('[data-pleq]').forEach(sel=>{ sel.onchange = ()=>{ const st = MIX.plan.steps[+sel.dataset.pleq]; st.eq = sel.value; st.say = null; if(/^divider/.test(st.eq) && !eqOf('divider')) eqAdd('divider'); labRender(); }; });
+    c.querySelectorAll('[data-pleq]').forEach(sel=>{ sel.onchange = ()=>{ const st = MIX.plan.steps[+sel.dataset.pleq]; st.eq = sel.value; st.say = null; if(/^divider/.test(st.eq) && !eqOf('divider')) eqAdd('divider', {auto:true}); labRender(); }; });
     c.querySelectorAll('[data-pltemp]').forEach(sel=>{ sel.onchange = ()=>{ const st = MIX.plan.steps[+sel.dataset.pltemp]; st.temp = sel.value; st.K = st.temp ? (st.K && (st.temp === 'heat') === (st.K > MIX.K) ? st.K : st.temp === 'heat' ? 450 : 260) : null; st.say = null; labRender(); }; });
     c.querySelectorAll('[data-pltk]').forEach(inp=>{ inp.oninput = ()=>{ const st = MIX.plan.steps[+inp.dataset.pltk]; st.K = +inp.value; st.say = null; }; });
     c.querySelectorAll('[data-plspark]').forEach(cb=>{ cb.onchange = ()=>{ const st = MIX.plan.steps[+cb.dataset.plspark]; st.spark = cb.checked; st.say = null; }; });
@@ -17384,7 +17398,7 @@ function labInit(){
       mixMineSave(list); MIX.pick = 'm:'+(at >= 0 ? at : list.length - 1); MIX.saving = false; labRender(); const m2 = el('mxMsg'); if(m2) m2.textContent = 'Saved \u201c'+name+'\u201d on this device. Find it in the list at the top.'; }
     else if(k.indexOf('mxmine:') === 0){ const p = mixMine()[+k.slice(7)]; if(p){ MIX.rows = p.rows.map(r=>r.slice()); MIX.unit = p.unit || 'n'; if(p.K) MIX.K = p.K; MIX.note = ''; MIX.custom = false; MIX.started = false; labRender(); } }
     else if(k.indexOf('mxdel:') === 0){ const list = mixMine(); list.splice(+k.slice(6), 1); mixMineSave(list); MIX.pick = ''; labRender(); }
-    else if(k.indexOf('mxpre:') === 0){ MIX.custom = false; const p = MIX_PRESETS[+k.slice(6)]; MIX.rows = p[1].map(r=>r.slice()); MIX.K = p[2]; MIX.note = p[3]; MIX.started = false; labRender(); }
+    else if(k.indexOf('mxpre:') === 0){ MIX.custom = false; const p = MIX_PRESETS[+k.slice(6)]; mixExample(p); MIX.started = false; labRender(); }
     else if(k === 'again') labStart(LAB.kind);
   });
 }
@@ -26879,11 +26893,12 @@ function l3Pairs(A, reach, short){
    still sets the temperature, relative to the moving liquid: stirring adds no
    heat, so a reaction still needs the energy the temperature gives it. It just
    brings partners together. */
-/* how hard the stir is: gentle 1, vigorous about 1.9, or whatever the Custom slider says */
-function l3StirS(){ return L3.mixPow === 'vigorous' ? 1.87 : L3.mixPow === 'custom' ? clamp((typeof MIX !== 'undefined' && MIX.stirC) || 1, 0.2, 3) : 1; }
-/* Stir button and M: off, then gentle, then vigorous, then off */
+/* how hard the stir is: light 0.45, gentle 1, vigorous about 1.9, or whatever the Custom slider says */
+function l3StirS(){ return L3.mixPow === 'light' ? 0.45 : L3.mixPow === 'vigorous' ? 1.87 : L3.mixPow === 'custom' ? clamp((typeof MIX !== 'undefined' && MIX.stirC) || 1, 0.2, 3) : 1; }
+/* Stir button and M: off, lightly, stirring, vigorously, off */
 function l3StirCycle(){
-  if(!L3.mix) l3MixToggle(true, 'gentle');
+  if(!L3.mix) l3MixToggle(true, 'light');
+  else if(L3.mixPow === 'light') l3MixToggle(true, 'gentle');
   else if(L3.mixPow !== 'vigorous') l3MixToggle(true, 'vigorous');
   else l3MixToggle(false);
   if(typeof LAB !== 'undefined' && LAB.on && LAB.kind === 'mix') try{ labRender(); }catch(e){}
@@ -27016,8 +27031,9 @@ function l3MixToggle(on, pow){
   if(pow) L3.mixPow = pow; else if(!L3.mixPow) L3.mixPow = 'gentle';
   if(typeof MIX !== 'undefined'){ MIX.stir = L3.mix; if(L3.mix) MIX.pow = L3.mixPow; }
   say(!L3.mix ? 'Stirring stopped.' : L3.mixPow === 'custom' ? 'Stirring at your own strength: '+(+l3StirS().toFixed(1))+'\u00d7 a gentle stir. Set it with the Custom slider in Mix and react.' : L3.mixPow === 'vigorous'
-    ? 'Stirring hard: the same swirl, about twice as fast, so molecules meet new partners sooner. Still adds no heat. Press Stir or M again to stop.'
-    : 'Stirring gently: everything is carried round in one swirl, and sooner or later every molecule passes every other. Nothing is broken and no heat is added. Press Stir or M again to stir harder.', 'bench');
+    ? 'Stirring vigorously: the same swirl, about twice as fast, so molecules meet new partners sooner. Still adds no heat. Press Stir or M again to stop.'
+    : L3.mixPow === 'light' ? 'Stirring lightly: a slow swirl that keeps things moving. Solids mostly stay on the bottom. Press Stir or M again to stir faster.'
+    : 'Stirring: everything is carried round in one swirl, and sooner or later every molecule passes every other. Nothing is broken and no heat is added. Press Stir or M again to stir harder.', 'bench');
   l3Build();
 }
 function l3FuncGroups(){
@@ -27127,7 +27143,7 @@ function l3GravPrep(dt){
   /* what counts is the water the ions have really taken: waters touching Na+ (by their O) or Cl- (by an H). Past half of it, acetone is let go */
   if(wO.length >= 8){ const I = A.filter(x=>x.ion); let held = 0; if(I.length) for(const o of wO) if(I.some(i=>Math.abs(i.x - o.x) < 400 && Math.hypot(i.x - o.x, i.y - o.y, i.z - o.z) < (i.ion > 0 ? 330 : 400))) held++; const f = held/wO.length; L3.heldW = f; if(f >= 0.5) L3.brine = true; else if(f < 0.35) L3.brine = false; } else L3.brine = false;
   const brine = L3.brine;
-  const stir = !L3.mix ? 0 : L3.mixPow === 'vigorous' ? 0.05 : L3.mixPow === 'custom' ? Math.min(1, Math.max(0.03, 0.3/Math.max(0.1, l3StirS()))) : 0.3;
+  const stir = !L3.mix ? 0 : L3.mixPow === 'light' ? 0.6 : L3.mixPow === 'vigorous' ? 0.05 : L3.mixPow === 'custom' ? Math.min(1, Math.max(0.03, 0.3/Math.max(0.1, l3StirS()))) : 0.3;
   for(const u of units){
     let a = 0, saltOut = false, insol = false;
     const [nWet, inP0] = wetAt(u), inL = solvent || nWet >= 1.5 || (u.length === 3 && u.some(x=>par.has(x.id)) && nWet >= 1), inPool = solvent || inP0;
@@ -27156,7 +27172,7 @@ function l3GravPrep(dt){
       insol = !sol;
       /* an alkali soaks up carbon dioxide (CO2 + OH- -> HCO3-): with hydroxide in the water, CO2 is drawn into it, as when it is bubbled through limewater */
       const absorbed = k === 'CO2|0' && hasOH;
-      if(k === 'H2O|0'){ rho = T > 373 ? rhoM : 1.0; kind = 'water'; }
+      if(k === 'H2O|0'){ rho = T > 373 ? rhoM : 1.0; kind = T > 373 && nWet < 2.5 ? 'steam' : 'water'; }
       /* a gas that dissolves (ammonia, hydrogen chloride) stays in cold water; warmed, its solubility falls and it comes off:
          that is how ammonia is driven out of ammonium chloride and alkali */
       else if(absorbed){ rho = rhoM; kind = 'dissolved'; }   /* drawn down into the alkali, and held there */
@@ -27166,8 +27182,12 @@ function l3GravPrep(dt){
       else { const wet = inL || (sol && rl < 1 && (nWet >= 0.5 || inP0)); rho = sol && wet ? 1.0 : rl; kind = sol && wet ? 'dissolved' : 'liquid'; }
       if(under && (kind === 'liquid' || kind === 'gas')) rhoU = 1.0;
     }
+    /* boiling. A molecule with few others round it has left the liquid: it is steam, thousands of times lighter, and goes up, quickly
+       through the water and from just above it, easing off towards the top, where steam spreads out. What is still liquid weighs less and less as it passes 100 C */
+    if(kind === 'steam'){ const cy = u.reduce((t, x)=>t + x.y, 0)/u.length; a = -0.7*g*Math.max(0, Math.min(1, (cy + B*0.55)/(B*0.9))); }
+    else if(kind === 'water' && T > 373) a = (inPool ? L3.gPool != null ? L3.gPool : L3_G_POOL : 1)*g*Math.max(0, 1 - (T - 373)/60);
     /* the liquid itself, and what is dissolved in it, rests in the pool; outside the pool (a drop, a lone vapour molecule) it falls */
-    if(kind === 'water' || kind === 'dissolved') a = T > 373 && kind === 'water' && !inL ? 0 : inPool ? g*(L3.gPool != null ? L3.gPool : L3_G_POOL) : g;   /* the solution has weight too: it settles into a compact liquid, so what floats on it has a top to float to */
+    else if(kind === 'water' || kind === 'dissolved') a = inPool ? g*(L3.gPool != null ? L3.gPool : L3_G_POOL) : g;   /* the solution has weight too: it settles into a compact liquid, so what floats on it has a top to float to */
     else a = g*(1 - rhoU/rho);
     /* stirring: in the liquid, the swirl keeps a solid or an oil stirred through it (a gentle stir partly, a vigorous one
        all but completely), and it settles again when the stirring stops. Bubbles still rise out; the liquid stays in the beaker */
@@ -27868,6 +27888,8 @@ function l3Step(dt){
       a.x += a.vx*h; a.y += a.vy*h; a.z += a.vz*h;
       /* every bounce off a wall is momentum handed to it: added up, that is the push on the walls */
       const xL = a._sd > 0 && dvD ? L3._dvw + EQ_W + dvD : -Bx, xR = !dvD || !a._sd ? Bx : a._sd < 0 ? L3._dvw - EQ_W : Bx + dvD; if(a.x < xL){ a.x = xL; L3.wImp += 2*m*Math.abs(a.vx); a.vx = Math.abs(a.vx); } if(a.x > xR){ a.x = xR; L3.wImp += 2*m*Math.abs(a.vx); a.vx = -Math.abs(a.vx); }
+      /* the raised divider: a wall above its lower edge, and the edge itself is solid */
+      if(L3._dvE){ const E = L3._dvE, d = a.x - E.x; if(a.y >= E.y) a._ws = Math.abs(d) < EQ_W ? 0 : d < 0 ? -1 : 1; else { if(a._ws == null) a._ws = d < 0 ? -1 : 1; if(!a._ws){ a.y = E.y; a.vy = Math.abs(a.vy); } else if(d*a._ws < EQ_W){ a.x = E.x + a._ws*EQ_W; a.vx = a._ws*Math.abs(a.vx); } } }
       const yT = L3.lid == null ? -B : L3.lid; if(a.y < yT){ a.y = yT; L3.wImp += 2*m*Math.abs(a.vy); a.vy = Math.abs(a.vy); } if(a.y > B){ a.y = B; L3.wImp += 2*m*Math.abs(a.vy); a.vy = -Math.abs(a.vy); }
       if(rnd){ const cx = a._sd > 0 ? a.x - dvD : a.x, r = Math.hypot(cx, a.z); if(r > Bx){ const nx = cx/r, nz = a.z/r, vn = a.vx*nx + a.vz*nz, over = r - Bx; a.x -= nx*over; a.z -= nz*over; if(vn > 0){ a.vx -= 2*vn*nx; a.vz -= 2*vn*nz; L3.wImp += 2*m*vn; } } }
       else if(a.z < -B){ a.z = -B; L3.wImp += 2*m*Math.abs(a.vz); a.vz = Math.abs(a.vz); } else if(a.z > B){ a.z = B; L3.wImp += 2*m*Math.abs(a.vz); a.vz = -Math.abs(a.vz); }
@@ -31953,17 +31975,17 @@ function l3Build(){
   const VL = [['Charge and polarity', ['dip','q','ionq','ox']], ['Shape', ['shape','hyb','blen']], ['Electrons and attractions', ['lp','hb']], ['Names', ['molnames','names','groups','scale']]];
   const dispMenu = L3.menu === 'disp' ? '<div class="l3-pop vl" data-pop="disp"><span class="eyebrow">Style</span><div class="l3-seg">'+Object.keys(L3_VIEWS).map(k=>'<button type="button" data-l3view="'+k+'"'+((L3.view||'ball') === k ? ' class="on"' : '')+'>'+L3_VIEWS[k]+'</button>').join('')+'</div>'+
       '<div class="vl-g">'+VL.map(([h, ks])=>'<div><span class="eyebrow">'+h+'</span>'+ks.map(k=>{ const [, t, d, get] = L3_SHOWS.find(x=>x[0] === k), on = !!get(); return '<button type="button" class="l3-tog'+(on ? ' on' : '')+'" role="switch" aria-checked="'+on+'" data-l3="'+k+'" data-l3show="'+k+'" title="'+d+'"><i></i><span>'+t+'</span></button>'; }).join('')+'</div>').join('')+'</div></div>' : '';
-  bar.innerHTML = 
+  bar.innerHTML = sideBtn('l')+
     '<span class="l3-dd"><button type="button" data-l3="menu-disp" class="'+(L3.menu === 'disp' ? 'open' : '')+'" aria-expanded="'+(L3.menu === 'disp')+'">View &amp; labels ▾</button>'+dispMenu+'</span>'+
     '<button type="button" class="l3-step'+(STEP.on ? ' on' : '')+'" data-steptoggle="1" title="Slow reactions down and stop after each step">'+(STEP.on ? 'Stepping ✓' : 'Step through')+'</button>'+
-    '<button type="button" class="l3-mix'+(L3.mix ? ' on' : '')+(L3.mix && l3StirS() > 1.4 ? ' vig' : '')+'" data-l3="mix" title="Stir the box so new partners meet. Click to go: off, gentle, vigorous, off. Adds no heat. (M)">'+(!L3.mix ? 'Stir' : L3.mixPow === 'custom' ? '<i class="l3-mix-spin">⟳</i> Stirring \u00d7'+(+l3StirS().toFixed(1)) : L3.mixPow === 'vigorous' ? '<i class="l3-mix-spin">⟳</i> Stirring hard' : '<i class="l3-mix-spin">⟳</i> Stirring')+'</button>'+
+    '<button type="button" class="l3-mix'+(L3.mix ? ' on' : '')+(L3.mix && l3StirS() > 1.4 ? ' vig' : L3.mix && l3StirS() < 0.7 ? ' lite' : '')+'" data-l3="mix" title="Stir the box so new partners meet. Click to go: lightly, stirring, vigorously, off. Adds no heat. (M)">'+(!L3.mix ? 'Stir' : L3.mixPow === 'custom' ? '<i class="l3-mix-spin">⟳</i> Stirring \u00d7'+(+l3StirS().toFixed(1)) : L3.mixPow === 'vigorous' ? '<i class="l3-mix-spin">⟳</i> Stirring vigorously' : L3.mixPow === 'light' ? '<i class="l3-mix-spin">⟳</i> Stirring lightly' : '<i class="l3-mix-spin">⟳</i> Stirring')+'</button>'+
     (SHELF.beaker ? '<button type="button" class="l3-bk'+(BKR.on ? ' on' : '')+'" data-bt="beaker" aria-pressed="'+BKR.on+'" title="See what this would look like in a real beaker">Beaker</button>' : '')+
     (!isPhone() ? '' : '<button type="button" class="l3-eq'+(EQ.open ? ' open' : '')+'" data-eq="panel" title="Fume hood, divider, drain, pipette, lamp, electrodes, round beaker">Equipment</button>')+
     '<button type="button" class="l3-water" data-l3="water5" title="Add five water molecules">+ 5 waters</button>'+
     '<label class="l3-speed" title="How fast time runs on the 3D bench: 0.1x (slow motion) to 3x. Double-click for 1x.">Speed'+
       '<input type="range" id="l3Speed" min="-1" max="0.477" step="0.01" value="'+Math.log10(L3.speed||1).toFixed(2)+'">'+
       '<b id="l3SpeedVal">'+l3SpeedText()+'</b></label>';
-  l3ClearBtn();
+  l3ClearBtn(); sideRight();
   { const pop = bar.querySelector('.l3-pop'); if(pop && pop.getBoundingClientRect && window.innerWidth <= 1000){ const r = bar.getBoundingClientRect(); pop.style.position = 'fixed'; pop.style.left = Math.max(12, Math.round(r.left))+'px'; pop.style.top = Math.round(r.top + 44)+'px'; pop.style.animation = 'none'; pop.style.overflow = 'auto'; const want = r.top + 46, off = pop.getBoundingClientRect().top - want; pop.style.top = Math.round(r.top + 44 - off)+'px'; pop.style.maxHeight = Math.max(200, Math.round(Math.min(window.innerHeight, el('lab3d').getBoundingClientRect().bottom) - want - 10))+'px'; } }
   if(!l3Build._outside){ l3Build._outside = true;
     document.addEventListener('pointerdown', ev=>{ if(L3.menu && !ev.target.closest('.l3-dd')){ L3.menu = null; l3Build(); } }); }
@@ -32032,6 +32054,7 @@ function l3Build(){
   cv3._wired = true;
   /* the how-to line goes once you have used the view */
   try{ if(localStorage.getItem('bondingbench.3dtip')) el('l3Tip').classList.add('gone'); }catch(e){}
+  eqGripWire(cv3);
   cv3.addEventListener('pointerdown', ()=>{ setTimeout(()=>{ el('l3Tip').classList.add('gone'); try{ localStorage.setItem('bondingbench.3dtip', '1'); }catch(e){} }, 2500); }, {once:true});
   const pick = (sx, sy) => {
     const W3 = cv3.clientWidth, H3 = cv3.clientHeight;
@@ -32144,7 +32167,7 @@ function l3Restore(s){
   const map = {};
   s.atoms.forEach(o=>{ const a = l3Add(EL[o.e].sym, o.x, o.y, o.z, o.A); if(o.ion) l3SetIon(a, o.ion); if(o.fq) l3SetFq(a, o.fq); map[o.id] = a.id; });
   s.bonds.forEach(o=>{ if(map[o.a] && map[o.b]) L3.bonds.push({id:L3.seq++, a:map[o.a], b:map[o.b], order:o.order, type:o.type, energy:o.energy, age:5, dat:o.dat ? map[o.dat] : 0}); });
-  L3.gear = (s.gear||[]).map(g=>Object.assign({}, g)); if(s.round != null) L3.round = !!s.round; EQ.dx = null; EQ.lv = null; EQ.gone.clear();
+  L3.gear = (s.gear||[]).map(g=>Object.assign({}, g)); if(s.round != null) L3.round = !!s.round; EQ.held = null; EQ.dx = null; EQ.lv = null; EQ.lift = null; EQ.gh = []; EQ.gone.clear();
   if(s.box){ L3.box = s.box; L3.boxTo = s.box; L3.dist = Math.max(s.box, 540)*3.8; }
   if(s.nm) L3.nm = s.nm; if(s.volts != null) L3.volts = s.volts;
   L3.cats = s.cats || [];
@@ -32725,8 +32748,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 294;
+const VERSION = 295;
 const CHANGELOG = [
+  [295, 'Equipment now does its job in the ready-made mixes. In the copper cycle the fume hood takes the NO₂ and the drain runs the solution away at the end; other routes use the divider, the pipette and the drain. Letting a gas off or pouring off a solution in any mix is done by the hood or the drain, and you see it go. The divider slides up and down by its handle, with a new drain, hood, lamp, pipette and beaker. Stirring has three strengths: lightly, stirring and vigorously. It stops when the divider is right down, as the stirrer bar would hit it. Either side panel can be hidden. Boiling water now rises.'],
   [294, 'Electrodes curve to fit the round beaker and hook over its rim. Only one thing sits on top at a time: adding the fume hood, pipette or lamp takes the other one away. The right panel has room: every tab fits, the chart caption is no longer cut off, and the measurements are easier to read. On phones the view leaves room for equipment above the box.'],
   [293, 'More breathing room: wider margins and steadier spacing in the left panel, equipment, the tool card, the View menu and every card over the bench. Nothing is cut off or sits on top of anything else.'],
   [292, 'Equipment now lives in the left panel with a picture of each piece, and every piece is redrawn: a steel fume hood, a clear divider with a handle, gauze electrodes on leads, a drain with a tap, a proper dropper and a lamp.'],
@@ -33147,6 +33171,17 @@ function m3Block(c, w0, d0, w1, d1, h, mat, o){
 function m3Rod(a, b, r, mat, o){ const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L = Math.hypot(...d); if(L < 0.5) return; m3Lathe(a, [[0, 0], [r, 0], [r, L], [0, L]], mat, Object.assign({seg:10}, o, {ax:d})); }
 function m3Ball(c, r, mat, o){ const P = []; for(let i=0;i<=8;i++){ const t = i/8*Math.PI; P.push([Math.max(0, Math.sin(t)*r), -Math.cos(t)*r]); } m3Lathe(c, P, mat, Object.assign({seg:14}, o)); }
 
+/* a profile rounded off through its points, so a bulb or a shade shows no rings */
+const m3Soft = (P, n) => { const o = []; n = n || 4; for(let i=0;i<P.length - 1;i++){ const a = P[Math.max(0, i - 1)], b = P[i], c = P[i + 1], d = P[Math.min(P.length - 1, i + 2)]; for(let k=0;k<n;k++){ const t = k/n, f = j => 0.5*(2*b[j] + (c[j] - a[j])*t + (2*a[j] - 5*b[j] + 4*c[j] - d[j])*t*t + (3*b[j] - a[j] - 3*c[j] + d[j])*t*t*t), q = [Math.max(0, f(0)), f(1)]; if(b[2]) q[2] = b[2]; o.push(q); } } o.push(P[P.length - 1]); return o; };
+/* a soft shadow where something stands on the floor */
+function m3Shadow(g, P3, x, y, z, a, b){ m3Plane(g, P3, [x, y, z], [1, 0, 0], [0, 0, 1], ()=>{ g.fillStyle = 'rgba(38,50,79,.07)'; for(let i=0;i<4;i++){ g.beginPath(); g.ellipse(0, 0, a*(1.35 - i*0.12), b*(1.35 - i*0.12), 0, 0, TAU); g.fill(); } }); }
+/* a lead: a curve through the air in short pieces, drawn behind or in front of the box as each piece is */
+function m3Wire(g, P3, Q, col, w, far){ const at = t => { const u = 1 - t, k = [u*u*u, 3*u*u*t, 3*u*t*t, t*t*t], f = j => Q.reduce((s, q, i)=>s + q[j]*k[i], 0); return P3({x:f(0), y:f(1), z:f(2)}); }, N = 28, P = Array.from({length:N + 1}, (_, i)=>at(i/N)), o = P3({x:0, y:0, z:0}).z, runs = []; let r = null;
+  for(let i=0;i<N;i++){ if(((P[i].z + P[i + 1].z)/2 > o) !== far){ r = null; continue; } if(!r) runs.push(r = [P[i]]); r.push(P[i + 1]); }
+  g.save(); if(M3.al != null) g.globalAlpha = M3.al; g.lineCap = g.lineJoin = 'round'; const rgb = m3Mat(col).c; for(const R of runs) [[1, 0.62, 0, 0], [0.72, 0.95, 0, 0], [0.2, 1.5, -0.14, -0.16]].forEach(([k, l, dx, dy])=>{ const s = R[R.length >> 1].s*w*2; g.strokeStyle = 'rgb('+rgb.map(v=>Math.round(l > 1 ? v + (255 - v)*0.55 : v*l)).join(',')+')'; g.lineWidth = s*k; g.beginPath(); R.forEach((q, i)=>i ? g.lineTo(q.x + dx*s, q.y + dy*s) : g.moveTo(q.x + dx*s, q.y + dy*s)); g.stroke(); }); g.restore(); }
+/* how solid to draw something that stands behind the box: turned round to the front, it goes faint so it never hides the molecules */
+const eqSeen = (P3, x, z) => clamp(0.3 + P3({x, y:0, z}).z/(L3.box*0.9), 0.2, 1) , eqIsFar = (P3, x, z) => P3({x, y:0, z}).z > P3({x:0, y:0, z:0}).z;
+
 const m3Norm = v => { const l = Math.hypot(...v) || 1; return v.map(x=>x/l); }, m3Rgb = h => h[0] === '#' ? [1, 3, 5].map(i=>parseInt(h.slice(i, i + 2), 16)) : (h.match(/[\d.]+/g)||[200, 200, 200]).slice(0, 3).map(Number);
 const m3Ring = (P3, R, y, n) => Array.from({length:n || 36}, (_, i)=>P3({x:Math.cos(i/(n || 36)*TAU)*R, y, z:Math.sin(i/(n || 36)*TAU)*R}));
 /* draw something flat on a surface in the scene: in units of the scene, along two directions */
@@ -33158,11 +33193,11 @@ function m3Side(P3, w){ let b = null; for(const n of [[1, 0], [-1, 0], [0, 1], [
    Things that stand round the box and do a job: a fume hood that draws gases off, a divider that keeps two halves apart
    until it is lifted, a drain, a lamp, a pipette that adds something drop by drop, and a round beaker in place of the box. */
 const EQ = {vent:new Map(), gone:new Map(), t:0, raw:false, put:''};
-const EQ_TOPS = ['hood', 'pipette', 'lamp'], EQ_KIT = [['hood', 'Fume hood', 'Draws gases up and away'], ['pipette', 'Pipette', 'Adds something a drop at a time'], ['lamp', 'Lamp', 'Shines one colour of light, or ultraviolet'], ['divider', 'Divider', 'Keeps two halves apart until you lift it'], ['drain', 'Drain', 'Runs the liquid out at the bottom'], ['plates', 'Electrodes', 'A positive and a negative plate']];
+const EQ_TOPS = ['hood', 'pipette', 'lamp'], EQ_KIT = [['hood', 'Fume hood', 'Draws gases up and away'], ['pipette', 'Pipette', 'Adds something a drop at a time'], ['lamp', 'Lamp', 'Shines one colour of light, or ultraviolet'], ['divider', 'Divider', 'Keeps two halves apart. Drag it up to open a gap'], ['drain', 'Drain', 'Runs the liquid out at the bottom'], ['plates', 'Electrodes', 'A positive and a negative plate']];
 const EQ_ICO = {hood:'<path d="M9 3h6v4l5 5H4l5-5z"/><path d="M8 16v2M12 15v4M16 16v2"/>', divider:'<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M12 3v18"/>', drain:'<path d="M4 5v9a4 4 0 0 0 4 4h8a4 4 0 0 0 4-4V5M12 18v4M9 14h6"/>', pipette:'<path d="M12 2v5M9.500 7h5v8L12 20l-2.500-5z"/>', lamp:'<path d="M9 3h6l4 8H5zM12 14v3M7 14l-2 3M17 14l2 3"/>', plates:'<path d="M6 5v14M18 5v14M3 12h1M20 12h1M21 8v8"/>'};
 ['hood', 'divider', 'drain', 'pipette', 'lamp'].forEach(k=>{ if(!L3_GEAR.includes(k)) L3_GEAR.push(k); });
 const eqOf = k => L3.gear.find(g=>g.kind === k), eqOn = k => { const g = eqOf(k); return g && g.on ? g : null; }, eqLab = () => !!(LAB.on && !LAB._in && NLAB[LAB.kind] && NLAB[LAB.kind].scene), eqRound = () => eqLab() ? !!NLAB[LAB.kind].scene.round : !!L3.round, EQ_R = 1.128;
-const EQ_NEW = {hood:()=>({f:''}), divider:()=>({x:0}), drain:()=>({f:'', on:false}), pipette:()=>({n:'water', k:10, s:'mid', x:0, on:false, got:0}), lamp:()=>({})};
+const EQ_NEW = {hood:()=>({f:''}), divider:()=>({x:0, up:0}), drain:()=>({f:'', on:false}), pipette:()=>({n:'water', k:10, s:'mid', x:0, on:false, got:0}), lamp:()=>({})};
 function eqAdd(k, set){
   if(!eqOf(k)) [...EQ.gone.keys()].forEach(x=>{ if(x.startsWith(k+'|')) EQ.gone.delete(x); });
   if(EQ_TOPS.includes(k)) EQ_TOPS.forEach(x=>{ if(x !== k && eqOf(x)) eqDrop(x); });   /* there is room for one thing above the box */
@@ -33175,8 +33210,21 @@ const eqHas = k => k === 'plates' ? !!(eqOf('anode') || eqOf('cathode')) : !!eqO
 /* ---------- keeping two halves apart ----------
    While the divider is down, everything right of it is moved far off to one side for the length of a step and then put back.
    No force, bond or reaction can reach across, whichever part of the engine it lives in. */
+/* the stirrer bar turns in the middle of the floor, so the divider cannot be right down while it runs: lowering one stops the other,
+   and it starts again when the divider is raised clear of it */
+const EQ_CLEAR = 0.08, eqShut = () => { const g = eqOn('divider'); return g && !eqLab() && (g.up||0) < EQ_CLEAR ? g : null; };
+function eqHold(){ if(!L3.mix || !eqShut()) return; const p = L3.mixPow || 'gentle'; l3MixToggle(false); EQ.held = p; say('The divider is right down, in the way of the stirrer bar, so the stirring has stopped. Raise the divider and it starts again.', 'bench'); }
+l3MixToggle = (f => function(on, pow){
+  const to = on == null ? !L3.mix : !!on, g = to ? eqShut() : null, r = f.apply(this, arguments); EQ.held = null;
+  if(g){ g.up = 0.25; L3.dirty = true; document.querySelectorAll('[data-eqv="divider:up"]').forEach(x=>{ x.value = g.up; x.style.setProperty('--pct', '25%'); }); say('The divider is raised a little so the stirrer bar can turn under it.', 'bench'); } return r;
+})(l3MixToggle);
 function eqSides(){
-  const g = eqOn('divider'); if(!g || eqLab()){ if(L3._dvD || EQ.had){ for(const a of L3.atoms) a._sd = 0; } L3._dvD = 0; EQ.had = false; EQ.dx = null; return false; }
+  if(L3.mix) eqHold(); else if(EQ.held && !eqShut() && !eqLab()) l3MixToggle(true, EQ.held);
+  const g = eqOn('divider'); if(!g || eqLab()){ if(L3._dvD || EQ.had){ for(const a of L3.atoms){ a._sd = 0; a._ws = undefined; } } L3._dvE = null; EQ.part = false; L3._dvD = 0; EQ.had = false; EQ.dx = null; return false; }
+  L3._dvE = null; const lift = EQ.lift == null ? g.up||0 : EQ.lift;
+  /* part of the way up: one box again, with the sheet a wall only above its lower edge, so things pass underneath */
+  if(lift > 0.03){ const want = (g.x||0)*L3.box; EQ.dx = EQ.dx == null ? want : EQ.dx + clamp(want - EQ.dx, -6, 6); if(!EQ.part){ EQ.part = true; for(const a of L3.atoms){ a._ws = a._sd || undefined; a._sd = 0; } } EQ.had = true; L3._dvw = EQ.dx; L3._dvD = 0; L3._dvE = {x:EQ.dx, y:L3.box - lift*L3.box*2.12}; return false; }
+  if(EQ.part){ EQ.part = false; const x = EQ.dx || 0; for(const u of mixUnits()){ const sd = eqMid(u, 'x') < x ? -1 : 1, over = sd < 0 ? Math.max(...u.map(a=>a.x)) - (x - EQ_W) : (x + EQ_W) - Math.min(...u.map(a=>a.x)); u.forEach(a=>{ a._sd = sd; a._ws = undefined; if(over > 0){ a.x += sd*over; a.cool = Math.max(a.cool||0, 1); } }); } }
   const B = L3.box, want = (g.x||0)*B; EQ.dx = EQ.dx == null ? want : EQ.dx + clamp(want - EQ.dx, -6, 6); EQ.had = true; L3._dvw = EQ.dx; L3._dvD = 4*B + 2400;
   if(L3.atoms.some(a=>!a._sd)){ const seen = new Set();
     for(const a0 of L3.atoms){ if(a0._sd || seen.has(a0.id)) continue; const u = [a0]; seen.add(a0.id); let sd = 0; for(let i=0;i<u.length;i++){ if(u[i]._sd) sd = u[i]._sd; for(const b of l3Bonds(u[i])){ const o = l3Other(b, u[i].id); if(seen.has(o)) continue; const y = l3Find(o); if(y){ seen.add(o); u.push(y); } } }
@@ -33219,11 +33267,13 @@ function eqFlow(mix){
   for(const a of L3.atoms){ const f = out.get(a.id); if(f) a.flow = f; } return out.size ? out : mix;
 }
 function eqMols(){ const sg = L3.atoms.length+'|'+L3.bv+'|'+L3.bonds.length; if(EQ.ms !== sg || EQ.ma !== L3.atoms){ EQ.ms = sg; EQ.ma = L3.atoms; EQ.ml = mixUnits(); } return EQ.ml; }
+function eqGhost(u, how, t){ const c = ['x', 'y', 'z'].map(k=>eqMid(u, k)), L = []; u.forEach((a, i)=>l3Bonds(a).forEach(b=>{ const j = u.findIndex(x=>x.id === l3Other(b, a.id)); if(j > i) L.push([i, j]); })); (EQ.gh || (EQ.gh = [])).push({t, how, c, L, A:u.map(a=>Object.assign({}, a, {x:a.x - c[0], y:a.y - c[1], z:a.z - c[2]}))}); }
 function eqTake(units, how){
   units = units.filter(u=>u.every(a=>l3Find(a.id) === a));
   if(!units.length) return; const ids = new Set(units.flat().map(a=>a.id));
   if(MIX.started && MIX.ustart && LAB.on && LAB.kind === 'mix'){ const now = mixUnitTally();
     units.forEach(u=>{ const k = mixKey(u), s = MIX.ustart.get(k), n = now.get(k), v = EQ.vent.get(k); if(s && s.c > 0 && (!n || n.c - (v ? v.c : 0) <= s.c)){ s.c--; const s2 = MIX.start && MIX.start.get(k); if(s2) s2.c = Math.max(0, s2.c - 1); } else if(v) v.c++; else { let mass = 0; try{ mass = anaMassOf(countsOf(u)); }catch(e){} const L = mixName(u); EQ.vent.set(k, {c:1, L:{f:L.f, n:L.n}, mass}); } }); MIX.sig = null; }
+  { const G = EQ.gh || (EQ.gh = []); units.forEach(u=>{ if(G.length <= 40) eqGhost(u, how, performance.now()); }); }
   units.forEach(u=>{ const L = mixName(u), k = how+'|'+L.f; EQ.gone.set(k, (EQ.gone.get(k) || 0) + 1); });
   L3.bonds = L3.bonds.filter(b=>!ids.has(b.a) && !ids.has(b.b)); L3.atoms = L3.atoms.filter(a=>!ids.has(a.id)); L3.bv = (L3.bv||0) + 1; L3.idx = null; L3.dirty = true; if(L3.sel && ids.has(L3.sel.id)) L3.sel = null;
 }
@@ -33260,8 +33310,8 @@ mixTakeHTML = eqRaw(mixTakeHTML); mixCountOf = eqRaw(mixCountOf);
 mixRebase = (f => function(){ EQ.vent.clear(); return f.apply(this, arguments); })(mixRebase);
 const MX_SIDES = [['', 'Both sides'], ['L', 'Left side'], ['R', 'Right side']];
 mixReact = (f => function(){
-  const G = L3.gear.map(g=>Object.assign({}, g)), was = MIX.t0; EQ.vent.clear(); EQ.gone.clear(); const r = f.apply(this, arguments); if(MIX.t0 === was) return r;
-  G.forEach(g=>{ if(g.kind === 'pipette') g.got = 0; }); L3.gear = G; if(eqOn('divider')) try{ eqDeal(); }catch(e){ console.error(e); } if(MIX.stir) L3.dirty = true; try{ l3Build(); renderLeft3D(); }catch(e){} return r;
+  if(EQ.held){ MIX.stir = true; MIX.pow = EQ.held; EQ.held = null; } const G = L3.gear.filter(g=>!g.tmp).map(g=>Object.assign({}, g)), was = MIX.t0; EQ.vent.clear(); EQ.gone.clear(); EQ.gh = []; const r = f.apply(this, arguments); if(MIX.t0 === was) return r;
+  G.forEach(g=>{ if(g.kind === 'pipette') g.got = 0; if(g.kind === 'divider'){ g.on = true; g.up = 0; } }); L3.gear = G; eqHold(); if(eqOn('divider')) try{ eqDeal(); }catch(e){ console.error(e); } if(MIX.stir) L3.dirty = true; try{ l3Build(); renderLeft3D(); if(G.length){ l3FitView(false); if(LAB.on && LAB.kind === 'mix') labRender(); } }catch(e){} return r;
 })(mixReact);
 /* deal a fresh mix out between the two halves, each substance on the side it was given */
 function eqDeal(){
@@ -33280,8 +33330,38 @@ function mixSideBtn(r, key){ if(!eqOf('divider')) return ''; const s = MX_SIDES.
 mixFormHTML = (f => function(key){ let r = null; try{ r = key === 'n' ? {6:MIX.nextSide} : String(key)[0] === 'p' ? (()=>{ const [, si, ri] = key.split(':').map(Number), st = MIX.plan.steps[si]; return (si ? st.add : st.rows)[ri]; })() : MIX.rows[+key]; }catch(e){} return f.apply(this, arguments) + (r ? mixSideBtn(r, key) : ''); })(mixFormHTML);
 function mixSideNext(key){ const r = key === 'n' ? null : key[0] === 'p' ? (()=>{ const [, si, ri] = key.split(':').map(Number), st = MIX.plan.steps[si]; return (si ? st.add : st.rows)[ri]; })() : MIX.rows[+key], nx = v => MX_SIDES[(MX_SIDES.findIndex(x=>x[0] === (v || '')) + 1) % 3][0]; if(!r){ MIX.nextSide = nx(MIX.nextSide); return; } while(r.length < 6) r.push(undefined); r[6] = nx(r[6]); }
 /* a step in a plan can use the equipment: one change each */
-const EQ_ACT = [['', 'leave the equipment'], ['divider:1', 'put the divider in'], ['divider:0', 'lift the divider'], ['hood:1', 'fume hood on'], ['hood:0', 'fume hood off'], ['drain:1', 'open the drain'], ['drain:0', 'close the drain'], ['lamp:1', 'lamp on'], ['lamp:0', 'lamp off']];
-function eqAct(v){ if(!v) return; const [k, on] = v.split(':'); if(on === '1'){ eqAdd(k); eqOf(k).on = true; } else { const g = eqOf(k); if(g) g.on = false; } L3.dirty = true; try{ renderLeft3D(); eqPanel(); }catch(e){} }
+const EQ_ACT = [['', 'leave the equipment'], ['divider:1', 'put the divider in'], ['divider:0', 'lift the divider'], ['hood:1', 'fume hood on'], ['hood:0', 'fume hood off'], ['drain:1', 'open the drain'], ['drain:0', 'close the drain'], ['pipette:1', 'add it with the pipette'], ['lamp:1', 'lamp on'], ['lamp:0', 'lamp off']];
+/* several at once, with a comma between; hood and drain can name the one substance they take: hood:1:NO2|0 */
+const eqParts = v => String(v || '').split(',').filter(Boolean).map(x=>x.split(':'));
+const eqActSay = v => eqParts(v).map(([k, on, f])=>{ const o = EQ_ACT.find(x=>x[0] === k+':'+on); return o ? o[1]+(f ? ' for '+f.split('|')[0].replace(/\d/g, d=>'\u2080\u2081\u2082\u2083\u2084\u2085\u2086\u2087\u2088\u2089'[d]) : '') : ''; }).filter(Boolean).join(', ');
+const eqActOpts = v => EQ_ACT.concat(v && !EQ_ACT.some(x=>x[0] === v) ? [[v, eqActSay(v)]] : []).map(([q, l])=>'<option value="'+escH(q)+'"'+((v||'') === q ? ' selected' : '')+'>'+l+'</option>').join('');
+function eqAct(v){
+  let add = false; for(const [k, on, f] of eqParts(v)){ if(k === 'pipette') continue;   /* what the step adds goes in through it: mixRouteNext */
+    if(on === '1'){ const had = eqOf(k); eqAdd(k); const g = eqOf(k); if(!had){ g.auto = true; add = true; } g.tmp = false; g.on = true; if(f != null || g.auto) g.f = f || ''; if(k === 'divider') g.up = 0; } else { const g = eqOf(k); if(g) g.on = false; } }
+  L3.dirty = true; try{ renderLeft3D(); eqPanel(); if(add) l3FitView(true); }catch(e){}
+}
+/* what a ready-made mix or a step brought in goes away with it; what you put there yourself stays */
+function eqTidy(all){ const n = L3.gear.length; L3.gear = L3.gear.filter(g=>!all && !g.auto && !g.tmp); if(L3.gear.length !== n){ L3.dirty = true; try{ renderLeft3D(); eqPanel(); }catch(e){} } }
+/* taking something out of a mix is done by the equipment: gas goes up the hood, liquid goes down the drain */
+const eqBusy = g => !!g && (g.on || performance.now() < (g.show||0));
+function eqSend(units){
+  const now = performance.now(), U = {hood:[], drain:[]}; units.forEach(u=>{ if(eqIsGas(u)) U.hood.push(u); else if(eqFluid(u)) U.drain.push(u); });
+  let add = false; for(const how of ['hood', 'drain']){ const L = U[how]; if(!L.length) continue;
+    if(!eqOf(how)){ if(how === 'hood' && EQ_TOPS.some(eqOf)) continue; eqAdd(how, {on:false, f:''}); eqOf(how).tmp = true; add = true; }
+    const g = eqOf(how), N = Math.min(L.length, 70), span = Math.min(2600, 120*N); g.show = now + span + 1400; if(how === 'drain') EQ.pour = now + span + 600;
+    if(how === 'drain') L.sort((a, b)=>eqMid(b, 'y') - eqMid(a, 'y')); else L.sort((a, b)=>eqMid(a, 'y') - eqMid(b, 'y'));
+    L.forEach((u, i)=>{ const k = how+'|'+mixName(u).f; EQ.gone.set(k, (EQ.gone.get(k) || 0) + 1); if(i < N) eqGhost(u, how, now + span*i/N); }); }
+  if(add) try{ renderLeft3D(); eqPanel(); l3FitView(true); }catch(e){}
+}
+mixTakeUnits = (f => function(pred){ if(!eqLab()) try{ eqSend(mixUnits().filter(pred)); }catch(e){ console.error(e); } return f.apply(this, arguments); })(mixTakeUnits);
+/* a step's last addition goes in drop by drop */
+function eqDrip(name, n){
+  if(!mixTemplate(name)) return false; const eq = mixStepEq(); mixStepLog(eq, 'dripped in '+n+' '+mixTemplate(name).n); mixRebase();
+  const had = eqOf('pipette'); eqAdd('pipette', {n:name, k:n, s:'fast', x:0, on:true, got:0}); if(!had) eqOf('pipette').auto = true; EQ.err = ''; EQ.tpl = null; EQ.pt = 9; try{ renderLeft3D(); eqPanel(); l3FitView(true); }catch(e){} return true;
+}
+/* moving on before it has finished: the rest goes in at once */
+function eqDripDone(){ const g = eqOf('pipette'); if(!g || !g.auto || !g.on) return; for(let i=0;i<400 && g.got < g.k;i++){ if(eqDropIn(g)) g.got++; else if(i % 20 === 19) L3.box *= 1.04; } L3.boxTo = Math.max(L3.boxTo||0, L3.box); g.on = false; }
+function mixExample(p){ eqTidy(true);   /* a ready-made mix starts with its own equipment only */ MIX.rows = p[1].map(r=>r.slice()); MIX.K = p[2]; MIX.note = p[3]; if(p[4]) eqAct(p[4]); }
 /* ---------- the panel ---------- */
 function eqChoices(k){ const t = new Map(), g = eqOf(k), was = EQ.raw; EQ.raw = true; mixUnits().filter(k === 'hood' ? eqIsGas : eqFluid).forEach(u=>{ const L = mixName(u); t.set(mixKey(u), L.f + (L.n ? ', '+L.n : '')); }); EQ.raw = was; if(g && g.f && !t.has(g.f)) t.set(g.f, g.f.split('|')[0]); return [...t]; }
 function eqCtl(g){
@@ -33289,7 +33369,7 @@ function eqCtl(g){
   const gone = [...EQ.gone].filter(([k])=>k.startsWith(g.kind+'|')).map(([k, n])=>n+' '+subCoef(k.split('|')[1])).join(', '), sel = all => '<label class="eq-f"><span>'+(g.kind === 'hood' ? 'Takes out' : 'Lets out')+'</span><select data-eqv="'+g.kind+':f"><option value="">'+all+'</option>'+eqChoices(g.kind).map(([k, n])=>'<option value="'+escH(k)+'"'+(g.f === k ? ' selected' : '')+'>'+escH(n)+'</option>').join('')+'</select></label>';
   if(g.kind === 'hood') return sel('every gas')+(gone ? '<p>Gone so far: '+gone+'</p>' : '');
   if(g.kind === 'drain') return sel('every liquid')+(gone ? '<p>Gone so far: '+gone+'</p>' : '');
-  if(g.kind === 'divider') return '<label class="eq-f"><span>Position</span><input type="range" min="-0.6" max="0.6" step="0.05" value="'+(g.x||0)+'" style="--pct:'+pc(g.x||0, -0.6, 0.6)+'" data-eqv="divider:x"></label><div class="eq-f"><span>New things go</span><span class="eq-seg">'+[['L', 'Left'], ['', 'Either'], ['R', 'Right']].map(([v, l])=>'<button type="button" data-eq="put:'+v+'"'+(EQ.put === v ? ' class="on"' : '')+'>'+l+'</button>').join('')+'</span></div>';
+  if(g.kind === 'divider') return '<label class="eq-f"><span>Position</span><input type="range" min="-0.6" max="0.6" step="0.05" value="'+(g.x||0)+'" style="--pct:'+pc(g.x||0, -0.6, 0.6)+'" data-eqv="divider:x"></label><label class="eq-f"><span>Raised</span><input type="range" min="0" max="1" step="0.02" value="'+(g.up||0)+'" style="--pct:'+pc(g.up||0, 0, 1)+'" data-eqv="divider:up"></label><div class="eq-f"><span>New things go</span><span class="eq-seg">'+[['L', 'Left'], ['', 'Either'], ['R', 'Right']].map(([v, l])=>'<button type="button" data-eq="put:'+v+'"'+(EQ.put === v ? ' class="on"' : '')+'>'+l+'</button>').join('')+'</span></div>';
   if(g.kind === 'pipette') return '<label class="eq-f"><span>Fill with</span><input type="text" value="'+escH(g.n)+'" data-eqv="pipette:n" placeholder="water, HCl, silver nitrate" spellcheck="false" autocomplete="off"></label><div class="eq-f"><span>Amount</span><input type="number" min="1" max="200" value="'+g.k+'" data-eqv="pipette:k" aria-label="How many molecules"><select data-eqv="pipette:s" aria-label="How fast">'+[['slow', 'slowly'], ['mid', 'steadily'], ['fast', 'quickly']].map(([v, l])=>'<option value="'+v+'"'+(g.s === v ? ' selected' : '')+'>'+l+'</option>').join('')+'</select></div><label class="eq-f"><span>Position</span><input type="range" min="-0.75" max="0.75" step="0.05" value="'+(g.x||0)+'" style="--pct:'+pc(g.x||0, -0.75, 0.75)+'" data-eqv="pipette:x"></label>'+(EQ.err ? '<p class="eq-err">'+escH(EQ.err)+'</p>' : '')+'<p id="eqGot">'+(g.got ? g.got+' of '+g.k+' in' : '')+'</p>';
   if(g.kind === 'lamp') return '<label class="eq-f"><span>Wavelength</span><input type="range" min="100" max="760" step="5" value="'+L3.nm+'" style="--pct:'+pc(L3.nm, 100, 760)+'" data-eqv="lamp:nm"><b>'+L3.nm+' nm</b></label><p>'+lampWho(L3.nm)+'</p>';
   return '<label class="eq-f"><span>Voltage</span><input type="range" min="0" max="200" step="5" value="'+L3.volts+'" style="--pct:'+pc(L3.volts, 0, 200)+'" data-eqv="anode:volts"><b>'+L3.volts+' V</b></label>';
@@ -33315,7 +33395,7 @@ function eqClick(ev){
   if(k === 'close'){ eqPanel(false); return; }
   if(k === 'round'){ L3.round = a === '1'; if(L3.round) eqSquash(); try{ localStorage.setItem('bondingbench.round', L3.round ? '1' : ''); }catch(e){} }
   else if(k === 'add'){ if(eqHas(a)) eqDrop(a); else eqAdd(a); if(a === 'pipette') EQ.err = ''; if(LAB.on && LAB.kind === 'mix' && a === 'divider') labRender(); }
-  else if(k === 'go'){ const G = a === 'plates' ? L3.gear.filter(g=>g.kind === 'anode' || g.kind === 'cathode') : [eqOf(a)], on = !G[0].on; G.forEach(g=>{ g.on = on; }); if(a === 'pipette' && on){ EQ.err = ''; EQ.tpl = null; EQ.pt = 9; if(G[0].got >= G[0].k) G[0].got = 0; l3Push(); if(paused) togglePause(); } if(on && (a === 'drain' || a === 'hood')) l3Push(); }
+  else if(k === 'go'){ const G = a === 'plates' ? L3.gear.filter(g=>g.kind === 'anode' || g.kind === 'cathode') : [eqOf(a)], on = !G[0].on; G.forEach(g=>{ g.on = on; if(a === 'divider' && on) g.up = 0; }); if(a === 'pipette' && on){ EQ.err = ''; EQ.tpl = null; EQ.pt = 9; if(G[0].got >= G[0].k) G[0].got = 0; l3Push(); if(paused) togglePause(); } if(on && (a === 'drain' || a === 'hood')) l3Push(); }
   else if(k === 'put') EQ.put = a;
   eqPanel(); try{ renderLeft3D(); l3FitView(true); }catch(e){} L3.dirty = true;
 }
@@ -33332,7 +33412,7 @@ function eqSquash(){ const B = L3.box, R = B*EQ_R - 40; mixUnits().forEach(u=>{ 
 /* ---------- drawing it ---------- */
 const eqTipX = P => (P.x||0)*L3.box;
 l3FitView = (f => function(anim, only){ if(only || eqLab() || !(L3.gear.some(g=>EQ_TOPS.includes(g.kind)) || eqOf('drain') || eqHas('plates'))) return f.apply(this, arguments);
-  const B = L3.boxTo || L3.box, top = eqOf('pipette') || eqOf('hood') ? 2.15 : eqOf('lamp') ? 1.85 : eqHas('plates') ? 1.6 : 1.05, bot = eqOf('drain') ? 1.5 : 1.25, cv = l3Canvas(), W = cv.clientWidth||800, H = cv.clientHeight||600, bar = isPhone() ? 54 : 0 /* the toolbar lies over the top of the canvas on a phone */, m = Math.max(200, Math.min(W - 2*Math.abs(L3.shiftX||0), H - bar - 2*Math.abs(L3.shiftY||0))), R = (top + bot)/2*B*0.98, fl = Math.min(W, H)*1.25, D = R*0.6 + R*fl/(0.47*m); l3CamTo({x:0, y:(bot - top)/2*B - bar/2*D/fl, z:0}, D, anim); })(l3FitView);
+  const B = L3.boxTo || L3.box, top = eqOf('pipette') || eqOf('hood') ? 2.05 : eqOf('lamp') ? 1.85 : eqHas('plates') ? 1.6 : 1.05, bot = eqOf('drain') ? 2.05 : 1.25, cv = l3Canvas(), W = cv.clientWidth||800, H = cv.clientHeight||600, bar = isPhone() ? 54 : 0 /* the toolbar lies over the top of the canvas on a phone */, m = Math.max(200, Math.min(W - 2*Math.abs(L3.shiftX||0), H - bar - 2*Math.abs(L3.shiftY||0))), R = (top + bot)/2*B*0.98, fl = Math.min(W, H)*1.25, D = R*0.6 + R*fl/(0.47*m); l3CamTo({x:0, y:(bot - top)/2*B - bar/2*D/fl, z:0}, D, anim); })(l3FitView);
 const eqStirU = () => { const now = performance.now(), dt = Math.min(0.1, (now - (EQ.st||now))/1000); EQ.st = now; EQ.su = (EQ.su||0) + ((L3.mix && L3.atoms.length ? 1 : 0) - (EQ.su||0))*Math.min(1, dt*5); if(!paused) EQ.sa = (EQ.sa||0) + dt*Math.min(16, 5*l3StirS())*EQ.su; return EQ.su; };
 /* the stirrer bar, spinning on the floor of whatever the mix is in */
 function eqStir(B){ const u = eqStirU(); if(u < 0.02 || LAB.on && /^(gas|flame|dist|eqm|melt)$/.test(LAB.kind||'')) return; const a = EQ.sa||0, L = B*0.36*u, r = Math.max(14, B*0.05)*Math.min(1, u*1.5), d = [Math.cos(a), 0, Math.sin(a)], y = B - r*1.05, c = [-d[0]*L, y, -d[2]*L];
@@ -33342,12 +33422,15 @@ function eqStir(B){ const u = eqStirU(); if(u < 0.02 || LAB.on && /^(gas|flame|d
 /* ---------- each piece of equipment, drawn by itself ---------- */
 function eqHood3(g, P3, B, H){
   const y = -B*1.34, t = performance.now()/1000, w = B*0.74, S = {c:[206, 213, 222], k:'metal'};
-  if(H.on && !M3.cam){ g.save(); g.lineCap = 'round'; for(let i=0;i<16;i++){ const u = (t*0.6 + i*0.271) % 1, th = i*2.4, at = v => { const r = B*0.8*(1 - v*0.55); return P3({x:Math.cos(th + v*0.5)*r, y:-B*0.72 - v*B*0.62, z:Math.sin(th + v*0.5)*r}); }; g.strokeStyle = 'rgba(0,114,206,'+(0.5*Math.sin(u*Math.PI)).toFixed(3)+')'; g.lineWidth = 2.2*Math.max(0.4, at(u).s); g.beginPath(); for(let j=0;j<=5;j++){ const p = at(Math.max(0, u - 0.16*j/5)); j ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y); } g.stroke(); } g.restore(); }
+  const hon = H.on || eqBusy(H);
+  if(hon && !M3.cam){ /* air drawn in: long soft ribbons that curve inwards as they rise */
+    g.save(); g.lineCap = 'round'; for(let i=0;i<12;i++){ const u = (t*0.42 + i*0.271) % 1, th = i*2.4, at = v => { const r = B*(0.92 - 0.62*v*v); return P3({x:Math.cos(th + v*0.9)*r, y:-B*0.35 - v*B*1.0, z:Math.sin(th + v*0.9)*r}); }, a = Math.sin(u*Math.PI); for(let j=0;j<12;j++){ const v = u - 0.34*j/12, q = at(Math.max(0, v)), w = at(Math.max(0, v - 0.34/12)), k = 1 - j/12; if(v <= 0) break; g.strokeStyle = 'rgba(92,160,222,'+(0.42*a*k).toFixed(3)+')'; g.lineWidth = B*0.02*k*q.s + 0.4; g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(w.x, w.y); g.stroke(); } } g.restore(); eqGhosts(g, P3, B, 'hood'); }
   m3Begin(g, P3);
   m3Face([[-w, y + B*0.03, -w], [w, y + B*0.03, -w], [w, y + B*0.03, w], [-w, y + B*0.03, w]], [0, 1, 0], {c:[132, 143, 160], k:'metal'}, {dz:B*0.9}); for(let i=-4;i<=4;i++) m3Rod([-w*0.9, y + B*0.04, i*w*0.2], [w*0.9, y + B*0.04, i*w*0.2], B*0.014, 'dark', {seg:6, dz:B*0.75});
-  if(H.on) m3Face([[-w*0.6, y + B*0.045, -w*0.07], [w*0.6, y + B*0.045, -w*0.07], [w*0.6, y + B*0.045, w*0.07], [-w*0.6, y + B*0.045, w*0.07]], [0, 1, 0], {c:[255, 250, 226], k:'glow'}, {dz:B*0.6});
+  if(hon) m3Face([[-w*0.6, y + B*0.045, -w*0.07], [w*0.6, y + B*0.045, -w*0.07], [w*0.6, y + B*0.045, w*0.07], [-w*0.6, y + B*0.045, w*0.07]], [0, 1, 0], {c:[255, 250, 226], k:'glow'}, {dz:B*0.6});
   m3Block([0, y, 0], w, w, w*1.02, w*1.02, B*0.11, S, {open:1, hollow:1}); m3Block([0, y - B*0.075, 0], w*0.9, w*0.9, w, w, B*0.04, S, {open:1, hollow:1}); m3Block([0, y - B*0.22, 0], B*0.23, B*0.23, w*0.9, w*0.9, B*0.25, S, {hollow:1});
-  const duct = [[B*0.2, -B*0.5]]; for(let i=0;i<6;i++){ const a = -B*0.46 + i*B*0.07; duct.push([B*0.2, a], [B*0.222, a + B*0.018], [B*0.222, a + B*0.036], [B*0.2, a + B*0.054]); } duct.push([B*0.25, -B*0.02], [B*0.25, 0]); m3Lathe([0, y - B*0.34, 0], duct, 'steel', {seg:30});
+  /* the duct runs on up to the ceiling */
+  const nd = M3.cam ? 6 : 26, duct = [[B*0.2, -B*(0.08 + nd*0.07)]]; for(let i=0;i<nd;i++){ const a = -B*(0.04 + (nd - i)*0.07); duct.push([B*0.2, a], [B*0.218, a + B*0.018], [B*0.218, a + B*0.036], [B*0.2, a + B*0.054]); } duct.push([B*0.2, -B*0.05], [B*0.235, -B*0.045, 'dark'], [B*0.235, -B*0.005, 'dark'], [B*0.25, 0], [B*0.25, B*0.01]); m3Lathe([0, y - B*0.34, 0], duct, 'steel', {seg:30});
   m3Block([0, y + B*0.13, 0], w, w, w*1.06, w*1.06, B*0.16, {c:[150, 186, 226], k:'glass', a:0.9, b:0.03}, {open:1, hollow:1}); m3End();
   /* the control strip on the side you are looking at */
   const s = m3Side(P3, w), o = [s.n[0]*w*1.022, y, s.n[1]*w*1.022]; m3Plane(g, P3, o, [s.r[0], 0, s.r[1]], [0, 1, 0], ()=>{ const u = B*0.01; g.fillStyle = '#1A1C20'; g.beginPath(); g.roundRect(-17*u, -3.6*u, 34*u, 7.2*u, 2*u); g.fill(); g.fillStyle = H.on ? '#35C56B' : '#5A616C'; g.beginPath(); g.arc(-12*u, 0, 1.7*u, 0, TAU); g.fill(); for(let i=0;i<4;i++){ g.fillStyle = H.on && i <= (t*3 % 4) ? '#4C9BE0' : '#4A505A'; g.fillRect((-6 + i*3.6)*u, -1.5*u, 2.4*u, 3*u); } g.fillStyle = '#D6DBE3'; g.beginPath(); g.arc(12*u, 0, 2.2*u, 0, TAU); g.fill(); });
@@ -33356,9 +33439,10 @@ function eqLamp3(g, P3, B, Lm){
   const x = 0, y = -B*1.42, r = B*0.34, c = m3Rgb(lampTint(L3.nm)), ax = [0, 1, 0], at = k => [x + ax[0]*k, y + ax[1]*k, 0], body = {c:[52, 60, 76], k:'metal'};
   if(Lm.on){ g.save(); const a = [], Rb = eqRound() ? B*EQ_R : B, low = M3.cam ? B*0.05 : -B; for(let i=0;i<28;i++){ const th = i/28*TAU; a.push(P3({x:Math.cos(th)*Rb, y:low, z:Math.sin(th)*Rb})); } const top = P3({x, y, z:0}), G = g.createLinearGradient(top.x, top.y, top.x, P3({x:0, y:low, z:0}).y + 40*top.s); G.addColorStop(0, 'rgba('+c.join(',')+',.5)'); G.addColorStop(1, 'rgba('+c.join(',')+',.05)'); g.fillStyle = G; const pts = a.concat([{x:top.x - r*0.8*top.s, y:top.y}, {x:top.x + r*0.8*top.s, y:top.y}]); g.beginPath(); m3Hull(pts).forEach((p, i)=>i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.closePath(); g.fill(); g.restore(); }
   m3Begin(g, P3); const fin = []; for(let i=0;i<4;i++){ const k = -r*(1.12 - i*0.11); fin.push([r*0.3, k], [r*0.3, k + r*0.05], [r*0.23, k + r*0.055], [r*0.23, k + r*0.1]); }
-  m3Lathe([x, y, 0], [[0, -r*1.14], ...fin, [r*0.3, -r*0.66], [r*0.5, -r*0.56], [r*0.7, -r*0.38], [r*0.86, -r*0.14], [r*0.96, r*0.08], [r, r*0.12, 'steel'], [r*1.04, r*0.14, 'steel'], [r*1.04, r*0.2, 'steel'], [r*0.98, r*0.2]], body, {seg:40, ax, two:1});
+  m3Lathe([x, y, 0], [[0, -r*1.14], ...fin, ...m3Soft([[r*0.3, -r*0.66], [r*0.5, -r*0.56], [r*0.7, -r*0.38], [r*0.86, -r*0.14], [r*0.96, r*0.08]], 4), [r, r*0.12, 'steel'], [r*1.04, r*0.14, 'steel'], [r*1.04, r*0.2, 'steel'], [r*0.98, r*0.2]], body, {seg:40, ax, two:1});
   m3Lathe([x, y, 0], [[r*0.96, r*0.14], [r*0.5, r*0.1], [0, r*0.06]], Lm.on ? {c:c.map(v=>v + (255 - v)*0.5), k:'glow'} : 'white', {seg:40, ax, two:1});
-  const e = at(-r*1.1), top = [e[0] - ax[0]*r*0.2, e[1] - r*0.75, 0]; m3Ball(e, r*0.15, 'steel'); m3Rod(e, top, r*0.07, 'steel', {seg:14}); m3Lathe(top, [[0, -r*0.06], [r*0.2, -r*0.06], [r*0.2, r*0.06], [0, r*0.06]], body, {seg:20}); m3End();
+  /* it hangs on a cord from the ceiling */
+  m3Lathe([x, y, 0], [[0, -r*1.34], [r*0.1, -r*1.33], [r*0.15, -r*1.26], [r*0.15, -r*1.12]], 'steel', {seg:24}); m3Rod([x, y - r*1.3, 0], [x, M3.cam ? y - r*1.75 : -B*3.8, 0], r*0.055, 'black', {seg:10}); if(Lm.on) m3Ball([x, y + r*0.1, 0], r*0.3, {c:c.map(v=>v + (255 - v)*0.86), k:'glow'}, {seg:22}); m3End();
   if(Lm.on){ const q = at(r*0.2), p = P3({x:q[0], y:q[1], z:q[2]}), R = r*1.5*p.s, G = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, R); G.addColorStop(0, 'rgba(255,255,255,.75)'); G.addColorStop(0.3, 'rgba('+c.join(',')+',.35)'); G.addColorStop(1, 'rgba('+c.join(',')+',0)'); g.fillStyle = G; g.beginPath(); g.arc(p.x, p.y, R, 0, TAU); g.fill(); }
 }
 function eqPip3(g, P3, B, Pp){
@@ -33368,17 +33452,53 @@ function eqPip3(g, P3, B, Pp){
   m3Lathe([x, y, 0], [[r, top], [r, -B*0.22], [r*0.62, -B*0.12], [r*0.3, -B*0.04], [r*0.24, 0]], 'glass', O);
   for(let i=0;i<=8;i++){ const k = -B*(0.24 + i*0.062), big = i % 4 === 0; m3Lathe([x, y, 0], [[r*1.02, k], [r*1.02, k + B*(big ? 0.011 : 0.006)]], {c:[40, 58, 92], k:'glow', a:big ? 0.75 : 0.4}, Object.assign({half:'front'}, O)); }
   m3Lathe([x, y, 0], [[r*0.9, top - B*0.03], [r*1.2, top - B*0.02], [r*1.24, top], [r*1.24, top + B*0.03], [r*1.1, top + B*0.045]], 'steel', O);
-  const b = B*0.15*sq, w = B*0.135*(2 - sq), tp = top - B*0.02, A = k => [x + ax[0]*k, y + ax[1]*k, 0]; m3Lathe(A(tp), [[0, -b*2.2], [w*0.3, -b*2.16], [w*0.58, -b*2], [w*0.78, -b*1.7], [w*0.84, -b*1.3], [w*0.78, -b*0.9], [w*0.6, -b*0.5], [w*0.56, -b*0.2], [w*0.62, 0]], 'rubber', O); m3End();
+  const b = B*0.15*sq, w = B*0.135*(2 - sq), tp = top - B*0.02, A = k => [x + ax[0]*k, y + ax[1]*k, 0]; m3Lathe(A(tp), m3Soft([[0, -b*2.2], [w*0.34, -b*2.15], [w*0.62, -b*1.96], [w*0.8, -b*1.66], [w*0.84, -b*1.3], [w*0.77, -b*0.9], [w*0.6, -b*0.5], [w*0.56, -b*0.2], [w*0.62, 0]], 4), 'rubber', O);
+  /* a shine down the glass, on the side the light comes from */
+  if(!M3.cam){ m3End(); const a = P3({x:x, y:y + top + B*0.07, z:0}), q = P3({x:x, y:y - B*0.24, z:0}); g.save(); g.lineCap = 'round'; g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = r*0.26*a.s; g.beginPath(); g.moveTo(a.x - r*0.5*a.s, a.y); g.lineTo(q.x - r*0.5*q.s, q.y); g.stroke(); g.restore(); m3Begin(g, P3); } m3End();
   const u = (performance.now() - (EQ.fall||0))/420; if(u < 1 && !M3.cam){ const p = P3({x, y:y + u*u*B*0.35, z:0}), s = B*p.s; g.save(); g.globalAlpha = 0.95*(1 - u*u); g.fillStyle = 'rgb('+tint.join(',')+')'; g.beginPath(); g.moveTo(p.x, p.y - s*0.075); g.bezierCurveTo(p.x + s*0.012, p.y - s*0.035, p.x + s*0.036, p.y - s*0.012, p.x + s*0.036, p.y + s*0.012); g.arc(p.x, p.y + s*0.012, s*0.036, 0, Math.PI); g.bezierCurveTo(p.x - s*0.036, p.y - s*0.012, p.x - s*0.012, p.y - s*0.035, p.x, p.y - s*0.075); g.fill(); g.fillStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.arc(p.x - s*0.012, p.y + s*0.004, s*0.009, 0, TAU); g.fill(); g.restore(); }
 }
 function eqDrain3(g, P3, B, D){
-  const r = B*0.24, y = B + 2; if(!M3.cam) EQ.tap = (EQ.tap||0) + ((D.on ? 1 : 0) - (EQ.tap||0))*0.15; const tap = M3.cam ? 1 : EQ.tap, th = tap*Math.PI/2, t = y + B*0.27, col = D.on ? 'blue' : 'red', G = {c:[160, 192, 226], k:'glass', a:1, b:0.1};
-  m3Begin(g, P3); if(tap > 0.3) m3Rod([0, y + r*0.5, 0], [0, y + B*0.45, 0], r*0.2, {c:[88, 164, 230], k:'paint', a:0.8}, {seg:16});
-  m3Lathe([0, y, 0], [[r*1.18, -6], [r*1.28, -3], [r*1.28, 5], [r*1.05, 10], [r*0.6, r*0.36], [r*0.4, r*0.52]], 'steel', {seg:36}); m3Lathe([0, y, 0], [[r*0.36, r*0.5], [r*0.36, B*0.46], [r*0.22, B*0.5]], G, {seg:24}); m3Lathe([0, y, 0], [[0, -5], [r*1.18, -5]], {c:[176, 186, 200], k:'metal'}, {seg:36});
-  m3Lathe([0, t, 0], [[0, -r*0.62], [r*0.3, -r*0.62], [r*0.36, -r*0.5], [r*0.36, r*0.5], [r*0.3, r*0.62], [0, r*0.62]], 'white', {ax:[0, 0, 1], seg:22}); m3Rod([0, t, -r*0.6], [0, t, -r*0.95], r*0.13, col, {seg:14});
-  const a = [Math.cos(th)*r*0.85, Math.sin(th)*r*0.85]; m3Rod([-a[0], t - a[1], -r], [a[0], t + a[1], -r], r*0.15, col, {seg:14}); m3Ball([-a[0], t - a[1], -r], r*0.19, col); m3Ball([a[0], t + a[1], -r], r*0.19, col); m3End();
-  m3Plane(g, P3, [0, y - 6, 0], [1, 0, 0], [0, 0, 1], ()=>{ g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = r*0.05; g.beginPath(); g.arc(0, 0, r*1.1, 0, TAU); g.stroke(); g.fillStyle = '#2B323E'; [[0, 1], [0.38, 6], [0.76, 12]].forEach(([k, n])=>{ for(let i=0;i<n;i++){ const q = i/n*TAU; g.beginPath(); g.arc(Math.cos(q)*r*k, Math.sin(q)*r*k, r*0.1, 0, TAU); g.fill(); } }); });
-  if(D.on && !M3.cam && performance.now() - (EQ.drip||-1e9) < 900) for(let i=0;i<3;i++){ const u = (performance.now()/520 + i/3) % 1, p = P3({x:0, y:y + B*0.52 + u*u*B*0.4, z:0}); g.globalAlpha = 1 - u; g.fillStyle = '#4C9BE0'; g.beginPath(); g.ellipse(p.x, p.y, B*0.028*p.s, B*0.046*p.s, 0, 0, TAU); g.fill(); g.globalAlpha = 1; }
+  const r = B*0.24, y = B + 2, pic = !!M3.cam, now = performance.now(), dn = eqBusy(D); if(!pic) EQ.tap = (EQ.tap||0) + ((dn ? 1 : 0) - (EQ.tap||0))*0.15; const tap = pic ? 1 : EQ.tap, th = tap*Math.PI/2, col = dn ? 'blue' : 'red';
+  const S = 'steel', v = y + B*0.165, end = y + B*0.42, run = !pic && (D.on && now - (EQ.drip||-1e9) < 900 || now < (EQ.pour||0)), G = {c:[160, 192, 226], k:'glass', a:1, b:0.08}, brass = {c:[206, 168, 92], k:'metal'};
+  /* the flask underneath fills as molecules arrive */
+  const n = [...EQ.gone].reduce((t, [k, c])=>t + (k.startsWith('drain|') ? c : 0), 0), F = {r:B*0.28, t:y + B*0.5, b:y + B*0.92}; EQ.fill = pic ? 0.45 : (EQ.fill||0) + ((n ? 0.12 + 0.76*(1 - Math.exp(-n/16)) : 0) - (EQ.fill||0))*0.05; const lv = F.b - 4 - (F.b - F.t)*0.92*EQ.fill;
+  if(!pic) m3Shadow(g, P3, 0, F.b + 4, 0, F.r, F.r);
+  m3Begin(g, P3); m3Lathe([0, 0, 0], [[F.r*1.1, F.t - B*0.012], [F.r, F.t + B*0.02], [F.r, F.b - B*0.03], [F.r*0.92, F.b], [0, F.b]], G, {seg:36, half:'back'}); m3End();
+  const disc = (Y, R0, fill, line) => { g.beginPath(); m3Ring(P3, R0, Y, 40).forEach((q, i)=>i ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y)); g.closePath(); if(fill){ g.fillStyle = fill; g.fill(); } if(line){ g.strokeStyle = line; g.stroke(); } };
+  if(EQ.fill > 0.02){ const H = m3Hull(m3Ring(P3, F.r*0.97, lv, 40).concat(m3Ring(P3, F.r*0.97, F.b - B*0.03, 40), m3Ring(P3, F.r*0.9, F.b - 3, 40))); g.beginPath(); H.forEach((q, i)=>i ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y)); g.closePath(); g.fillStyle = 'rgba(86,160,226,.62)'; g.fill(); g.lineWidth = 1.2; disc(lv, F.r*0.97, 'rgba(158,206,244,.9)', 'rgba(255,255,255,.75)');
+    if(run) for(let i=0;i<2;i++){ const u = (now/700 + i/2) % 1; g.lineWidth = 1.4; disc(lv, F.r*(0.15 + 0.75*u), null, 'rgba(255,255,255,'+(0.8*(1 - u)).toFixed(2)+')'); } }
+  /* the stream: thick at the spout, drawn thinner as it speeds up, never quite still */
+  const str = EQ.str = pic ? 1 : (EQ.str||0) + ((run ? 1 : 0) - (EQ.str||0))*0.12; if(str > 0.03){ const to = EQ.fill > 0.02 ? lv : F.b - 4, L = [], Rr = []; for(let i=0;i<=12;i++){ const u = i/12, p = P3({x:Math.sin(now/90 + u*7)*B*0.004*u, y:end + (to - end)*u, z:0}), w = B*0.034*str*(1 - 0.45*u)*(1 + 0.12*Math.sin(now/60 - u*14))*p.s; L.push([p.x - w, p.y]); Rr.unshift([p.x + w, p.y]); } g.fillStyle = 'rgba(86,160,226,.85)'; g.beginPath(); L.concat(Rr).forEach((q, i)=>i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.fill(); g.strokeStyle = 'rgba(255,255,255,.65)'; g.lineWidth = B*0.01*str*P3({x:0, y:end, z:0}).s; g.beginPath(); L.forEach((q, i)=>i ? g.lineTo(q[0] + g.lineWidth*1.6, q[1]) : g.moveTo(q[0] + g.lineWidth*1.6, q[1])); g.stroke(); }
+  /* the fitting: a flange let into the floor, its bowl, two nuts, the ball valve and a glass spout */
+  m3Begin(g, P3);
+  m3Lathe([0, y, 0], [[r*1.2, -6], [r*1.3, -3], [r*1.3, 6], [r*1.16, 12], ...m3Soft([[r*1.06, 13], [r*0.92, r*0.22], [r*0.6, r*0.36], [r*0.36, r*0.42]], 3)], S, {seg:40});
+  m3Lathe([0, y, 0], [[0, r*0.38], [r*0.44, r*0.38], [r*0.46, r*0.41], [r*0.46, r*0.53], [r*0.44, r*0.56], [0, r*0.56]], brass, {seg:6});
+  m3Lathe([0, v, 0], m3Soft([[r*0.26, -r*0.36], [r*0.4, -r*0.24], [r*0.46, 0], [r*0.4, r*0.24], [r*0.26, r*0.36]], 4), S, {seg:30});
+  m3Lathe([0, v, 0], [[0, r*0.36], [r*0.4, r*0.36], [r*0.42, r*0.39], [r*0.42, r*0.5], [r*0.4, r*0.53], [0, r*0.53]], brass, {seg:6});
+  m3Lathe([0, v, 0], [[r*0.2, r*0.5], [r*0.2, end - v - r*0.12], [r*0.15, end - v]], G, {seg:22});
+  /* the stem and its lever: across the pipe when shut, along it when open */
+  m3Rod([0, v, -r*0.36], [0, v, -r*0.74], r*0.11, S, {seg:14}); const at = k => [Math.cos(th)*k, v + Math.sin(th)*k, -r*0.72], a0 = at(-r*0.1), a1 = at(r*0.5), a2 = at(r*1.5);
+  m3Rod(a0, a1, r*0.085, S, {seg:12}); m3Rod(a1, a2, r*0.125, col, {seg:14}); m3Ball(a1, r*0.125, col, {seg:14}); m3Ball(a2, r*0.135, col, {seg:14}); m3Lathe([0, v, -r*0.72], [[0, -r*0.1], [r*0.17, -r*0.08], [r*0.17, r*0.08], [0, r*0.1]], S, {ax:[0, 0, 1], seg:6}); m3End();
+  if(!pic) eqGhosts(g, P3, B, 'drain', {end, lv:EQ.fill > 0.02 ? lv : F.b - B*0.04});
+  m3Begin(g, P3); m3Lathe([0, 0, 0], [[F.r*1.1, F.t - B*0.012], [F.r, F.t + B*0.02], [F.r, F.b - B*0.03], [F.r*0.92, F.b]], G, {seg:36, half:'front'}); m3End();
+  g.save(); g.lineCap = 'round'; g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = Math.max(1, B*0.016*P3({x:0, y:F.t, z:0}).s); { const f = k => { const a = -(pic ? 0.55 : L3.yaw) - 2.3; return P3({x:Math.cos(a)*F.r, y:k, z:Math.sin(a)*F.r}); }, q = f(F.t + B*0.06), w = f(F.b - B*0.08); g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(w.x, w.y); g.stroke(); } g.restore();
+  /* looking down into it: a dark bowl under a strainer, four screws, and the swirl while it runs */
+  m3Plane(g, P3, [0, y - 6, 0], [1, 0, 0], [0, 0, 1], ()=>{ const C = (k, f) => { g.fillStyle = f; g.beginPath(); g.arc(0, 0, r*k, 0, TAU); g.fill(); }; C(1.2, '#CBD2DC'); C(0.99, '#8D97A6'); C(0.95, '#3A4250'); C(0.9, '#AAB4C2'); g.strokeStyle = '#2A313D'; g.lineCap = 'round'; g.lineWidth = r*0.115;
+    for(let i=0;i<12;i++){ const a = i/12*TAU, k = i % 2 ? 0.46 : 0.3; g.beginPath(); g.moveTo(Math.cos(a)*r*k, Math.sin(a)*r*k); g.lineTo(Math.cos(a)*r*0.76, Math.sin(a)*r*0.76); g.stroke(); } C(0.15, '#E6EAF0'); C(0.08, '#7C8796');
+    for(let i=0;i<4;i++){ const a = (i + 0.5)/4*TAU, X = Math.cos(a)*r*1.095, Z = Math.sin(a)*r*1.095; g.fillStyle = '#77818F'; g.beginPath(); g.arc(X, Z, r*0.065, 0, TAU); g.fill(); }
+    g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = r*0.04; g.beginPath(); g.arc(0, 0, r*1.16, Math.PI*0.9, Math.PI*1.6); g.stroke();
+    if(!pic && str > 0.03) for(let i=0;i<4;i++){ g.strokeStyle = 'rgba(0,114,206,'+(0.55*str).toFixed(3)+')'; g.lineWidth = r*0.07; g.beginPath(); for(let j=0;j<=16;j++){ const u = j/16, a = now/260 + i*TAU/4 + u*2.3, k = r*(2.3 - 2*u); j ? g.lineTo(Math.cos(a)*k, Math.sin(a)*k) : g.moveTo(Math.cos(a)*k, Math.sin(a)*k); } g.stroke(); } });
+}
+/* what has been drawn off is seen leaving: down the drain and into the flask, or up into the hood */
+function eqGhosts(g, P3, B, how, o){
+  const now = performance.now(), T = how === 'drain' ? 1250 : 700; EQ.gh = (EQ.gh||[]).filter(h=>h.how !== how || now - h.t < T); g.save();
+  for(const h of EQ.gh){ if(h.how !== how) continue; const u = Math.max(0, (now - h.t)/T), mix = (a, b, k) => a + (b - a)*k; let c, k = 1, al = 1;
+    if(how === 'hood'){ const e = u*u; c = [mix(h.c[0], h.c[0]*0.25, u), mix(h.c[1], -B*1.45, e), mix(h.c[2], h.c[2]*0.25, u)]; k = 1 - 0.4*u; al = clamp((1 - u)*3, 0, 1); }
+    else if(u < 0.32){ const e = u/0.32; c = [h.c[0]*(1 - e), mix(h.c[1], B, e*e), h.c[2]*(1 - e)]; k = 1 - 0.55*e; al = e > 0.85 ? (1 - e)/0.15 : 1; } else if(u < 0.56) continue;
+    else { const e = Math.min(1, (u - 0.56)/0.28); c = [0, mix(o.end - B*0.12, o.lv + B*0.05, e*e), 0]; k = 0.42; al = u > 0.84 ? (1 - u)/0.16 : 1; }
+    const Q = h.A.map(a=>({a, p:P3({x:c[0] + a.x*k, y:c[1] + a.y*k, z:c[2] + a.z*k})})); g.globalAlpha = al; g.strokeStyle = '#8B94A3'; h.L.forEach(([i, j])=>{ g.lineWidth = 9*k*Q[i].p.s; g.beginPath(); g.moveTo(Q[i].p.x, Q[i].p.y); g.lineTo(Q[j].p.x, Q[j].p.y); g.stroke(); });
+    Q.sort((m, n)=>n.p.z - m.p.z).forEach(({a, p})=>{ const R = l3R(a, p.s)*k; g.drawImage(l3Stamp(l3Metal(a) ? l3Look(a) : l3Vivid(EL[a.e])), p.x - R, p.y - R, 2*R, 2*R); }); }
+  g.restore();
 }
 /* an electrode is a metal gauze in a frame, hung over the rim: flat against the side of the box, curved to the glass in the round beaker */
 function eqPlate3(k, B, half, G){ const g = G || eqOf(k); if(!g) return; const sd = k === 'anode' ? -1 : 1, far = M3.P({x:sd*B, y:0, z:0}).z > M3.P({x:0, y:0, z:0}).z; if(half && (half === 'back') !== far) return;
@@ -33391,18 +33511,58 @@ function eqPlate3(k, B, half, G){ const g = G || eqOf(k); if(!g) return; const s
   /* the stem; in the beaker it bends over the rim and hangs on the outside */
   const top = rd ? -B*1.15 : -h - B*0.2; m3Rod([X, -h, 0], [X, top, 0], B*0.03, m, {seg:14});
   if(rd){ const o = sd*B*(EQ_R + 0.15); m3Ball([X, top, 0], B*0.031, m, {seg:12}); m3Rod([X, top, 0], [o, top, 0], B*0.03, m, {seg:14}); m3Ball([o, top, 0], B*0.031, m, {seg:12}); m3Rod([o, top, 0], [o, -B*0.9, 0], B*0.03, m, {seg:14}); }
-  const L = top - (rd ? B*0.05 : 0); m3Block([X, L, 0], B*0.035, B*0.05, B*0.06, B*0.075, B*0.14, lead); m3Rod([X, L - B*0.06, 0], [X, L - B*0.13, 0], B*0.028, lead, {seg:12});
-  let p = [X, L - B*0.11, 0]; for(let i=1;i<=9;i++){ const u = i/9, q = [X + sd*B*0.34*u*u, L - B*0.11 - B*0.24*Math.sin(u*Math.PI*0.62), 0]; m3Rod(p, q, B*0.016, lead, {seg:8}); p = q; }
+  /* a crocodile clip bites the stem, and its lead runs round to the supply */
+  const L = top - (rd ? B*0.02 : 0); [-1, 1].forEach(q=>m3Rod([X + q*B*0.045, L + B*0.075, 0], [X + q*B*0.03, L - B*0.02, 0], B*0.016, 'steel', {seg:8})); m3Lathe([X, L, 0], [...m3Soft([[0, -B*0.2], [B*0.03, -B*0.195], [B*0.034, -B*0.14], [B*0.058, -B*0.06], [B*0.066, B*0.02]], 3), [0, B*0.02]], lead, {seg:20});
+  if(G){ let p = [X, L - B*0.18, 0]; for(let i=1;i<=9;i++){ const u = i/9, q = [X + sd*B*0.34*u*u, L - B*0.18 - B*0.2*Math.sin(u*Math.PI*0.62), 0]; m3Rod(p, q, B*0.016, lead, {seg:8}); p = q; } }
+}
+/* the two leads, and the low-voltage supply they come from */
+const EQ_PK = {x:0.45, z:1.62, w:0.36, d:0.17, h:0.4};
+function eqPack(g, P3, B, far){
+  if(!eqHas('plates')) return; const K = EQ_PK, cx = K.x*B, cz = K.z*B, f = cz - K.d*B, on = L3.gear.some(q=>(q.kind === 'anode' || q.kind === 'cathode') && q.on), back = eqIsFar(P3, cx, cz), rd = eqRound();
+  if(back === far){ M3.al = eqSeen(P3, cx, cz); const y = B - K.h*B/2 - B*0.03; m3Shadow(g, P3, cx, B, cz, K.w*B, K.d*B*1.2); m3Begin(g, P3); [-1, 1].forEach(a=>[-1, 1].forEach(b=>m3Lathe([cx + a*K.w*B*0.8, B - B*0.03, cz + b*K.d*B*0.7], [[B*0.025, 0], [B*0.02, B*0.03]], 'black', {seg:10})));
+    m3Block([cx, y, cz], K.w*B, K.d*B, K.w*B, K.d*B, K.h*B, {c:[232, 236, 242], k:'paint'}); m3Block([cx, y - K.h*B/2 - B*0.012, cz], K.w*B*0.97, K.d*B*0.95, K.w*B, K.d*B, B*0.024, {c:[0, 114, 206], k:'paint'}); m3End();
+    if(P3({x:cx, y, z:f}).z < P3({x:cx, y, z:cz}).z){ g.save(); g.globalAlpha = M3.al; m3Plane(g, P3, [cx, y, f - 1], [1, 0, 0], [0, 1, 0], ()=>{ const u = B*0.01; g.fillStyle = '#1A1C20'; g.beginPath(); g.roundRect(-31*u, -16*u, 38*u, 17*u, 2.5*u); g.fill(); g.fillStyle = on ? '#FFD100' : '#5A616C'; g.font = '600 '+(12*u)+'px ui-monospace,Menlo,monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(on ? L3.volts+' V' : 'off', -12*u, -7.2*u);
+        g.fillStyle = '#C4CCD8'; g.beginPath(); g.arc(20*u, -7*u, 8*u, 0, TAU); g.fill(); g.fillStyle = '#2B323E'; g.beginPath(); g.arc(20*u, -7*u, 6.2*u, 0, TAU); g.fill(); const a = -2.3 + 4.6*clamp(L3.volts/200, 0, 1) - Math.PI/2; g.strokeStyle = '#fff'; g.lineWidth = 1.5*u; g.lineCap = 'round'; g.beginPath(); g.moveTo(20*u + Math.cos(a)*2.5*u, -7*u + Math.sin(a)*2.5*u); g.lineTo(20*u + Math.cos(a)*5.2*u, -7*u + Math.sin(a)*5.2*u); g.stroke();
+        g.fillStyle = '#3A4250'; g.font = '700 '+(8*u)+'px ui-sans-serif,system-ui'; g.fillText('+', -27*u, 11*u); g.fillText('\u2212', 27*u, 11*u); }); g.restore();
+      m3Begin(g, P3); [['red', -0.16], ['blue', 0.16]].forEach(([c, k])=>m3Lathe([cx + k*B, y + B*0.11, f], [[0, -B*0.08], [B*0.026, -B*0.078], [B*0.036, -B*0.04], [B*0.044, 0]], c, {ax:[0, 0, 1], seg:16})); m3End(); } M3.al = null; }
+  [['anode', -1, -0.16, 'red'], ['cathode', 1, 0.16, 'blue']].forEach(([k, sd, t, c])=>{ const q = eqOf(k); if(!q) return; const X = sd*(rd ? B*(EQ_R - 0.045) : B + 8), L = rd ? -B*1.17 : -B*1.0; m3Wire(g, P3, [[X, L - B*0.18, 0], [X + sd*B*0.3, L - B*0.62, B*0.12], [sd*B*1.75, B*0.75, B*1.15], [cx + t*B, B - K.h*B/2 + B*0.08, f - B*0.07]], q.on ? c : 'dark', B*0.014, far); });
+}
+/* a retort stand behind the box holds the pipette */
+function eqStand(g, P3, B, far){
+  const P = eqOf('pipette'); if(!P) return; const x0 = -0.62*B, z0 = 1.42*B; if(eqIsFar(P3, x0, z0) !== far) return; const x = eqTipX(P), y = -B*1.5, r = B*0.08, d = m3Norm([x - x0, 0, -z0]), e = [x - d[0]*r*1.3, y, -d[2]*r*1.3];
+  M3.al = eqSeen(P3, x0, z0); m3Shadow(g, P3, x0, B, z0, B*0.3, B*0.22); m3Begin(g, P3); m3Block([x0, B - B*0.03, z0], B*0.26, B*0.18, B*0.27, B*0.19, B*0.05, {c:[58, 66, 82], k:'paint'}); m3Rod([x0, B - B*0.05, z0], [x0, y - B*0.16, z0], B*0.022, 'steel', {seg:14}); m3Ball([x0, y - B*0.16, z0], B*0.023, 'steel', {seg:12});
+  m3Block([x0, y, z0], B*0.05, B*0.05, B*0.05, B*0.05, B*0.11, 'dark'); m3Rod([x0 - B*0.05, y, z0], [x0 - B*0.13, y, z0], B*0.016, 'steel', {seg:10}); m3Ball([x0 - B*0.13, y, z0], B*0.03, 'blue', {seg:12}); m3Rod([x0, y, z0], e, B*0.018, 'steel', {seg:12});
+  m3Lathe([x, y, 0], [[r*1.06, -B*0.03], [r*1.32, -B*0.03], [r*1.32, B*0.03], [r*1.06, B*0.03]], 'dark', {seg:26, two:1}); m3End(); M3.al = null;
 }
 function eqBack(g, P3, B){
+  if(!eqLab()){ eqPack(g, P3, B, true); eqStand(g, P3, B, true); }
   if(eqLab()){ const s = NLAB[LAB.kind].scene; if(!s.dark){ m3Begin(g, P3); eqStir(B); m3End(); } return; }
   m3Begin(g, P3);
   if(eqRound()){ const R = B*EQ_R; eqGlass(B, R, 'back'); m3End(); eqTicks(g, P3, B, R); m3Begin(g, P3); }
   const D = eqOf('drain'); if(D){ m3End(); eqDrain3(g, P3, B, D); m3Begin(g, P3); }
   eqStir(B); eqPlate3('anode', B, 'back'); eqPlate3('cathode', B, 'back'); m3End();
 }
-function eqGlass(B, R, half){ const t = R*0.045, lip = R*0.06; m3Lathe([0, 0, 0], [[R, -B - 4], [R + lip, -B - lip*0.9], [R + lip*1.1, -B - lip*0.2], [R + t, -B + lip], [R + t, B*0.4], [R + t, B + t*0.6], [R*0.94, B + t*2]], 'glass', {seg:44, half}); if(half === 'back') m3Lathe([0, 0, 0], [[R*0.94, B + t*2], [0, B + t*2]], {c:[176, 200, 228], k:'glass', a:2.2}, {seg:44}); }
-function eqTicks(g, P3, B, R){ const a0 = -L3.yaw + Math.PI*0.68; g.save(); g.lineCap = 'round'; for(let i=1;i<=8;i++){ const y = B - i*B*0.21, w = i % 2 ? 0.09 : 0.17; g.strokeStyle = 'rgba(64,86,126,'+(i % 2 ? 0.4 : 0.6)+')'; g.lineWidth = i % 2 ? 1.2 : 1.8; g.beginPath(); for(let j=0;j<=6;j++){ const t = a0 - w*j/6, p = P3({x:Math.cos(t)*R, y, z:Math.sin(t)*R}); j ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y); } g.stroke(); } const rim = k => { g.beginPath(); for(let j=0;j<=48;j++){ const t = j/48*TAU, p = P3({x:Math.cos(t)*R*k, y:B, z:Math.sin(t)*R*k}); j ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y); } }; rim(0.97); g.fillStyle = 'rgba(206,222,242,.42)'; g.fill(); g.restore(); }
+/* the round beaker: one smooth wall, a rolled rim with a spout, a thick base and the light along it */
+function eqGlass(B, R, half){
+  const g = M3.g, P3 = M3.P, t = R*0.045, lip = R*0.065, back = half === 'back', yaw = M3.cam ? M3.cam.yaw : L3.yaw, path = Q => { g.beginPath(); Q.forEach((q, i)=>i ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y)); g.closePath(); }, at = (a, r, y) => P3({x:Math.cos(a)*r, y, z:Math.sin(a)*r});
+  const sp = a => { let d = (a + 1.15) % TAU; if(d > Math.PI) d -= TAU; if(d < -Math.PI) d += TAU; return Math.exp(-d*d/0.028); }, far = (a0, n) => Array.from({length:n + 1}, (_, i)=>a0 - yaw + Math.PI*i/n), A = far(back ? 0 : -Math.PI, 36);
+  g.save(); g.lineCap = g.lineJoin = 'round';
+  const H = m3Hull(m3Ring(P3, R + t, -B + lip, 48).concat(m3Ring(P3, R + t, B*0.9, 48), m3Ring(P3, R*0.97, B + t*2, 48))), xs = H.map(q=>q.x), x0 = Math.min(...xs), x1 = Math.max(...xs), G = g.createLinearGradient(x0, 0, x1, 0), k = back ? 1 : 0.55;
+  [[0, 0.62], [0.025, 0.34], [0.07, 0.15], [0.2, 0.07], [0.5, 0.04], [0.82, 0.08], [0.935, 0.17], [0.975, 0.36], [1, 0.62]].forEach(([u, a])=>G.addColorStop(u, 'rgba(126,164,214,'+(a*k).toFixed(3)+')')); path(H); g.fillStyle = G; g.fill();
+  if(back){ path(m3Ring(P3, R*0.97, B + t*2, 48)); g.fillStyle = 'rgba(150,182,226,.4)'; g.fill(); }
+  else {
+    /* the heel of the glass, and light caught down both sides */
+    const hl = (y, r, c, w) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); A.forEach((a, i)=>{ const q = at(a, r, y); i ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y); }); g.stroke(); };
+    path(A.map(a=>at(a, R, B)).concat(A.slice().reverse().map(a=>at(a, R*0.97, B + t*2)))); g.fillStyle = 'rgba(132,170,220,.42)'; g.fill(); hl(B, R, 'rgba(255,255,255,.75)', 1.6); hl(B + t*1.9, R*0.97, 'rgba(92,130,186,.5)', 1.2);
+    const strip = (a, w, y0, y1, al) => { const L = [], M = []; for(let i=0;i<=14;i++){ const u = i/14, y = y0 + (y1 - y0)*u, e = w*Math.pow(Math.sin(Math.PI*(0.04 + 0.92*u)), 0.35); L.push(at(a - yaw - e, R + t, y)); M.unshift(at(a - yaw + e, R + t, y)); } path(L.concat(M)); g.fillStyle = 'rgba(255,255,255,'+al+')'; g.fill(); };
+    strip(-2.42, 0.1, -B*0.84, B*0.8, 0.2); strip(-2.42, 0.055, -B*0.8, B*0.74, 0.32); strip(-2.2, 0.016, -B*0.76, B*0.5, 0.4); strip(-0.5, 0.03, -B*0.78, B*0.72, 0.36);
+  }
+  /* the rim */
+  const rim = (d, dy) => A.map(a=>{ const b = sp(a); return at(a, R + d + b*lip*1.7, -B - lip*0.5 + dy + b*lip*0.35); }), O = rim(lip*1.05, 0), I = rim(-lip*0.15, 0), N = A.map(a=>at(a, R + t, -B + lip));
+  path(O.concat(N.reverse())); g.fillStyle = 'rgba(168,196,234,'+(back ? 0.35 : 0.42)+')'; g.fill(); path(O.concat(I.slice().reverse())); g.fillStyle = 'rgba(226,236,250,.9)'; g.fill(); const ln = (Q, c, w) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); Q.forEach((q, i)=>i ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y)); g.stroke(); }; ln(O, 'rgba(96,134,190,.6)', 1.2); ln(I, 'rgba(110,146,198,.45)', 1); ln(rim(lip*0.5, -2), 'rgba(255,255,255,.95)', 1.6);
+  g.restore();
+}
+function eqTicks(g, P3, B, R){ const a0 = -L3.yaw + Math.PI*0.68; g.save(); g.lineCap = 'round'; for(let i=1;i<=8;i++){ const y = B - i*B*0.21, w = i % 2 ? 0.09 : 0.17; g.strokeStyle = 'rgba(64,86,126,'+(i % 2 ? 0.4 : 0.6)+')'; g.lineWidth = i % 2 ? 1.2 : 1.8; g.beginPath(); for(let j=0;j<=6;j++){ const t = a0 - w*j/6, p = P3({x:Math.cos(t)*R, y, z:Math.sin(t)*R}); j ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y); } g.stroke(); if(!(i % 2) && y > -B*0.75){ const a = a0 - w - 0.035, q = [Math.cos(a)*R, y, Math.sin(a)*R]; m3Plane(g, P3, q, [Math.sin(a), 0, -Math.cos(a)], [0, 1, 0], ()=>{ g.fillStyle = 'rgba(64,86,126,.62)'; g.font = '500 '+(B*0.085)+'px ui-sans-serif,system-ui'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(i*50 + (i === 6 ? ' mL' : ''), 0, 0); }); } } const rim = k => { g.beginPath(); for(let j=0;j<=48;j++){ const t = j/48*TAU, p = P3({x:Math.cos(t)*R*k, y:B, z:Math.sin(t)*R*k}); j ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y); } }; rim(0.97); g.fillStyle = 'rgba(206,222,242,.42)'; g.fill(); g.restore(); }
 /* the divider is drawn between what is behind it and what is in front */
 /* a clear sheet in rubber seals, with a steel bar and a handle to lift it by */
 function eqSheet(g, P3, B, x, y, z){
@@ -33415,20 +33575,34 @@ function eqSheet(g, P3, B, x, y, z){
 const EQ_PIC = {};
 function eqPic(k){
   if(EQ_PIC[k]) return EQ_PIC[k]; const W = 132, cv = document.createElement('canvas'); cv.width = cv.height = W; const g = cv.getContext('2d'); if(!g || !cv.toDataURL) return '';
-  const B = 100, [cy, sc] = {hood:[-145, 0.62], divider:[-8, 0.46], drain:[128, 1.25], pipette:[-155, 0.82], lamp:[-128, 0.78], plates:[-25, 0.4]}[k], yaw = 0.55, pitch = k === 'hood' ? 0.12 : 0.26, cam = {yaw, pitch, dist:1e6, target:{x:0, y:cy, z:0}}, C = [Math.cos(yaw), Math.sin(yaw), Math.cos(pitch), Math.sin(pitch)], box = L3.box, gear = L3.gear, lv = EQ.lv;
+  const B = 100, [cy, sc] = {hood:[-145, 0.62], divider:[-8, 0.46], drain:[144, 1.02], pipette:[-155, 0.82], lamp:[-138, 0.8], plates:[-25, 0.4]}[k], yaw = 0.55, pitch = k === 'hood' ? 0.12 : 0.26, cam = {yaw, pitch, dist:1e6, target:{x:0, y:cy, z:0}}, C = [Math.cos(yaw), Math.sin(yaw), Math.cos(pitch), Math.sin(pitch)], box = L3.box, gear = L3.gear, lv = EQ.lv;
   const P3 = q => { const y = q.y - cy, x = q.x*C[0] - q.z*C[1], z = q.x*C[1] + q.z*C[0]; return {x:W/2 + x*sc, y:W/2 + (y*C[2] - z*C[3])*sc, s:sc, z:y*C[3] + z*C[2]}; };
   try{ L3.box = B; M3.cam = cam; const on = {on:true, x:0, n:'copper sulfate', k:10, got:0};
     if(k === 'hood') eqHood3(g, P3, B, on); else if(k === 'divider') eqSheet(g, P3, B, 0, 0, B); else if(k === 'drain') eqDrain3(g, P3, B, on); else if(k === 'pipette') eqPip3(g, P3, B, on); else if(k === 'lamp') eqLamp3(g, P3, B, on); else { m3Begin(g, P3); eqPlate3('anode', B, '', on); eqPlate3('cathode', B, '', on); m3End(); }
   }catch(e){ console.error(e); }finally{ M3.cam = null; L3.box = box; L3.gear = gear; EQ.lv = lv; }
   return EQ_PIC[k] = cv.toDataURL();
 }
+const eqPane = () => { const G = eqOf('divider'), B = L3.box, x = EQ.dx == null ? (G.x||0)*B : EQ.dx, up = EQ.lift == null ? (G.on ? G.up||0 : 1) : EQ.lift; return {x, y:-up*B*2.12, z:eqRound() ? Math.sqrt(Math.max(0.05, EQ_R*EQ_R - (x/B)**2))*B : B, up}; };
 function eqWall(g, P3){
-  const G = eqOf('divider'), B = L3.box, x = EQ.dx == null ? (G.x||0)*B : EQ.dx; EQ.lift = (EQ.lift == null ? (G.on ? 0 : 1) : EQ.lift) + ((G.on ? 0 : 1) - (EQ.lift||0))*0.1; const up = EQ.lift*B*2.12, y = -up; if(EQ.lift > 0.985) return; const z = eqRound() ? Math.sqrt(Math.max(0.05, EQ_R*EQ_R - (x/B)**2))*B : B;
-  M3.al = clamp((1 - EQ.lift)*3, 0, 1); eqSheet(g, P3, B, x, y, z); M3.al = null;
+  const G = eqOf('divider'), B = L3.box, to = G.on ? G.up||0 : 1; EQ.lift = EQ.lift == null ? to : EQ.lift + (to - EQ.lift)*(EQ.pull ? 0.35 : 0.1); if(G.on && Math.abs(to - EQ.lift) < 0.002) EQ.lift = to; if(!G.on && EQ.lift > 0.985) return; const q = eqPane();
+  M3.al = G.on ? null : clamp((1 - EQ.lift)*3, 0, 1); eqSheet(g, P3, B, q.x, q.y, q.z); M3.al = null;
+}
+/* taking hold of the divider on the bench: its handle, its top bar or, once it is raised, its lower edge */
+function eqGrip(sx, sy){
+  const G = eqOn('divider'); if(!G || eqLab() || !L3.on) return null; const cv = l3Canvas(), W = cv.clientWidth, H = cv.clientHeight, B = L3.box, q = eqPane(), P = (y, z) => l3Project({x:q.x, y, z}, W, H);
+  const near = (y, z, d) => { const a = P(y, -z), b = P(y, z), dx = b.x - a.x, dy = b.y - a.y, t = clamp(((sx - a.x)*dx + (sy - a.y)*dy)/(dx*dx + dy*dy || 1), 0, 1); return Math.hypot(sx - a.x - dx*t, sy - a.y - dy*t) < d; };
+  return near(q.y - B*1.14, q.z*0.26, 20) || near(q.y - B*1.03, q.z, 10) || q.up > 0.03 && near(q.y + B, q.z, 12) ? {G, s:P(q.y, 0).s} : null;
+}
+function eqGripWire(cv){
+  const pos = ev => { const r = cv.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; }, stop = ev => { ev.stopImmediatePropagation(); ev.preventDefault(); };
+  cv.addEventListener('pointerdown', ev=>{ if(ev.button || EQ.pull) return; const p = pos(ev), h = eqGrip(...p); if(!h) return; stop(ev); try{ cv.setPointerCapture(ev.pointerId); }catch(e){} EQ.pull = {id:ev.pointerId, y:p[1], up:h.G.up||0, s:h.s}; cv.style.cursor = 'grabbing'; }, true);
+  cv.addEventListener('pointermove', ev=>{ const p = pos(ev), D = EQ.pull; if(!D){ if(ev.buttons || ev.pointerType === 'touch') return; const h = !!eqGrip(...p); if(h !== EQ.over){ EQ.over = h; cv.style.cursor = h ? 'grab' : ''; } if(h){ atomTip(null); stop(ev); } return; } if(ev.pointerId !== D.id) return; stop(ev);
+    const G = eqOn('divider'); if(!G) return; G.up = clamp(D.up + (D.y - p[1])/(D.s*Math.max(0.35, Math.abs(Math.cos(L3.pitch))))/(L3.box*2.12), 0, 1); if(G.up < 0.03) G.up = 0; document.querySelectorAll('[data-eqv="divider:up"]').forEach(x=>{ x.value = G.up; x.style.setProperty('--pct', G.up*100+'%'); }); L3.dirty = true; }, true);
+  const end = ev => { if(!EQ.pull || ev.pointerId !== EQ.pull.id) return; stop(ev); EQ.pull = null; EQ.over = null; cv.style.cursor = ''; }; cv.addEventListener('pointerup', end, true); cv.addEventListener('pointercancel', end, true);
 }
 function eqFront(g, P3, B){
-  if(eqLab()) return; m3Begin(g, P3); eqPlate3('anode', B, 'front'); eqPlate3('cathode', B, 'front'); if(eqRound()) eqGlass(B, B*EQ_R, 'front');
-  m3End(); const H = eqOf('hood'), Lm = eqOf('lamp'), Pp = eqOf('pipette');
+  if(eqLab()) return; m3Begin(g, P3); eqPlate3('anode', B, 'front'); eqPlate3('cathode', B, 'front'); m3End(); if(eqRound()){ m3Begin(g, P3); eqGlass(B, B*EQ_R, 'front'); m3End(); }
+  eqPack(g, P3, B, false); eqStand(g, P3, B, false); const H = eqOf('hood'), Lm = eqOf('lamp'), Pp = eqOf('pipette');
   if(Lm) eqLamp3(g, P3, B, Lm); if(H) eqHood3(g, P3, B, H); if(Pp) eqPip3(g, P3, B, Pp);
 }
 function m3Hull(P){ const p = P.slice().sort((a, b)=>a.x - b.x || a.y - b.y), c = (o, a, b)=>(a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), h = s => { const r = []; for(const q of s){ while(r.length > 1 && c(r[r.length-2], r[r.length-1], q) <= 0) r.pop(); r.push(q); } r.pop(); return r; }; return h(p).concat(h(p.reverse())); }
@@ -33520,8 +33694,16 @@ function wireAccordions(){
 /* setPointerCapture throws if the pointer has already gone; nothing here needs it badly
    enough to take the page down with it */
 function capture(node, id){ try{ node.setPointerCapture(id); }catch(e){} }
+/* ============================== panels you can hide ============================== */
+const PSIDE = {l:false, r:false}; try{ ['l', 'r'].forEach(k=>{ PSIDE[k] = localStorage.getItem('bondingbench.hide'+k) === '1'; }); }catch(e){}
+function sideBtn(k){ const n = k === 'l' ? 'left' : 'right', x = k === 'l' ? 3 : 10.5; return '<button type="button" class="side-b'+(PSIDE[k] ? ' off' : '')+'" data-side="'+k+'" aria-pressed="'+!PSIDE[k]+'" aria-label="'+(PSIDE[k] ? 'Show' : 'Hide')+' the '+n+' panel" title="'+(PSIDE[k] ? 'Show' : 'Hide')+' the '+n+' panel"><svg viewBox="0 0 18 16" width="18" height="16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="1.5" y="1.5" width="15" height="13" rx="2.500"/>'+(PSIDE[k] ? '<path d="M'+(k === 'l' ? 6.5 : 11.5)+' 1.500v13"/>' : '<rect x="'+(k === 'l' ? 1.5 : 11)+'" y="1.500" width="5.500" height="13" rx="2" fill="currentColor"/>')+'</svg></button>'; }
+function sideRight(){ const host = el('lab3d'); if(!host) return; let w = el('sideR'); if(!w){ w = document.createElement('span'); w.id = 'sideR'; host.appendChild(w); } w.innerHTML = sideBtn('r'); }
+function sideSet(k, hide){ PSIDE[k] = hide; try{ localStorage.setItem('bondingbench.hide'+k, hide ? '1' : ''); }catch(e){} sideApply(); }
+function sideApply(){ ['l', 'r'].forEach(k=>document.body.classList.toggle('hide-'+k, PSIDE[k])); try{ if(L3.on) l3Build(); window.dispatchEvent(new Event('resize')); }catch(e){ console.error(e); } }
+document.addEventListener('click', ev=>{ const b = ev.target.closest && ev.target.closest('[data-side]'); if(b) sideSet(b.dataset.side, !PSIDE[b.dataset.side]); });
 /* ============================== panels you can pull wider ============================== */
 function initGutters(){
+  if(PSIDE.l || PSIDE.r) sideApply();
   const root = document.documentElement;
   const rd = (k,d)=>{ try{ const v=+localStorage.getItem(k); return v>0?v:d; }catch(e){ return d; } };
   let lw = rd('bondingbench.leftw', tableMode==='all' ? 352 : 300), rw = rd('bondingbench.rightw',322);
