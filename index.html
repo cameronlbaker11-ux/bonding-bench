@@ -15795,11 +15795,6 @@ function labStart(kind){
   } else if(kind === 'elec'){
     labTint(null); elInit();
     say('Electrolysis of water: a current splits it into hydrogen and oxygen. Turn the supply up past about 1.8 V.', 'bench');
-  } else if(kind === 'cond'){
-    labTint(null); showEmpty3D(298, 430); l3Bulk([['water', 44]], true); labCloseIn([['water', 50]], 80);
-    LAB.added = []; LAB.trace = []; LAB.t0 = performance.now();
-    try{ l3MixToggle(true); }catch(e){}
-    say('Pure water: almost no ions, so the bulb stays dark. Add something and see.', 'bench');
   }
   LAB._in = false;
   try{ renderLeft3D(); l3Build(); l3FitView(true); }catch(e){}
@@ -16011,15 +16006,6 @@ function elRenderHTML(){
     '<p class="gm-hint" id="lbMsg"><b>'+capFirst(Y.n)+':</b> '+Y.note+'. '+(Y.an === 'Cl2' ? 'Cathode: 2 H₂O + 2e⁻ → H₂ + 2 OH⁻. Anode: 2 Cl⁻ → Cl₂ + 2e⁻.' : 'Cathode: 4 H₂O + 4e⁻ → 2 H₂ + 4 OH⁻. Anode: 2 H₂O → O₂ + 4 H⁺ + 4e⁻. Overall 2 H₂O → 2 H₂ + O₂.')+
       ' Below about '+Y.Ed+' V nothing happens.</p>';
 }
-const LAB_SUBS = {
-  salt:['Table salt', ()=>{ for(let i=0;i<3;i++) l3BuildAny('[Na+].[Cl-]'); }, 'an ionic solid: water pulls its Na\u207a and Cl\u207b apart, and they carry the current'],
-  hcl:['Hydrochloric acid', ()=>{ for(let i=0;i<3;i++) l3BuildAny('HCl'); }, 'a strong acid: every HCl gives its proton to water, making H\u2083O\u207a and Cl\u207b'],
-  acetic:['Vinegar (acetic acid)', ()=>{ for(let i=0;i<3;i++) l3BuildAny('acetic acid'); }, 'a weak acid: only a few molecules in a thousand ionise, so the bulb barely glows. Three molecules are too few to catch one split: the glow is what a real beaker would give'],
-  sugar:['Sugar', ()=>{ l3BuildAny('glucose'); }, 'it dissolves as whole molecules: no ions, so no current'],
-  ethanol:['Alcohol (ethanol)', ()=>{ for(let i=0;i<3;i++) l3BuildAny('ethanol'); }, 'it mixes with water as whole molecules: no ions, so no current']
-};
-function labIons(){ let n = 0; for(const m of l3Molecules()){ const q = m.reduce((t, a)=>t + (a.ion||0) + (a.fq||0), 0); if(Math.abs(q) > 0.5) n++; } return n; }
-function labAdd(k){ const S = LAB_SUBS[k]; if(!S) return; try{ S[1](); }catch(e){} LAB.added.push(k); LAB.last = k; sfx('drop'); labTick(); labRender(); }
 /* ---------- Mix and react ----------
    Choose what goes in and how much, press React: they appear spread through the box,
    stirred and at the temperature you set, and a tally shows what is used up and what
@@ -17236,12 +17222,6 @@ function labTick(){
       steam:'<b>Warming the steam.</b> Nothing is left to break and a gas holds little heat, so the temperature climbs fast.'}[c.st];
     const m = el('lbMsg'); if(m && LAB.st !== c.st + (LAB.Q >= MELT.Qmax)){ LAB.st = c.st + (LAB.Q >= MELT.Qmax); m.innerHTML = st + (LAB.Q >= MELT.Qmax ? ' <b>Done:</b> the two flat parts of the curve are where the heat went into changing state.' : ''); if(c.st === 'melting' || c.st === 'boiling') sfx('turn'); }
     labDraw();
-  } else if(LAB.kind === 'cond'){
-    const n = labIons(); LAB.trace.push(n); if(LAB.trace.length > 120) LAB.trace.shift();
-    const bulb = el('lbBulb'); if(bulb){ const g2 = Math.max(clamp(n/6, 0, 1), (LAB.added||[]).includes('acetic') ? 0.1 : 0); bulb.style.background = 'rgb('+Math.round(235 + 20*g2)+','+Math.round(236 - 20*(1-g2)*0 + 0)+','+Math.round(232 - 150*g2)+')'; bulb.style.boxShadow = g2 > 0.02 ? '0 0 '+Math.round(8 + 34*g2)+'px '+Math.round(2 + 12*g2)+'px rgba(255,205,60,'+(0.25 + 0.6*g2).toFixed(2)+')' : 'none'; }
-    const a = el('lbP'); if(a) a.textContent = n+' free ion'+(n === 1 ? '' : 's');
-    const b = el('lbV'); if(b) b.textContent = n === 0 ? ((LAB.added||[]).includes('acetic') ? 'a very faint glow' : 'dark') : n < 3 ? 'a faint glow' : n < 6 ? 'glowing' : 'bright';
-    labDraw();
   }
 }
 function labDraw(){
@@ -17266,12 +17246,6 @@ function labDraw(){
     if(LAB.Q > e3 + 2){ g.fillStyle = '#C0503A'; g.fillText('boiling', X(e3 + Math.min(LAB.Q - e3, MELT.Hv)/2), Y(MELT.Tb) - 4); }
     g.strokeStyle = '#2F5BEA'; g.lineWidth = 2; g.lineJoin = 'round'; g.beginPath(); LAB.pts.forEach(([x, y], k)=>{ k ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y)); }); g.stroke();
     if(LAB.pts.length){ const p = LAB.pts[LAB.pts.length-1]; g.fillStyle = '#2F5BEA'; g.beginPath(); g.arc(X(p[0]), Y(p[1]), 3.5, 0, 6.3); g.fill(); }
-  } else if(LAB.kind === 'cond'){
-    const tr = LAB.trace, ymax = Math.max(8, ...tr) + 1, X = k => L + k/119*pw, Y = v => T + (1 - v/ymax)*ph;
-    g.textAlign = 'right'; g.fillText(ymax, L - 4, T + 4); g.fillText('0', L - 4, T + ph);
-    g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillText('the last minute', L + pw/2, H - 5);
-    g.save(); g.translate(9, T + ph/2); g.rotate(-Math.PI/2); g.fillText('free ions', 0, 0); g.restore();
-    g.strokeStyle = '#D9A21B'; g.lineWidth = 2; g.lineJoin = 'round'; g.beginPath(); tr.forEach((v, k)=>{ const x = X(k + 120 - tr.length); k ? g.lineTo(x, Y(v)) : g.moveTo(x, Y(v)); }); g.stroke();
   }
 }
 /* the bench is centred in the part of the view the lab's panel leaves clear: beside it on a wide screen, above it on a narrow one */
@@ -17372,14 +17346,6 @@ function labRender(){
     c.innerHTML = elRenderHTML();
     const vs = el('elV'); if(vs) vs.oninput = ()=>{ LAB.el.V = +vs.value; const b = el('elVv'); if(b) b.textContent = LAB.el.V.toFixed(1)+' V'; elTick(); };
     requestAnimationFrame(()=>{ elTick(); });
-  } else if(LAB.kind === 'cond'){
-    const last = LAB.last && LAB_SUBS[LAB.last];
-    c.innerHTML = '<div class="gm-top"><span>Lab \u00b7 does it conduct?</span><button type="button" data-lb="menu">Labs \u2039</button></div>'+
-      '<div class="lb-big"><i id="lbBulb" class="lb-bulb" title="the bulb"></i><div><span id="lbV" style="font-size:20px">dark</span><span class="gm-f" id="lbP" style="display:block">0 free ions</span></div></div>'+
-      '<canvas id="lbChart" class="lb-chart" style="height:110px"></canvas>'+
-      '<p class="gm-hint" style="margin-bottom:4px">Add to the water:</p><div class="lb-adds">'+Object.keys(LAB_SUBS).map(k=>'<button type="button" class="gm-btn" data-lb="add:'+k+'">'+LAB_SUBS[k][0]+'</button>').join('')+'</div>'+
-      '<div class="gm-row"><button type="button" class="gm-btn" data-lb="again" style="margin-left:auto">Fresh water</button></div>'+
-      '<p class="gm-hint" id="lbMsg">'+(last ? '<b>'+last[0]+':</b> '+last[2]+'. Give it a few seconds to dissolve.' : 'A current is carried by charged particles that are free to move. Pure water has almost none.')+'</p>';
   }
   labDraw(); labTick();
   labShift();
@@ -17447,7 +17413,6 @@ function labInit(){
     else if(k.indexOf('mxpre:') === 0){ MIX.custom = false; const p = MIX_PRESETS[+k.slice(6)]; MIX.rows = p[1].map(r=>r.slice()); MIX.K = p[2]; MIX.note = p[3]; MIX.started = false; labRender(); }
     else if(k === 'heat'){ if(!LAB.ice){ labStart('melt'); return; } if(LAB.Q < MELT.Qmax){ LAB.ramp = !LAB.ramp; LAB.sT = L3.simT||0; } labRender(); }
     else if(k.indexOf('mpow:') === 0){ LAB.pow = k.slice(5); labRender(); }
-    else if(k && k.indexOf('add:') === 0){ labAdd(k.slice(4)); }
     else if(k === 'again') labStart(LAB.kind);
   });
 }
@@ -17518,14 +17483,14 @@ function expReportHTML(x, res, o){
 }
 function expReportOpen(){ if(!EXP.x) return; repOpen((EXP.x.t || 'Experiment')+' report', expReportHTML(EXP.x, EXP.res, {name:EXP.name, ms:Date.now() - EXP.t0 + (EXP.ms0||0)})); }
 /* ---- a lab report from whichever lab is open ---- */
-const LAB_AIM = {cond:'To find which substances make water conduct electricity.', elec:'To split water with an electric current and compare the gases.',
+const LAB_AIM = { elec:'To split water with an electric current and compare the gases.',
   melt:'To follow the temperature of water as it is heated from ice to steam.', flame:'To identify metals by the colour of their flames.', vol:'To find the concentration of hydrochloric acid by titrating it against a sodium carbonate solution of known concentration.'};
-const LAB_NAME = {cond:'Does it conduct?', elec:'Electrolysis of water', melt:'Heating curve', flame:'Flame tests', mix:'Make your own experiment', vol:'Weigh, measure, titrate'};
+const LAB_NAME = { elec:'Electrolysis of water', melt:'Heating curve', flame:'Flame tests', mix:'Make your own experiment', vol:'Weigh, measure, titrate'};
 function labData(){
   const thin = (a, n) => { if(a.length <= n) return a; const o = []; for(let i=0;i<n;i++) o.push(a[Math.round(i*(a.length - 1)/(n - 1))]); return o; };
   if(LAB.kind === 'melt') return {h:['Heat in / kJ per mole', 'Temperature / K'], r:thin(LAB.pts||[], 25).map(p=>[+p[0].toFixed(1), Math.round(p[1])])};
 
-  if(LAB.kind === 'cond') return {h:['Added to the water', 'Result'], r:(LAB.added||[]).map(k=>[LAB_SUBS[k][0], LAB_SUBS[k][2]])};
+
   if(LAB.kind === 'vol') return volData();
   return null;
 }
@@ -17632,7 +17597,6 @@ function expSafeCheck(j){
    What each lab gets right and what it simplifies, said plainly. */
 const REAL = {
   mix:{ok:'Every atom moves under real forces, and bond lengths, angles and bond energies are matched to measured values. Which reactions go, and what they make, follows measured energies, reactivities and solubilities.', no:'There are only a few dozen molecules, for seconds, where a test tube has about 10\u00b2\u00b2: single runs vary by luck, so use Repeat trials and compare averages. Reactions are sped up enormously, and comparing how fast two reactions go is not reliable.'},
-  cond:{ok:'Salts and acids break into ions in the water and sugar and alcohol do not, which is why only some conduct.', no:'The bulb simply counts free ions. A real meter also depends on how fast each ion moves, and weak acids split only slightly.'},
 
   elec:{ok:'The gas volumes follow Faraday\u2019s law, two hydrogen for each oxygen.', no:'Real cells lose some current to side reactions and dissolve a little oxygen, so a class often measures slightly less oxygen than half.'},
   melt:{ok:'The melting and boiling points, the heat capacities and the 6.0 and 40.7 kJ per mole are measured values.', no:'The curve is calculated from those values and the molecules are led along it. Real water heated quickly is never at quite one temperature throughout.'},
@@ -19474,6 +19438,64 @@ function caThermo(g, P3, B){
   const q = g.createLinearGradient(x - r, 0, x + r, 0); q.addColorStop(0, 'rgba(150,166,196,.85)'); q.addColorStop(0.3, 'rgba(255,255,255,.95)'); q.addColorStop(0.7, 'rgba(240,244,252,.9)'); q.addColorStop(1, 'rgba(140,156,190,.9)'); g.save(); g.shadowColor = 'rgba(50,60,110,.35)'; g.shadowBlur = 9; g.shadowOffsetX = 2; g.fillStyle = q; g.beginPath(); g.roundRect(x - r, y0, 2*r, y1 - y0, r); g.fill(); g.beginPath(); g.arc(x, y1, r*1.45, 0, TAU); g.fill(); g.restore();
   g.strokeStyle = '#4A5268'; g.lineWidth = 1; for(let v=lo;v<=hi;v+=1){ const l = v % 5 ? 0.4 : 0.8; g.beginPath(); g.moveTo(x + r*0.95, Y(v)); g.lineTo(x + r*(0.95 - l*0.8), Y(v)); g.stroke(); } const R = g.createLinearGradient(x - r*0.5, 0, x + r*0.5, 0); R.addColorStop(0, '#B81E2C'); R.addColorStop(0.4, '#FF6A5E'); R.addColorStop(1, '#C42433'); g.fillStyle = R; g.beginPath(); g.roundRect(x - r*0.3, Y(T), r*0.6, y1 - Y(T), r*0.25); g.fill(); g.beginPath(); g.arc(x, y1, r*1.05, 0, TAU); g.fill(); g.fillStyle = 'rgba(255,255,255,.6)'; g.beginPath(); g.arc(x - r*0.35, y1 - r*0.35, r*0.25, 0, TAU); g.fill();
   const tx = T.toFixed(1)+' \u00b0C'; g.font = '600 13px "IBM Plex Mono", monospace'; const w = g.measureText(tx).width + 16, lx = x + r + 8, ly = Y(T); g.save(); g.shadowColor = 'rgba(50,60,110,.25)'; g.shadowBlur = 8; g.fillStyle = '#fff'; g.beginPath(); g.roundRect(lx, ly - 12, w, 24, 12); g.fill(); g.restore(); g.fillStyle = '#B8283A'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(tx, lx + 8, ly + 0.5);
+}
+
+/* ---- shared by the electricity labs: plates, wires, bulb ---- */
+function ewBox(P3, x0, x1, y0, y1, z0, z1){ const K = []; for(const x of [x0, x1]) for(const y of [y0, y1]) for(const z of [z0, z1]){ const p = P3({x, y, z}); K.push([p.x, p.y]); } K.sort((a, b)=>a[0] - b[0] || a[1] - b[1]); const half = L => { const h = []; for(const p of L){ while(h.length > 1 && (h[h.length-1][0] - h[h.length-2][0])*(p[1] - h[h.length-2][1]) - (h[h.length-1][1] - h[h.length-2][1])*(p[0] - h[h.length-2][0]) <= 0) h.pop(); h.push(p); } return h; }; return half(K).slice(0, -1).concat(half(K.slice().reverse()).slice(0, -1)); }
+/* a metal plate: its broad face is towards the middle of the box */
+function ewPlate(g, P3, x0, x1, y0, y1, z, c){
+  const H = ewBox(P3, x0, x1, y0, y1, -z, z), a = P3({x:x0, y:y0, z}), b = P3({x:x1, y:y1, z:-z}), q = g.createLinearGradient(a.x, a.y, b.x, b.y); q.addColorStop(0, c[1]); q.addColorStop(0.45, c[0]); q.addColorStop(1, c[2]); g.save(); g.shadowColor = 'rgba(50,60,110,.3)'; g.shadowBlur = 12; g.shadowOffsetY = 4; eqPoly(g, H); g.fillStyle = c[2]; g.fill(); g.restore(); const xf = Math.abs(x0) < Math.abs(x1) ? x0 : x1, F = [[y0, -z], [y0, z], [y1, z], [y1, -z]].map(([y, k])=>{ const p = P3({x:xf, y, z:k}); return [p.x, p.y]; }); eqPoly(g, F); g.fillStyle = q; g.fill(); g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 1; g.stroke();
+}
+const EW_STEEL = ['#DDE2EC', '#B4BCCD', '#7F899F'];
+/* the wire through screen points, with the electrons riding on it (ph in pixels, 0 hides them) */
+function ewWire(g, pts, ph, on, col){
+  g.lineJoin = g.lineCap = 'round'; g.strokeStyle = col || '#4A5268'; g.lineWidth = 5; g.beginPath(); pts.forEach((p, i)=>i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke(); g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 1.4; g.stroke(); if(on < 0.03) return;
+  const L = []; let T = 0; for(let i=1;i<pts.length;i++){ const d = Math.hypot(pts[i][0] - pts[i-1][0], pts[i][1] - pts[i-1][1]); L.push(d); T += d; } const gap = 26; g.globalAlpha = clamp(on*2.5, 0, 1); for(let s=((ph % gap) + gap) % gap; s<T; s+=gap){ let d = s, i = 0; while(i < L.length - 1 && d > L[i]) d -= L[i++]; const u = d/(L[i]||1), x = pts[i][0] + (pts[i+1][0] - pts[i][0])*u, y = pts[i][1] + (pts[i+1][1] - pts[i][1])*u; g.drawImage(labHalo('70,120,255'), x - 10, y - 10, 20, 20); g.fillStyle = '#3F74F2'; g.strokeStyle = '#fff'; g.lineWidth = 1.2; g.beginPath(); g.arc(x, y, 4.2, 0, TAU); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.fillRect(x - 2, y - 0.6, 4, 1.2); } g.globalAlpha = 1;
+}
+function ewBulb(g, x, y, r, b){
+  const t = performance.now()/1000, f = b*(0.96 + 0.04*Math.sin(t*23)); if(b > 0.02){ g.globalAlpha = clamp(f*1.3, 0, 1); const R = r*(2.6 + 4.4*b); g.drawImage(labHalo('255,206,84'), x - R, y - R, 2*R, 2*R); g.lineCap = 'round'; g.strokeStyle = 'rgba(255,196,60,'+(0.75*f).toFixed(3)+')'; g.lineWidth = 2.6; for(let i=0;i<14;i++){ const a = i/14*TAU + t*0.12, k = r*(1.45 + 0.1*Math.sin(t*3 + i)), e = k + r*(0.2 + 0.9*b); g.beginPath(); g.moveTo(x + Math.cos(a)*k, y + Math.sin(a)*k); g.lineTo(x + Math.cos(a)*e, y + Math.sin(a)*e); g.stroke(); } g.globalAlpha = 1; }
+  const B = g.createLinearGradient(x - r*0.5, 0, x + r*0.5, 0); B.addColorStop(0, '#6C7690'); B.addColorStop(0.4, '#E6EAF3'); B.addColorStop(1, '#6C7690'); g.fillStyle = B; g.beginPath(); g.roundRect(x - r*0.46, y + r*0.78, r*0.92, r*0.75, 4); g.fill(); g.strokeStyle = 'rgba(60,70,100,.5)'; g.lineWidth = 1; for(let i=0;i<3;i++){ g.beginPath(); g.moveTo(x - r*0.46, y + r*(0.95 + 0.2*i)); g.lineTo(x + r*0.46, y + r*(1 + 0.2*i)); g.stroke(); }
+  const G = g.createRadialGradient(x - r*0.3, y - r*0.35, 0, x, y, r), m = (p, q) => Math.round(p + (q - p)*clamp(f*1.5, 0, 1)); G.addColorStop(0, 'rgba(255,255,'+m(255, 236)+',.97)'); G.addColorStop(0.7, 'rgba('+m(226, 255)+','+m(233, 226)+','+m(245, 130)+','+(0.5 + 0.4*f).toFixed(2)+')'); G.addColorStop(1, 'rgba('+m(176, 250)+','+m(188, 190)+','+m(212, 70)+',.85)'); g.fillStyle = G; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); g.strokeStyle = 'rgba(90,104,140,.6)'; g.lineWidth = 1.3; g.stroke();
+  g.strokeStyle = b > 0.04 ? 'rgb(255,'+m(120, 250)+','+m(40, 210)+')' : '#7A8296'; g.lineWidth = 1.8 + 1.4*f; g.lineJoin = 'round'; g.beginPath(); g.moveTo(x - r*0.22, y + r*0.8); g.lineTo(x - r*0.34, y + r*0.05); for(let i=0;i<5;i++) g.lineTo(x - r*0.34 + r*0.17*(i + 0.5), y + (i % 2 ? r*0.12 : -r*0.14)); g.lineTo(x + r*0.34, y + r*0.05); g.lineTo(x + r*0.22, y + r*0.8); g.stroke(); g.fillStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.ellipse(x - r*0.42, y - r*0.46, r*0.2, r*0.12, -0.7, 0, TAU); g.fill();
+}
+/* a charged piece glows red (+) or blue (-) */
+const ewChg = a => (a.ion||0) + (a.fq||0);
+function ewGlow(g, P3, al){ const pu = (al || 0.8) + 0.1*Math.sin(performance.now()/320); for(const a of L3.atoms){ const q = ewChg(a); if(!q || a.site) continue; const p = P3(a), R = (q > 0 ? 250 : 290)*p.s; g.globalAlpha = pu; g.drawImage(labHalo(q > 0 ? '240,84,72' : '72,112,240'), p.x - R, p.y - R, 2*R, 2*R); } g.globalAlpha = 1; }
+
+/* ---- does it conduct? ----
+   The supply swaps its plates every second or so, as a real conductivity tester does. Ions are pulled to and fro, and the
+   bulb is as bright as the charge they really carry past. */
+const CO_E = 620, CO_HALF = 1.5;
+const CO_T = {salt:{w:'lights up', y:1, why:'Salt is made of ions, Na\u207a and Cl\u207b. Water pulls them apart, and once they can move they carry the current.'}, hcl:{w:'lights up', y:1, why:'Each HCl gives its proton to a water molecule. That leaves H\u2083O\u207a and Cl\u207b, and both can carry current.'},
+  acetic:{w:'barely glows', y:0.5, why:'Vinegar is a weak acid: only a few molecules in a thousand split into ions at any moment, so hardly anything carries the current.'}, sugar:{w:'stays dark', y:0, why:'Sugar dissolves as whole molecules. They have no charge, so the plates cannot pull them along.'}, ethanol:{w:'stays dark', y:0, why:'Alcohol mixes with water as whole molecules. No charge, so no current.'}};
+const CO_N = {salt:'Table salt', hcl:'Hydrochloric acid', acetic:'Vinegar', sugar:'Sugar', ethanol:'Alcohol'}, CO_S = {salt:['[Na+].[Cl-]', 4], hcl:['HCl', 4], acetic:['acetic acid', 3], sugar:['glucose', 2], ethanol:['ethanol', 4]};
+function coWater(){ nlBench(298, 540, ()=>{ l3Bulk([['water', 42]], true); labCloseIn([['water', 60]], 100); }); L3.glass = coPull; const C = LAB.co; C.I = 0; C.t0 = L3.simT||0; try{ beakerToggle(false); if(L3.mix) l3MixToggle(false); }catch(e){} }
+function coPull(A){
+  const C = LAB.co, B = L3.box; if(!C) return; let I = 0; const d = C.dir; for(const a of A){ const q = ewChg(a); if(!q) continue; const s = Math.sign(q); a.fx += l3Mass(a)*9*(s*d*CO_E - a.vx); I += q*a.vx; } C.sum += I*d; C.n++; for(const a of A){ const w = B*0.82; if(Math.abs(a.x) > w) a.fx -= l3Mass(a)*60*(a.x - Math.sign(a.x)*w); }
+}
+function coPour(k){
+  const C = LAB.co, B = L3.box, [nm, n] = CO_S[k]; C.k = k; C.st = 'run'; C.t0 = L3.simT||0; LAB.added.push(k); LAB.last = k; L3.quiet = (L3.quiet||0) + 1; try{ for(let i=0;i<n;i++){ const n0 = L3.atoms.length; l3BuildAny(nm); const at = L3.atoms.slice(n0), c = dsMid(at), x = (i - (n - 1)/2)*(1.1*B/n); at.forEach(a=>{ a.x += x - c.x; a.y += -B*0.8 - c.y; a.z += (i % 2 ? 110 : -110) - c.z; a.vx = a.vz = 0; a.vy = 240; a.coNew = 1; }); } }finally{ L3.quiet--; } L3.dirty = true; sfx('drop');
+}
+NLAB.cond = {name:'Does it conduct?', aim:'To find which substances make water conduct electricity.', say:'Two plates in pure water, and a bulb. Drop something in and see if it lights.', start(){ LAB.co = {st:'ask', I:0, dir:1, sum:0, n:0, ph:0, b:0, log:[], t0:0}; LAB.added = []; LAB.last = null; coWater(); },
+  render(c){ const C = LAB.co, k = C.k, T = CO_T[k], n = C.log.length, left = Object.keys(CO_S).filter(x=>!C.log.includes(x)), tab = n ? '<table class="tri">'+C.log.map(x=>'<tr><td>'+CO_N[x]+'</td><td><b>'+CO_T[x].w+'</b></td></tr>').join('')+'</table>' : '';
+    c.innerHTML = nlTop('does it conduct?')+'<div class="gl">'+guideDots(5, C.st === 'ask' ? 0 : C.st === 'run' ? Math.min(4, n) : Math.min(4, n - (C.st === 'res' ? 1 : 0)))+
+      (C.st === 'ask' ? '<h3>Light the bulb</h3><p>The two plates are wired to a bulb and a supply. Between them is pure water, and the bulb is dark.</p>'+guideAsk('Salt goes into the water. What will the bulb do?', [['1', 'Light up', ''], ['0', 'Stay dark', '']], 'data-nl')
+      : C.st === 'run' ? '<h3>'+CO_N[k]+' goes in</h3><p>Watch what moves, and watch the bulb.</p>'+tab
+      : C.st === 'res' ? '<h3>'+CO_N[k]+': the bulb '+T.w+'</h3><p>'+(C.guess != null ? (T.y > 0.3 === (C.guess === '1') || k === 'acetic' ? 'You guessed it. ' : '') : '')+T.why+'</p>'+(n >= 5 ? '<p><b>The rule:</b> water conducts only when there are ions in it that are free to move.</p>' : '')+tab+(left.length ? '<button type="button" class="mx-big" data-nl="next">Test something else</button>' : '<button type="button" class="mx-big" data-nl="over">Start again</button>')
+      : '<h3>What goes in next?</h3><p>Fresh water each time. Guess first: will it light?</p><div class="ds-c">'+Object.keys(CO_S).map(x=>'<button type="button" class="gm-btn" data-nl="pour:'+x+'">'+CO_N[x]+'</button>').join('')+'</div>'+tab)+'</div>'; },
+  click(k, v){ const C = LAB.co; if(k === 'guess'){ C.guess = v; coPour('salt'); } else if(k === 'next'){ C.guess = null; C.st = 'pick'; coWater(); } else if(k === 'pour') coPour(v); else if(k === 'over') NLAB.cond.start(); return true; },
+  tick(dt){ const C = LAB.co; if(!C) return; if(paused) return; if(!L3.atoms.length){ C.st = C.log.length ? 'pick' : 'ask'; coWater(); labRender(); return; } L3.glass = coPull; const t = L3.simT||0; C.sw = C.sw == null || C.sw > t ? t : C.sw; if(t - C.sw > CO_HALF){ C.sw = t; C.dir *= -1; }
+    const I = C.n ? C.sum/C.n/(2*4*CO_E) : 0; C.sum = C.n = 0; C.I += (Math.max(0, I) - C.I)*(1 - Math.exp(-dt/0.9)); const weak = C.k === 'acetic' && C.st !== 'pick' && t - C.t0 > 1.5 ? 0.1 : 0; C.b = Math.max(weak, clamp(C.I*2.6, 0, 1)); C.ph += dt*C.dir*110*C.b; if(C.st === 'run' && t - C.t0 > (C.k === 'hcl' ? 8 : 6)){ C.st = 'res'; if(!C.log.includes(C.k)) C.log.push(C.k); sfx(CO_T[C.k].y ? 'win' : 'turn'); labRender(); } },
+  data(){ return LAB.added && LAB.added.length ? {h:['Added to the water', 'Bulb', 'Why'], r:LAB.added.map(k=>[CO_N[k], CO_T[k].w, CO_T[k].why])} : null; },
+  bare:() => !(LAB.co && LAB.co.log.length),
+  scene:{hush:1, get view(){ return window.innerWidth < 760 ? {k:7.3, y:0.2} : {k:6.6, y:0.16}; }, back(g, P3, B){ mbWater(g, P3, B, {c:'176,212,246', a:0.24}); }, mid:coMid, front(g, P3, B){}},
+  real:{ok:'The ions really are pulled to and fro, and the bulb is as bright as the charge they carry past. HCl really gives its protons to the water first.', no:'Three molecules of vinegar are too few to catch one splitting, so its faint glow is set by hand to match a real beaker. The pull of the plates is made far stronger than real, so you can see it.'}};
+function coMid(g, P3, B){
+  const C = LAB.co, s = P3({x:0, y:0, z:0}).s, b = P3({x:0, y:-B*1.95, z:0}), r = 135*s, tl = P3({x:-B*0.93, y:-B*1.22, z:0}), tr = P3({x:B*0.93, y:-B*1.22, z:0}), y = b.y + r*1.3;
+  if(C.b > 0.03){ const p = P3({x:0, y:-B*0.96, z:0}), R = B*1.25*p.s; g.save(); g.globalAlpha = C.b*0.75; g.translate(p.x, p.y); g.scale(1, 0.42); g.drawImage(labHalo('255,214,110'), -R, -R, 2*R, 2*R); g.restore(); }
+  ewWire(g, [[tl.x, tl.y], [tl.x, y], [b.x - r*0.4, y]], C.ph, C.b); ewWire(g, [[b.x + r*0.4, y], [tr.x, y], [tr.x, tr.y]], C.ph, C.b); ewBulb(g, b.x, b.y, r, C.b);
+  for(const k of [-1, 1]) ewPlate(g, P3, k*B*0.9, k*B*0.96, -B*1.25, B*0.72, B*0.5, EW_STEEL); const on = L3.atoms.some(a=>ewChg(a)); if(on) for(const k of [-1, 1]){ const p = P3({x:k*B*0.9, y:-B*0.1, z:0}), R = B*0.75*p.s; g.globalAlpha = 0.5; g.drawImage(labHalo(k*C.dir > 0 ? '72,112,240' : '240,84,72'), p.x - R, p.y - R, 2*R, 2*R); g.globalAlpha = 1; g.fillStyle = k*C.dir > 0 ? '#2F5BEA' : '#D0402F'; g.font = '700 '+Math.max(15, 110*s)+'px "IBM Plex Mono", monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(k*C.dir > 0 ? '\u2212' : '+', p.x, P3({x:k*B*0.9, y:-B*1.1, z:0}).y); }
+  ewGlow(g, P3); for(const a of L3.atoms){ const q = ewChg(a); if(!q) continue; const p = P3(a), e = P3({x:a.x - a.vx*0.45, y:a.y - a.vy*0.1, z:a.z}), G = g.createLinearGradient(p.x, p.y, e.x, e.y), c = q > 0 ? '240,84,72' : '72,112,240'; G.addColorStop(0, 'rgba('+c+',.6)'); G.addColorStop(1, 'rgba('+c+',0)'); g.strokeStyle = G; g.lineWidth = 70*p.s; g.lineCap = 'round'; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(e.x, e.y); g.stroke(); }
 }
 
 /* ==== end of rebuilt labs ==== */
@@ -32355,8 +32377,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 270;
+const VERSION = 271;
 const CHANGELOG = [
+  [271, 'Does it conduct? is rebuilt in the box: two metal plates, a wire and a bulb. Drop in salt, acid, vinegar, sugar or alcohol and watch the ions swing between the plates. The bulb is as bright as the charge they really carry.'],
   [270, 'Calorimetry is rebuilt in the box: a foam or glass cup, a thermometer standing in it, and alkali from a dropper. Every flash is an acid proton meeting a hydroxide ion, and the cup warms only as they meet. Change the acid, the amounts or the cup and compare.'],
   [269, 'Gas laws are rebuilt in the box: a real piston, a hotplate and a pressure gauge, with a ring wherever an atom knocks on a wall. Squeeze it, heat it, then try your own. Also fixed everywhere: light atoms were being nudged towards one corner of the box on every page load, and no longer are.'],
   [268, 'Titration is rebuilt in the box. A dropper adds one hydroxide at a time, each finds an H3O+ and flashes into water, and the drop with nothing left to meet turns the whole box pink. Then measure an unknown acid by counting drops.'],
