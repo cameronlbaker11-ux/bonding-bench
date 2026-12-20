@@ -2587,6 +2587,7 @@ body.hello .hud{display:none!important}body.hello .panel,body.hello .l3-bar,body
 .eq-shape{margin:4px 0 20px;gap:10px}.eq-shape .eq-seg{padding:5px;gap:5px}.eq-shape .eq-seg button{flex:1 1 auto;min-height:44px;padding:0 14px;white-space:nowrap}
 .l3-bar.l3-bar > .side-b{flex:none}.l3-bar.tight > button:not(.side-b),.l3-bar.tight > .l3-dd > button{padding-left:8px;padding-right:8px}.l3-bar.tight .l3-speed{font-size:0;gap:0}.l3-bar.tight2 .l3-water,.l3-bar.tight3 .l3-speed{display:none}
 .eq-size{margin:0 0 22px}.eq-size .eq-f{margin-top:0}.eq-size .eq-f + .eq-f{margin-top:12px}.eq-ends{display:flex;justify-content:space-between;font-size:12.5px;color:var(--ink-2);margin-top:2px}.eq-size .eq-dims{margin:10px 0 0;font-size:13px;color:var(--ink-2)}
+.mx-nstir{gap:12px;margin:12px 0 14px;font-size:14px}.mx-nstir span{flex:none;color:var(--ink-2)}.mx-nstir.mx-nstir select{min-height:40px;border-radius:10px;font-size:14px;padding-left:12px;background-color:#fff}
 /* Bonding Sandbox v2: three ways in. Loaded after everything in the main page. */
 #makeBtn,#labBtn,#showBtn,#anaBtn,#learnBtn,#playBtn,#recBtn,#teachBtn,#hello,#phBar{display:none!important}
 .bar .brand{cursor:pointer}
@@ -16678,6 +16679,7 @@ function mixPlanSay(st, i){
   if(bk.length) parts.push(bk.map(nm).join(', ')); if(ad2.length) parts.push('add '+ad2.map(nm).join(', '));
   if(st.temp && st.K) parts.push((st.temp === 'heat' ? 'heat' : 'cool')+' to '+st.K+' K');
   if(st.spark) parts.push('spark it');
+  { const v = mixStepStir(st); if(v) parts.push({off:'stop stirring', light:'stir lightly', gentle:'stir', vigorous:'stir vigorously'}[v]); }
   return parts.join(', then ') || 'leave it to react';
 }
 function mixPlanHTML(){
@@ -16705,10 +16707,14 @@ function mixPlanHTML(){
         '<div class="mx-ptake mx-ptemp"><select data-pltemp="'+si+'" aria-label="Heat or cool"><option value="">keep the temperature</option><option value="heat"'+(st.temp === 'heat' ? ' selected' : '')+'>\u2668 heat it to</option><option value="cool"'+(st.temp === 'cool' ? ' selected' : '')+'>\u2744 cool it to</option></select>'+
           (st.temp ? '<span class="mx-amt"><input type="number" min="100" max="2000" step="10" value="'+(st.K || (st.temp === 'heat' ? 450 : 260))+'" data-pltk="'+si+'" aria-label="temperature in kelvin"><small>K</small></span>' : '')+'</div>' : '')+
       '<div class="mx-ptake"><select data-pleq="'+si+'" aria-label="Equipment">'+eqActOpts(st.eq)+'</select></div>'+
+      '<div class="mx-ptake"><select data-plstir="'+si+'" aria-label="Stirring">'+MIX_STIRS.map(([v, l])=>'<option value="'+v+'"'+(mixStepStir(st) === v ? ' selected' : '')+'>'+(v || si ? l : 'usual stirring')+'</option>').join('')+'</select></div>'+
       '<div class="mx-rows">'+(si ? st.add : st.rows).map((r, ri)=>row(si, r, ri)).join('')+'</div>'+
       '<button type="button" class="mx-addrow" data-lb="pl:addrow:'+si+'">+ Add a substance</button></div>').join('')+
     (P.steps.length < 5 ? '<button type="button" class="mx-addstep" data-lb="pl:addstep">+ Add a step</button>' : '')+'</div>';
 }
+/* how hard a step stirs: nothing said keeps whatever the step before had */
+const MIX_STIRS = [['', 'keep the stirring'], ['off', 'no stirring'], ['light', 'stir lightly'], ['gentle', 'stir'], ['vigorous', 'stir vigorously']];
+const mixStepStir = st => st.stir == null || st.stir === '' ? '' : st.stir === true ? (MIX.plan && MIX.plan.st0 || MIX).pow || 'gentle' : st.stir === false ? 'off' : MIX_STIRS.some(x=>x[0] === st.stir) ? st.stir : '';
 function mixPlanRun(){
   const P = MIX.plan; if(!P) return;
   const keep = L => (L || []).filter(r=>r[3] === 'back' || (String(r[0]).trim() && (typeof r[1] === 'function' || +r[1] > 0) && (r[2] == null || String(r[2]).trim())));
@@ -16716,7 +16722,7 @@ function mixPlanRun(){
   if(!rows.length){ if(msg) msg.textContent = 'Step 1 needs at least one substance and an amount.'; return; }
   MIX.rows = rows.map(r=>{ const o = r[5] === 'lump' ? [r[0], r[1], 'lump'] : r.slice(0, 2); if(r[6]){ while(o.length < 6) o.push(undefined); o[6] = r[6]; } return o; }); eqTidy(P.from != null); if(s0.eq) eqAct(s0.eq); if(P.K == null) P.K = P.from != null ? 298 : MIX.K; MIX.K = s0.K || P.K; MIX.goal = null;   /* Start over goes back to the temperature it began at, not where the last step left it */ MIX.custom = false; MIX.started = false;
   if(MIX.crowd === 'crowd') MIX.crowd = 'normal';   /* dealt out that tight, the collisions split water into radicals */
-  if(s0.stir != null) MIX.stir = !!s0.stir;
+  if(!P.st0) P.st0 = {on:!!MIX.stir, pow:MIX.pow || 'gentle'}; MIX.stir = P.st0.on; MIX.pow = P.st0.pow; { const v = mixStepStir(s0); if(v){ MIX.stir = v !== 'off'; if(MIX.stir) MIX.pow = v; } }   /* Start over goes back to the stirring it began with too */
   MIX.need = mixPlanGear(P); mixReact(); if(!MIX.started) return; mixPlanBox(P);
   MIX.route = {name:P.name, intro:P.intro, end:P.end, steps:P.steps.map((st, i)=>Object.assign({}, st, {add:keep(st.add), say:mixPlanSay(st, i)}))};
   MIX.rstep = 0; MIX.steps = []; MIX.shelf = [];
@@ -16752,7 +16758,7 @@ function mixRouteNext(){
       if(N > 0){ if(drip && ai === st.add.length - 1 && form !== 'lump' && !(mixTemplate(n)||{atom:1}).atom ? eqDrip(n, N) : mixAddNext(n, N, form === 'lump', side) !== false) MIX.chain = true; } else none.push(ref != null ? 'no '+ref+(md === 'made' ? ' made in step '+sN : '')+' to multiply, so no '+n : 'no '+n); }); } finally { MIX.chain = false; }
   if(st.temp && st.K){ MIX.chain = !!(st.take || (st.add || []).length); try{ mixSetTemp(st.K); } finally { MIX.chain = false; } }
   if(st.spark) L3.sparkAt = (L3.simT||0) + 1.2;   /* on the bench's own clock, once what was added has settled in */
-  if(st.stir != null){ MIX.stir = !!st.stir; try{ l3MixToggle(!!st.stir, MIX.pow || 'gentle'); }catch(e){} }   /* a step can start or stop the stirrer: layers only form when it stops */
+  { const v = mixStepStir(st); if(v){ MIX.stir = v !== 'off'; if(MIX.stir) MIX.pow = v; try{ l3MixToggle(MIX.stir, MIX.stir ? v : null); }catch(e){} } }   /* a step can start or stop the stirrer: layers only form when it stops */
   labRender(); const m = el('mxMsg'); if(m) m.innerHTML = '<b>Step '+(MIX.rstep + 1)+':</b> '+st.say+'.'+(MIX._xs.length ? ' <span class="mx-xnote">'+MIX._xs.join('; ')+'</span>' : '')+(none.length ? ' ('+escH(capFirst(none.map(t=>/^no /.test(t) ? t+' added' : t).join('; ')))+'.)' : '');
 }
 /* a spark in the middle of the box: a hot spot that splits a few molecules into radicals */
@@ -17311,7 +17317,7 @@ function labRender(){
       opt('Box', 'Auto fits the box to what is in it. A size you pick is kept: the lab never shrinks it.', MIX_BOXES.map(([b, l])=>['mxbox:'+b, l+(b ? ' ('+(2*b/1000).toFixed(1)+' nm)' : '')]).concat([['mxbox:cus', 'Your own']]), 'mxbox:'+bxIn, bxIn === 'cus' ? '<label class="mx-own"><input type="number" min="0.6" max="7" step="0.1" id="mxBoxNm" value="'+((+MIX.boxSz||0) > 0 ? (2*MIX.boxSz/1000).toFixed(1) : '')+'" placeholder="2.0"> nm wide</label>' : '')+
       mixBuilderHTML()+'</details>';
     const list = (multi && MIX.plan ? MIX.plan.steps[0].rows : MIX.rows).filter(r=>String(r[0]).trim()).map(([n, k2])=>esc((unitN ? '' : '')+k2+(unitN ? ' ' : MIX.unit === 'g' ? ' g ' : ' mol ')+n)).join(' + ');
-    const main = multi ? (R ? (nextStep ? '<div class="mx-next"><p><b>Next:</b> '+nextStep.say+'</p><button type="button" class="mx-big" data-lb="mxroute:next">Do next step <i>'+(MIX.rstep + 2)+' of '+R.steps.length+'</i></button></div>'
+    const main = multi ? (R ? (nextStep ? '<div class="mx-next"><p><b>Next:</b> '+nextStep.say+'</p><label class="mx-ptake mx-nstir"><span>Stirring</span><select data-plstir="'+(MIX.rstep + 1)+'">'+MIX_STIRS.map(([v, l])=>'<option value="'+v+'"'+(mixStepStir(nextStep) === v ? ' selected' : '')+'>'+capFirst(l)+'</option>').join('')+'</select></label><button type="button" class="mx-big" data-lb="mxroute:next">Do next step <i>'+(MIX.rstep + 2)+' of '+R.steps.length+'</i></button></div>'
           : R.steps.length > 1 ? '<div class="mx-next mx-alld"><p><b>All steps done.</b> '+((typeof R.end === 'function' ? R.end() : R.end) || '')+'</p></div>' : '')+'<button type="button" class="mx-small" data-lb="mxplanrun">\u21ba Start over</button>'
         : '<button type="button" class="mx-big" data-lb="mxplanrun">Run step 1</button>')
       : MIX.started && folded ? '' : '<button type="button" class="mx-big" data-lb="mxreact">'+(MIX.started ? 'React again' : 'React')+'</button>';
@@ -17335,6 +17341,7 @@ function labRender(){
     c.querySelectorAll('[data-plref]').forEach(inp=>{ inp.oninput = ()=>{ const [si, ri] = inp.dataset.plref.split(':').map(Number), st = MIX.plan.steps[si]; st.add[ri][2] = inp.value; st.say = null; }; });
     c.querySelectorAll('[data-pltake]').forEach(sel=>{ sel.onchange = ()=>{ const st = MIX.plan.steps[+sel.dataset.pltake]; st.take = sel.value; st.say = null; }; });
     c.querySelectorAll('[data-pleq]').forEach(sel=>{ sel.onchange = ()=>{ const st = MIX.plan.steps[+sel.dataset.pleq]; st.eq = sel.value; st.say = null; if(/^divider/.test(st.eq) && !eqOf('divider')) eqAdd('divider', {auto:true}); labRender(); }; });
+    c.querySelectorAll('[data-plstir]').forEach(sel=>{ sel.onchange = ()=>{ const i = +sel.dataset.plstir, st = MIX.plan && MIX.plan.steps[i] || {}; st.stir = sel.value || null; if(MIX.route && MIX.route.steps[i]){ const q = MIX.route.steps[i]; q.stir = st.stir; } if(MIX.started && MIX.route && MIX.rstep === i && st.stir){ const on = st.stir !== 'off'; try{ l3MixToggle(on, on ? st.stir : null); }catch(e){} } }; });
     c.querySelectorAll('[data-pltemp]').forEach(sel=>{ sel.onchange = ()=>{ const st = MIX.plan.steps[+sel.dataset.pltemp]; st.temp = sel.value; st.K = st.temp ? (st.K && (st.temp === 'heat') === (st.K > MIX.K) ? st.K : st.temp === 'heat' ? 450 : 260) : null; st.say = null; labRender(); }; });
     c.querySelectorAll('[data-pltk]').forEach(inp=>{ inp.oninput = ()=>{ const st = MIX.plan.steps[+inp.dataset.pltk]; st.K = +inp.value; st.say = null; }; });
     c.querySelectorAll('[data-plspark]').forEach(cb=>{ cb.onchange = ()=>{ const st = MIX.plan.steps[+cb.dataset.plspark]; st.spark = cb.checked; st.say = null; }; });
@@ -17405,14 +17412,14 @@ function labInit(){
     else if(k.startsWith('mxg:')){ MIX.grav = k.slice(4) !== 'off'; labRender(); }
     else if(k.startsWith('mxxs:')){ MIX.xsCus = false; MIX.xs = +k.slice(5) || 1; labRender(); const sc = el('mxScale'); if(sc) sc.innerHTML = mixScaleNote(); }
     else if(k.startsWith('mxbox:')){ MIX.bxCus = false; MIX.boxSz = +k.slice(6) || 0; if(MIX.started){ if(!mixBoxHold()){ const nU = mixUnits().length; mixBoxFit(nU); } } labRender(); }
-    else if(k.startsWith('mxst:')){ const v = k.slice(5); MIX.stir = v !== 'off'; if(MIX.stir) MIX.pow = v; if(MIX.started || L3.mix) try{ l3MixToggle(MIX.stir, MIX.stir ? v : null); }catch(e){} labRender(); }
+    else if(k.startsWith('mxst:')){ const v = k.slice(5); MIX.stir = v !== 'off'; if(MIX.stir) MIX.pow = v; if(MIX.plan) MIX.plan.st0 = null; if(MIX.started || L3.mix) try{ l3MixToggle(MIX.stir, MIX.stir ? v : null); }catch(e){} labRender(); }
     else if(k.indexOf('mxrm:') === 0){ MIX.rows.splice(+k.slice(5), 1); if(!MIX.rows.length) MIX.rows.push(['', 4]); labRender(); }
     else if(k === 'mxcustom'){ MIX.rows = [['', ''], ['', '']]; MIX.note = 'Your own mix: type any substances (names, formulas, ions or SMILES, like ethanol, H2O2, NH4+ or CC(=O)O) and how much of each.'; MIX.custom = true; MIX.started = false; labRender(); const f = document.querySelector('#labCard [data-mxn="0"]'); if(f) f.focus(); }
     else if(k === 'mxsave'){ MIX.saving = !MIX.saving; labRender(); if(MIX.saving){ const f = el('mxSaveName'); if(f){ f.focus(); f.select(); } } }
     else if(k === 'mxsavego'){ const name = (((el('mxSaveName')||{}).value || '').trim() || mixDefaultName()).slice(0, 60), multi = MIX.mode === 'multi' && MIX.plan, src = multi ? MIX.plan.steps[0].rows.map(r=>[r[0], r[1], r[5]]) : MIX.rows;
       const rows = src.filter(r=>String(r[0]).trim() && +r[1] > 0).map(r=>r[2] === 'lump' ? [String(r[0]).trim(), +r[1], 'lump'] : [String(r[0]).trim(), +r[1]]);
       const m = el('mxMsg'); if(!rows.length){ if(m) m.textContent = 'Add at least one substance with an amount first.'; return; }
-      const it = {name, rows, unit:MIX.unit || 'n', K:multi ? MIX.plan.K || MIX.K : MIX.K, opt:{crowd:MIX.crowd, stir:MIX.stir, pow:MIX.pow, grav:MIX.grav, xs:MIX.xs, boxSz:MIX.boxSz}}; if(multi) it.plan = mixPlanPack(MIX.plan);
+      const it = {name, rows, unit:MIX.unit || 'n', K:multi ? MIX.plan.K || MIX.K : MIX.K, opt:{crowd:MIX.crowd, stir:multi && MIX.plan.st0 ? MIX.plan.st0.on : MIX.stir, pow:multi && MIX.plan.st0 ? MIX.plan.st0.pow : MIX.pow, grav:MIX.grav, xs:MIX.xs, boxSz:MIX.boxSz}}; if(multi) it.plan = mixPlanPack(MIX.plan);
       const list = mixMine(), at = list.findIndex(p=>p.name === name); if(at >= 0) list[at] = it; else if(list.length >= 30){ if(m) m.textContent = 'You have 30 saved. Delete one first: pick it in the list at the top.'; return; } else list.push(it);
       mixMineSave(list); MIX.pick = 'm:'+(at >= 0 ? at : list.length - 1); MIX.saving = false; labRender(); const m2 = el('mxMsg'); if(m2) m2.textContent = 'Saved \u201c'+name+'\u201d on this device. Find it in the list at the top.'; }
     else if(k.indexOf('mxmine:') === 0){ const p = mixMine()[+k.slice(7)]; if(p){ MIX.rows = p.rows.map(r=>r.slice()); MIX.unit = p.unit || 'n'; if(p.K) MIX.K = p.K; MIX.note = ''; MIX.custom = false; MIX.started = false; labRender(); } }
@@ -32768,8 +32775,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 298;
+const VERSION = 299;
 const CHANGELOG = [
+  [299, 'Draining looks like draining: the liquid sinks, circles into the hole and runs into the beaker underneath over a few seconds, instead of vanishing. The drain has been redrawn in brushed steel with a holed strainer, and the water in it swirls, splashes and bubbles. Every step of a lab can have its own stirring: choose it above Do next step, or in the step itself. The thermometer no longer jumps about when only a few atoms are left.'],
   [298, 'The round beaker can be made taller and narrower or shorter and wider, with a Shape slider under Container in Equipment. It keeps the same room inside, so nothing is squeezed. A Size slider next to it scales the box or beaker as a whole. A thermometer now stands beside the box and shows how hot the molecules are, and the floor turns blue with cold and red with heat. Turn it off in View and labels.'],
   [297, 'The empty box hint goes away once there is equipment or a beaker on the bench, the Box and Round beaker switch has more room, and on a narrower window the toolbar no longer slides under the bin button.'],
   [296, 'Equipment works by hand on the bench. Pull the divider up or down, or slide it along by its edge. Click the drain to turn its tap, the fume hood or the lamp to switch it on, and the power supply to switch the electrodes; drag the supply to change the voltage. Click the pipette bulb to squeeze out one drop, click its glass to start or pause, drag it to move it. The box no longer changes size during a lab when something is taken out, and adding equipment no longer zooms the view.'],
@@ -33293,13 +33301,13 @@ function eqFlow(mix){
   for(const a of L3.atoms){ const f = out.get(a.id); if(f) a.flow = f; } return out.size ? out : mix;
 }
 function eqMols(){ const sg = L3.atoms.length+'|'+L3.bv+'|'+L3.bonds.length; if(EQ.ms !== sg || EQ.ma !== L3.atoms){ EQ.ms = sg; EQ.ma = L3.atoms; EQ.ml = mixUnits(); } return EQ.ml; }
-function eqGhost(u, how, t){ const c = ['x', 'y', 'z'].map(k=>eqMid(u, k)), L = []; u.forEach((a, i)=>l3Bonds(a).forEach(b=>{ const j = u.findIndex(x=>x.id === l3Other(b, a.id)); if(j > i) L.push([i, j]); })); (EQ.gh || (EQ.gh = [])).push({t, how, c, L, A:u.map(a=>Object.assign({}, a, {x:a.x - c[0], y:a.y - c[1], z:a.z - c[2]}))}); }
+function eqGhost(u, how, t){ const c = ['x', 'y', 'z'].map(k=>eqMid(u, k)), L = []; u.forEach((a, i)=>l3Bonds(a).forEach(b=>{ const j = u.findIndex(x=>x.id === l3Other(b, a.id)); if(j > i) L.push([i, j]); })); (EQ.gh || (EQ.gh = [])).push({t, t0:performance.now(), w:Math.random()*TAU, how, c, L, A:u.map(a=>Object.assign({}, a, {x:a.x - c[0], y:a.y - c[1], z:a.z - c[2]}))}); }
 function eqTake(units, how){
   units = units.filter(u=>u.every(a=>l3Find(a.id) === a));
   if(!units.length) return; const ids = new Set(units.flat().map(a=>a.id));
   if(MIX.started && MIX.ustart && LAB.on && LAB.kind === 'mix'){ const now = mixUnitTally();
     units.forEach(u=>{ const k = mixKey(u), s = MIX.ustart.get(k), n = now.get(k), v = EQ.vent.get(k); if(s && s.c > 0 && (!n || n.c - (v ? v.c : 0) <= s.c)){ s.c--; const s2 = MIX.start && MIX.start.get(k); if(s2) s2.c = Math.max(0, s2.c - 1); } else if(v) v.c++; else { let mass = 0; try{ mass = anaMassOf(countsOf(u)); }catch(e){} const L = mixName(u); EQ.vent.set(k, {c:1, L:{f:L.f, n:L.n}, mass}); } }); MIX.sig = null; }
-  { const G = EQ.gh || (EQ.gh = []); units.forEach(u=>{ if(G.length <= 40) eqGhost(u, how, performance.now()); }); }
+  { const G = EQ.gh || (EQ.gh = []); units.forEach(u=>{ if(G.length <= 60) eqGhost(u, how, performance.now() + (how === 'drain' ? 420 : 0)); }); }
   units.forEach(u=>{ const L = mixName(u), k = how+'|'+L.f; EQ.gone.set(k, (EQ.gone.get(k) || 0) + 1); });
   L3.bonds = L3.bonds.filter(b=>!ids.has(b.a) && !ids.has(b.b)); L3.atoms = L3.atoms.filter(a=>!ids.has(a.id)); L3.bv = (L3.bv||0) + 1; L3.idx = null; L3.dirty = true; if(L3.sel && ids.has(L3.sel.id)) L3.sel = null;
 }
@@ -33374,9 +33382,9 @@ function eqSend(units){
   const now = performance.now(), U = {hood:[], drain:[]}; units.forEach(u=>{ if(eqIsGas(u)) U.hood.push(u); else if(eqFluid(u)) U.drain.push(u); });
   let add = false; for(const how of ['hood', 'drain']){ const L = U[how]; if(!L.length) continue;
     if(!eqOf(how)){ if(how === 'hood' && EQ_TOPS.some(eqOf)) continue; eqAdd(how, {on:false, f:''}); eqOf(how).tmp = true; add = true; }
-    const g = eqOf(how), N = Math.min(L.length, 70), span = Math.min(2600, 120*N); g.show = now + span + 1400; if(how === 'drain') EQ.pour = now + span + 600;
-    if(how === 'drain') L.sort((a, b)=>eqMid(b, 'y') - eqMid(a, 'y')); else L.sort((a, b)=>eqMid(a, 'y') - eqMid(b, 'y'));
-    L.forEach((u, i)=>{ const k = how+'|'+mixName(u).f; EQ.gone.set(k, (EQ.gone.get(k) || 0) + 1); if(i < N) eqGhost(u, how, now + span*i/N); }); }
+    const g = eqOf(how), N = Math.min(L.length, 240), span = how === 'drain' ? clamp(110*N, 900, 5500) : Math.min(2600, 120*N); g.show = now + span + 1600; if(how === 'drain') EQ.pour = now + span + 1000;
+    if(how === 'drain'){ const B = L3.box, far = u=>Math.hypot(eqMid(u, 'x')*0.6, B - eqMid(u, 'y'), eqMid(u, 'z')*0.6); L.sort((a, b)=>far(a) - far(b)); } else L.sort((a, b)=>eqMid(a, 'y') - eqMid(b, 'y'));
+    L.forEach((u, i)=>{ const k = how+'|'+mixName(u).f; EQ.gone.set(k, (EQ.gone.get(k) || 0) + 1); if(i < N) eqGhost(u, how, now + (how === 'drain' ? 450 + span*(i + 1)/N : span*i/N)); }); }
   if(add) try{ renderLeft3D(); eqPanel(); eqFit(); }catch(e){}
 }
 mixTakeUnits = (f => function(pred){ if(!eqLab()) try{ eqSend(mixUnits().filter(pred)); }catch(e){ console.error(e); } return f.apply(this, arguments); })(mixTakeUnits);
@@ -33526,42 +33534,60 @@ function eqDrain3(g, P3, B, D){
   const r = B*0.24, y = B + 2, pic = !!M3.cam, now = performance.now(), dn = eqBusy(D); if(!pic) EQ.tap = (EQ.tap||0) + ((dn ? 1 : 0) - (EQ.tap||0))*0.15; const tap = pic ? 1 : EQ.tap, th = tap*Math.PI/2, col = dn ? 'blue' : 'red';
   const S = 'steel', v = y + B*0.165, end = y + B*0.42, run = !pic && (D.on && now - (EQ.drip||-1e9) < 900 || now < (EQ.pour||0)), G = {c:[160, 192, 226], k:'glass', a:1, b:0.08}, brass = {c:[206, 168, 92], k:'metal'};
   /* the flask underneath fills as molecules arrive */
-  const n = [...EQ.gone].reduce((t, [k, c])=>t + (k.startsWith('drain|') ? c : 0), 0), F = {r:B*0.28, t:y + B*0.5, b:y + B*0.92}; EQ.fill = pic ? 0.45 : (EQ.fill||0) + ((n ? 0.12 + 0.76*(1 - Math.exp(-n/16)) : 0) - (EQ.fill||0))*0.05; const lv = F.b - 4 - (F.b - F.t)*0.92*EQ.fill;
+  const n = [...EQ.gone].reduce((t, [k, c])=>t + (k.startsWith('drain|') ? c : 0), 0) - (pic ? 0 : (EQ.gh||[]).reduce((t, h)=>t + (h.how === 'drain' && now < h.t + 420 ? 1 : 0), 0)), F = {r:B*0.28, t:y + B*0.5, b:y + B*0.92}; EQ.fill = pic ? 0.45 : (EQ.fill||0) + ((n > 0 ? 0.12 + 0.76*(1 - Math.exp(-n/16)) : 0) - (EQ.fill||0))*0.05; const lv = F.b - 4 - (F.b - F.t)*0.92*EQ.fill;
   if(!pic) m3Shadow(g, P3, 0, F.b + 4, 0, F.r, F.r);
   m3Begin(g, P3); m3Lathe([0, 0, 0], [[F.r*1.1, F.t - B*0.012], [F.r, F.t + B*0.02], [F.r, F.b - B*0.03], [F.r*0.92, F.b], [0, F.b]], G, {seg:36, half:'back'}); m3End();
   const disc = (Y, R0, fill, line) => { g.beginPath(); m3Ring(P3, R0, Y, 40).forEach((q, i)=>i ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y)); g.closePath(); if(fill){ g.fillStyle = fill; g.fill(); } if(line){ g.strokeStyle = line; g.stroke(); } };
-  if(EQ.fill > 0.02){ const H = m3Hull(m3Ring(P3, F.r*0.97, lv, 40).concat(m3Ring(P3, F.r*0.97, F.b - B*0.03, 40), m3Ring(P3, F.r*0.9, F.b - 3, 40))); g.beginPath(); H.forEach((q, i)=>i ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y)); g.closePath(); g.fillStyle = 'rgba(86,160,226,.62)'; g.fill(); g.lineWidth = 1.2; disc(lv, F.r*0.97, 'rgba(158,206,244,.9)', 'rgba(255,255,255,.75)');
+  if(EQ.fill > 0.02){ const H = m3Hull(m3Ring(P3, F.r*0.97, lv, 40).concat(m3Ring(P3, F.r*0.97, F.b - B*0.03, 40), m3Ring(P3, F.r*0.9, F.b - 3, 40))); g.beginPath(); H.forEach((q, i)=>i ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y)); g.closePath(); { const xs = H.map(q=>q.x), x0 = Math.min(...xs), x1 = Math.max(...xs), W = g.createLinearGradient(x0, 0, x1, 0); [[0, '52,122,196', 0.8], [0.12, '96,168,232', 0.66], [0.3, '148,204,246', 0.58], [0.62, '92,166,230', 0.64], [0.9, '64,138,210', 0.74], [1, '44,110,186', 0.84]].forEach(([u, c, al])=>W.addColorStop(u, 'rgba('+c+','+al+')')); g.fillStyle = W; } g.fill();
+    if(run) for(let i=0;i<9;i++){ const u = (now/900 + i*0.37) % 1, an = i*2.4, rr = F.r*(0.12 + 0.3*((i*0.618) % 1)), q = P3({x:Math.cos(an)*rr, y:lv + (F.b - lv)*0.75*(1 - u) + B*0.02, z:Math.sin(an)*rr}); g.fillStyle = 'rgba(255,255,255,'+(0.5*(1 - u*0.5)).toFixed(2)+')'; g.beginPath(); g.arc(q.x, q.y, B*(0.006 + 0.007*((i*0.37) % 1))*q.s, 0, TAU); g.fill(); }
+    g.lineWidth = 1.4; disc(lv, F.r*0.97, 'rgba(176,216,248,.92)', 'rgba(255,255,255,.85)'); g.lineWidth = 1; disc(lv + B*0.008, F.r*0.97, null, 'rgba(44,104,172,.35)'); disc(lv, F.r*0.8, 'rgba(206,232,252,.5)');
+    if(run) for(let i=0;i<7;i++){ const u = (now/430 + i/7) % 1, an = i*2.4 + Math.floor(now/430 + i/7)*1.7, rr = F.r*(0.1 + 0.36*u), q = P3({x:Math.cos(an)*rr, y:lv - B*0.2*u*(1 - u)*(0.7 + 0.5*((i*0.618) % 1)), z:Math.sin(an)*rr}); g.fillStyle = 'rgba(88,160,226,'+(0.9*(1 - u*u)).toFixed(2)+')'; g.beginPath(); g.arc(q.x, q.y, B*0.011*(1 - 0.4*u)*q.s, 0, TAU); g.fill(); }
     if(run) for(let i=0;i<2;i++){ const u = (now/700 + i/2) % 1; g.lineWidth = 1.4; disc(lv, F.r*(0.15 + 0.75*u), null, 'rgba(255,255,255,'+(0.8*(1 - u)).toFixed(2)+')'); } }
   /* the stream: thick at the spout, drawn thinner as it speeds up, never quite still */
-  const str = EQ.str = pic ? 1 : (EQ.str||0) + ((run ? 1 : 0) - (EQ.str||0))*0.12; if(str > 0.03){ const to = EQ.fill > 0.02 ? lv : F.b - 4, L = [], Rr = []; for(let i=0;i<=12;i++){ const u = i/12, p = P3({x:Math.sin(now/90 + u*7)*B*0.004*u, y:end + (to - end)*u, z:0}), w = B*0.034*str*(1 - 0.45*u)*(1 + 0.12*Math.sin(now/60 - u*14))*p.s; L.push([p.x - w, p.y]); Rr.unshift([p.x + w, p.y]); } g.fillStyle = 'rgba(86,160,226,.85)'; g.beginPath(); L.concat(Rr).forEach((q, i)=>i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.fill(); g.strokeStyle = 'rgba(255,255,255,.65)'; g.lineWidth = B*0.01*str*P3({x:0, y:end, z:0}).s; g.beginPath(); L.forEach((q, i)=>i ? g.lineTo(q[0] + g.lineWidth*1.6, q[1]) : g.moveTo(q[0] + g.lineWidth*1.6, q[1])); g.stroke(); }
+  const str = EQ.str = pic ? 1 : (EQ.str||0) + ((run ? 1 : 0) - (EQ.str||0))*0.12; if(str > 0.03){ const to = EQ.fill > 0.02 ? lv : F.b - 4, L = [], Rr = []; for(let i=0;i<=12;i++){ const u = i/12, p = P3({x:Math.sin(now/90 + u*7)*B*0.004*u, y:end + (to - end)*u, z:0}), w = B*0.034*str*(1 - 0.45*u)*(1 + 0.12*Math.sin(now/60 - u*14))*p.s; L.push([p.x - w, p.y]); Rr.unshift([p.x + w, p.y]); } { const p = P3({x:0, y:end, z:0}), w = B*0.034*str*p.s, W = g.createLinearGradient(p.x - w, 0, p.x + w, 0); [[0, 'rgba(46,112,188,.9)'], [0.28, 'rgba(190,226,250,.95)'], [0.5, 'rgba(96,170,232,.82)'], [0.82, 'rgba(70,144,214,.9)'], [1, 'rgba(38,100,176,.92)']].forEach(q=>W.addColorStop(...q)); g.fillStyle = W; } g.beginPath(); L.concat(Rr).forEach((q, i)=>i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.fill(); g.strokeStyle = 'rgba(255,255,255,.65)'; g.lineWidth = B*0.01*str*P3({x:0, y:end, z:0}).s; g.beginPath(); L.forEach((q, i)=>i ? g.lineTo(q[0] + g.lineWidth*1.6, q[1]) : g.moveTo(q[0] + g.lineWidth*1.6, q[1])); g.stroke(); }
   /* the fitting: a flange let into the floor, its bowl, two nuts, the ball valve and a glass spout */
   m3Begin(g, P3);
   m3Lathe([0, y, 0], [[r*1.2, -6], [r*1.3, -3], [r*1.3, 6], [r*1.16, 12], ...m3Soft([[r*1.06, 13], [r*0.92, r*0.22], [r*0.6, r*0.36], [r*0.36, r*0.42]], 3)], S, {seg:40});
+  m3Lathe([0, y, 0], [[r*1.04, 12], [r*1.25, 12], [r*1.27, 16], [r*1.25, 21], [r*1.02, 21]], {c:[40, 45, 54], k:'paint'}, {seg:36});
   m3Lathe([0, y, 0], [[0, r*0.38], [r*0.44, r*0.38], [r*0.46, r*0.41], [r*0.46, r*0.53], [r*0.44, r*0.56], [0, r*0.56]], brass, {seg:6});
   m3Lathe([0, v, 0], m3Soft([[r*0.26, -r*0.36], [r*0.4, -r*0.24], [r*0.46, 0], [r*0.4, r*0.24], [r*0.26, r*0.36]], 4), S, {seg:30});
   m3Lathe([0, v, 0], [[0, r*0.36], [r*0.4, r*0.36], [r*0.42, r*0.39], [r*0.42, r*0.5], [r*0.4, r*0.53], [0, r*0.53]], brass, {seg:6});
   m3Lathe([0, v, 0], [[r*0.2, r*0.5], [r*0.2, end - v - r*0.12], [r*0.15, end - v]], G, {seg:22});
   /* the stem and its lever: across the pipe when shut, along it when open */
   m3Rod([0, v, -r*0.36], [0, v, -r*0.74], r*0.11, S, {seg:14}); const at = k => [Math.cos(th)*k, v + Math.sin(th)*k, -r*0.72], a0 = at(-r*0.1), a1 = at(r*0.5), a2 = at(r*1.5);
-  m3Rod(a0, a1, r*0.085, S, {seg:12}); m3Rod(a1, a2, r*0.125, col, {seg:14}); m3Ball(a1, r*0.125, col, {seg:14}); m3Ball(a2, r*0.135, col, {seg:14}); m3Lathe([0, v, -r*0.72], [[0, -r*0.1], [r*0.17, -r*0.08], [r*0.17, r*0.08], [0, r*0.1]], S, {ax:[0, 0, 1], seg:6}); m3End();
+  m3Rod(a0, a1, r*0.085, S, {seg:12}); m3Rod(a1, a2, r*0.125, col, {seg:14}); m3Ball(a1, r*0.125, col, {seg:14}); m3Ball(a2, r*0.135, col, {seg:14}); for(let i=0;i<5;i++) m3Rod(at(r*(0.66 + i*0.17)), at(r*(0.72 + i*0.17)), r*0.146, {c:dn ? [0, 84, 158] : [172, 0, 34], k:'paint'}, {seg:14}); m3Lathe([0, v, -r*0.72], [[0, -r*0.1], [r*0.17, -r*0.08], [r*0.17, r*0.08], [0, r*0.1]], S, {ax:[0, 0, 1], seg:6}); m3End();
   if(!pic) eqGhosts(g, P3, B, 'drain', {end, lv:EQ.fill > 0.02 ? lv : F.b - B*0.04});
   m3Begin(g, P3); m3Lathe([0, 0, 0], [[F.r*1.1, F.t - B*0.012], [F.r, F.t + B*0.02], [F.r, F.b - B*0.03], [F.r*0.92, F.b]], G, {seg:36, half:'front'}); m3End();
   g.save(); g.lineCap = 'round'; g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = Math.max(1, B*0.016*P3({x:0, y:F.t, z:0}).s); { const f = k => { const a = -(pic ? 0.55 : L3.yaw) - 2.3; return P3({x:Math.cos(a)*F.r, y:k, z:Math.sin(a)*F.r}); }, q = f(F.t + B*0.06), w = f(F.b - B*0.08); g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(w.x, w.y); g.stroke(); } g.restore();
-  /* looking down into it: a dark bowl under a strainer, four screws, and the swirl while it runs */
-  m3Plane(g, P3, [0, y - 6, 0], [1, 0, 0], [0, 0, 1], ()=>{ const C = (k, f) => { g.fillStyle = f; g.beginPath(); g.arc(0, 0, r*k, 0, TAU); g.fill(); }; C(1.2, '#CBD2DC'); C(0.99, '#8D97A6'); C(0.95, '#3A4250'); C(0.9, '#AAB4C2'); g.strokeStyle = '#2A313D'; g.lineCap = 'round'; g.lineWidth = r*0.115;
-    for(let i=0;i<12;i++){ const a = i/12*TAU, k = i % 2 ? 0.46 : 0.3; g.beginPath(); g.moveTo(Math.cos(a)*r*k, Math.sin(a)*r*k); g.lineTo(Math.cos(a)*r*0.76, Math.sin(a)*r*0.76); g.stroke(); } C(0.15, '#E6EAF0'); C(0.08, '#7C8796');
-    for(let i=0;i<4;i++){ const a = (i + 0.5)/4*TAU, X = Math.cos(a)*r*1.095, Z = Math.sin(a)*r*1.095; g.fillStyle = '#77818F'; g.beginPath(); g.arc(X, Z, r*0.065, 0, TAU); g.fill(); }
-    g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = r*0.04; g.beginPath(); g.arc(0, 0, r*1.16, Math.PI*0.9, Math.PI*1.6); g.stroke();
-    if(!pic && str > 0.03) for(let i=0;i<4;i++){ g.strokeStyle = 'rgba(0,114,206,'+(0.55*str).toFixed(3)+')'; g.lineWidth = r*0.07; g.beginPath(); for(let j=0;j<=16;j++){ const u = j/16, a = now/260 + i*TAU/4 + u*2.3, k = r*(2.3 - 2*u); j ? g.lineTo(Math.cos(a)*k, Math.sin(a)*k) : g.moveTo(Math.cos(a)*k, Math.sin(a)*k); } g.stroke(); } });
+  /* looking down into it: brushed steel, a dished strainer with rows of round holes, and the water turning over it while it runs */
+  m3Plane(g, P3, [0, y - 6, 0], [1, 0, 0], [0, 0, 1], ()=>{ const C = (k, f) => { g.fillStyle = f; g.beginPath(); g.arc(0, 0, r*k, 0, TAU); g.fill(); }, O = (k, c, w) => { g.strokeStyle = c; g.lineWidth = r*w; g.beginPath(); g.arc(0, 0, r*k, 0, TAU); g.stroke(); };
+    /* metal turned on a lathe: bright where its fine rings face the light, dark between */
+    const turned = (a, lo, hi) => { if(!g.createConicGradient) return '#BCC5D1'; const G = g.createConicGradient(a, 0, 0); for(let i=0;i<=24;i++){ const u = i/24, v = Math.pow(0.5 + 0.5*Math.cos(u*TAU*2), 1.6)*0.75 + 0.25*(0.5 + 0.5*Math.cos(u*TAU*5 + 1)), c = lo.map((x, q)=>Math.round(x + (hi[q] - x)*v)); G.addColorStop(u, 'rgb('+c.join(',')+')'); } return G; };
+    C(1.22, turned(0.7, [134, 145, 160], [247, 250, 253])); for(let i=0;i<7;i++) O(1.02 + i*0.029, i % 2 ? 'rgba(255,255,255,.22)' : 'rgba(48,58,76,.13)', 0.009); O(1.21, 'rgba(58,68,86,.5)', 0.018); O(0.985, 'rgba(34,42,56,.75)', 0.04); O(0.955, 'rgba(255,255,255,.5)', 0.014);
+    C(0.945, turned(1.3, [112, 123, 140], [222, 229, 237])); { const G = g.createRadialGradient(-r*0.16, -r*0.2, r*0.1, 0, 0, r*0.95); G.addColorStop(0, 'rgba(255,255,255,.3)'); G.addColorStop(0.55, 'rgba(90,102,122,.06)'); G.addColorStop(1, 'rgba(22,30,44,.5)'); C(0.945, G); }
+    for(let i=0;i<9;i++) O(0.1 + i*0.098, 'rgba(40,50,68,.09)', 0.01);
+    const hole = (x, z, q) => { g.fillStyle = 'rgba(255,255,255,.75)'; g.beginPath(); g.arc(x + q*0.16, z + q*0.2, q*1.06, 0, TAU); g.fill(); g.fillStyle = '#5B6678'; g.beginPath(); g.arc(x, z, q*1.06, 0, TAU); g.fill(); g.fillStyle = '#141A24'; g.beginPath(); g.arc(x + q*0.08, z + q*0.1, q*0.86, 0, TAU); g.fill(); };
+    hole(0, 0, r*0.06); [[6, 0.22, 0.058], [12, 0.43, 0.064], [18, 0.63, 0.066], [24, 0.82, 0.062]].forEach(([n, k, q], w)=>{ for(let i=0;i<n;i++){ const a = (i + (w % 2)/2)/n*TAU; hole(Math.cos(a)*r*k, Math.sin(a)*r*k, r*q); } });
+    for(let i=0;i<4;i++){ const a = (i + 0.5)/4*TAU, q = r*0.072; g.save(); g.translate(Math.cos(a)*r*1.095, Math.sin(a)*r*1.095); g.rotate(i*1.1 + 0.4); g.fillStyle = 'rgba(40,48,62,.55)'; g.beginPath(); g.arc(q*0.14, q*0.18, q*1.12, 0, TAU); g.fill(); g.fillStyle = turned(0.2, [150, 160, 174], [252, 253, 255]); g.beginPath(); g.arc(0, 0, q, 0, TAU); g.fill(); g.strokeStyle = '#3B4454'; g.lineWidth = q*0.26; g.beginPath(); g.moveTo(-q*0.55, 0); g.lineTo(q*0.55, 0); g.moveTo(0, -q*0.55); g.lineTo(0, q*0.55); g.stroke(); g.restore(); }
+    if(!pic && str > 0.03){ const G = g.createRadialGradient(0, 0, 0, 0, 0, r*1.9); G.addColorStop(0, 'rgba(18,70,130,'+(0.72*str).toFixed(3)+')'); G.addColorStop(0.2, 'rgba(48,122,196,'+(0.58*str).toFixed(3)+')'); G.addColorStop(0.6, 'rgba(96,170,232,'+(0.34*str).toFixed(3)+')'); G.addColorStop(1, 'rgba(140,200,246,0)'); C(1.9, G);
+      for(let i=0;i<7;i++){ const L = [], M = [], tn = now/(i % 2 ? 420 : 340) + i*TAU/7; for(let j=0;j<=18;j++){ const u = j/18, k = r*(1.7 - 1.58*u), a = tn + 2.9*u*u + 0.8*u, w = r*0.05*Math.sin(Math.PI*u)*(i % 2 ? 0.6 : 1); L.push([Math.cos(a)*(k + w), Math.sin(a)*(k + w)]); M.unshift([Math.cos(a)*(k - w), Math.sin(a)*(k - w)]); } g.fillStyle = i % 2 ? 'rgba(255,255,255,'+(0.55*str).toFixed(3)+')' : 'rgba(34,104,180,'+(0.34*str).toFixed(3)+')'; g.beginPath(); L.concat(M).forEach((q, n)=>n ? g.lineTo(...q) : g.moveTo(...q)); g.fill(); } } });
+  if(!pic) eqGhosts(g, P3, B, 'sink');
 }
 /* what has been drawn off is seen leaving: down the drain and into the flask, or up into the hood */
 function eqGhosts(g, P3, B, how, o){
-  const now = performance.now(), T = how === 'drain' ? 1250 : 700; EQ.gh = (EQ.gh||[]).filter(h=>h.how !== how || now - h.t < T); g.save();
-  for(const h of EQ.gh){ if(h.how !== how) continue; const u = Math.max(0, (now - h.t)/T), mix = (a, b, k) => a + (b - a)*k; let c, k = 1, al = 1;
-    if(how === 'hood'){ const e = u*u; c = [mix(h.c[0], h.c[0]*0.25, u), mix(h.c[1], -B*1.45, e), mix(h.c[2], h.c[2]*0.25, u)]; k = 1 - 0.4*u; al = clamp((1 - u)*3, 0, 1); }
-    else if(u < 0.32){ const e = u/0.32; c = [h.c[0]*(1 - e), mix(h.c[1], B, e*e), h.c[2]*(1 - e)]; k = 1 - 0.55*e; al = e > 0.85 ? (1 - e)/0.15 : 1; } else if(u < 0.56) continue;
-    else { const e = Math.min(1, (u - 0.56)/0.28); c = [0, mix(o.end - B*0.12, o.lv + B*0.05, e*e), 0]; k = 0.42; al = u > 0.84 ? (1 - u)/0.16 : 1; }
-    const Q = h.A.map(a=>({a, p:P3({x:c[0] + a.x*k, y:c[1] + a.y*k, z:c[2] + a.z*k})})); g.globalAlpha = al; g.strokeStyle = '#8B94A3'; h.L.forEach(([i, j])=>{ g.lineWidth = 9*k*Q[i].p.s; g.beginPath(); g.moveTo(Q[i].p.x, Q[i].p.y); g.lineTo(Q[j].p.x, Q[j].p.y); g.stroke(); });
+  const now = performance.now(), T = how === 'hood' ? 900 : 640, L = [], mix = (a, b, k) => a + (b - a)*k; if(how !== 'sink') EQ.gh = (EQ.gh||[]).filter(h=>h.how !== how || now - h.t < T);
+  for(const h of EQ.gh||[]){ let c, k = 1, al = 1;
+    if(how === 'hood'){ if(h.how !== how) continue; const u = Math.max(0, (now - h.t)/T), e = u*u; c = [mix(h.c[0], h.c[0]*0.25, u), mix(h.c[1], -B*1.45, e), mix(h.c[2], h.c[2]*0.25, u)]; k = 1 - 0.4*u; al = clamp((1 - u)*3, 0, 1); }
+    else if(h.how !== 'drain') continue;
+    else if(how === 'sink'){
+      /* still in the box: it goes down as the level falls, keeps its distance until its turn is near, then circles in to the hole */
+      if(now >= h.t) continue; const w = clamp((now - h.t0)/Math.max(1, h.t - h.t0), 0, 1), near = clamp(1 - (h.t - now)/900, 0, 1), n = near*near*(3 - 2*near), r0 = Math.hypot(h.c[0], h.c[2]), a = Math.atan2(h.c[2], h.c[0]) + 0.5*w + 2.6*n*n, r = r0*(1 - 0.12*w)*(1 - n) + B*0.05*(1 - n), hy = Math.max(0, B - h.c[1]), wob = 14*(1 - n)*Math.min(1, w*6);
+      c = [Math.cos(a)*r + wob*Math.sin(now/310 + h.w), B - hy*(1 - Math.pow(w, 1.35)) - B*0.05*(1 - n)*w + B*0.03*n + wob*Math.sin(now/270 + h.w*2), Math.sin(a)*r + wob*Math.cos(now/350 + h.w)]; k = 1 - 0.5*clamp(n*2 - 1, 0, 1); al = clamp((h.t - now)/90, 0, 1); }
+    else { /* out of the spout and into the flask, where it spreads and fades */
+      const t = now - h.t - 120; if(t < 0) continue; const e = Math.min(1, t/300), q = clamp((t - 300)/220, 0, 1); c = [Math.cos(h.w)*B*0.14*q, mix(o.end - B*0.06, o.lv + B*0.03, e*e) + B*0.06*q, Math.sin(h.w)*B*0.14*q]; k = 0.5; al = Math.min(1, t/50)*(1 - q); }
+    if(al > 0) L.push({h, c, k, al, z:P3({x:c[0], y:c[1], z:c[2]}).z}); }
+  if(!L.length) return; L.sort((a, b)=>b.z - a.z); g.save();
+  for(const {h, c, k, al} of L){ const Q = h.A.map(a=>({a, p:P3({x:c[0] + a.x*k, y:c[1] + a.y*k, z:c[2] + a.z*k})})); g.globalAlpha = al; g.strokeStyle = '#8B94A3'; h.L.forEach(([i, j])=>{ g.lineWidth = 9*k*Q[i].p.s; g.beginPath(); g.moveTo(Q[i].p.x, Q[i].p.y); g.lineTo(Q[j].p.x, Q[j].p.y); g.stroke(); });
     Q.sort((m, n)=>n.p.z - m.p.z).forEach(({a, p})=>{ const R = l3R(a, p.s)*k; g.drawImage(l3Stamp(l3Metal(a) ? l3Look(a) : l3Vivid(EL[a.e])), p.x - R, p.y - R, 2*R, 2*R); }); }
   g.restore();
 }
@@ -33606,7 +33632,7 @@ function eqStand(g, P3, B, far){
 const THERM = {v:null, t:0};
 function eqTemp(){
   const set = kelvin(), now = performance.now(), dt = Math.min(0.25, (now - THERM.t)/1000), n = L3.atoms.length; THERM.t = now;
-  const T = n && L3.Tkin > 1 ? L3.Tkin : set; if(!paused || !n) THERM.a = THERM.a == null || THERM.g !== L3.gen ? set : THERM.a + (T - THERM.a)*Math.min(1, dt/1.6); THERM.g = L3.gen;
+  const T = n && L3.Tkin > 1 ? set + (L3.Tkin - set)*clamp((n - 5)/20, 0, 1) : set;   /* a handful of atoms has no steady temperature to read */ if(THERM.g !== L3.gen) THERM.at = now; /* a fresh mix is let settle first */ if(!paused || !n) THERM.a = THERM.a == null || now - THERM.at < 2000 ? set : THERM.a + (T - THERM.a)*Math.min(1, dt/1.6); THERM.g = L3.gen;
   const off = THERM.a - set, band = set*Math.max(0.06, Math.min(0.5, 1.1/Math.sqrt(Math.max(1, n)))), to = Math.abs(off) < band ? set : THERM.a; THERM.v = THERM.v == null ? to : THERM.v + (to - THERM.v)*Math.min(1, dt*4); if(Math.abs(to - THERM.v) < 0.4) THERM.v = to; return THERM.v;
 }
 const eqHue = T => { const u = Math.log(Math.max(20, T)/298); return u < 0 ? [[0, 114, 206], clamp(-u*0.9, 0, 0.42)] : [[228, 0, 43], clamp(u*0.9, 0, 0.45)]; };
