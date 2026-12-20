@@ -2255,6 +2255,7 @@ svg.lewis .lw-br{stroke:#000;stroke-width:2.2}
 .gl-why{list-style:none;margin:10px 0;padding:0;display:grid;gap:9px;font-size:13.5px;line-height:1.45;color:var(--ink-2)}.gl-why b{display:block;color:var(--ink);font-weight:600}.gl-why b i{font:600 13px var(--font-mono);color:#2E6B43;margin-left:4px}
 .gl .gl-sum{padding:11px 13px;border-radius:12px;background:var(--t5);color:var(--ink)}.gl .gl-fine{margin:8px 0 0;font-size:12px;color:var(--muted)}
 
+body.masked .panel.right .readout,body.masked .panel.right [data-pane]{visibility:hidden}body.masked #hud,body.lab-calm #hud{display:none!important}.ft-cv{background:none!important;border:0!important;padding:0!important}.ft-jars{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:8px 0 10px}.ft-jars button{display:flex;flex-direction:column;align-items:center;gap:1px;min-height:74px;padding:8px 2px 6px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(180deg,#fff,#F4F5FC);cursor:pointer;color:var(--ink);font:500 11px var(--font-ui)}.ft-jars button:hover{border-color:#8B83E6}.ft-jars button.on{border-color:#8B83E6;box-shadow:0 0 0 2px rgba(139,131,230,.2)}.ft-jars button.no{opacity:.35}.ft-jars i{width:22px;height:26px;margin-bottom:2px;border-radius:50% 50% 50% 50%/62% 62% 38% 38%;background:linear-gradient(180deg,#E9EBF2,#D5D9E6)}.ft-jars i.lit{background:radial-gradient(ellipse at 50% 78%,#fff 0,var(--fc) 46%,var(--fc) 100%);box-shadow:0 0 11px -1px var(--fc)}.ft-jars b{font:600 14px var(--font-ui)}.ft-jars span{color:var(--ink-2);max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .gl .lb-read{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.gl .lb-read>span{min-width:0}
 /* ---------- colour on the bench ---------- */
 #lab3d{background:radial-gradient(42% 42% at 50% 42%,#fff,rgba(255,255,255,0)),radial-gradient(75% 75% at 10% 6%,#D9E4FC,rgba(217,228,252,0)),radial-gradient(70% 70% at 94% 12%,#EADEF8,rgba(234,222,248,0)),radial-gradient(75% 75% at 90% 100%,#FEF0E6,rgba(254,240,230,0)),radial-gradient(72% 72% at 6% 98%,#E1F4EF,rgba(225,244,239,0)),#F8F9FC}
@@ -3027,7 +3028,7 @@ body.hello .hud{display:none!important}body.hello .panel,body.hello .l3-bar,body
    light: spectra in Analyse, the Light tab, the lamp, the light tool, its demonstration
    beaker: the beaker on the bench; labs: the experiments waiting to be rebuilt (any of the keys in SHELF_LABS) */
 const SHELF = {light:false, beaker:true, labs:false};
-const SHELF_LABS = ['eqm', 'myst', 'flame', 'chrom', 'dist', 'life', 'oops', 'esc', 'guide'];
+const SHELF_LABS = ['eqm', 'myst', 'chrom', 'dist', 'life', 'oops', 'esc', 'guide'];
 const labShelved = k => !SHELF.labs && SHELF_LABS.includes(k);
 'use strict';
 /* ==========================================================================
@@ -7359,7 +7360,7 @@ document.addEventListener('fullscreenchange', ()=>{ if(!document.fullscreenEleme
 document.addEventListener('keydown', ev=>{ if(ev.key === 'Escape' && document.body.classList.contains('presenting') && !document.fullscreenElement) presentToggle(false); });
 function atomTip(a, cx, cy, bench){
   const t = el('atomTip'); if(!t) return;
-  if(!a){ t.hidden = true; t._key = ''; return; }
+  if(!a || L3.mask && bench === '3D' && l3MaskedMol(a)){ t.hidden = true; t._key = ''; return; }
   const key = bench+a.id+'|'+(a.ion||0)+(a.fq||0)+(a.charge||0)+'|'+(bench === '3D' ? l3Bonds(a).length+':'+Math.round((a.q||0)*20) : bondsOf(a).length);
   if(t._key !== key){ const info = atomTipInfo(a, bench); t.innerHTML = '<div class="at-head">'+info.head+'</div><dl>'+info.rows.map(r=>'<dt>'+r[0]+'</dt><dd>'+r[1]+'</dd>').join('')+'</dl>'; t._key = key; }
   t.hidden = false;
@@ -15556,7 +15557,7 @@ function labOpen(){
   return true;
 }
 /* leaving the heating curve lets its ice and steam behave as ordinary water again */
-function labLetGo(){ for(const a of L3.atoms){ a.site = null; a.steam = 0; } LAB.ice = null; }
+function labLetGo(){ if(L3.mask) l3Mask(null); document.body.classList.remove('lab-calm'); for(const a of L3.atoms){ a.site = null; a.steam = 0; } LAB.ice = null; }
 function labMenu(){ if(!labOpen()) return; labLetGo(); labTint(null); LAB.on = true; LAB.kind = null; clearInterval(LAB.timer); labRender(); }
 function labStop(){ labLetGo(); SIDE = null; LAB.on = false; LAB.kind = null; clearInterval(LAB.timer); labTint(null); el('labCard').hidden = true; L3.shiftX = 0; L3.shiftY = 0; try{ if(L3.mix) l3MixToggle(false); l3FitView(true); }catch(e){} }
 function labTint(rgb){ const n = el('lab3d'); if(!n) return; n.style.background = rgb ? 'radial-gradient(ellipse at 50% 38%, rgba('+rgb.join(',')+',.10) 0%, rgba('+rgb.join(',')+',.26) 70%, rgba('+rgb.join(',')+',.34) 100%), #F6F6F4' : ''; }
@@ -15792,10 +15793,6 @@ function labStart(kind){
     labTint(null); showEmpty3D(MELT.T0, MELT.box); L3.hideHB = false;
     LAB.ice = meltIce(); LAB.Q = 0; LAB.ramp = false; LAB.pow = LAB.pow || 'low'; LAB.pts = [[0, MELT.T0]]; LAB.hbE = null; LAB.st = 'solid'; LAB.sT = null; LAB.mg = EXP.on || POOL.job || LAB.mgFull ? null : {st:'ask', g1:null, g2:null}; LAB.mgFull = false; LAB.hold = false;
     if(!LAB.mg) say('A crystal of ice at '+MELT.T0+' K ('+(MELT.T0 - 273)+' \u00b0C). Each water molecule hydrogen-bonds to four neighbours, which holds them in an open, six-sided lattice.', 'bench');
-  } else if(kind === 'flame'){
-    labTint(null); LAB.sym = null; LAB.myst = null; LAB.solved = false; LAB.wrong = []; LAB.igAt = null;
-    showEmpty3D(298, 400);
-    say('Flame tests: pick a salt to hold in a hydrogen flame, or try a mystery salt.', 'bench');
   } else if(kind === 'calor'){
     labTint(null); calInit();
     say('Calorimetry: '+LAB.cal.vA+' cm³ of acid in an insulated cup, with a thermometer. Read the starting temperature, then pour in the alkali.', 'bench');
@@ -16066,49 +16063,6 @@ function elRenderHTML(){
     '<div class="gm-row"><button type="button" class="gm-btn" data-lb="el:test:c">Test the − tube</button><button type="button" class="gm-btn" data-lb="el:test:a">Test the + tube</button><button type="button" class="gm-btn" data-lb="el:taps" style="margin-left:auto">Open the taps</button></div>'+
     '<p class="gm-hint" id="lbMsg"><b>'+capFirst(Y.n)+':</b> '+Y.note+'. '+(Y.an === 'Cl2' ? 'Cathode: 2 H₂O + 2e⁻ → H₂ + 2 OH⁻. Anode: 2 Cl⁻ → Cl₂ + 2e⁻.' : 'Cathode: 4 H₂O + 4e⁻ → 2 H₂ + 4 OH⁻. Anode: 2 H₂O → O₂ + 4 H⁺ + 4e⁻. Overall 2 H₂O → 2 H₂ + O₂.')+
       ' Below about '+Y.Ed+' V nothing happens.</p>';
-}
-/* ---------- Flame tests ----------
-   A pinch of a salt in a hydrogen flame (hydrogen burns almost without colour of its own, which
-   is why it suits a flame test). Pick one and watch the colour, or take a mystery salt and name
-   the metal from its colour and lines. */
-function flameLight(sym){
-  const F = FLAME_EMIT[sym]; if(!F) return;
-  const mix = [['hydrogen', 14], ['oxygen', 7], [F.salt, 2]];
-  LAB._in = true; showEmpty3D(298, 160); LAB._in = false;
-  l3Bulk(mix, true, 150); labCloseIn(mix, 150);
-  LAB.sym = sym; LAB.igAt = (L3.simT||0) + 0.8; LAB.seen = false;
-  try{ renderLeft3D(); l3Build(); l3FitView(true); }catch(e){}
-  sfx('drop');
-}
-function flameMystery(){
-  const ks = Object.keys(FLAME_EMIT).filter(k=>k !== LAB.myst);
-  LAB.myst = ks[Math.floor(Math.random()*ks.length)]; LAB.wrong = []; LAB.solved = false;
-  flameLight(LAB.myst); labRender();
-}
-function flameGuess(sym){
-  const m = el('lbMsg');
-  if(sym === LAB.myst){ LAB.solved = true; LAB.streak = (LAB.streak||0) + 1; sfx('turn'); labRender();
-    const m2 = el('lbMsg'); if(m2) m2.innerHTML = '<b>Right: '+EL.find(e=>e.sym === sym).name.toLowerCase()+'</b> ('+FLAME_EMIT[sym].f+'), '+FLAME_EMIT[sym].word+'. '+FLAME_EMIT[sym].why+(LAB.streak > 1 ? ' That is '+LAB.streak+' in a row.' : '');
-    return; }
-  LAB.streak = 0; if(!LAB.wrong.includes(sym)) LAB.wrong.push(sym); labRender();
-  const m2 = el('lbMsg'); if(m2) m2.innerHTML = '<b>Not '+EL.find(e=>e.sym === sym).name.toLowerCase()+'</b>: it burns '+FLAME_EMIT[sym].word+'. Look again at the colour and the lines'+(L3.flameK ? '' : ', or light it again')+'.';
-}
-function labFlameStrip(g, L, T, pw, ph, sym, k){
-  /* the visible range, 380 to 780 nm, as a dark strip with the element's lines lit in it */
-  const X = nm => L + (nm - 380)/400*pw;
-  g.fillStyle = '#17181C'; g.fillRect(L, T, pw, ph);
-  /* a faint rainbow along the top for reference */
-  for(let nm = 380; nm < 780; nm += 2){ const c = nmRGB(nm); g.fillStyle = 'rgba('+c.join(',')+',0.55)'; g.fillRect(X(nm), T, pw/200 + 0.6, 5); }
-  if(!sym) return;
-  const F = FLAME_EMIT[sym], a = clamp(k, 0.18, 1);
-  for(const [nm, I, band] of F.lines){ const c = nmRGB(nm), x = X(nm), w = band ? 9 : 2.2;
-    const gr = g.createLinearGradient(x - w*2, 0, x + w*2, 0);
-    gr.addColorStop(0, 'rgba('+c.join(',')+',0)'); gr.addColorStop(0.5, 'rgba('+c.join(',')+','+(I*a).toFixed(3)+')'); gr.addColorStop(1, 'rgba('+c.join(',')+',0)');
-    g.fillStyle = gr; g.fillRect(x - w*2, T + 7, w*4, ph - 7);
-    if(!band){ g.fillStyle = 'rgba(255,255,255,'+(0.55*I*a).toFixed(3)+')'; g.fillRect(x - 0.6, T + 7, 1.2, ph - 7); } }
-  /* name the brightest two */
-  g.font = '9px "IBM Plex Mono", monospace'; g.fillStyle = 'rgba(255,255,255,.85)'; g.textAlign = 'center'; g.textBaseline = 'bottom';
-  let lastX = -99; F.lines.slice().sort((p, q)=>q[1] - p[1]).slice(0, 2).sort((p, q)=>p[0] - q[0]).forEach(([nm])=>{ const x = clamp(X(nm), L + 14, L + pw - 14); if(Math.abs(x - lastX) < 34) return; lastX = x; g.fillText(Math.round(nm), x, T + ph - 2); });
 }
 const LAB_SUBS = {
   salt:['Table salt', ()=>{ for(let i=0;i<3;i++) l3BuildAny('[Na+].[Cl-]'); }, 'an ionic solid: water pulls its Na\u207a and Cl\u207b apart, and they carry the current'],
@@ -17356,19 +17310,6 @@ function labTick(){
       steam:'<b>Warming the steam.</b> Nothing is left to break and a gas holds little heat, so the temperature climbs fast.'}[c.st];
     const m = el('lbMsg'); if(m && LAB.st !== c.st + (LAB.Q >= MELT.Qmax)){ LAB.st = c.st + (LAB.Q >= MELT.Qmax); m.innerHTML = st + (LAB.Q >= MELT.Qmax ? ' <b>Done:</b> the two flat parts of the curve are where the heat went into changing state.' : ''); if(c.st === 'melting' || c.st === 'boiling') sfx('turn'); }
     labDraw();
-  } else if(LAB.kind === 'flame'){
-    if(LAB.igAt != null && (L3.simT||0) >= LAB.igAt){ LAB.igAt = null; mixSpark(); }
-    if(!L3.atoms.length){ L3.glowI = 0; L3.tintNow = null; }
-    const t = L3.tintNow || ((L3.glowI||0) > 0.02 ? l3FlameTint() : null), k = clamp((L3.glowI||0)*1.3, 0, 1);
-    if(k > 0.3) LAB.seen = true;
-    const sw = el('lbFlame'); if(sw){ const c = t ? t.col : [255, 190, 120]; sw.style.background = k > 0.03 ? 'radial-gradient(ellipse at 50% 72%, rgba('+c.map(v=>Math.round(v + (255 - v)*0.55)).join(',')+','+k.toFixed(2)+') 0%, rgba('+c.map(Math.round).join(',')+','+k.toFixed(2)+') 34%, rgba('+c.map(Math.round).join(',')+','+(0.25*k).toFixed(2)+') 75%, rgba(255,255,255,0) 100%), #EDEEEA' : '';
-      sw.style.boxShadow = k > 0.03 ? '0 0 '+Math.round(26*k)+'px rgba('+c.map(Math.round).join(',')+','+(0.7*k).toFixed(2)+')' : ''; }
-    const hide = LAB.myst && !LAB.solved, F = LAB.sym && FLAME_EMIT[LAB.sym];
-    const empty = !L3.atoms.length && LAB.igAt == null;
-    const v = el('lbV'); if(v) v.textContent = !F || empty ? 'No flame' : k > 0.05 ? (hide ? 'Which metal?' : F.word) : LAB.igAt != null ? 'Lighting\u2026' : LAB.seen ? 'Gone out' : 'Lighting\u2026';
-    const p = el('lbP'); if(p) p.textContent = !F ? 'pick a salt below' : empty ? 'the bench is empty: light it again' : hide ? 'a mystery salt' : F.salt+' \u00b7 '+F.f;
-    const m = el('lbMsg'); if(m && F && !hide && LAB.shown !== LAB.sym){ LAB.shown = LAB.sym; m.innerHTML = '<b>'+EL.find(e=>e.sym === LAB.sym).name+', '+F.word+'.</b> '+F.why; }
-    LAB.k = k; labDraw();
   } else if(LAB.kind === 'cond'){
     const n = labIons(); LAB.trace.push(n); if(LAB.trace.length > 120) LAB.trace.shift();
     const bulb = el('lbBulb'); if(bulb){ const g2 = Math.max(clamp(n/6, 0, 1), (LAB.added||[]).includes('acetic') ? 0.1 : 0); bulb.style.background = 'rgb('+Math.round(235 + 20*g2)+','+Math.round(236 - 20*(1-g2)*0 + 0)+','+Math.round(232 - 150*g2)+')'; bulb.style.boxShadow = g2 > 0.02 ? '0 0 '+Math.round(8 + 34*g2)+'px '+Math.round(2 + 12*g2)+'px rgba(255,205,60,'+(0.25 + 0.6*g2).toFixed(2)+')' : 'none'; }
@@ -17426,10 +17367,6 @@ function labDraw(){
     if(LAB.Q > e3 + 2){ g.fillStyle = '#C0503A'; g.fillText('boiling', X(e3 + Math.min(LAB.Q - e3, MELT.Hv)/2), Y(MELT.Tb) - 4); }
     g.strokeStyle = '#2F5BEA'; g.lineWidth = 2; g.lineJoin = 'round'; g.beginPath(); LAB.pts.forEach(([x, y], k)=>{ k ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y)); }); g.stroke();
     if(LAB.pts.length){ const p = LAB.pts[LAB.pts.length-1]; g.fillStyle = '#2F5BEA'; g.beginPath(); g.arc(X(p[0]), Y(p[1]), 3.5, 0, 6.3); g.fill(); }
-  } else if(LAB.kind === 'flame'){
-    labFlameStrip(g, L - 22, T, pw + 22, ph - 6, LAB.sym, LAB.sym ? Math.max(LAB.k||0, LAB.seen ? 0.25 : 0) : 0);
-    g.fillStyle = '#8E949C'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.font = '9px "IBM Plex Mono", monospace';
-    g.textAlign = 'left'; g.fillText('380 nm', L - 22, H - 5); g.textAlign = 'right'; g.fillText('780 nm', L + pw, H - 5); g.textAlign = 'center'; g.fillText('the light, spread out by wavelength', L - 11 + pw/2, H - 5);
   } else if(LAB.kind === 'cond'){
     const tr = LAB.trace, ymax = Math.max(8, ...tr) + 1, X = k => L + k/119*pw, Y = v => T + (1 - v/ymax)*ph;
     g.textAlign = 'right'; g.fillText(ymax, L - 4, T + 4); g.fillText('0', L - 4, T + ph);
@@ -17551,18 +17488,6 @@ function labRender(){
       '<p class="gm-hint" id="lbMsg">One mole of ice (18 g) at '+(MELT.T0 - 273)+' \u00b0C, heated at a steady rate. Watch where the temperature stops climbing, and for how long.</p>'+
       '<p class="gm-hint">A hotter flame shortens the flat parts but does not raise them: ice melts at 0 \u00b0C and water boils at 100 \u00b0C however fast you heat them.</p>';
     LAB.st = null;
-  } else if(LAB.kind === 'flame'){
-    const my = !!LAB.myst && !LAB.solved;
-    c.innerHTML = '<div class="gm-top"><span>Lab \u00b7 flame tests</span><button type="button" data-lb="menu">Labs \u2039</button></div>'+sideBackHTML('data-lb="side"')+
-      '<div class="lb-big"><i id="lbFlame" class="lb-bulb lb-flame" title="the flame"></i><div><span id="lbV" style="font-size:20px">No flame</span><span class="gm-f" id="lbP" style="display:block">pick a salt below</span></div></div>'+
-      '<canvas id="lbChart" class="lb-chart" style="height:92px"></canvas>'+
-      '<p class="gm-hint" style="margin-bottom:4px">'+(my ? '<b>Which metal is it?</b> Pick the salt you think it is:' : 'Hold a pinch in a hydrogen flame:')+'</p>'+
-      '<div class="lb-adds">'+Object.keys(FLAME_EMIT).map(k=>{ const F = FLAME_EMIT[k], cls = my ? (LAB.wrong.includes(k) ? ' ft-no' : '') : LAB.myst && LAB.solved && k === LAB.myst ? ' ft-yes' : !LAB.myst && LAB.sym === k ? ' ft-on' : '';
-        return '<button type="button" class="gm-btn'+cls+'" data-lb="ft:'+k+'" title="'+F.salt+'">'+F.f+'<small>'+EL.find(e=>e.sym === k).name.toLowerCase()+'</small></button>'; }).join('')+'</div>'+
-      '<div class="gm-row"><button type="button" class="gm-btn gm-go" data-lb="ftmyst">'+(LAB.myst ? 'Another mystery salt' : 'Mystery salt')+'</button>'+(LAB.sym ? '<button type="button" class="gm-btn" data-lb="ftagain">Light it again</button>' : '')+
-        (LAB.myst ? '<button type="button" class="gm-btn" data-lb="ftfree" style="margin-left:auto">Stop guessing</button>' : '')+'</div>'+
-      '<p class="gm-hint" id="lbMsg">'+(my ? 'Watch the flame\u2019s colour, then check the lines: each element gives its own.' : 'Heat lifts an electron in the metal to a higher level. As it falls back it gives the energy out as light of one exact colour, so each element has lines of its own, like a fingerprint.')+'</p>';
-    LAB.shown = null;
   } else if(LAB.kind === 'calor'){
     c.innerHTML = calRenderHTML();
     requestAnimationFrame(labDraw);
@@ -17660,10 +17585,6 @@ function labInit(){
     else if(k.indexOf('mxpre:') === 0){ MIX.custom = false; const p = MIX_PRESETS[+k.slice(6)]; MIX.rows = p[1].map(r=>r.slice()); MIX.K = p[2]; MIX.note = p[3]; MIX.started = false; labRender(); }
     else if(k === 'heat'){ if(!LAB.ice){ labStart('melt'); return; } if(LAB.Q < MELT.Qmax){ LAB.ramp = !LAB.ramp; LAB.sT = L3.simT||0; } labRender(); }
     else if(k.indexOf('mpow:') === 0){ LAB.pow = k.slice(5); labRender(); }
-    else if(k.indexOf('ft:') === 0){ const sy = k.slice(3); if(LAB.myst && !LAB.solved) flameGuess(sy); else { LAB.myst = null; flameLight(sy); labRender(); } }
-    else if(k === 'ftmyst') flameMystery();
-    else if(k === 'ftagain'){ flameLight(LAB.sym); labRender(); }
-    else if(k === 'ftfree'){ LAB.myst = null; LAB.solved = false; labRender(); }
     else if(k && k.indexOf('add:') === 0){ labAdd(k.slice(4)); }
     else if(k === 'again') labStart(LAB.kind);
     else if(k === 'drop1') labDrop(1);
@@ -17911,7 +17832,7 @@ function trialPaint(){ const h = el('lbTri'); if(h){ const t = trialHTML(); if(h
 function labExtras(){
   const c = el('labCard'); if(!c || !LAB.kind || c.hidden) return; const mix = LAB.kind === 'mix', d = document.createElement('div'); d.className = 'lb-extra';
   const names = mix ? (MIX.mode === 'multi' && MIX.plan ? [].concat(...MIX.plan.steps.map(s=>(s.rows||s.add||[]).map(r=>String(r[0])))) : MIX.rows.map(r=>String(r[0]))).map(t=>t.trim()).filter(Boolean) : [];
-  if((mix && !MIX.started && !TRI.on) || (LAB.kind === 'rate' && LAB.rt && !LAB.rt.free && LAB.rt.g.st !== 'done') || (LAB.kind === 'melt' && LAB.mg && LAB.mg.st !== 'done')) return;   /* the first view stays bare: these come with the result */
+  if((mix && !MIX.started && !TRI.on) || (LAB.kind === 'rate' && LAB.rt && !LAB.rt.free && LAB.rt.g.st !== 'done') || (LAB.kind === 'melt' && LAB.mg && LAB.mg.st !== 'done') || (NLAB[LAB.kind] && NLAB[LAB.kind].bare && NLAB[LAB.kind].bare())) return;   /* the first view stays bare: these come with the result */
   d.innerHTML = (mix && MIX.mode !== 'multi' && !MIX.goal ? '<details class="hr"'+(TRI.open || TRI.on ? ' open' : '')+' data-hr="tri"><summary>Repeat trials</summary><div id="lbTri"></div></details>' : '')+
     (mix && names.length ? '<details class="hr"'+(REAL_UI.safe ? ' open' : '')+' data-hr="safe"><summary>Safety in a real lab</summary>'+hazHTML([...new Set(names)], true)+'</details>' : '')+
     realHTML(mix && MIX.mode === 'multi' && MIX.plan && REAL[MIX.plan.name] ? MIX.plan.name : LAB.kind)+
@@ -19020,7 +18941,7 @@ const nlBtn = (k, t, go) => '<button type="button" class="gm-btn'+(go ? ' gm-go'
 const nlRead = l => '<div class="lb-read">'+l.map(([a, id, v])=>'<span><i>'+a+'</i><b id="'+id+'">'+v+'</b></span>').join('')+'</div>';
 const nlCv = (h, label) => '<canvas id="lbChart" class="lb-chart" style="height:'+h+'px" role="img" aria-label="'+label+'"></canvas>';
 const nlSet = (id, t) => { const e = el(id); if(e && e.textContent !== t) e.textContent = t; };
-function nlStart(kind){ labLetGo(); LAB.on = true; LAB.kind = kind; labTint(null); try{ NLAB[kind].start(); }catch(e){ console.error(e); } LAB.nlT = performance.now(); sfx('start'); say(NLAB[kind].say, 'bench'); labRender(); clearInterval(LAB.timer); LAB.timer = setInterval(labTick, 100); }
+function nlStart(kind){ labLetGo(); LAB.on = true; LAB.kind = kind; labTint(null); try{ NLAB[kind].start(); }catch(e){ console.error(e); } document.body.classList.toggle('lab-calm', !!(NLAB[kind].scene && NLAB[kind].scene.calm)); LAB.nlT = performance.now(); sfx('start'); say(NLAB[kind].say, 'bench'); labRender(); clearInterval(LAB.timer); LAB.timer = setInterval(labTick, 100); }
 /* put molecules on the bench for a lab, without the running commentary */
 function nlBench(K, box, f){ const was = LAB._in; LAB._in = true; L3.quiet = (L3.quiet||0) + 1; try{ showEmpty3D(K, box); f(); renderLeft3D(); l3Build(); l3FitView(true); }catch(e){ console.error(e); } finally{ L3.quiet--; LAB._in = was; } }
 /* change so many units of one kind into others */
@@ -19170,6 +19091,111 @@ NLAB.chrom = {name:'Chromatography', aim:'To find which dyes are in an unknown f
   data(){ const C = LAB.ch; return {h:['Measured', 'Value'], r:Object.entries(C.ans).map(([k, v])=>[k === 'sf' ? 'Solvent front / cm' : 'Rf of '+CH_D[k][0].toLowerCase(), v]).concat(C.done ? [['X contains', C.mix.map(d=>CH_D[d][0].toLowerCase()).join(', ')]] : [])}; },
   real:{ok:'The method is the real one, with the mistakes that really spoil it: ink lines, deep solvent, and leaving it too long. A dye keeps the same Rf in the same solvent and paper.', no:'The Rf values are made up to separate well. Real ones depend on the paper, the temperature and the exact solvent, so a class always runs known dyes beside the unknown.'}};
 
+/* ==== rebuilt labs ==== */
+/* ---- flame tests: a burner in the box ----
+   Fresh hydrogen and oxygen come in at the bottom and burnt gas leaves, so the flame burns for as
+   long as you like. Salt goes in on a wire loop. Each hot metal atom lifts an electron and drops it
+   back, and gives the energy out as a wave of light in its own colour. */
+const FT_N = {H2:8, O2:5}, ftName = k => BY_SYM[k].name.toLowerCase(), ftCol = k => 'rgb('+FLAME_EMIT[k].col.join(',')+')';
+/* what is in the gas, topped up from below as it burns */
+function ftFeed(F){
+  const us = mixUnits(), h2 = us.filter(u=>mixKey(u) === 'H2|0').length, o2 = us.filter(u=>mixKey(u) === 'O2|0').length, w = us.filter(u=>/^(H2O|H2O2)\|0$/.test(mixKey(u)));
+  /* burnt gas leaves from the top */
+  if(w.length > 6){ const top = w.sort((a, b)=>a[0].y - b[0].y).slice(0, Math.min(5, w.length - 6)), ids = new Set(top.flat().map(a=>a.id)); L3.bonds = L3.bonds.filter(b=>!ids.has(b.a) && !ids.has(b.b)); L3.atoms = L3.atoms.filter(a=>!ids.has(a.id)); L3.bv = (L3.bv||0) + 1; L3.idx = null; if(L3.sel && ids.has(L3.sel.id)) L3.sel = null; }
+  const add = (sm, n) => { for(let i=0;i<n;i++){ const n0 = L3.atoms.length; l3BuildAny(sm); const nw = L3.atoms.slice(n0); if(!nw.length) return; const a = Math.random()*TAU, r = L3.box*0.3*Math.sqrt(Math.random()), dx = Math.cos(a)*r - nw[0].x, dy = L3.box*0.86 - nw[0].y, dz = Math.sin(a)*r - nw[0].z; nw.forEach(x=>{ x.x += dx; x.y += dy; x.z += dz; x.vy -= 60; }); } };
+  L3.quiet = (L3.quiet||0) + 1; try{ add('[H][H]', Math.min(2, FT_N.H2 - h2)); add('O=O', Math.min(1, FT_N.O2 - o2)); }catch(e){} finally{ L3.quiet--; }
+}
+/* take out the last salt and everything stuck to it */
+function ftClean(){
+  const ids = new Set(); for(const m of l3Molecules()) if(m.some(a=>l3Metal(a) || a.ion || EL[a.e].sym === 'Cl')) m.forEach(a=>ids.add(a.id)); for(const a of L3.atoms) if(l3Metal(a) || a.ion || EL[a.e].sym === 'Cl') ids.add(a.id);
+  if(!ids.size) return; L3.bonds = L3.bonds.filter(b=>!ids.has(b.a) && !ids.has(b.b)); L3.atoms = L3.atoms.filter(a=>!ids.has(a.id)); L3.bv = (L3.bv||0) + 1; L3.idx = null; L3.sel = null;
+}
+function ftDip(sym){
+  const F = LAB.fl; ftClean(); F.sym = sym; l3Mask(F.st === 'myst' ? {[sym]:'?', Cl:'?'} : null); F.dip = performance.now(); F.ph = []; F.on = 0; F.told = false;
+  const q = {Ca:2, Sr:2, Ba:2, Cu:2}[sym] || 1, n0 = L3.atoms.length; L3.quiet = (L3.quiet||0) + 1;
+  try{ for(let i=0;i<3;i++) l3Add(sym, (i - 1)*210, 20 + (i % 2)*60, (i % 2)*150 - 70); for(let i=0;i<3*Math.min(q, 1.4);i++) l3Add('Cl', (i - 1.2)*200, 190, 120 - (i % 2)*210); }finally{ L3.quiet--; }
+  /* held on the loop until the flame has it */
+  L3.atoms.slice(n0).forEach(a=>{ a.site = {x:a.x, y:a.y, z:a.z}; a.cool = 0.4; a.ftS = 1; }); L3.dirty = true; sfx('drop');
+}
+function ftStart(){
+  LAB.fl = {st:'ask', sym:null, seen:{}, ph:[], lit:0, dark:0, n:0, won:0, wrong:[]}; nlBench(298, 430, ()=>{ ftFeed(LAB.fl); for(let i=0;i<4;i++) ftFeed(LAB.fl); });
+  try{ beakerToggle(false); if(L3.mix) l3MixToggle(false); }catch(e){}
+}
+NLAB.flame = {name:'Flame tests', aim:'To name a metal from the colour it gives a flame.', say:'A burner in the box. Put a salt in the flame and watch its metal.', start:ftStart,
+  render(c){ const F = LAB.fl, S = F.sym && FLAME_EMIT[F.sym], seen = Object.keys(F.seen), my = F.st === 'myst', ks = Object.keys(FLAME_EMIT);
+    const strip = '<canvas id="lbChart" class="lb-chart ft-cv" style="height:104px" role="img" aria-label="The light from the flame, spread out by wavelength into its lines."></canvas>';
+    const jars = (attr, dis) => '<div class="ft-jars">'+ks.map(k=>'<button type="button" data-nl="'+attr+':'+k+'" class="'+(F.sym === k && !my ? 'on' : '')+(F.wrong.includes(k) && my ? ' no' : '')+'"'+(dis || my && F.wrong.includes(k) ? ' disabled' : '')+' title="'+FLAME_EMIT[k].salt+'"><i style="'+(F.seen[k] ? '--fc:'+ftCol(k) : '')+'"'+(F.seen[k] ? ' class="lit"' : '')+'></i><b>'+k+'</b><span>'+ftName(k)+'</span></button>').join('')+'</div>';
+    c.innerHTML = nlTop('flame tests')+'<div class="gl">'+guideDots(4, {ask:0, run:1, seen:1, try:2, myst:3, done:3}[F.st])+
+      (F.st === 'ask' ? '<h3>What colour is salt on fire?</h3><p>There is a burner in the box. You are going to hold a little table salt, sodium chloride, in the flame.</p>'+guideAsk('Your guess: what colour will the flame turn?', [['w', 'White', 'like the salt'], ['y', 'Yellow', ''], ['n', 'No change', 'it stays pale blue']], 'data-nl')
+      : F.st === 'run' ? '<h3>Salt in the flame</h3><p id="lbMsg">The salt is on the wire loop. Watch the sodium atoms as the flame reaches them.</p>'+strip
+      : F.st === 'seen' ? '<h3>Bright yellow</h3><p>'+(F.guess === 'y' ? 'You guessed it. ' : '')+'Heat lifts an electron in each sodium atom. When it drops back, the atom lets the energy go as light, and for sodium that light is always yellow.</p>'+strip+'<p class="gl-q">Is every metal yellow? Try some.</p>'+jars('salt')
+      : F.st === 'try' ? '<h3>'+capFirst(S.salt)+': '+S.word+'</h3>'+strip+'<p>'+(seen.length < 3 ? 'Every metal has lines of its own. Try '+(seen.length < 2 ? 'two more' : 'another')+'.' : S.why)+'</p>'+jars('salt')+(seen.length > 2 ? '<button type="button" class="mx-big" data-nl="myst">Test yourself: mystery salt</button>' : '')
+      : my ? '<h3>Which metal is it?</h3><p id="lbMsg">'+(F.msg || 'Someone has put a salt on the loop. Use its colour and its lines.')+'</p>'+strip+jars('say')
+      : '<h3>'+capFirst(ftName(F.sym))+', '+S.word+'</h3><p>'+(F.wrong.length ? 'You got there. ' : 'Right first time'+(F.won > 1 ? ', '+F.won+' in a row' : '')+'. ')+S.why+'</p>'+strip+'<button type="button" class="mx-big" data-nl="myst">Another mystery salt</button><button type="button" class="mx-small" data-nl="free">Back to the jars</button>')+
+      (F.st === 'done' || F.st === 'try' && seen.length > 2 ? '<p class="gl-fine">A few atoms, slowed down. The lines are at their measured wavelengths. Real sodium is so bright that a trace of it hides other colours.</p>' : '')+'</div>'; },
+  click(k, v){ const F = LAB.fl;
+    if(k === 'guess'){ F.guess = v; F.st = 'run'; ftDip('Na'); } else if(k === 'salt'){ F.st = 'try'; F.wrong = []; ftDip(v); F.seen[v] = 1; }
+    else if(k === 'myst'){ const ks = Object.keys(FLAME_EMIT).filter(x=>x !== F.sym); F.st = 'myst'; F.wrong = []; F.msg = ''; ftDip(ks[Math.floor(Math.random()*ks.length)]); }
+    else if(k === 'say'){ F.seen[v] = 1; if(v === F.sym){ F.st = 'done'; F.n++; F.won = F.wrong.length ? 0 : F.won + 1; l3Mask(null); sfx('win'); } else { F.wrong.push(v); F.msg = '<b>Not '+ftName(v)+'</b>: that burns '+FLAME_EMIT[v].word+'. Look again.'; sfx('skip'); } }
+    else if(k === 'free'){ F.st = 'try'; } return true; },
+  tick(dt){ const F = LAB.fl; if(!F) return; if(paused){ labDraw(); return; } const sal = L3.atoms.filter(a=>a.ftS && a.site), age = (performance.now() - (F.dip||0))/1000;
+    if(!L3.atoms.length){ LAB._in = true; try{ ftStart(); }finally{ LAB._in = false; } labRender(); return; }
+    F.lit = (L3.flameK||0) > 900 ? Math.min(1, F.lit + dt*1.4) : Math.max(0, F.lit - dt);
+    F.ft = (F.ft||0) + dt; if(F.ft > 0.25){ F.ft = 0; if((L3.flameK||0) > 600) ftFeed(F); }
+    /* keep it lit: a spark to start, and a pilot light if it dies down */
+    F.sp = (F.sp||0) - dt; if((L3.flameK||0) < 700 && F.sp <= 0){ F.sp = 1.6; L3.quiet = (L3.quiet||0) + 1; try{ l3Ignite({x:0, y:40, z:0}, 320); }catch(e){ try{ mixSpark(); }catch(e2){} } finally{ L3.quiet--; } }
+    if(F.lit > 0.4) L3.flameQ = Math.max(L3.flameQ||0, 5);
+    if(sal.length && F.lit > 0.5 && age > 0.7){ sal.forEach(a=>{ a.site = null; a.vx += (Math.random() - 0.5)*90; a.vy -= 80*Math.random(); a.vz += (Math.random() - 0.5)*90; }); F.off = performance.now(); }
+    const own = F.sym && !sal.length ? L3.atoms.filter(a=>EL[a.e].sym === F.sym) : []; F.on = own.length && F.lit > 0.4 ? Math.min(1, (F.on||0) + dt*0.8) : Math.max(0, (F.on||0) - dt);
+    /* an electron is lifted, falls back, and a wave of light goes off */
+    const L = F.sym ? FLAME_EMIT[F.sym].lines : []; for(const a of own) if((a.phT||0) < performance.now() && F.on > 0.15){ a.phT = performance.now() + 650 + 900*Math.random(); let r = Math.random()*L.reduce((t, l)=>t + l[1], 0), l = L[0]; for(const x of L){ r -= x[1]; if(r <= 0){ l = x; break; } } const an = Math.random()*TAU; F.ph.push({id:a.id, t:performance.now(), nm:l[0], an, r0:Math.random()*TAU}); } if(F.ph.length > 26) F.ph.splice(0, F.ph.length - 26);
+    if(F.st === 'run' && F.on >= 1 && !F.told && (F.hold = (F.hold||0) + dt) > 2.4){ F.told = true; F.seen.Na = 1; F.st = 'seen'; sfx('turn'); labRender(); return; }
+    labDraw(); },
+  draw(g, W, H){ const F = LAB.fl, k = F.on||0, my = F.st === 'myst'; ftStrip(g, 0, 0, W, H, F.sym, k, my); },
+  bare:() => LAB.fl.st !== 'done',
+  data(){ const F = LAB.fl, r = Object.keys(F.seen); return r.length ? {h:['Metal', 'Colour', 'Strongest line / nm'], r:r.map(k=>[ftName(k), FLAME_EMIT[k].word, Math.round(FLAME_EMIT[k].lines.slice().sort((a, b)=>b[1] - a[1])[0][0])])} : null; },
+  scene:{ calm:1, view:{k:6.4, y:0.22}, back(g, P3, B, W, H){ const F = LAB.fl; if(!F) return; F.dark += ((F.lit > 0.1 ? 1 : 0.35) - F.dark)*0.05; const c = P3({x:0, y:0, z:0}), R = Math.hypot(W, H)*0.75, G = g.createRadialGradient(c.x, c.y, 20, c.x, c.y, R), a = 0.94*F.dark; G.addColorStop(0, 'rgba(44,40,78,'+a+')'); G.addColorStop(0.45, 'rgba(24,24,54,'+a+')'); G.addColorStop(1, 'rgba(12,13,32,'+a+')'); g.fillStyle = G; g.fillRect(0, 0, W, H); },
+    mid(g, P3, B, W, H){ const F = LAB.fl; if(!F) return; ftBox(g, P3, B, F.dark); ftFlame(g, P3, B, F); },
+    front(g, P3, B, W, H){ const F = LAB.fl; if(F) ftWaves(g, P3, F); } },
+  real:{ok:'The colours and lines are the measured ones for each element.', no:'A real flame has countless more atoms, and each one gives out light millions of times a second.'}};
+/* the edges of the box in pale lines, for a dark room */
+function ftBox(g, P3, B, al){ const K = []; for(const x of [-B, B]) for(const y of [-B, B]) for(const z of [-B, B]) K.push(P3({x, y, z})); g.strokeStyle = 'rgba(190,196,255,'+(0.26*al)+')'; g.lineWidth = 1; g.beginPath(); for(let i=0;i<8;i++) for(let j=i+1;j<8;j++){ const d = i^j; if(d !== 1 && d !== 2 && d !== 4) continue; g.moveTo(K[i].x, K[i].y); g.lineTo(K[j].x, K[j].y); } g.stroke(); }
+function ftFlame(g, P3, B, F){
+  const b = P3({x:0, y:B, z:0}), t = P3({x:0, y:-B, z:0}), e = P3({x:B, y:B, z:0}), e2 = P3({x:0, y:B, z:B}), now = performance.now()/1000, s = b.s, h = (b.y - t.y)*1.12, w = 430*s*0.62, k = F.lit, tc = F.sym ? FLAME_EMIT[F.sym].col : [120, 160, 255], on = F.on||0;
+  /* the burner below the floor: a brass tube with a collar */
+  const bw = 120*s, bh = 260*s, G = g.createLinearGradient(b.x - bw, 0, b.x + bw, 0); G.addColorStop(0, '#5C4A33'); G.addColorStop(0.3, '#E8C98E'); G.addColorStop(0.5, '#FFF1CF'); G.addColorStop(0.75, '#B58B4E'); G.addColorStop(1, '#4A3A26'); g.globalAlpha = Math.min(1, F.dark*1.1); g.fillStyle = G;
+  g.beginPath(); g.moveTo(b.x - bw, b.y); g.lineTo(b.x - bw, b.y + bh); g.ellipse(b.x, b.y + bh, bw, bw*0.3, 0, Math.PI, 0, true); g.lineTo(b.x + bw, b.y); g.ellipse(b.x, b.y, bw, bw*0.3, 0, 0, Math.PI); g.fill(); g.fillRect(b.x - bw*1.16, b.y + bh*0.5, bw*2.32, bh*0.26);
+  g.fillStyle = '#231C14'; g.beginPath(); g.ellipse(b.x, b.y, bw, bw*0.3, 0, 0, TAU); g.fill(); g.strokeStyle = '#F2D9A6'; g.lineWidth = 1.4; g.stroke(); g.globalAlpha = 1;
+  if(k < 0.02) return; g.globalCompositeOperation = 'lighter';
+  const tongue = (W, Hh, col, al, sd, sway) => { const L = [], R = [], N = 18; for(let i=0;i<=N;i++){ const u = i/N, half = W*Math.pow(1 - u, 0.72)*(0.5 + 1.35*Math.pow(u, 0.55)*(1 - u*0.5))*(0.94 + 0.06*Math.sin(now*9 + u*7 + sd)), cx = b.x + sway*u*u*(Math.sin(now*2.3 + sd + u*3.1)*0.6 + Math.sin(now*5.1 + u*5 + sd)*0.4), y = b.y - Hh*u*(0.97 + 0.03*Math.sin(now*7 + sd)); L.push([cx - half, y]); R.push([cx + half, y]); }
+    const gr = g.createLinearGradient(0, b.y, 0, b.y - Hh); gr.addColorStop(0, 'rgba('+col.map(Math.round).join(',')+','+al*0.5+')'); gr.addColorStop(0.35, 'rgba('+col.map(Math.round).join(',')+','+al+')'); gr.addColorStop(1, 'rgba('+col.map(Math.round).join(',')+',0)'); g.fillStyle = gr; g.beginPath(); g.moveTo(L[0][0], L[0][1]); for(let i=1;i<=N;i++) g.lineTo(L[i][0], L[i][1]); for(let i=N;i>=0;i--) g.lineTo(R[i][0], R[i][1]); g.closePath(); g.fill(); };
+  const blue = [70, 110, 255], mx = u => blue.map((v, i)=>v + (tc[i] - v)*u*on);
+  /* light thrown round the room */
+  { const c = P3({x:0, y:0, z:0}), r = h*1.15, gl = g.createRadialGradient(c.x, c.y, 0, c.x, c.y, r), q = mx(1).map(Math.round).join(','); gl.addColorStop(0, 'rgba('+q+','+(0.16 + 0.3*on)*k+')'); gl.addColorStop(0.5, 'rgba('+q+','+(0.05 + 0.12*on)*k+')'); gl.addColorStop(1, 'rgba('+q+',0)'); g.fillStyle = gl; g.beginPath(); g.arc(c.x, c.y, r, 0, TAU); g.fill(); }
+  for(let i=0;i<7;i++){ const u = i/6; tongue(w*(1.22 - 0.72*u), h*(1.06 - 0.44*u + 0.12*on), mx(1 - 0.3*u).map(v=>v + (255 - v)*0.3*u*u), (0.055 + 0.075*on + 0.05*u)*k, 1 + i*0.35, (26 - 16*u)*s*6); }
+  tongue(w*0.36, h*0.32, [110, 180, 255], 0.32*k, 2, 4*s*6); tongue(w*0.26, h*0.22, [170, 220, 255], 0.35*k, 2, 3*s*6);
+  /* sparks carried up */
+  for(let i=0;i<16;i++){ const u = (now*(0.22 + 0.11*(i % 4)) + i*0.137) % 1, x = b.x + Math.sin(i*5.3 + now*1.4 + u*4)*w*0.5*(1 - u*0.5), y = b.y - h*u; g.fillStyle = 'rgba('+mx(1).map(v=>Math.round(v + (255 - v)*0.5)).join(',')+','+(0.65*(1 - u)*k*(0.3 + 0.7*on)).toFixed(3)+')'; g.beginPath(); g.arc(x, y, 1.1 + (i % 3)*0.5, 0, TAU); g.fill(); }
+  g.globalCompositeOperation = 'source-over';
+  /* the wire loop the salt sits on */
+  const sal = L3.atoms.some(a=>a.ftS && a.site), away = sal ? 0 : Math.min(1, (performance.now() - (F.off||0))/900); if(F.sym && away < 1){ const p = P3({x:0, y:90, z:0}), hx = P3({x:B*1.5, y:60, z:0}), dx = away*240; g.globalAlpha = 1 - away; g.strokeStyle = '#D6DAE6'; g.lineWidth = Math.max(1.6, 16*s); g.lineCap = 'round'; g.beginPath(); g.ellipse(p.x + dx, p.y, 330*s, 120*s, 0, 0, TAU); g.moveTo(p.x + dx + 330*s, p.y); g.lineTo(hx.x + dx, hx.y); g.stroke(); g.globalAlpha = 1; }
+}
+/* an electron jumps out and back, then a wave of the right colour and length runs off */
+function ftWaves(g, P3, F){
+  const now = performance.now(); g.lineCap = 'round'; F.ph = F.ph.filter(p=>now - p.t < 1500); for(const p of F.ph){ const a = l3Find(p.id); if(!a) continue; const q = P3(a), r = l3R(a, q.s), t = (now - p.t)/1000, c = nmRGB(p.nm).map(v=>Math.round(v + (255 - v)*0.28)).join(',');
+    if(t < 0.5){ const u = t/0.5, R = r*(1.25 + 0.95*Math.sin(Math.PI*u)), an = p.r0 + t*9; g.strokeStyle = 'rgba(200,210,255,.35)'; g.lineWidth = 1; g.beginPath(); g.arc(q.x, q.y, r*1.25, 0, TAU); g.stroke(); g.setLineDash([3, 4]); g.beginPath(); g.arc(q.x, q.y, r*2.2, 0, TAU); g.stroke(); g.setLineDash([]); g.fillStyle = '#DDE6FF'; g.shadowColor = '#8FA8FF'; g.shadowBlur = 8; g.beginPath(); g.arc(q.x + Math.cos(an)*R, q.y + Math.sin(an)*R, 3, 0, TAU); g.fill(); g.shadowBlur = 0; }
+    else { const u = t - 0.5, d = r*1.3 + u*230, len = 46, wl = 5 + (p.nm - 400)/300*8, al = Math.max(0, 1 - u/1), ux = Math.cos(p.an), uy = Math.sin(p.an); g.strokeStyle = 'rgba('+c+','+al.toFixed(3)+')'; g.shadowColor = 'rgb('+c+')'; g.shadowBlur = LOWP.on ? 0 : 9; g.lineWidth = 2.4; g.beginPath(); for(let i=0;i<=26;i++){ const s = i/26*len, env = Math.sin(Math.PI*i/26), y = Math.sin(s/wl*TAU)*5.5*env, x = d + s; const X = q.x + ux*x - uy*y, Y = q.y + uy*x + ux*y; i ? g.lineTo(X, Y) : g.moveTo(X, Y); } g.stroke(); g.shadowBlur = 0; } }
+}
+/* the light through a prism: dark glass, a faint rainbow, and the element's lines glowing in it */
+function ftStrip(g, x, y, w, h, sym, k, hide){
+  const X = nm => x + 8 + (nm - 390)/410*(w - 16), T = y + 6, Hh = h - 28; g.save(); g.beginPath(); g.roundRect(x, y, w, h - 18, 10); g.clip(); const bg = g.createLinearGradient(0, y, 0, y + h); bg.addColorStop(0, '#1D1C33'); bg.addColorStop(1, '#101020'); g.fillStyle = bg; g.fillRect(x, y, w, h);
+  for(let nm=390;nm<800;nm+=3){ const c = nmRGB(Math.min(779, nm)); g.fillStyle = 'rgba('+c.join(',')+',0.15)'; g.fillRect(X(nm), y, (w - 16)/136 + 0.7, h); }
+  if(sym && k > 0.02){ g.globalCompositeOperation = 'lighter'; const fk = 0.93 + 0.07*Math.sin(performance.now()/90); for(const [nm, I, band] of FLAME_EMIT[sym].lines){ const c = nmRGB(Math.min(779, nm)), cx = X(Math.min(795, nm)), a = I*k*fk, ww = band ? 15 : 9, G = g.createLinearGradient(cx - ww, 0, cx + ww, 0), q = c.join(','); G.addColorStop(0, 'rgba('+q+',0)'); G.addColorStop(0.5, 'rgba('+q+','+(a*0.85).toFixed(3)+')'); G.addColorStop(1, 'rgba('+q+',0)'); g.fillStyle = G; g.fillRect(cx - ww, y, ww*2, h); if(!band){ g.fillStyle = 'rgba('+c.map(v=>Math.round(v + (255 - v)*0.55)).join(',')+','+a.toFixed(3)+')'; g.fillRect(cx - 1, y, 2, h); } } g.globalCompositeOperation = 'source-over'; }
+  else { g.fillStyle = 'rgba(220,224,255,.6)'; g.font = '500 12px Archivo, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(sym ? 'Waiting for the flame to reach it' : 'No metal in the flame', x + w/2, y + (h - 18)/2); }
+  g.restore(); g.font = '9.5px "IBM Plex Mono", monospace'; g.fillStyle = '#6A7180'; g.textBaseline = 'bottom'; for(const nm of [400, 500, 600, 700]){ g.textAlign = 'center'; g.fillText(nm, X(nm), y + h - 2); } g.textAlign = 'right'; g.fillText('nm', x + w - 2, y + h - 2);
+}
+
+/* ==== end of rebuilt labs ==== */
 labStart = (f => function(kind){ if(kind === 'mix'){ if(labOpen()){ labLetGo(); labTint(null); mixOpen(); } return; } if(NLAB[kind]){ if(labOpen()) nlStart(kind); return; } return f.apply(this, arguments); })(labStart);
 labDraw = (f => function(){ const N = NLAB[LAB.kind]; if(!N) return f.apply(this, arguments); const cv = el('lbChart'); if(!cv || !N.draw) return; const d = Math.min(window.devicePixelRatio||1, 2), W = cv.clientWidth || 290, H = cv.clientHeight || 250; if(cv.width !== Math.round(W*d)){ cv.width = Math.round(W*d); cv.height = Math.round(H*d); } const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H); try{ N.draw(g, W, H); }catch(e){ if(!N._e){ N._e = 1; console.error(e); } } })(labDraw);
 labRender = (f => function(){ const c = el('labCard'), N = NLAB[LAB.kind]; if(!c || !N) return f.apply(this, arguments); const sc = c.scrollTop, same = c._lk === LAB.kind; c._lk = LAB.kind; c.hidden = false; N.render(c); try{ labExtras(); if(!N.data()){ const r = c.querySelector('.lb-extra .gm-row'); if(r) r.remove(); } }catch(e){ console.error(e); } if(same) c.scrollTop = sc; labDraw();
@@ -24286,7 +24312,7 @@ function l3Note(dE, what, p, q, m){
   /* a molecule the electrolysis lab has just put together settles its bonds: not heat from a reaction */
   if(!(L3.ledgerMute && performance.now() < L3.ledgerMute)) L3.ledger.push({t:performance.now(), dE, what, c: m ? m.c : null});
   /* a reaction step is written up in the notebook too, with its equation and why */
-  if(m) logRx(Object.assign({dH:dE, bench:'3D', atoms:[p && p.id, q && q.id]}, m));
+  if(m && !L3.mask) logRx(Object.assign({dH:dE, bench:'3D', atoms:[p && p.id, q && q.id]}, m));
   if(L3.ledger.length > 40) L3.ledger.shift();
   if(p && q) L3.flashes.push({x:(p.x+q.x)/2, y:(p.y+q.y)/2, z:(p.z+q.z)/2, t:0, hot: dE < 0});
   L3.dirty = true;
@@ -29535,6 +29561,7 @@ function l3CamTo(t, dist, anim){
   L3.camAnim = {t0:performance.now(), dur:650, f:{x:T.x, y:T.y, z:T.z, d:L3.dist}, v:{k:V.k, x:V.x, y:V.y}, to};
 }
 function l3FitView(anim, only){
+  { const N = LAB.on && !only && NLAB[LAB.kind], V = N && N.scene && N.scene.view; if(V){ const cv = l3Canvas(), W = (cv.clientWidth||800) - 2*Math.abs(L3.shiftX||0), H = (cv.clientHeight||600) - 2*Math.abs(L3.shiftY||0), B = L3.boxTo || L3.box; l3CamTo({x:0, y:B*(V.y||0), z:0}, B*(V.k||5)*Math.max(1, Math.min(cv.clientWidth||800, cv.clientHeight||600)/Math.min(W, H)), anim); return; } }
   const A = only || L3.atoms, cv3 = l3Canvas(), W3 = cv3.clientWidth || 800, H3 = cv3.clientHeight || 600;
   let c = {x:0, y:0, z:0}, R = L3.box*0.9;
   if(A.length){
@@ -29602,6 +29629,10 @@ const rgb3 = col => col[0]==='#' ? [parseInt(col.slice(1,3),16), parseInt(col.sl
 const L3_HAZE = '#F1F3FB';
 /* An element's colour on a sphere or bond: the same hue as its letter in the table, but brighter (the table's is dark so it can be read) */
 const L3_VIV = new Map();
+/* an unknown: atoms of these elements are drawn grey, with a question mark, and nothing names them */
+const L3_MASK = 'rgb(150,156,178)';
+const l3MaskedMol = a => !!L3.mask[EL[a.e].sym];
+function l3Mask(m){ L3.mask = m || null; document.body.classList.toggle('masked', !!m); if(m) atomTip(null); L3.dirty = true; }
 function l3Vivid(e){
   if(CB.on) return e.col; let c = L3_VIV.get(e.col); if(c) return c;
   if(e.sym === 'H') c = 'rgb(168,178,194)'; else if(e.sym === 'C') c = 'rgb(70,77,90)';
@@ -29684,6 +29715,9 @@ function l3Draw(){
   g.setTransform(dpr,0,0,dpr,0,0);
   g.clearRect(0,0,W3,H3);
   const P3 = p => l3Project(p, W3, H3), B = L3.box;
+  /* a lab can set a scene in the box: behind everything, over the floor, and in front */
+  const scene = LAB.on && !LAB._in && NLAB[LAB.kind] && NLAB[LAB.kind].scene, scn = k => { if(scene && scene[k]) try{ g.save(); scene[k](g, P3, B, W3, H3); }catch(e){ if(!scene._e){ scene._e = 1; console.error(e); } } finally{ g.restore(); } };
+  scn('back');
   /* the floor: a faint grid, so depth and tilt read at a glance */
   const floorAt = (x, z) => P3({x, y:B, z});
   const floor = [[-B,-B],[B,-B],[B,B],[-B,B]].map(([x,z])=>floorAt(x,z));
@@ -29707,6 +29741,7 @@ function l3Draw(){
     g.strokeStyle = 'rgba(84,96,158,'+(0.34 - depth*0.22).toFixed(3)+')';
     g.beginPath(); g.moveTo(corners[i].x, corners[i].y); g.lineTo(corners[j].x, corners[j].y); g.stroke();
   }
+  scn('mid');
   /* a glossy floor: each atom mirrored faintly below it, fading with height */
   if(!LOWP.on){ g.save();
   g.beginPath(); floor.forEach((p,i)=>i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y)); g.closePath(); g.clip();
@@ -29763,7 +29798,7 @@ function l3Draw(){
         const own = tc && FLAME_EMIT[EL[a.e].sym] && !a.site;
         /* water gathered round a metal ion in a 2,000 K flame is no liquid: the metal still glows */
         const T = Math.max(l3ShineT(a), L3.flameK ? L3.Tkin*L3.glowI : 0); if(T < 800 || ((a.nW||0) >= 0.5 && !own)) continue;
-        const p = pos.get(a.id), u = clamp((T - 800)/1300, 0, 1), f = fl(a.id), r = l3R(a, p.s)*(own ? 4.2 + 2*u : 2.2 + 1.6*u)*f;
+        const dim = scene && scene.calm && !own ? 0.28 : 1, p = pos.get(a.id), u = clamp((T - 800)/1300, 0, 1), f = fl(a.id)*dim, r = l3R(a, p.s)*(own ? 4.2 + 2*u : 2.2 + 1.6*u)*f;
         /* the metal's own atoms burn brightest in its colour; the rest of the hot gas is tinted by it */
         const [cr, cg, cb] = own ? FLAME_EMIT[EL[a.e].sym].col : mixC(fireCol(T), 0.8), hal = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
         const [er, eg, eb] = tc ? mixC([255, 255, 255], own ? 0.8 : 0.55) : [255, 170 + 50*u, 70 + 70*u], [zr, zg, zb] = tc ? mixC([255, 255, 255], 0.35) : [255, 214, 140];
@@ -29782,7 +29817,7 @@ function l3Draw(){
   for(const a of L3.atoms) items.push({z:pos.get(a.id).z, atom:a, p:pos.get(a.id)});
   /* hydrogen bonds join the same back-to-front pass, so one behind an atom is
      hidden by it rather than drawn across its face */
-  if(!L3.hideHB){ const F = L3.hbF || (L3.hbF = new Map()), tn = performance.now(), el1 = clamp((tn - (L3.hbT||tn))/1000, 0, 0.1); L3.hbT = tn; F.forEach(f=>{ f.on = false; });
+  if(!L3.hideHB && !(scene && scene.calm)){ const F = L3.hbF || (L3.hbF = new Map()), tn = performance.now(), el1 = clamp((tn - (L3.hbT||tn))/1000, 0, 0.1); L3.hbT = tn; F.forEach(f=>{ f.on = false; });
     for(const hb of (L3.hb||[])){ const k = hb.h.id+'|'+hb.a.id, f = F.get(k); if(f){ f.on = true; f.hb = hb; f.ang += ((hb.ang||0) - f.ang)*Math.min(1, el1*8); } else F.set(k, {on:true, hb, al:0, ang:hb.ang||0}); }
     F.forEach((f, k)=>{ f.al = clamp(f.al + (f.on ? el1*5 : -el1*4), 0, 1); const p = pos.get(f.hb.h.id), q = pos.get(f.hb.a.id); if(!f.on && f.al <= 0 || !p || !q || Math.hypot(f.hb.h.x - f.hb.a.x, f.hb.h.y - f.hb.a.y, f.hb.h.z - f.hb.a.z) > 420){ F.delete(k); return; } if(f.al > 0) items.push({z:(p.z+q.z)/2 + 2, hbond:{h:f.hb.h, a:f.hb.a, acc:f.hb.a, ang:f.ang, al:f.al}, p, q}); }); }
   items.sort((u,v)=>v.z-u.z);
@@ -29882,18 +29917,18 @@ function l3Draw(){
     } else {
       const a = it.atom, p = it.p, e = EL[a.e], r = l3R(a, p.s), shiny = l3Metal(a);
       /* hot atoms glow: past about 800 K they start to shine, red, then orange, then near white */
-      const shT = l3ShineT(a), hotU = clamp((shT - 800)/2200, 0, 1), glowC = hotU > 0 ? l3Glow(shT) : null;
-      let col = fogCol(shiny ? l3Look(a) : l3Vivid(e), p.z);
+      const mk = L3.mask && L3.mask[e.sym], shT = scene && scene.calm ? 0 : l3ShineT(a), hotU = clamp((shT - 800)/2200, 0, 1), glowC = hotU > 0 ? l3Glow(shT) : null;
+      let col = fogCol(mk ? L3_MASK : shiny ? l3Look(a) : l3Vivid(e), p.z);
       if(glowC) col = mix3(col, glowC, 0.25 + hotU*0.5);
       /* the sphere, shading and all, stamped from its sprite (see l3Sprite),
          then the far side's haze and a hot atom's glow laid over it */
-      { const sp = l3Sprite(shiny ? l3Look(a) : l3Vivid(e), r, shiny, r > 9 && L3.view !== 'stick' && !L3.hideLabels ? e.sym : ''), k = r/Math.max(2, Math.round(r));
+      { const sp = l3Sprite(mk ? L3_MASK : shiny ? l3Look(a) : l3Vivid(e), r, mk ? false : shiny, r > 9 && L3.view !== 'stick' && !L3.hideLabels ? mk || e.sym : ''), k = r/Math.max(2, Math.round(r));
         g.drawImage(sp.cv, p.x - sp.half*k, p.y - sp.half*k, sp.half*2*k, sp.half*2*k); a._seen = true;
-        if(a._ct && !shiny && !a._ct.ion && isMetal(e)){ const u = l3IonU(a), m = l3Sprite(l3Look(a), r, true, ''), km = r/Math.max(2, Math.round(r)), ga = g.globalAlpha; g.globalAlpha = ga*(1 - u); g.drawImage(m.cv, p.x - m.half*km, p.y - m.half*km, m.half*2*km, m.half*2*km); g.globalAlpha = ga; }
+        if(a._ct && !mk && !shiny && !a._ct.ion && isMetal(e)){ const u = l3IonU(a), m = l3Sprite(l3Look(a), r, true, ''), km = r/Math.max(2, Math.round(r)), ga = g.globalAlpha; g.globalAlpha = ga*(1 - u); g.drawImage(m.cv, p.x - m.half*km, p.y - m.half*km, m.half*2*km, m.half*2*km); g.globalAlpha = ga; }
         const fz = fog(p.z);
         if(glowC){ const gc = rgb3(glowC); g.fillStyle = 'rgba('+gc[0]+','+gc[1]+','+gc[2]+','+(0.25 + hotU*0.5).toFixed(3)+')'; g.beginPath(); g.arc(p.x, p.y, r, 0, TAU); g.fill(); }
         if(fz > 0.01){ const ga = g.globalAlpha; g.globalAlpha = ga*fz; g.drawImage(l3Stamp('haze'), p.x - r, p.y - r, 2*r, 2*r); g.globalAlpha = ga; } }
-      if(glowC){
+      if(glowC && !(scene && scene.calm)){
         g.save(); g.globalCompositeOperation = 'lighter';
         const R = r*(1.5 + hotU*1.3), gs = l3GlowSprite(glowC, R), k = R/gs.half;
         g.globalAlpha = (g.globalAlpha||1)*(0.25 + hotU*0.45); g.drawImage(gs.cv, p.x - R, p.y - R, gs.half*2*k, gs.half*2*k);
@@ -30145,7 +30180,7 @@ function l3Draw(){
     g.beginPath(); g.arc(p.x, p.y, l3R(L3.pend, p.s)+6, 0, TAU); g.stroke(); g.setLineDash([]);
   }
   /* where a bond has just formed (warm) or broken (cool) */
-  for(const f of L3.flashes){
+  if(!(scene && scene.calm)) for(const f of L3.flashes){
     const p = P3(f), u = f.t/0.7;
     g.strokeStyle = f.hot ? 'rgba(224,120,40,'+(0.7*(1-u)).toFixed(3)+')' : 'rgba(47,91,234,'+(0.6*(1-u)).toFixed(3)+')';
     g.lineWidth = 2;
@@ -30320,6 +30355,7 @@ function l3Draw(){
     else { g.fillText('Click an element in the table, type a name like caffeine into Build,', cx, cy+52); g.fillText('or pick a reaction on the left.', cx, cy+70); }
     g.restore();
   }
+  scn('front');
   if(L3.hitFx && L3.hitFx.length){ const tn = performance.now(); L3.hitFx = L3.hitFx.filter(f=>tn - f.t < (f.go ? 900 : 380));
     for(const f of L3.hitFx){ const k = (tn - f.t)/(f.go ? 900 : 380), pp = l3Project(f, W3, H3); g.save(); g.globalAlpha = (1 - k)*(f.go ? 0.95 : 0.55); g.strokeStyle = f.go ? '#E8742A' : '#7F8A97'; g.lineWidth = f.go ? 4*(1 - k) + 1 : 1.6; g.beginPath(); g.arc(pp.x, pp.y, (f.go ? 14 + 46*k : 7 + 9*k)*Math.max(0.5, Math.min(1.6, pp.s*3)), 0, 6.3); g.stroke(); g.restore(); } }
   if(STEP.on && STEP.focus.length && STEP.bench === '3D'){ const tn = performance.now();
@@ -32017,8 +32053,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 262;
+const VERSION = 263;
 const CHANGELOG = [
+  [263, 'Flame tests are back, and they happen in the box. A burner is fed with hydrogen and oxygen that really burn, the room goes dark, and you hold a salt in the flame on a wire loop. Each hot metal atom lifts an electron, drops it back and sends out a wave of light in its own colour. Eight salts to try, the spectrum of each one, and a mystery salt to name.'],
   [262, 'The Beaker is back, rebuilt: press Beaker above the box to see what the experiment would look like in a real glass, with its colour, layers, solids, metal, bubbles and flames, each one named. Press any of them to light it up in the box. On a phone or tablet, spread two fingers to zoom in up to six times and slide them to move the view; See all brings everything back. Also fixed: choosing a ready-made mix from the list in Make your own experiment works again.'],
   [261, 'Fixed a crash when pressing on the Mix and react graph while something was burning.'],
   [260, 'Type the name of a long-chain material, like cellulose, starch, protein, DNA, nylon, rubber or polyethylene, and a short piece of the chain is built. Everyday names work too: gasoline, olive oil, soap, candle wax.'],
@@ -33087,7 +33124,7 @@ function drawFlameGlow(c, x, y, r, col, heat, seed){
   c.restore();
 }
 function flameNotice(sym){
-  L3.flameSaid = L3.flameSaid || {};
+  L3.flameSaid = L3.flameSaid || {}; if(L3.mask || LAB.kind === 'flame') return;
   if(L3.flameSaid[sym]) return; L3.flameSaid[sym] = true;
   const f = flameRGB(sym); if(!f) return;
   say(BY_SYM[sym].name+' glowing '+f.say+': its flame-test colour. Heat lifts its outer electron a level; falling back, it gives out light of exactly one colour.', 'light');
