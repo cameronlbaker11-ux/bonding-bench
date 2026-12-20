@@ -1,4 +1,5 @@
 const fs=require('fs');
+if(!global.matchMedia) global.matchMedia=()=>({matches:false,addEventListener(){},removeEventListener(){},addListener(){}});
 /* the page's script, run in Node with stand-ins for the DOM and canvas. Use: const src = require('./harness.js'); */
 const src=fs.readFileSync(require('path').join(__dirname,'..','index.html'),'utf8').match(/<script>([\s\S]*)<\/script>/)[1];
 function ctxStub(){const g={addColorStop(){}};return new Proxy({},{get(t,k){if(k in t)return t[k];if(k==='canvas')return{width:600,height:400};
