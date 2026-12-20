@@ -2256,6 +2256,7 @@ svg.lewis .lw-br{stroke:#000;stroke-width:2.2}
 .gl .gl-sum{padding:11px 13px;border-radius:12px;background:var(--t5);color:var(--ink)}.gl .gl-fine{margin:8px 0 0;font-size:12px;color:var(--muted)}
 
 body.masked .panel.right .readout,body.masked .panel.right [data-pane]{visibility:hidden}body.masked #hud,body.lab-calm #hud{display:none!important}.ft-cv{background:none!important;border:0!important;padding:0!important}.ft-jars{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:8px 0 10px}.ft-jars button{display:flex;flex-direction:column;align-items:center;gap:1px;min-height:74px;padding:8px 2px 6px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(180deg,#fff,#F4F5FC);cursor:pointer;color:var(--ink);font:500 11px var(--font-ui)}.ft-jars button:hover{border-color:#8B83E6}.ft-jars button.on{border-color:#8B83E6;box-shadow:0 0 0 2px rgba(139,131,230,.2)}.ft-jars button.no{opacity:.35}.ft-jars i{width:22px;height:26px;margin-bottom:2px;border-radius:50% 50% 50% 50%/62% 62% 38% 38%;background:linear-gradient(180deg,#E9EBF2,#D5D9E6)}.ft-jars i.lit{background:radial-gradient(ellipse at 50% 78%,#fff 0,var(--fc) 46%,var(--fc) 100%);box-shadow:0 0 11px -1px var(--fc)}.ft-jars b{font:600 14px var(--font-ui)}.ft-jars span{color:var(--ink-2);max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.gl .tri + p{margin-top:10px}.eq-r{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;margin:2px 0 10px;font:500 13px var(--font-ui);color:var(--ink)}.eq-r i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}.eq-r b{font-weight:700;font-variant-numeric:tabular-nums}.eq-r em{font-style:normal;color:var(--ink-2);font-size:12px}
 .gl .lb-read{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.gl .lb-read>span{min-width:0}
 /* ---------- colour on the bench ---------- */
 #lab3d{background:radial-gradient(42% 42% at 50% 42%,#fff,rgba(255,255,255,0)),radial-gradient(75% 75% at 10% 6%,#D9E4FC,rgba(217,228,252,0)),radial-gradient(70% 70% at 94% 12%,#EADEF8,rgba(234,222,248,0)),radial-gradient(75% 75% at 90% 100%,#FEF0E6,rgba(254,240,230,0)),radial-gradient(72% 72% at 6% 98%,#E1F4EF,rgba(225,244,239,0)),#F8F9FC}
@@ -3028,7 +3029,7 @@ body.hello .hud{display:none!important}body.hello .panel,body.hello .l3-bar,body
    light: spectra in Analyse, the Light tab, the lamp, the light tool, its demonstration
    beaker: the beaker on the bench; labs: the experiments waiting to be rebuilt (any of the keys in SHELF_LABS) */
 const SHELF = {light:false, beaker:true, labs:false};
-const SHELF_LABS = ['eqm', 'myst', 'chrom', 'dist', 'life', 'oops', 'esc', 'guide'];
+const SHELF_LABS = ['myst', 'chrom', 'dist', 'life', 'oops', 'esc', 'guide'];
 const labShelved = k => !SHELF.labs && SHELF_LABS.includes(k);
 'use strict';
 /* ==========================================================================
@@ -12258,12 +12259,14 @@ function emitReaction(from, to, dh){
   overallRx(plain, dh, rxSteps2D);
   dirty = true;
 }
+/* a number in front counts molecules: it is not a subscript */
+const rxTerm = t => { const m = String(t).match(/^(\d+)\s*(\D.*)$/); return m ? m[1]+' '+subHtml(m[2]) : subHtml(t); };
 function renderReaction(){
   const host = el('reaction');
   if(!lastReaction){ host.innerHTML=''; return; }
   const {left,right,dh} = lastReaction;
   host.innerHTML = '<div class="rx"><div class="eq">'+
-    left.map(subHtml).join(' <em>+</em> ')+' <em>→</em> '+right.map(subHtml).join(' <em>+</em> ')+
+    left.map(rxTerm).join(' <em>+</em> ')+' <em>→</em> '+right.map(rxTerm).join(' <em>+</em> ')+
     '</div>'+(dh?'<div class="dh '+(dh<0?'exo':'endo')+'">ΔH = '+(dh<0?'−':'+')+
       Math.round(Math.abs(dh))+' kJ/mol · '+(dh<0?'exothermic':'endothermic')+'</div>':'')+'</div>';
 }
@@ -15557,7 +15560,7 @@ function labOpen(){
   return true;
 }
 /* leaving the heating curve lets its ice and steam behave as ordinary water again */
-function labLetGo(){ if(L3.mask) l3Mask(null); document.body.classList.remove('lab-calm'); for(const a of L3.atoms){ a.site = null; a.steam = 0; } LAB.ice = null; }
+function labLetGo(){ if(L3.mask) l3Mask(null); document.body.classList.remove('lab-calm'); L3.lid = null; L3.no2Hold = false; for(const a of L3.atoms){ a.site = null; a.steam = 0; } LAB.ice = null; }
 function labMenu(){ if(!labOpen()) return; labLetGo(); labTint(null); LAB.on = true; LAB.kind = null; clearInterval(LAB.timer); labRender(); }
 function labStop(){ labLetGo(); SIDE = null; LAB.on = false; LAB.kind = null; clearInterval(LAB.timer); labTint(null); el('labCard').hidden = true; L3.shiftX = 0; L3.shiftY = 0; try{ if(L3.mix) l3MixToggle(false); l3FitView(true); }catch(e){} }
 function labTint(rgb){ const n = el('lab3d'); if(!n) return; n.style.background = rgb ? 'radial-gradient(ellipse at 50% 38%, rgba('+rgb.join(',')+',.10) 0%, rgba('+rgb.join(',')+',.26) 70%, rgba('+rgb.join(',')+',.34) 100%), #F6F6F4' : ''; }
@@ -18944,12 +18947,6 @@ const nlSet = (id, t) => { const e = el(id); if(e && e.textContent !== t) e.text
 function nlStart(kind){ labLetGo(); LAB.on = true; LAB.kind = kind; labTint(null); try{ NLAB[kind].start(); }catch(e){ console.error(e); } document.body.classList.toggle('lab-calm', !!(NLAB[kind].scene && NLAB[kind].scene.calm)); LAB.nlT = performance.now(); sfx('start'); say(NLAB[kind].say, 'bench'); labRender(); clearInterval(LAB.timer); LAB.timer = setInterval(labTick, 100); }
 /* put molecules on the bench for a lab, without the running commentary */
 function nlBench(K, box, f){ const was = LAB._in; LAB._in = true; L3.quiet = (L3.quiet||0) + 1; try{ showEmpty3D(K, box); f(); renderLeft3D(); l3Build(); l3FitView(true); }catch(e){ console.error(e); } finally{ L3.quiet--; LAB._in = was; } }
-/* change so many units of one kind into others */
-function nlSwap(key, n, adds){
-  const us = mixUnits().filter(u=>mixKey(u) === key).slice(0, n); if(us.length < n) return false; const ids = new Set(us.flat().map(a=>a.id));
-  L3.bonds = L3.bonds.filter(b=>!ids.has(b.a) && !ids.has(b.b)); L3.atoms = L3.atoms.filter(a=>!ids.has(a.id)); L3.bv = (L3.bv||0) + 1; L3.idx = null; if(L3.sel && ids.has(L3.sel.id)) L3.sel = null;
-  L3.quiet = (L3.quiet||0) + 1; try{ adds.forEach(a=>l3BuildAny(a)); }catch(e){} finally{ L3.quiet--; } return true;
-}
 /* axes for a plot of lines: [{col, pts, w}] in data units */
 function nlPlot(g, x, y, w, h, o, lines){
   const X = v => x + (v - o.x0)/(o.x1 - o.x0)*w, Y = v => y + h - (v - o.y0)/(o.y1 - o.y0)*h, nice = (a, b, n)=>{ const r = (b - a)/n, p = 10**Math.floor(Math.log10(r)); return [1, 2, 5, 10].map(k=>k*p).find(s=>s >= r*0.72) || 10*p; };
@@ -18959,53 +18956,6 @@ function nlPlot(g, x, y, w, h, o, lines){
   g.textAlign = 'right'; g.textBaseline = 'bottom'; g.fillText(o.xl, x + w, y + h - 2); g.textAlign = 'left'; g.textBaseline = 'top'; g.fillText(o.yl, x + 4, y + 1);
   g.save(); g.beginPath(); g.rect(x - 1, y - 1, w + 2, h + 2); g.clip(); lines.forEach(l=>{ g.strokeStyle = l.col; g.lineWidth = l.w || 2; g.lineJoin = 'round'; g.setLineDash(l.dash || []); g.beginPath(); l.pts.forEach((p, i)=>i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1]))); g.stroke(); g.setLineDash([]); }); g.restore(); return {X, Y};
 }
-
-/* ---- equilibrium: brown and colourless, pink and blue ---- */
-const EQ = {
-  no2:{n:'NO\u2082 and N\u2082O\u2084', eq:'N\u2082O\u2084 (colourless) \u21cc 2 NO\u2082 (brown)', intro:'A sealed syringe of brown gas. Making brown NO\u2082 takes in heat, and turns one molecule into two.',
-    K:T=>0.148*Math.exp(-57200/8.314*(1/T - 1/298)), start:()=>({T:298, V:100, a:0, b:0}), names:['N\u2082O\u2084', 'NO\u2082'], cols:['#8AA0B5', '#A34E1E'], yl:'pressure / bar'},
-  co:{n:'Cobalt, pink and blue', eq:'[Co(H\u2082O)\u2086]\u00b2\u207a (pink) + 4 Cl\u207b \u21cc [CoCl\u2084]\u00b2\u207b (blue) + 6 H\u2082O', intro:'Cobalt chloride solution. Going to the blue side takes in heat.',
-    K:T=>0.0016*Math.exp(-50000/8.314*(1/T - 1/298)), names:['pink cobalt', 'blue cobalt'], cols:['#E08AA8', '#3A62C4'], yl:'mol/dm\u00b3'}};
-const eqP = (E, n) => n*0.08314*E.T/E.V*1000/1000;          /* bar, with n in mmol and V in cm3 */
-const eqC = (E, n) => n/E.V;                                  /* mol/dm3, with n in mmol and V in cm3 */
-function eqQuot(E){ if(E.sys === 'no2') return eqP(E, E.b)**2/Math.max(1e-9, eqP(E, E.a)); return eqC(E, E.b)/Math.max(1e-9, eqC(E, E.a)*Math.max(1e-6, eqC(E, E.cl))**4); }
-function eqStep(E, dt){ const K = EQ[E.sys].K(E.T), h = 0.02; for(let t=0;t<dt;t+=h){
-  if(E.sys === 'no2'){ const r = 0.35*(eqP(E, E.a) - eqP(E, E.b)**2/K)*Math.sqrt(K/0.148)*1.4*h; const d = clamp(r, -E.b*0.2, E.a*0.2); E.a -= d; E.b += 2*d; }
-  else { const c4 = Math.max(1e-6, eqC(E, E.cl))**4, fw = K*c4, s = 0.45*h/(1 + fw), d = clamp((fw*E.a - E.b)*s, -E.b*0.2, E.a*0.2); E.a -= d; E.b += d; E.cl -= 4*d; } } }
-function eqReset(sys){ const E = LAB.eqm = sys === 'no2' ? {sys, T:298, V:100, a:0.6, b:0.9} : {sys, T:298, V:50, a:4, b:1.5, cl:250}; E.t = 0; E.log = []; E.ev = []; E.msg = ''; for(let i=0;i<120;i++) eqStep(E, 0.5); eqLog(E);
-  nlBench(298, sys === 'no2' ? 620 : 420, ()=>{ if(sys === 'no2'){ for(let i=0;i<5;i++) l3BuildAny('O=[N+]([O-])[N+](=O)[O-]'); for(let i=0;i<6;i++) l3BuildAny('O=[N][O]'); } else { l3Bulk([['water', 30]], true); for(let i=0;i<2;i++) l3BuildAny('[Co+2]'); for(let i=0;i<4;i++) l3BuildAny('[Cl-]'); } }); }
-const eqPair = E => E.sys === 'no2' ? [eqP(E, E.a), eqP(E, E.b)] : [eqC(E, E.a), eqC(E, E.b)];
-function eqLog(E){ E.log.push([E.t, ...eqPair(E)]); if(E.log.length > 900) E.log.shift(); }
-function eqSay(k, E){ return {
-  squeeze:'You squeezed it. <b>At first it went darker</b>: the same brown molecules in less space. Then it faded a little, because the side with <b>fewer molecules</b> (N\u2082O\u2084) takes up less room.',
-  expand:'You gave it more room. It went paler at once, then a little browner: the balance moved to the side with <b>more molecules</b> (NO\u2082).',
-  hot:'You heated it. The change that <b>takes in heat</b> is favoured, so it moves to the '+(E.sys === 'no2' ? 'brown' : 'blue')+' side. K itself got bigger: only temperature does that.',
-  cold:'You cooled it. The change that <b>gives out heat</b> is favoured, so it moves to the '+(E.sys === 'no2' ? 'colourless' : 'pink')+' side. K itself got smaller.',
-  hcl:'You added chloride ions. Q dropped below K, so the reaction runs forwards and uses some up: <b>bluer</b>. K has not changed.',
-  water:'You added water, which dilutes the chloride. Q rose above K, so the reaction runs backwards: <b>pinker</b>. K has not changed.',
-  silver:'Silver ions took chloride out of the solution as white silver chloride. With less chloride the reaction runs backwards: <b>pinker</b>.'}[k]; }
-NLAB.eqm = {name:'Equilibrium', aim:'To find what moves an equilibrium, and which way.', say:'A reaction that goes both ways. Push it and see which way it moves.', start(){ eqReset('no2'); },
-  render(c){ const E = LAB.eqm, S = EQ[E.sys], p = eqPair(E), hot = E.sys === 'no2' ? 353 : 343, cold = 283;
-    c.innerHTML = nlTop('equilibrium')+nlSeg('sys', E.sys, Object.entries(EQ).map(([k, s])=>[k, s.n]), 'Mixture')+'<p class="gm-hint"><b>'+S.eq+'</b><br>'+S.intro+'</p>'+nlCv(270, 'The mixture, a bar comparing Q with K, and a graph of both substances against time')+
-      nlRead([['Temperature', 'eqT', Math.round(E.T - 273)+' \u00b0C'], [S.names[0], 'eqA', p[0].toFixed(3)], [S.names[1], 'eqB', p[1].toFixed(3)], ['K', 'eqK', S.K(E.T).toPrecision(2)]])+
-      '<div class="gm-row">'+(E.sys === 'no2' ? nlBtn('do:squeeze', 'Squeeze')+nlBtn('do:expand', 'Let it out') : nlBtn('do:hcl', 'Add chloride')+nlBtn('do:water', 'Add water')+nlBtn('do:silver', 'Add silver ions'))+nlBtn('do:hot', 'Heat')+nlBtn('do:cold', 'Cool')+'</div><p class="gm-hint" id="lbMsg">'+(E.msg || 'It looks still, but both reactions are running at the same speed. Choose one change and predict the colour first.')+'</p><div class="gm-row">'+nlBtn('sys:'+E.sys, 'Start again')+'</div>'; },
-  click(k, v){ const E = LAB.eqm; if(k === 'sys'){ eqReset(v); return true; } if(k !== 'do') return; let no = '';
-    if(v === 'squeeze'){ if(E.V <= 50) no = 'The plunger is as far in as it goes.'; else E.V -= 25; } else if(v === 'expand'){ if(E.V >= 100) no = 'The plunger is as far out as it goes.'; else E.V += 25; }
-    else if(v === 'hot'){ if(E.T >= 342) no = 'That is as hot as is safe here.'; else { E.T += 15; } } else if(v === 'cold'){ if(E.T <= 284) no = 'That is as cold as the ice bath goes.'; else E.T -= 15; }
-    else if(v === 'hcl'){ if(eqC(E, E.cl) > 9) no = 'The solution is already full of chloride.'; else { E.cl += 60; E.V += 5; } } else if(v === 'water'){ if(E.V > 110) no = 'The flask is full.'; else E.V += 10; } else if(v === 'silver'){ if(E.cl < 90) no = 'Most of the chloride has gone already.'; else { E.cl -= 70; E.V += 5; E.ag = (E.ag||0) + 1; } }
-    E.msg = no || eqSay(v, E); if(!no){ E.ev.push(E.t); sfx('drop'); if(v === 'hot' || v === 'cold') try{ showK(E.T); }catch(e){} } return true; },
-  tick(dt){ const E = LAB.eqm; if(!E || paused) return; eqStep(E, dt); E.t += dt; eqLog(E); const p = eqPair(E), S = EQ[E.sys]; nlSet('eqA', p[0].toFixed(3)); nlSet('eqB', p[1].toFixed(3));
-    /* the bench keeps the same share of brown and colourless */
-    if(E.sys === 'no2' && (E.bt = (E.bt||0) + dt) > 0.8){ E.bt = 0; const t = mixUnitTally(), c = s => { let n = 0; t.forEach((e, k)=>{ if(k === s) n = e.c; }); return n; }, a = c('N2O4|0'), b = c('NO2|0'), want = Math.round((2*a + b)*E.b/(E.b + 2*E.a)); if(want >= b + 2) nlSwap('N2O4|0', 1, ['O=[N][O]', 'O=[N][O]']); else if(want <= b - 2) nlSwap('NO2|0', 2, ['O=[N+]([O-])[N+](=O)[O-]']); }
-    labDraw(); },
-  draw(g, W, H){ const E = LAB.eqm, S = EQ[E.sys], K = S.K(E.T), Q = eqQuot(E), p = eqPair(E);
-    if(E.sys === 'no2'){ const L = 14, w = (W - 90)*E.V/100, a = clamp(p[1]*1.9, 0.04, 0.92); g.fillStyle = '#FAFAF7'; g.fillRect(L, 10, W - 90, 46); g.fillStyle = 'rgba(163,78,30,'+a.toFixed(3)+')'; g.fillRect(L, 10, w, 46); g.strokeStyle = '#76808B'; g.lineWidth = 1.8; g.strokeRect(L, 10, W - 90, 46); g.fillStyle = '#4C555F'; g.fillRect(L + w, 11, 7, 44); g.fillRect(L + w + 7, 30, 46, 6); g.fillRect(L + w + 50, 19, 5, 28); g.font = '10px "IBM Plex Mono", monospace'; g.fillStyle = '#5B626B'; g.textAlign = 'left'; g.textBaseline = 'top'; g.fillText(Math.round(E.V)+' cm\u00b3, '+(p[0] + p[1]).toFixed(2)+' bar', L, 60); }
-    else { const f = E.b/(E.a + E.b), mix = [[232,130,165], [150,95,185], [52,92,200]], u = f*2, c = u < 1 ? mix[0].map((v, i)=>v + (mix[1][i] - v)*u) : mix[1].map((v, i)=>v + (mix[2][i] - v)*(u - 1)), cx = W/2; g.fillStyle = 'rgba('+c.map(Math.round).join(',')+',.75)'; const h = clamp(E.V*0.36, 14, 42); g.beginPath(); g.moveTo(cx - 46, 58); g.lineTo(cx + 46, 58); g.lineTo(cx + 46 - h*0.5, 58 - h); g.lineTo(cx - 46 + h*0.5, 58 - h); g.closePath(); g.fill(); if(E.ag){ g.fillStyle = '#F3F2EC'; g.fillRect(cx - 45, 53, 90, 5); } g.strokeStyle = '#76808B'; g.lineWidth = 1.8; g.beginPath(); g.moveTo(cx - 11, 4); g.lineTo(cx - 11, 14); g.lineTo(cx - 46, 58); g.lineTo(cx + 46, 58); g.lineTo(cx + 11, 14); g.lineTo(cx + 11, 4); g.stroke(); g.font = '10px "IBM Plex Mono", monospace'; g.fillStyle = '#5B626B'; g.textAlign = 'center'; g.textBaseline = 'top'; g.fillText(Math.round(E.V)+' cm\u00b3, chloride '+eqC(E, E.cl).toFixed(1)+' mol/dm\u00b3', cx, 62); }
-    /* Q beside K on a log scale */
-    const by = 92, bx = 14, bw = W - 28, u = clamp(Math.log10(Q/K)/1.2, -1, 1), mid = bx + bw/2; g.fillStyle = '#EEF0F3'; g.fillRect(bx, by, bw, 12); g.fillStyle = Math.abs(u) < 0.02 ? '#5FAE80' : '#E2A24A'; g.fillRect(Math.min(mid, mid + u*bw/2), by, Math.max(2, Math.abs(u*bw/2)), 12); g.fillStyle = '#14161A'; g.fillRect(mid - 1, by - 3, 2, 18); g.font = '600 10px "IBM Plex Mono", monospace'; g.textBaseline = 'top'; g.textAlign = 'center'; g.fillText(Math.abs(u) < 0.02 ? 'Q = K: balanced' : Q < K ? 'Q < K: running forwards \u2192' : 'Q > K: \u2190 running backwards', mid, by + 16);
-    const t1 = Math.max(30, E.t), t0 = t1 - 30, pts = E.log.filter(r=>r[0] >= t0), mx = Math.max(0.01, ...pts.map(r=>Math.max(r[1], r[2])))*1.15, P = nlPlot(g, 38, 130, W - 50, H - 152, {x0:t0, x1:t1, y0:0, y1:mx, xl:'seconds', yl:S.yl}, [...E.ev.filter(v=>v > t0).map(v=>({col:'#B8BEC6', w:1, dash:[3, 3], pts:[[v, 0], [v, mx]]})), {col:S.cols[0], pts:pts.map(r=>[r[0], r[1]])}, {col:S.cols[1], pts:pts.map(r=>[r[0], r[2]])}]); const l = pts[pts.length-1]; g.textAlign = 'right'; g.textBaseline = 'bottom'; [0, 1].forEach(i=>{ g.fillStyle = S.cols[i]; g.fillText(S.names[i], W - 16, P.Y(l[i + 1]) - 3); }); },
-  data(){ const E = LAB.eqm, S = EQ[E.sys], p = eqPair(E); return {h:['Reading', 'Now'], r:[['Temperature / \u00b0C', Math.round(E.T - 273)], ['Volume / cm\u00b3', Math.round(E.V)], [S.names[0]+' / '+(E.sys === 'no2' ? 'bar' : 'mol dm\u207b\u00b3'), p[0].toFixed(3)], [S.names[1]+' / '+(E.sys === 'no2' ? 'bar' : 'mol dm\u207b\u00b3'), p[1].toFixed(3)], ['K at this temperature', S.K(E.T).toPrecision(2)]]}; },
-  real:{ok:'For the gas, K is the measured 0.15 at 25 \u00b0C with a heat of 57 kJ per mole, so the pressures are what a real syringe would hold. The colours and the direction of every shift are right.', no:'The real gas settles in millionths of a second: here it is slowed down so you can watch. The cobalt constant is a typical figure, not a measured one, and the bench only shows some of its ions.'}};
 
 /* ---- batteries ---- */
 const CELL_M = {Mg:[2, 24.31, '#C9CED4', '[Mg+2]'], Al:[3, 26.98, '#D5D9DE', '[Al+3]'], Zn:[2, 65.38, '#AEB7C2', '[Zn+2]'], Fe:[2, 55.85, '#8D9299', '[Fe+2]'], Pb:[2, 207.2, '#858C98', '[Pb+2]'], Cu:[2, 63.55, '#C07A4A', '[Cu+2]'], Ag:[1, 107.87, '#E4E7EA', '[Ag+]']}, CELL_C = [0.001, 0.01, 0.1, 1];
@@ -19193,6 +19143,95 @@ function ftStrip(g, x, y, w, h, sym, k, hide){
   if(sym && k > 0.02){ g.globalCompositeOperation = 'lighter'; const fk = 0.93 + 0.07*Math.sin(performance.now()/90); for(const [nm, I, band] of FLAME_EMIT[sym].lines){ const c = nmRGB(Math.min(779, nm)), cx = X(Math.min(795, nm)), a = I*k*fk, ww = band ? 15 : 9, G = g.createLinearGradient(cx - ww, 0, cx + ww, 0), q = c.join(','); G.addColorStop(0, 'rgba('+q+',0)'); G.addColorStop(0.5, 'rgba('+q+','+(a*0.85).toFixed(3)+')'); G.addColorStop(1, 'rgba('+q+',0)'); g.fillStyle = G; g.fillRect(cx - ww, y, ww*2, h); if(!band){ g.fillStyle = 'rgba('+c.map(v=>Math.round(v + (255 - v)*0.55)).join(',')+','+a.toFixed(3)+')'; g.fillRect(cx - 1, y, 2, h); } } g.globalCompositeOperation = 'source-over'; }
   else { g.fillStyle = 'rgba(220,224,255,.6)'; g.font = '500 12px Archivo, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(sym ? 'Waiting for the flame to reach it' : 'No metal in the flame', x + w/2, y + (h - 18)/2); }
   g.restore(); g.font = '9.5px "IBM Plex Mono", monospace'; g.fillStyle = '#6A7180'; g.textBaseline = 'bottom'; for(const nm of [400, 500, 600, 700]){ g.textAlign = 'center'; g.fillText(nm, X(nm), y + h - 2); } g.textAlign = 'right'; g.fillText('nm', x + w - 2, y + h - 2);
+}
+
+/* ---- equilibrium: a piston full of nitrogen dioxide ----
+   Nothing here is worked out in advance. Brown NO2 molecules that meet nitrogen to nitrogen pair up as
+   colourless N2O4, and the pairs come apart again, faster when hot: see l3NO2Pair and l3N2O4Rate. The lab counts them. */
+const EQ_N = 28, EQ_BOX = 600, EQ_T = {room:298, hot:345, ice:268}, EQ_LID = {out:-1, in:0.4};
+const EQ_PUSH = {
+  hot:{b:'Heat it', q:'You will heat the gas. What will there be more of?', a:'b', run:'The plate is glowing. Hot pairs shake apart sooner.', t:'Hotter: more brown', why:'Pulling a pair apart takes in heat, so a hot gas splits its pairs far more often. Two NO\u2082 still join when they meet, but the new balance has more brown NO\u2082.'},
+  ice:{b:'Put it on ice', q:'You will stand the gas on ice. What will there be more of?', a:'p', run:'On ice. The pairs now hold together for longer.', t:'Colder: more pairs', why:'In the cold hardly any pair has the energy to split, so pairs pile up and the brown fades. Joining gives out heat, and cooling favours it.'},
+  in:{b:'Push the piston in', q:'You will push the piston in. Once it settles, what will there be more of?', a:'p', run:'Same molecules, less room. They meet more often.', t:'Squeezed: more pairs', why:'With less room the NO\u2082 meet more often, so they join more often. Each pair still splits at the same rate as before. At first the gas looks darker, because the brown is packed closer, and then it fades a little.'}};
+function eqCount(){ let b = 0; const ids = [], pr = []; for(const a of L3.atoms) if(l3NO2N(a)){ const m = l3Bonds(a).map(x=>l3Find(l3Other(x, a.id))).find(o=>EL[o.e].sym === 'N'); if(!m){ b++; ids.push(a.id); } else if(a.id < m.id) pr.push([a.id, m.id]); } return {b, p:pr.length, ids, pr}; }
+function eqSet(k){ const E = LAB.eqm; E.T = k === 'hot' || k === 'ice' ? k : 'room'; E.lid = k === 'in' ? 'in' : 'out'; E.ev.push(E.t); E.at = E.t; try{ showK(EQ_T[E.T]); }catch(e){} }
+const eqMean = (E, s) => { const l = E.log.filter(r=>r[0] > E.t - s); return l.length ? [l.reduce((t, r)=>t + r[1], 0)/l.length, l.reduce((t, r)=>t + r[2], 0)/l.length] : [0, 0]; };
+function eqStart(){
+  LAB.eqm = {st:'ask', t:0, log:[], ev:[], T:'room', lid:'out', res:{}, tint:0.5, heat:0, C:{b:0, p:0, ids:[], pr:[]}, at:0};
+  nlBench(298, EQ_BOX, ()=>{ L3.spread = true; try{ for(let i=0;i<EQ_N;i++) l3BuildAny('O=[N+][O-]'); }finally{ L3.spread = false; } }); L3.lid = -EQ_BOX; L3.no2Hold = true;
+  try{ beakerToggle(false); if(L3.mix) l3MixToggle(false); }catch(e){} LAB.eqm.C = eqCount();
+}
+NLAB.eqm = {name:'Equilibrium', aim:'To find what moves an equilibrium, and which way.', say:'A brown gas in a piston. Its molecules pair up, and the pairs come apart.', start:eqStart,
+  render(c){ const E = LAB.eqm, P = EQ_PUSH[E.way], n = Object.keys(E.res).length, cv = nlCv(176, 'How many brown NO2 molecules and how many pairs there are, against time'),
+      rates = '<p class="eq-r"><span><i style="background:#6E86B8"></i>Joining <b id="eqJ">0</b></span><span><i style="background:#B0602C"></i>Splitting <b id="eqS">0</b></span><em>in the last 10 s</em></p>',
+      more = Object.entries(EQ_PUSH).filter(([k])=>!E.res[k]).map(([k, p])=>'<button type="button" class="'+(n ? 'gm-btn' : 'gm-btn')+'" data-nl="way:'+k+'">'+p.b+'</button>').join('');
+    c.innerHTML = nlTop('equilibrium')+'<div class="gl">'+guideDots(5, E.st === 'ask' ? 0 : E.st === 'run' || E.st === 'bal' ? 1 : E.st === 'free' ? 4 : Math.min(4, 1 + n + (E.st === 'res' ? 0 : 1)))+
+      (E.st === 'ask' ? '<h3>A reaction that never ends</h3><p>The piston holds '+EQ_N+' molecules of brown nitrogen dioxide, NO\u2082. When two meet they can join as N\u2082O\u2084, which has no colour.</p>'+guideAsk('Leave it alone. What will be in there at the end?', [['p', 'Only pairs', 'it all goes clear'], ['m', 'Some of both', ''], ['b', 'No change', 'it stays brown']], 'data-nl')
+      : E.st === 'run' ? '<h3>Watch them meet</h3><p>Two brown NO\u2082 join, nitrogen to nitrogen. Look for pairs coming apart again.</p>'+cv+rates
+      : E.st === 'bal' ? '<h3>Balanced, not finished</h3><p>'+(E.guess === 'm' ? 'You guessed it. ' : '')+'The numbers have settled, but nothing has stopped. Pairs are splitting as often as they form. That is an <b>equilibrium</b>.</p>'+cv+rates+'<p class="gl-q">Can you push it?</p><div class="gm-row">'+more+'</div>'
+      : E.st === 'guess' ? '<h3>'+P.b+'</h3>'+guideAsk(P.q, [['b', 'Brown NO\u2082', ''], ['p', 'Clear N\u2082O\u2084 pairs', ''], ['n', 'Neither', 'it stays the same']], 'data-nl')+cv
+      : E.st === 'push' ? '<h3>'+P.b+'</h3><p>'+P.run+'</p>'+cv+rates
+      : E.st === 'res' ? eqRes(E, P)+cv+rates+(n < 3 ? '<p class="gl-q">Push it another way.</p><div class="gm-row">'+more+'</div>' : '<button type="button" class="mx-big" data-nl="free">Put it all together</button>')
+      : '<h3>It shifts to undo the push</h3><table class="tri"><tr><th>What you did</th><th>Brown NO\u2082</th></tr>'+Object.entries(E.res).map(([k, r])=>'<tr><td>'+EQ_PUSH[k].b+'</td><td><b>'+r[0]+' \u2192 '+r[1]+'</b></td></tr>').join('')+'</table><p>Heat it, and it moves the way that takes in heat. Squeeze it, and it moves to the side with fewer molecules. This is Le Chatelier\u2019s principle.</p>'+cv+rates+
+        nlSeg('T', E.T, [['ice', 'On ice'], ['room', 'Room'], ['hot', 'Hot']], 'Temperature')+nlSeg('lid', E.lid, [['out', 'Out'], ['in', 'In']], 'Piston')+'<p class="gl-fine">The real gas settles in millionths of a second. With only '+EQ_N+' molecules the numbers wander: a flask holds so many that you would never see it.</p>')+'</div>'; },
+  click(k, v){ const E = LAB.eqm; if(k === 'guess'){ if(E.st === 'ask'){ E.guess = v; E.st = 'run'; L3.no2Hold = false; E.at = E.t; E.ev.push(E.t); } else if(E.st === 'guess'){ E.g2 = v; E.wait = true; E.st = 'push'; } }
+    else if(k === 'way'){ E.way = v; E.st = 'guess'; if(E.T !== 'room' || E.lid !== 'out') eqSet('room'); }
+    else if(k === 'free'){ E.st = 'free'; eqSet('room'); }
+    else if(k === 'T' || k === 'lid'){ const T = k === 'T' ? v : E.T, l = k === 'lid' ? v : E.lid; E.T = T; E.lid = l; E.ev.push(E.t); try{ showK(EQ_T[T]); }catch(e){} sfx('drop'); } return true; },
+  tick(dt){ const E = LAB.eqm; if(!E) return; if(paused){ labDraw(); return; }
+    if(!L3.atoms.length){ LAB._in = true; try{ eqStart(); }finally{ LAB._in = false; } labRender(); return; }
+    const s0 = E.sim == null ? L3.simT||0 : E.sim; E.sim = L3.simT||0; E.t += clamp(E.sim - s0, 0, 0.5);
+    /* the piston slides to its place */
+    const B = L3.box, to = B*EQ_LID[E.lid], y = L3.lid == null ? -B : L3.lid; L3.lid = Math.abs(to - y) < 4 ? to : y + Math.sign(to - y)*Math.min(Math.abs(to - y), 260*dt);
+    const C = E.C = eqCount(), vf = (B - L3.lid)/(2*B), k = 1 - Math.exp(-dt/0.5); E.tint += (clamp(0.5*C.b/EQ_N/vf, 0, 0.8) - E.tint)*k; E.heat += ((E.T === 'hot' ? 1 : E.T === 'ice' ? -1 : 0) - E.heat)*k;
+    if(!E.log.length || E.t - E.log[E.log.length - 1][0] > 0.2){ E.log.push([E.t, C.b, C.p]); if(E.log.length > 600) E.log.shift(); }
+    const ev = (L3.no2ev||[]).filter(e=>e[2] > E.sim - 10); nlSet('eqJ', String(ev.filter(e=>e[0]).length)); nlSet('eqS', String(ev.filter(e=>!e[0]).length));
+    if(E.st === 'run' && E.t - E.at > 14){ E.st = 'bal'; sfx('turn'); labRender(); return; }
+    if(E.st === 'push'){
+      if(E.wait){ if(E.t - E.at > 9 && (eqMean(E, 4)[0] >= 12 || E.t - E.at > 18)){ E.wait = false; E.was = eqMean(E, 5)[0]; eqSet(E.way); sfx('drop'); } }
+      else { const age = E.t - E.at, now = eqMean(E, 5)[0], d = now - E.was, ok = EQ_PUSH[E.way].a === 'b' ? d >= 2 : d <= -2; if(age > 12 && ok || age > 24){ E.res[E.way] = [Math.round(E.was), Math.round(now)]; E.ok = ok; E.st = 'res'; sfx('turn'); labRender(); return; } } }
+    labDraw(); },
+  draw(g, W, H){ const E = LAB.eqm, t1 = Math.max(30, E.t), t0 = t1 - 30, L = E.log.filter(r=>r[0] >= t0 - 1); let b = null, p = null; const pts = L.map(r=>{ b = b == null ? r[1] : b + (r[1] - b)*0.18; p = p == null ? r[2] : p + (r[2] - p)*0.18; return [r[0], b, p]; }), mx = EQ_N + 1,
+      G = nlPlot(g, 30, 10, W - 100, H - 36, {x0:t0, x1:t1, y0:0, y1:mx, xl:'seconds', yl:''}, [...E.ev.filter(v=>v > t0).map(v=>({col:'#B8BEC6', w:1, dash:[3, 3], pts:[[v, 0], [v, mx]]})), {col:'rgba(176,96,44,.22)', w:1.2, pts:L.map(r=>[r[0], r[1]])}, {col:'rgba(110,134,184,.25)', w:1.2, pts:L.map(r=>[r[0], r[2]])}, {col:'#B0602C', w:2.8, pts:pts.map(r=>[r[0], r[1]])}, {col:'#6E86B8', w:2.8, pts:pts.map(r=>[r[0], r[2]])}]);
+    const l = pts[pts.length - 1]; if(!l) return; let y1 = G.Y(l[1]), y2 = G.Y(l[2]); if(Math.abs(y1 - y2) < 26){ const m = (y1 + y2)/2, s = y1 < y2 ? 1 : -1; y1 = m - 13*s; y2 = m + 13*s; } g.textAlign = 'left'; g.textBaseline = 'middle'; [['NO\u2082', l[1], y1, '#B0602C'], ['N\u2082O\u2084', l[2], y2, '#5F78AC']].forEach(([n, v, y, col])=>{ g.fillStyle = col; g.font = '600 17px Archivo, system-ui, sans-serif'; g.fillText(Math.round(v), W - 64, y); g.font = '500 11px Archivo, system-ui, sans-serif'; g.fillText(n, W - 40, y + 1); }); },
+  bare:() => LAB.eqm.st !== 'free',
+  data(){ const E = LAB.eqm, r = Object.entries(E.res); return r.length ? {h:['Change', 'NO\u2082 before', 'NO\u2082 after', 'N\u2082O\u2084 before', 'N\u2082O\u2084 after'], r:r.map(([k, v])=>[EQ_PUSH[k].b, v[0], v[1], Math.round((EQ_N - v[0])/2), Math.round((EQ_N - v[1])/2)])} : null; },
+  scene:{calm:1, view:{k:5.6, y:-0.06}, back(g, P3, B, W, H){ const E = LAB.eqm; if(E) eqGas(g, P3, B, E); }, mid(g, P3, B, W, H){ const E = LAB.eqm; if(E){ eqPlate(g, P3, B, E); eqGlow(g, P3, E); } }, front(g, P3, B, W, H){ const E = LAB.eqm; if(E) eqLid(g, P3, B, E); }},
+  real:{ok:'The pairs are held by the real 57 kJ/mol, and how their splitting speeds up with temperature comes from that figure.', no:'The real gas settles in millionths of a second. Here it is slowed down, and the box is far smaller and more crowded than a real one.'}};
+function eqRes(E, P){ const r = E.res[E.way]; return '<h3>'+(E.ok ? P.t : 'Hardly a change this time')+'</h3><p>'+(E.ok ? (E.g2 === P.a ? 'You guessed it. ' : '')+'Brown NO\u2082 went from <b>'+r[0]+'</b> to <b>'+r[1]+'</b>. '+P.why : 'Brown NO\u2082 went from '+r[0]+' to '+r[1]+'. With so few molecules, luck can hide a shift. '+P.why)+'</p>'; }
+/* the outline of a block between two heights, as the eye sees it */
+function eqHull(P3, B, y0, y1){ const K = []; for(const x of [-B, B]) for(const y of [y0, y1]) for(const z of [-B, B]){ const p = P3({x, y, z}); K.push([p.x, p.y]); } K.sort((a, b)=>a[0] - b[0] || a[1] - b[1]); const half = L => { const h = []; for(const p of L){ while(h.length > 1 && (h[h.length-1][0] - h[h.length-2][0])*(p[1] - h[h.length-2][1]) - (h[h.length-1][1] - h[h.length-2][1])*(p[0] - h[h.length-2][0]) <= 0) h.pop(); h.push(p); } return h; }; return half(K).slice(0, -1).concat(half(K.slice().reverse()).slice(0, -1)); }
+const eqPoly = (g, pts) => { g.beginPath(); pts.forEach((p, i)=>i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); };
+/* the gas: its colour is the real number of brown molecules in the room they have */
+function eqGas(g, P3, B, E){
+  const y0 = L3.lid == null ? -B : L3.lid, H = eqHull(P3, B, y0, B), t = P3({x:0, y:y0, z:0}), b = P3({x:0, y:B, z:0}), a = E.tint, now = performance.now()/1000;
+  const G = g.createLinearGradient(0, t.y, 0, b.y); G.addColorStop(0, 'rgba(206,122,62,'+(a*0.75).toFixed(3)+')'); G.addColorStop(1, 'rgba(158,74,30,'+(a*0.95).toFixed(3)+')'); eqPoly(g, H); g.fillStyle = 'rgba(236,241,252,.55)'; g.fill(); g.fillStyle = G; g.fill();
+  g.save(); eqPoly(g, H); g.clip(); for(let i=0;i<9;i++){ const u = now*0.11 + i*1.7, p = P3({x:Math.sin(u + i*2.1)*B*0.7, y:y0 + (B - y0)*(0.5 + 0.42*Math.sin(u*0.8 + i*3.3)), z:Math.cos(u*0.9 + i)*B*0.7}), R = B*0.62*p.s*(0.8 + 0.3*Math.sin(i*5)), q = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, R); q.addColorStop(0, (i % 3 ? 'rgba(176,84,30,' : 'rgba(255,206,150,')+(a*0.42).toFixed(3)+')'); q.addColorStop(1, 'rgba(176,84,30,0)'); g.fillStyle = q; g.fillRect(p.x - R, p.y - R, 2*R, 2*R); } g.restore();
+}
+/* what it stands on: a steel plate, a glowing hotplate or a block of ice */
+function eqPlate(g, P3, B, E){
+  const T = 90, w = B*1.04, h = E.heat, K = (x, y, z) => { const p = P3({x:x*w, y, z:z*w}); return [p.x, p.y]; }, H = eqHull(P3, w, B + 12, B + T), top = [K(-1, B + 12, -1), K(1, B + 12, -1), K(1, B + 12, 1), K(-1, B + 12, 1)], y0 = Math.min(...H.map(p=>p[1])), y1 = Math.max(...H.map(p=>p[1])), hot = Math.max(0, h), ice = Math.max(0, -h);
+  const mixC = (a, b, c) => a.map((v, i)=>Math.round(v + (b[i] - v)*hot + (c[i] - v)*ice)).join(','), G = g.createLinearGradient(0, y0, 0, y1); G.addColorStop(0, 'rgba('+mixC([206, 212, 224], [255, 150, 80], [214, 238, 252])+',.96)'); G.addColorStop(1, 'rgba('+mixC([120, 128, 146], [150, 40, 30], [132, 186, 226])+',.98)');
+  eqPoly(g, H); g.fillStyle = G; g.fill(); eqPoly(g, top); g.fillStyle = 'rgba('+mixC([232, 236, 244], [255, 190, 130], [238, 250, 255])+',.6)'; g.fill(); g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 1; g.stroke();
+  if(hot > 0.02){ g.save(); g.lineCap = 'round'; for(let i=1;i<5;i++){ g.beginPath(); for(let k=0;k<=40;k++){ const an = k/40*TAU, p = K(Math.cos(an)*i*0.21, B + 12, Math.sin(an)*i*0.21); k ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); } g.strokeStyle = 'rgba(255,90,30,'+0.35*hot+')'; g.lineWidth = 9; g.stroke(); g.strokeStyle = 'rgba(255,226,150,'+(0.75 + 0.15*Math.sin(performance.now()/300 + i))*hot+')'; g.lineWidth = 2.6; g.stroke(); } g.restore();
+    const c = P3({x:0, y:B, z:0}), R = B*1.25*c.s, q = g.createRadialGradient(c.x, c.y, 0, c.x, c.y, R); q.addColorStop(0, 'rgba(255,130,50,'+0.34*hot+')'); q.addColorStop(1, 'rgba(255,130,50,0)'); g.fillStyle = q; g.fillRect(c.x - R, c.y - R, 2*R, 2*R); }
+  if(ice > 0.02){ g.save(); g.globalAlpha = ice; g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 1.1; for(let i=0;i<7;i++){ const x = ((i*0.37) % 1.7) - 0.85, z = ((i*0.61) % 1.6) - 0.8, p = K(x, B + 12, z), r = (9 + i*2.4); g.beginPath(); for(let k=0;k<3;k++){ const an = k*Math.PI/3 + i; g.moveTo(p[0] - Math.cos(an)*r, p[1] - Math.sin(an)*r*0.45); g.lineTo(p[0] + Math.cos(an)*r, p[1] + Math.sin(an)*r*0.45); } g.stroke(); } const c = P3({x:0, y:B, z:0}), R = B*1.2*c.s, q = g.createRadialGradient(c.x, c.y, 0, c.x, c.y, R); q.addColorStop(0, 'rgba(190,226,255,.4)'); q.addColorStop(1, 'rgba(190,226,255,0)'); g.fillStyle = q; g.fillRect(c.x - R, c.y - R, 2*R, 2*R); g.restore(); }
+}
+const LAB_HALO = {};
+/* a soft round glow that fades to nothing, drawn once for each colour */
+function labHalo(col){ let c = LAB_HALO[col]; if(c) return c; c = LAB_HALO[col] = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), q = g.createRadialGradient(64, 64, 4, 64, 64, 64); q.addColorStop(0, 'rgba('+col+',.85)'); q.addColorStop(0.45, 'rgba('+col+',.4)'); q.addColorStop(1, 'rgba('+col+',0)'); g.fillStyle = q; g.fillRect(0, 0, 128, 128); return c; }
+/* each brown molecule glows brown, each pair pale blue; a ring where two join or a pair splits */
+function eqGlow(g, P3, E){
+  const at = (a, col, R0, al) => { const p = P3(a), R = R0*p.s; g.globalAlpha = al; g.drawImage(labHalo(col), p.x - R, p.y - R, 2*R, 2*R); };
+  for(const id of E.C.ids){ const a = l3Find(id); if(a) at(a, '186,84,24', 330, 0.62); } for(const [i, j] of E.C.pr){ const a = l3Find(i), b = l3Find(j); if(a && b) at({x:(a.x + b.x)/2, y:(a.y + b.y)/2, z:(a.z + b.z)/2}, '128,160,236', 350, 0.55); }
+  const t = L3.simT||0; for(const [k, id, t0] of (L3.no2ev||[])){ const u = (t - t0)/0.7; if(u < 0 || u > 1) continue; const a = l3Find(id); if(!a) continue; const p = P3(a); g.globalAlpha = (1 - u)*0.8; g.strokeStyle = k ? '#6E86B8' : '#C56A2C'; g.lineWidth = 2.6*(1 - u) + 0.6; g.beginPath(); g.arc(p.x, p.y, (k ? 330 - 190*u : 120 + 260*u)*p.s, 0, TAU); g.stroke(); } g.globalAlpha = 1;
+}
+/* the piston: a steel plate that slides in the box, its rod, and the glass round it */
+function eqLid(g, P3, B, E){
+  const y = L3.lid == null ? -B : L3.lid, T = 46, q = (x, yy, z) => { const p = P3({x:x*B, y:yy, z:z*B}); return [p.x, p.y]; }, H = eqHull(P3, B*0.995, y - T, y), top = [q(-1, y - T, -1), q(1, y - T, -1), q(1, y - T, 1), q(-1, y - T, 1)], xs = H.map(p=>p[0]), x0 = Math.min(...xs), x1 = Math.max(...xs);
+  const G = g.createLinearGradient(x0, 0, x1, 0); G.addColorStop(0, '#7F8AA3'); G.addColorStop(0.3, '#E4E9F4'); G.addColorStop(0.55, '#B4BED2'); G.addColorStop(1, '#6E7990'); g.globalAlpha = 0.6; eqPoly(g, H); g.fillStyle = G; g.fill(); g.globalAlpha = 0.34; eqPoly(g, top); g.fillStyle = '#F4F7FF'; g.fill(); g.globalAlpha = 1; g.strokeStyle = 'rgba(90,102,134,.8)'; g.lineWidth = 1.2; g.stroke();
+  const a = P3({x:0, y:y - T, z:0}), b = P3({x:0, y:y - T - B*0.95, z:0}), r = 52*a.s, r2 = 52*b.s, R = g.createLinearGradient(a.x - r, 0, a.x + r, 0); R.addColorStop(0, '#76819A'); R.addColorStop(0.35, '#F4F7FD'); R.addColorStop(1, '#69738B'); g.fillStyle = R; g.beginPath(); g.moveTo(a.x - r, a.y); g.lineTo(b.x - r2, b.y); g.lineTo(b.x + r2, b.y); g.lineTo(a.x + r, a.y); g.ellipse(a.x, a.y, r, r*0.4, 0, 0, Math.PI); g.fill();
+  const k = r2*2.9; g.fillStyle = R; g.beginPath(); g.roundRect(b.x - k, b.y - k*0.28, 2*k, k*0.56, k*0.28); g.fill(); g.strokeStyle = 'rgba(90,102,134,.6)'; g.stroke();
 }
 
 /* ==== end of rebuilt labs ==== */
@@ -19720,7 +19759,7 @@ function expTemplates(){
       S({text:'Now convince someone who was not there.', reqs:[tx('What is it, which two tests proved it, and what did each one show?', 15), tx('Name one test that showed nothing. What did that rule out?', 8), mc('A different jar gives a lilac flame, and a white solid with barium chloride. What is it?', ['Potassium sulfate', 'Sodium sulfate', 'Potassium chloride'], 0)], ex:'\u201cNothing happened\u201d is a result. No solid with barium chloride means there is no sulfate.'})]},
     {title:'The gas that pushes back', lvl:'Ages 16\u201318', d:'Squeeze a brown gas, heat it, cool it, and find the one rule behind everything it does.', how:'Several experiments, one idea', intro:'Two gases turn into each other all the time: brown NO\u2082 and colourless N\u2082O\u2084. Leave them alone and the colour stays steady. Disturb them and they push back.', skip:0, steps:[
       S({text:'A syringe holds the brown mixture. You are about to push the plunger in.', reqs:[pred('What will the colour do?', ['Go darker and stay there', 'Go darker, then fade a little', 'Go paler straight away'], 1)]}),
-      S({text:'Try it. Squeeze it, then heat it and cool it. Watch the colour, and wait for it to settle each time.', reqs:[lab('eqm', 'push')], hn:'Use the brown gas. After each push, wait until the lines on the graph go flat.'}),
+      S({text:'Try it. Heat it, cool it, and push the piston in. Watch the colour, and wait for it to settle each time.', reqs:[lab('eqm', 'push')], hn:'After each push, wait until the lines on the graph go flat.'}),
       S({text:'2 NO\u2082 (brown) \u21cc N\u2082O\u2084 (colourless)', reqs:[mc('Squeezing made it darker at first. Why did it then fade?', ['Two NO\u2082 became one N\u2082O\u2084, which takes up less room', 'Some gas leaked out', 'The colour was an illusion'], 0, true), mc('Heating made it browner and it stayed browner. So splitting N\u2082O\u2084 into NO\u2082\u2026', ['takes heat in', 'gives heat out'], 0, true)], ex:'Each time, it shifted in the direction that partly undoes what you did. Squeeze it, and it makes fewer molecules. Heat it, and it goes the way that absorbs heat. That is Le Chatelier\u2019s principle.'}),
       S({text:'Half the world\u2019s food depends on this: N\u2082 + 3 H\u2082 \u21cc 2 NH\u2083 makes ammonia for fertiliser, and gives out heat.', reqs:[mc('Which gives the biggest share of ammonia?', ['High pressure, low temperature', 'Low pressure, high temperature', 'High pressure, high temperature'], 0, true), tx('Real factories run at about 450 \u00b0C, which is not low. Why might they choose that?', 10)], hn:'Think about the fridge. What else does temperature change?', ex:'When it is cool the yield is better but the reaction is far too slow. 450 \u00b0C is a compromise: less ammonia each time round, made much faster, with an iron catalyst.'})]},
     {title:'Where does the cold come from?', lvl:'Ages 13\u201316', d:'Break open a hot pack and a cold pack, and find out where the heat goes.', how:'Watch two reactions and compare them', intro:'Squeeze a cold pack and it drops to near freezing in seconds. Nothing cold was put in it. So where did the heat go?', skip:0, steps:[
@@ -19878,7 +19917,7 @@ const FINDER = [
     ['Hold a class vote', 'Ask what will happen, count the votes, then run the reaction. On students\u2019 devices or by hands up.', 'vote poll quiz class question hands clicker predict teacher board', 'Teach \u2192 Class vote', ()=>voteOpen()],
     ['Find out what a mystery substance is', 'Nine tests on an unlabelled sample: flame, precipitates, pH and more.', 'mystery unknown identify ion test qualitative analysis flame precipitate silver nitrate barium chloride', 'Top bar \u2192 Labs', ()=>labStart('myst')],
     ['Measure a rate of reaction', 'A gas syringe, a clock and a graph: change temperature, concentration, surface area or catalyst.', 'rate reaction kinetics speed gas syringe temperature concentration surface area catalyst graph tangent', 'Top bar \u2192 Labs', ()=>labStart('rate')],
-    ['Push an equilibrium', 'Squeeze, heat or add to a reaction that goes both ways.', 'equilibrium le chatelier reversible NO2 N2O4 cobalt chloride K Q shift', 'Top bar → Labs', ()=>labStart('eqm')],
+    ['Push an equilibrium', 'Squeeze, heat or add to a reaction that goes both ways.', 'equilibrium le chatelier reversible NO2 N2O4 nitrogen dioxide piston shift', 'Top bar → Labs', ()=>labStart('eqm')],
     ['Make a battery', 'Two metals, two solutions and a voltmeter.', 'battery cell voltage electrochemical galvanic daniell electrode potential nernst', 'Top bar → Labs', ()=>labStart('cell')],
     ['Distil a mixture', 'Separate ethanol from water by boiling.', 'distillation distil separate ethanol alcohol fractionating column boiling point', 'Top bar → Labs', ()=>labStart('dist')],
     ['Run a chromatography paper', 'Find the dyes in a food colouring from their Rf values.', 'chromatography rf dye ink paper separate solvent', 'Top bar → Labs', ()=>labStart('chrom')],
@@ -24300,7 +24339,7 @@ function l3Preset(name){
   made.forEach(a=>{ a.cool = 1.2; });              /* folds without the strain turning into heat */
   say(name+' dropped in flat and loose — watch it fold into its real shape.','bench');
 }
-function l3Clear(){ L3.brine = false; L3.heldW = 0; L3.tInt = 0; L3.gasAv = null; L3.atNoted = null; L3.co3Noted = null; L3.mrNoted = null; L3._mr = null; L3.burnt = false; L3.oxNoted = null; L3.pptNoted = null; L3.settleNoted = null; L3.solNoted = null; L3.nearMem = null; L3.gen = (L3.gen||0) + 1; L3.rxQuiet = performance.now() + 1200; L3.flameQ = 0; L3.flameK = 0; L3.quenchT = 0; L3.cat = null; L3.glowI = 0; L3.tintNow = null; try{ conc.length = 0; rateK = 0; }catch(e){} L3.hist = []; L3.P = 0; L3.Z = 1; L3.fissions = 0; L3.fusions = 0; L3.decays = 0; L3.neutrons = []; L3.cats = []; L3.field = null; L3.electrons = 0; L3.rx = null; L3.stable = null; L3.lastSig = null; L3.atoms.length = 0; L3.bonds.length = 0; L3.sel = null; L3.flashes.length = 0; L3.ledger.length = 0; L3.solNoted = false; L3.solH = 0; L3.datCD = null; L3.flyRecent = null; L3.dirty = true; }
+function l3Clear(){ L3.lid = null; L3.no2Hold = false; L3.no2ev = []; L3.brine = false; L3.heldW = 0; L3.tInt = 0; L3.gasAv = null; L3.atNoted = null; L3.co3Noted = null; L3.mrNoted = null; L3._mr = null; L3.burnt = false; L3.oxNoted = null; L3.pptNoted = null; L3.settleNoted = null; L3.solNoted = null; L3.nearMem = null; L3.gen = (L3.gen||0) + 1; L3.rxQuiet = performance.now() + 1200; L3.flameQ = 0; L3.flameK = 0; L3.quenchT = 0; L3.cat = null; L3.glowI = 0; L3.tintNow = null; try{ conc.length = 0; rateK = 0; }catch(e){} L3.hist = []; L3.P = 0; L3.Z = 1; L3.fissions = 0; L3.fusions = 0; L3.decays = 0; L3.neutrons = []; L3.cats = []; L3.field = null; L3.electrons = 0; L3.rx = null; L3.stable = null; L3.lastSig = null; L3.atoms.length = 0; L3.bonds.length = 0; L3.sel = null; L3.flashes.length = 0; L3.ledger.length = 0; L3.solNoted = false; L3.solH = 0; L3.datCD = null; L3.flyRecent = null; L3.dirty = true; }
 /* ---------- energy ----------
    Forming a bond gives out its bond enthalpy and breaking one takes it in. The
    energy given out does not vanish: it goes into the two atoms as motion, so a
@@ -26595,12 +26634,28 @@ function l3PairH(dt){
   if(!metal || H.length < 2 || H.length > 40) return;
   for(const a of H){ let b = null, bd = lim; for(const c of H){ if(c === a) continue; const d = Math.hypot(c.x-a.x, c.y-a.y, c.z-a.z); if(d < bd){ bd = d; b = c; } } if(!b || bd < 90) continue; const k = Math.min(220*dt, bd*0.2)/bd; a.x += (b.x-a.x)*k; a.y += (b.y-a.y)*k; a.z += (b.z-a.z)*k; }
 }
+/* nitrogen dioxide: a nitrogen with two end oxygens. Two of them pair nitrogen to nitrogen, never oxygen to oxygen,
+   and the pair is held by only 57 kJ/mol, so it keeps coming apart again: 2 NO2 <-> N2O4 */
+function l3NO2N(a){
+  if(EL[a.e].sym !== 'N' || a.ion) return false; let n = 0, v = 0;
+  for(const b of l3Bonds(a)){ if(b.type !== 'covalent') return false; const o = l3Find(l3Other(b, a.id)); if(!o) return false; if(EL[o.e].sym === 'O'){ if(l3Bonds(o).length > 1) return false; n++; v += b.order; } else if(EL[o.e].sym !== 'N') return false; }
+  return n === 2 && v === 3;
+}
+/* its odd electron sits on the nitrogen (that is where it pairs), so a plain O=N-O is written O=N+-O- */
+function l3NO2Fix(){ for(const a of L3.atoms){ if(EL[a.e].sym !== 'N' || a.fq || a.ion) continue; const B = l3Bonds(a); if(B.length !== 2 || B[0].order + B[1].order !== 3 || !l3NO2N(a)) continue; const o = l3Find(l3Other(B[0].order === 1 ? B[0] : B[1], a.id)); if(o.fq || o.ion) continue; l3SetFq(a, 1); l3SetFq(o, -1); L3.bv = (L3.bv||0) + 1; } }
+/* null: not a pair of these. true: nitrogen to nitrogen. false: they touch the wrong way round */
+function l3NO2Pair(p, q){
+  const of = a => { const s = EL[a.e].sym; if(s === 'N') return l3NO2N(a) ? a : null; if(s !== 'O') return null; const B = l3Bonds(a); if(B.length !== 1) return null; const n = l3Find(l3Other(B[0], a.id)); return n && l3NO2N(n) ? n : null; };
+  const a = of(p); if(!a) return null; const b = of(q); if(!b) return null; return a === p && b === q;
+}
+/* how often an N2O4 comes apart, per second: the real change with temperature (57 kJ/mol), slowed down to be watched */
+const l3N2O4Rate = T => NO2_KD*Math.exp(-6856*(1/T - 1/298)), NO2_KD = 0.6, l3NO2Ev = (k, n) => { const E = L3.no2ev || (L3.no2ev = []); E.push([k, n.id, L3.simT||0]); if(E.length > 400) E.splice(0, 200); };
 function l3Step(dt){
   if(!L3.noAuto){ if((L3.pairT = ((L3.pairT||0) + 1) % 2) === 0) l3PairH(dt*2); l3Seek(dt); }
   const A = L3.atoms;
   if(!A.length || !(dt > 0)) return;
   /* a pinned atom stays where it was pinned; dragging it carries the pin along */
-  l3Pins();
+  l3Pins(); l3NO2Fix();
   /* the topology version: changes only when a bond, its order or a charge really
      changes (a cheap fingerprint each frame), so what depends only on those (rest
      lengths, bond charges, target angles) is worked out once and kept */
@@ -26768,7 +26823,7 @@ function l3Step(dt){
          bond's energy. Lopsided, so a hot bond spends its time long: bonds
          lengthen as they warm, and a hard enough stretch simply lets go. */
       const kb = kB*clamp(b.energy/350, 0.45, 2.4), De = Math.max(40, b.energy + (b.arom ? L3_RES : 0))*L3_KJ/3.4;
-      const r0 = l3BondR0(b, p, q);
+      let r0 = l3BondR0(b, p, q); if(b.ease){ const u = (L3.simT||0) - b.ease.t; if(u >= 0.45 || u < 0) b.ease = null; else r0 += (b.ease.d - r0)*(1 - u/0.45)**2; }   /* two NO2 ease together rather than snapping shut */
       const am = Math.sqrt(kb/(2*De)), xm = Math.max(-1.6, am*(d - r0)), ex = Math.exp(-xm);
       /* far out on the stretch the bond still pulls back nearly as hard as a spring:
          a steady pull (an electric field) should not peel it open when the curve flattens,
@@ -26852,7 +26907,7 @@ function l3Step(dt){
          them: Cu + NO2 had made Cu-NO2, which stayed on as CuNO2 2+ once the copper was oxidised */
       const dWet = m => l3Metal(m) && EL[m.e].gcol >= 3 && EL[m.e].gcol <= 12 && (wet(m) || l3BenchWet()) && /^(N|O)$/.test(EL[(m === p ? q : p).e].sym);
       const metalOK = !(l3Metal(p) || l3Metal(q)) || (Math.abs((EL[p.e].en||1.5) - (EL[q.e].en||1.5)) >= 1.0 && !/^(H|C)$/.test(EL[(l3Metal(p) ? q : p).e].sym) && !dWet(p) && !dWet(q));
-      const canB = (p._may && q._may && !p.cat && !q.cat && l3Free(p, q) > 0 && l3Free(q, p) > 0 && !p.ion && !q.ion && !(l3Metal(p) && l3Metal(q)) && metalOK && !l3OOO(p, q) && !l3XO(p, q)) ||
+      const canB = (p._may && q._may && !p.cat && !q.cat && l3Free(p, q) > 0 && l3Free(q, p) > 0 && !p.ion && !q.ion && !(l3Metal(p) && l3Metal(q)) && metalOK && !l3OOO(p, q) && !l3XO(p, q) && l3NO2Pair(p, q) !== false && !(L3.no2Hold && l3NO2Pair(p, q))) ||
         (pairIons && (l3Ppt(p, q) || (!(wet(p) && wet(q)) && !shelled(p) && !shelled(q)))) ||
         /* Mg+ still has an electron to give: a neutral chlorine that touches it takes the second */
         (!L3.solvent && (p.ion > 0 || q.ion > 0) && [[p, q], [q, p]].some(([m, x])=>m.ion > 0 && m.ion < l3MetalVal(m) && isMetal(EL[m.e]) && !x.ion && !isMetal(EL[x.e]) &&
@@ -26863,9 +26918,9 @@ function l3Step(dt){
       const reJoin = (p.noRe && p.noRe.id === q.id && (L3.simT||0) < p.noRe.until) || (q.noRe && q.noRe.id === p.id && (L3.simT||0) < q.noRe.until);
       /* a really insoluble pair (Cu2+ and OH-, Ag+ and Cl-) snaps together through the water each holds:
          precipitation is as fast as mixing, and at strict contact it took a minute */
-      const pReach = canB && pairIons && d >= L*1.35 && d < L*1.35 + l3PptReach(p, q) ? (l3Ppt(p, q) || {pK:0}).pK >= 8 : false;
+      const pReach = canB && pairIons && d >= L*1.35 && d < L*1.35 + l3PptReach(p, q) ? (l3Ppt(p, q) || {pK:0}).pK >= 8 : canB && !L3.no2Hold && d < 330 && p.e === q.e && EL[p.e].sym === 'N' && l3NO2Pair(p, q) === true;   /* two NO2 face to face: their oxygens hold the nitrogens further apart than most bonds form */
       if(s===0 && (d < L*1.35 || pReach) && canB && !L3.noAuto && !reJoin){
-        const nbd = l3Bond(p, q, 1, pairIons ? 'ionic' : undefined); nbLink(p, q);
+        const nbd = l3Bond(p, q, 1, pairIons ? 'ionic' : undefined); nbLink(p, q); const no2 = !pairIons && l3NO2N(p) && l3NO2N(q); if(no2){ l3NO2Ev(1, p); nbd.energy = 57; nbd.ease = {t:L3.simT||0, d}; [p, q].forEach(n=>[n, ...l3Bonds(n).map(c=>l3Find(l3Other(c, n.id)))].forEach(x=>{ if(x) x.cool = Math.max(x.cool||0, 0.5); })); }
         /* an ion coming back out of water onto a crystal: the shell it sheds costs
            back almost all the bond gives, as for dissolving run backwards */
         const wetPair = nbd.type === 'ionic' && (wet(p) || wet(q)), eNet = wetPair ? l3WetE(p, q) : nbd.energy;
@@ -26886,7 +26941,7 @@ function l3Step(dt){
         if(wetPair) L3.solH = (L3.solH||0) - eNet;
         /* a new covalent bond's heat goes into the whole molecule (and any neighbours), not the two atoms: given to the pair,
            a C-Br bond re-forming made them hot enough to shake it apart again, over and over */
-        if(nbd.type === 'covalent' && eNet > 0) l3KickSpread(p, q, eNet); else l3Kick(p, q, eNet);
+        if(no2){} else if(nbd.type === 'covalent' && eNet > 0) l3KickSpread(p, q, eNet); else l3Kick(p, q, eNet);
         l3Note(-eNet, 'formed', p, q, meta);
         continue;
       }
@@ -26899,7 +26954,7 @@ function l3Step(dt){
         /* nothing adds onto O2's pi bond here: H + O2 -> HO2 and O + O2 -> O3 need a cold third body and come apart
            again in a flame; a radical that meets O2 takes an oxygen instead (the chain-branching step below) */
         const o2pi = pi && EL[tgt.e].sym === 'O' && (()=>{ const o = l3Find(l3Other(pi, tgt.id)); return o && EL[o.e].sym === 'O' && l3Bonds(o).length === 1 && l3Bonds(tgt).length === 1; })();
-        if(pi && EL[tgt.e].sym !== 'H' && !o2pi){
+        if(pi && EL[tgt.e].sym !== 'H' && !o2pi && l3NO2Pair(rad, tgt) == null){
           const piE = pi.energy - bondEnthalpy(EL[l3Find(pi.a).e].sym, EL[l3Find(pi.b).e].sym, pi.order-1);
           /* radical additions have small barriers: about 10 kJ/mol for H + ethylene */
           /* adding across an aromatic ring gives up its resonance energy: far harder */
@@ -27198,7 +27253,7 @@ function l3Step(dt){
       a.x += a.vx*h; a.y += a.vy*h; a.z += a.vz*h;
       /* every bounce off a wall is momentum handed to it: added up, that is the push on the walls */
       if(a.x < -B){ a.x = -B; L3.wImp += 2*m*Math.abs(a.vx); a.vx = Math.abs(a.vx); } if(a.x > B){ a.x = B; L3.wImp += 2*m*Math.abs(a.vx); a.vx = -Math.abs(a.vx); }
-      if(a.y < -B){ a.y = -B; L3.wImp += 2*m*Math.abs(a.vy); a.vy = Math.abs(a.vy); } if(a.y > B){ a.y = B; L3.wImp += 2*m*Math.abs(a.vy); a.vy = -Math.abs(a.vy); }
+      const yT = L3.lid == null ? -B : L3.lid; if(a.y < yT){ a.y = yT; L3.wImp += 2*m*Math.abs(a.vy); a.vy = Math.abs(a.vy); } if(a.y > B){ a.y = B; L3.wImp += 2*m*Math.abs(a.vy); a.vy = -Math.abs(a.vy); }
       if(a.z < -B){ a.z = -B; L3.wImp += 2*m*Math.abs(a.vz); a.vz = Math.abs(a.vz); } if(a.z > B){ a.z = B; L3.wImp += 2*m*Math.abs(a.vz); a.vz = -Math.abs(a.vz); }
       /* the pressure gauge: kinetic energy, plus the virial of the forces
          between atoms (r . F), which is negative where they pull together */
@@ -27237,7 +27292,7 @@ function l3Step(dt){
         /* in water, at the bath's temperature: the liquid takes up a jolt at once (a nitrate N-O, 170, was torn by a local
            spike as ions crowded together on the floor of the beaker) */
         const Tl = wetB ? kelvin() : Math.max(kelvin(), ((p.Ts||0) + (q.Ts||0))/2);
-        if(!held && b.energy > 0.25*Tl){
+        if(!held && (b.energy > 0.25*Tl || !L3.flameK && (l3NO2N(p) || l3NO2N(q)))){
           const [lt, hv] = l3Mass(p) <= l3Mass(q) ? [p, q] : [q, p], ux = (lt.x - hv.x)/d, uy = (lt.y - hv.y)/d, uz = (lt.z - hv.z)/d, Lb = l3Len(p, q, b.order||1);
           lt.x = hv.x + ux*Lb; lt.y = hv.y + uy*Lb; lt.z = hv.z + uz*Lb; lt.vx = hv.vx; lt.vy = hv.vy; lt.vz = hv.vz; continue; } }
       l3Break(b, 'pulled apart'); continue; }
@@ -27265,6 +27320,8 @@ function l3Step(dt){
     /* so is any strong bond in water: the liquid takes up a jolt at once. One atom at thousands of kelvin beside a reaction had torn the OH off a
        hydrogen sulfate; the pieces took oxygens from the next sulfate, and the whole beaker fell apart from there */
     if(b.type === 'covalent' && wetB && !L3.flameK && !L3.cat && Eeff > 160) Tl = kelvin();
+    /* the halves of N2O4 jolt each other as they meet and part: their N=O bonds (two of order 1.5, really) are judged at the gas's own temperature */
+    if(b.type === 'covalent' && !L3.flameK && (EL[p.e].sym === 'N' && EL[q.e].sym === 'O' && l3NO2N(p) || EL[q.e].sym === 'N' && EL[p.e].sym === 'O' && l3NO2N(q))){ Tl = kelvin(); Eeff = Math.max(Eeff, 388); }
     if(b.arom) Eeff += L3_RES;                          /* the ring's resonance holds it */
     /* an oxyanion's bonds are all the same: nitrate is not one N=O and two weak N-O, but three bonds
        of order 1.33. Drawn with a single bond to O-, that bond fell apart near 500 K, so copper nitrate
@@ -27278,6 +27335,8 @@ function l3Step(dt){
       if(wetB) Tl = kelvin();
       break;
     }
+    /* N2O4 comes apart into two brown NO2, the faster the hotter: each half keeps its electron */
+    if(b.type === 'covalent' && b.order === 1 && EL[p.e].sym === 'N' && EL[q.e].sym === 'N' && l3NO2N(p) && l3NO2N(q)){ b.energy = 57; if(Math.random() < l3N2O4Rate(kelvin())*dt){ l3Break(b, 'came apart'); l3NO2Ev(0, p); const u = (L3.simT||0) + 0.7; p.noRe = {id:q.id, until:u}; q.noRe = {id:p.id, until:u}; const r = 60/(d||1); [[p, -1], [q, 1]].forEach(([n, s])=>[n, ...l3Bonds(n).map(c=>l3Find(l3Other(c, n.id)))].forEach(x=>{ if(!x) return; x.cool = Math.max(x.cool||0, 0.8); x.vx += s*(q.x - p.x)*r; x.vy += s*(q.y - p.y)*r; x.vz += s*(q.z - p.z)*r; })); } continue; }
     if(l3InCat(p) || l3InCat(q)) Eeff *= 0.72;          /* a catalyst lowers the barrier */
     /* heavier isotopes sit lower in the well (less zero-point energy) and break slower */
     let kie = 1;
@@ -30634,8 +30693,8 @@ function renderPanel3D(){
   const recent = L3.ledger.filter(e=>performance.now()-e.t < 8000);
   const dH = recent.reduce((t,e)=>t+e.dE, 0);
   const totalE = L3.bonds.reduce((t,b)=>t+b.energy+(b.arom ? L3_RES : 0), 0);
-  let html = (L3.rx ? '<div class="rx"><div class="eq">'+L3.rx.left.map(subHtml).join(' <em>+</em> ')+' <em>\u2192</em> '+
-      L3.rx.right.map(subHtml).join(' <em>+</em> ')+'</div>'+(Math.abs(L3.rx.dh)>1 ? '<div class="dh '+(L3.rx.dh<0?'exo':'endo')+'">\u0394H = '+
+  let html = (L3.rx ? '<div class="rx"><div class="eq">'+L3.rx.left.map(rxTerm).join(' <em>+</em> ')+' <em>\u2192</em> '+
+      L3.rx.right.map(rxTerm).join(' <em>+</em> ')+'</div>'+(Math.abs(L3.rx.dh)>1 ? '<div class="dh '+(L3.rx.dh<0?'exo':'endo')+'">\u0394H = '+
       (L3.rx.dh<0?'\u2212':'+')+Math.round(Math.abs(L3.rx.dh))+' kJ/mol \u00b7 '+(L3.rx.dh<0?'exothermic':'endothermic')+'</div>' : '')+'</div>' : '')+
     '<button type="button" class="p3-meas" data-l3meas="1"><span>Measurements</span><b>'+(L3.meas ? 'hide \u25b4' : Math.round(L3.Tkin||0)+' K \u00b7 '+(L3.P >= 100 ? Math.round(L3.P) : (L3.P||0).toFixed(1))+' atm \u25be')+'</b></button>'+
     (L3.meas ? '<div class="p3-tiles">'+
@@ -32053,8 +32112,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 263;
+const VERSION = 264;
 const CHANGELOG = [
+  [264, 'Equilibrium is back as a piston full of real nitrogen dioxide. Brown NO₂ pairs up as clear N₂O₄ when two meet, and the pairs come apart again, faster when hot, so the balance you see is counted from the molecules and not worked out beforehand. Heat it, put it on ice, or push the piston in. In the sandbox too, N₂O₄ now comes apart when warm, and NO₂ pairs nitrogen to nitrogen as it should. Numbers in front of a formula no longer show as subscripts.'],
   [263, 'Flame tests are back, and they happen in the box. A burner is fed with hydrogen and oxygen that really burn, the room goes dark, and you hold a salt in the flame on a wire loop. Each hot metal atom lifts an electron, drops it back and sends out a wave of light in its own colour. Eight salts to try, the spectrum of each one, and a mystery salt to name.'],
   [262, 'The Beaker is back, rebuilt: press Beaker above the box to see what the experiment would look like in a real glass, with its colour, layers, solids, metal, bubbles and flames, each one named. Press any of them to light it up in the box. On a phone or tablet, spread two fingers to zoom in up to six times and slide them to move the view; See all brings everything back. Also fixed: choosing a ready-made mix from the list in Make your own experiment works again.'],
   [261, 'Fixed a crash when pressing on the Mix and react graph while something was burning.'],
