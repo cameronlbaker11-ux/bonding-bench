@@ -2106,8 +2106,7 @@ html:not(.boot) .workspace{animation:wsIn .25s ease-out}
 .ex-predl{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--r7d)}.ex-pred{margin:6px 0 0;font-size:13.5px}.ex-pred i{font-style:normal;color:var(--muted);font-size:12px;margin-right:3px}
 .tri-wrap{overflow-x:auto}.tri{width:100%;border-collapse:collapse;margin-top:8px;font-size:12px}.tri th,.tri td{padding:4px 5px;border-bottom:1px solid var(--hair);text-align:right}.tri th:first-child,.tri td:first-child{text-align:left}.tri th{font-weight:600;color:var(--muted)}
 #labCard .link-btn{border:0;background:none;color:var(--accent);text-decoration:underline;cursor:pointer;font:inherit}
-.vo-steps{display:flex;gap:6px;list-style:none;margin:8px 0;padding:0;font-size:12px}.vo-steps li{flex:1;text-align:center;padding:5px 4px;border-radius:8px;background:var(--sunk);color:var(--muted)}.vo-steps .on{background:var(--r4);color:var(--r4d);font-weight:600}.vo-steps .done{color:var(--r4d)}
-.vo-bal{margin:10px 0 0;padding:12px;border-radius:12px;background:linear-gradient(#EEF1F4,#DDE2E7);text-align:center}.vo-bal span{display:inline-block;min-width:130px;padding:8px 14px;border-radius:7px;background:#1F2A24;color:#9DF0B8;font:600 24px var(--font-mono)}
+.vo-rd{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:center;margin:8px 0}.vo-rd .tc-f{margin:0;display:block;line-height:1.35}.vo-rd .vo-in{margin-top:6px}.vo-taps{margin:8px 0 0}
 .vo-in{display:flex;align-items:center;gap:7px;white-space:nowrap}#labCard .vo-in input{max-width:140px}.vo-fl i{display:inline-block;width:15px;height:15px;border-radius:50%;vertical-align:-3px;border:1px solid rgba(0,0,0,.2)}
 #beaker{position:absolute;left:12px;bottom:54px;z-index:6;width:calc(214px*var(--prz,1));padding:7px 9px 8px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(180deg,rgba(255,255,255,.97),rgba(244,247,255,.95));box-shadow:var(--shadow-l)}#beaker[hidden]{display:none}#beaker canvas{display:block;width:100%;height:calc(176px*var(--prz,1));touch-action:manipulation}.bk-h{display:flex;align-items:center;justify-content:space-between;height:24px}.bk-h b{font:600 12.5px var(--font-ui);color:var(--ink);padding-left:3px}.bk-l{display:flex;flex-direction:column;gap:3px;margin-top:5px}.bk-l p{margin:2px 4px;font-size:12px;color:var(--muted)}.bk-l button{display:flex;align-items:flex-start;gap:7px;width:100%;padding:4px 7px;border:1px solid transparent;border-radius:9px;background:rgba(255,255,255,.75);text-align:left;font:400 calc(11.5px*var(--prz,1))/1.3 var(--font-ui);color:var(--muted);cursor:pointer}.bk-l button:hover{background:#fff;border-color:var(--line)}.bk-l button.on{background:#fff;border-color:#8B83E6;box-shadow:0 0 0 2px rgba(139,131,230,.18)}.bk-l.one button:not(.on){opacity:.5}.bk-l i{flex:none;width:11px;height:11px;margin-top:2px;border-radius:50%;border:1px solid rgba(60,75,110,.35)}.bk-l b{display:block;font-weight:600;color:var(--ink)}#beaker small{display:block;margin:5px 3px 0;font-size:10.5px;color:var(--muted)}.bk-x{width:28px;height:28px;margin:-2px -5px 0 0;border:0;background:none;color:var(--muted);cursor:pointer}
 .lv-cols{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-top:8px}.lv-col{flex:1 0 88px;border-radius:11px;background:var(--sunk);padding:8px}.lv-col.fin{background:var(--r4)}.lv-col b{display:block;font-size:11.5px;color:var(--ink-2)}.lv-col em{font:600 22px var(--font-display);font-style:normal}.lv-chip{display:block;margin-top:3px;padding:3px 7px;border-radius:7px;background:var(--surface);font-size:12px;overflow:hidden;text-overflow:ellipsis}.lv-chip.stuck{background:var(--r2);color:#8A4612;font-weight:600}
@@ -17182,13 +17181,12 @@ function expReportHTML(x, res, o){
 function expReportOpen(){ if(!EXP.x) return; repOpen((EXP.x.t || 'Experiment')+' report', expReportHTML(EXP.x, EXP.res, {name:EXP.name, ms:Date.now() - EXP.t0 + (EXP.ms0||0)})); }
 /* ---- a lab report from whichever lab is open ---- */
 const LAB_AIM = {
-  flame:'To identify metals by the colour of their flames.', vol:'To find the concentration of hydrochloric acid by titrating it against a sodium carbonate solution of known concentration.'};
-const LAB_NAME = { flame:'Flame tests', mix:'Make your own experiment', vol:'Weigh, measure, titrate'};
+  flame:'To identify metals by the colour of their flames.'};
+const LAB_NAME = { flame:'Flame tests', mix:'Make your own experiment'};
 function labData(){
   const thin = (a, n) => { if(a.length <= n) return a; const o = []; for(let i=0;i<n;i++) o.push(a[Math.round(i*(a.length - 1)/(n - 1))]); return o; };
 
 
-  if(LAB.kind === 'vol') return volData();
   return null;
 }
 const repTable = D => '<table><tr>'+D.h.map(h=>'<th>'+escH(h)+'</th>').join('')+'</tr>'+D.r.map(r=>'<tr>'+r.map(v=>'<td>'+escH(v)+'</td>').join('')+'</tr>').join('')+'</table>';
@@ -17296,7 +17294,6 @@ const REAL = {
   mix:{ok:'Every atom moves under real forces, and bond lengths, angles and bond energies are matched to measured values. Which reactions go, and what they make, follows measured energies, reactivities and solubilities.', no:'There are only a few dozen molecules, for seconds, where a test tube has about 10\u00b2\u00b2: single runs vary by luck, so use Repeat trials and compare averages. Reactions are sped up enormously, and comparing how fast two reactions go is not reliable.'},
 
   flame:{ok:'The colours and spectral lines are the measured wavelengths for each metal.', no:'Real samples are nearly always tainted with sodium, whose yellow hides fainter colours. Here every salt is pure.'},
-  vol:{ok:'The tolerances are those of real school glassware, the pH comes from the measured acid constants of carbonic acid, and you read every scale by eye.', no:'It leaves out some real errors: an air bubble in the burette tip, drops left on the flask wall, and powder lost while transferring it.'},
   'Acids, bases and water':{ok:'HCl gives its proton to water, making H\u2083O\u207a and Cl\u207b, exactly as shown.', no:'The bench\u2019s acid is far more concentrated than a lab bottle, so there are enough ions to see.'},
   'Molecular shapes (VSEPR)':{ok:'The angles are matched to measured ones, to within about a degree when the bench is cold.', no:'Real molecules never stop vibrating, even at absolute zero. The measured angle is an average.'},
   'Polar and nonpolar molecules':{ok:'Dipole moments are within about 0.06 debye of measured values on average.', no:'Partial charges are a model: they cannot be measured one atom at a time, and different methods give slightly different numbers.'},
@@ -17705,91 +17702,6 @@ function beakerDraw(cv, S){
    The standard-solution practical with the apparatus a school has. Every scale is read by eye,
    every piece of glassware has its real tolerance, and the answer is checked against the
    student's own readings as well as the bottle. Na2CO3 + 2 HCl -> 2 NaCl + H2O + CO2. */
-const VOL_M = 105.99, VOL_KIT = {pip:{n:'25 cm\u00b3 pipette', tol:0.06}, cyl:{n:'25 cm\u00b3 measuring cylinder', tol:0.5}, bkr:{n:'beaker markings', tol:2.5}};
-const volGauss = () => Math.sqrt(-2*Math.log(1 - Math.random()))*Math.cos(TAU*Math.random());
-function volStart(){
-  labLetGo(); LAB.on = true; LAB.kind = 'vol'; LAB._in = true; labTint(null);
-  LAB.vol = {stage:1, cA:Math.round((0.085 + Math.random()*0.03)*10000)/10000, m:0, mRead:null, kit:'pip', runs:[], run:null, work:{}, tap:0, msg:''};
-  volBench(); LAB._in = false; try{ renderLeft3D(); l3Build(); l3FitView(true); }catch(e){}
-  say('Make a standard solution, then titrate with it. Start at the balance.', 'bench'); sfx('start'); labRender(); clearInterval(LAB.timer); LAB.timer = setInterval(labTick, 250);
-}
-/* the bench shows the flask's chemistry: four carbonate ions, and eight H3O+ by the end point */
-function volBench(){
-  const was = LAB._in; LAB._in = true; try{ showEmpty3D(298, 400); l3Bulk([['water', 40]], true); for(let i=0;i<4;i++){ l3BuildAny('[O-]C(=O)[O-]'); l3BuildAny('[Na+]'); l3BuildAny('[Na+]'); } labCloseIn([['water', 52]], 80); try{ l3MixToggle(true); }catch(e){} }catch(e){ console.error(e); } LAB._in = was;
-}
-function volPH(V){
-  const R = V.run; if(!R) return 11.6; const tot = R.vS + R.added, C = V.m/VOL_M/0.25*R.vS/tot, A = V.cA*R.added/tot, K1 = 4.45e-7, K2 = 4.69e-11; let lo = 0, hi = 14;
-  for(let i=0;i<50;i++){ const p = (lo + hi)/2, H = Math.pow(10, -p), D = H*H + K1*H + K1*K2, q = 2*C + H - C*(K1*H + 2*K1*K2)/D - 1e-14/H - A; if(q > 0) lo = p; else hi = p; }
-  return (lo + hi)/2;
-}
-function volColour(){ const p = volPH(LAB.vol), u = clamp((4.4 - p)/1.3, 0, 1), Y = [250,205,60], O = [240,130,50], R = [222,62,62], m = (a, b, t) => a.map((v, i)=>v + (b[i] - v)*t); return u < 0.5 ? m(Y, O, u*2) : m(O, R, (u - 0.5)*2); }
-function volWord(){ const p = volPH(LAB.vol); return p > 4.4 ? 'yellow' : p > 3.5 ? 'orange' : 'red'; }
-function volNewRun(){
-  const V = LAB.vol, tol = VOL_KIT[V.kit].tol; V.run = {vS:25 + clamp(volGauss(), -2, 2)*tol/2, v0:Math.round((0.2 + Math.random()*1.6)*20)/20, added:0, r0:null, r1:null, kit:V.kit, h:0}; V.tap = 0; volBench(); try{ l3FitView(true); }catch(e){} labRender();
-}
-function volAdd(v){ const V = LAB.vol, R = V.run; if(!R) return; if(R.r0 == null){ V.tap = 0; volMsg('Read the burette and write down the start first.'); return; } R.added = Math.min(50 - R.v0, R.added + v);
-  const veq = 2*V.m/VOL_M/0.25*R.vS/V.cA, want = Math.min(10, Math.floor(8*R.added/veq + 0.001)); if(want > R.h && L3.atoms.length < 500){ L3.quiet = (L3.quiet||0) + 1; try{ while(R.h < want){ R.h++; l3BuildAny('[OH3+]'); l3BuildAny('[Cl-]'); } }catch(e){} finally{ L3.quiet--; } }
-  volLive(); }
-function volMsg(t){ LAB.vol.msg = t; const m = el('lbMsg'); if(m) m.innerHTML = t; }
-function volTick(){ const V = LAB.vol; if(!V) return; if(V.stage === 1){ const b = el('voM'); if(b) b.textContent = (V.m + (Math.random() - 0.5)*0.011).toFixed(2)+' g'; } if(V.tap) volAdd(V.tap); }
-function volLive(){ const w = el('voCol'); if(w){ const c = volColour(); w.style.background = 'rgb('+c.map(Math.round).join(',')+')'; } const t = el('voWord'); if(t){ const s = volWord(); if(t.textContent !== s) t.textContent = s; } labDraw(); }
-const volTitres = V => V.runs.map(r=>r.use ? +(r.r1 - r.r0).toFixed(2) : null).filter(v=>v != null);
-function volConc(V){ const t = volTitres(V); let best = null; for(let i=0;i<t.length;i++) for(let j=i+1;j<t.length;j++) if(Math.abs(t[i] - t[j]) <= 0.1001 && (!best || Math.abs(t[i] - t[j]) < Math.abs(best[0] - best[1]))) best = [t[i], t[j]]; return best; }
-const volMean = V => { const t = volTitres(V); return t.length ? t.reduce((a, b)=>a + b, 0)/t.length : null; };
-const volKey = V => { const n1 = V.mRead/VOL_M/0.25*0.025, n2 = 2*n1, vt = volMean(V); return {n1, n2, c:vt ? n2/(vt/1000) : 0}; };
-function volData(){ const V = LAB.vol; if(!V) return null; return {h:['Run', 'Start / cm\u00b3', 'End / cm\u00b3', 'Titre / cm\u00b3', 'Measured with', 'Used'], r:V.runs.map((r, i)=>[i + 1, r.r0.toFixed(2), r.r1.toFixed(2), (r.r1 - r.r0).toFixed(2), VOL_KIT[r.kit].n, r.use ? 'yes' : 'no'])}; }
-function volDraw(g, W, H){
-  const V = LAB.vol, R = V && V.run; if(!R) return; const lv = R.v0 + R.added, bx = 54, bw = 46, top = 6, bh = H - 12, span = 2.4, v0 = clamp(lv - 1.1, 0, 50 - span), Y = v => top + (v - v0)/span*bh, col = [236,240,246];
-  /* a close-up of the burette round the meniscus: numbers get bigger going down */
-  g.fillStyle = '#FBFCFD'; g.fillRect(bx, top, bw, bh); g.save(); g.beginPath(); g.rect(bx, top, bw, bh); g.clip(); g.fillStyle = 'rgba('+col.join(',')+',1)'; g.fillRect(bx, Y(lv), bw, bh*2);
-  g.fillStyle = '#FBFCFD'; g.beginPath(); g.moveTo(bx, Y(lv) - 7); g.quadraticCurveTo(bx + bw/2, Y(lv) + 7, bx + bw, Y(lv) - 7); g.lineTo(bx + bw, Y(lv) - 12); g.lineTo(bx, Y(lv) - 12); g.fill(); g.fillStyle = 'rgb('+col.join(',')+')'; g.beginPath(); g.moveTo(bx, Y(lv) + 1); g.lineTo(bx, Y(lv) - 7); g.quadraticCurveTo(bx + bw/2, Y(lv) + 7, bx + bw, Y(lv) - 7); g.lineTo(bx + bw, Y(lv) + 1); g.fill();
-  g.strokeStyle = '#3B5F8A'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(bx, Y(lv) - 7); g.quadraticCurveTo(bx + bw/2, Y(lv) + 7, bx + bw, Y(lv) - 7); g.stroke(); g.restore();
-  g.strokeStyle = '#8A929C'; g.lineWidth = 1.5; g.strokeRect(bx, top, bw, bh); g.font = '11px "IBM Plex Mono", monospace'; g.textAlign = 'right'; g.textBaseline = 'middle';
-  for(let i = Math.ceil(v0*10 - 1e-6); i <= (v0 + span)*10 + 1e-6; i++){ const y = Y(i/10), big = i % 10 === 0, mid = i % 5 === 0; g.strokeStyle = '#2B3038'; g.lineWidth = big ? 1.5 : 0.9; g.beginPath(); g.moveTo(bx, y); g.lineTo(bx + (big ? 22 : mid ? 16 : 10), y); g.stroke(); if(big && y > top + 4 && y < top + bh - 4){ g.fillStyle = '#14161A'; g.fillText(i/10, bx - 6, y); } }
-  /* the flask */
-  const fx = W - 78, fy = H - 14, c = volColour(), p = new Path2D(); p.moveTo(fx - 12, fy - 104); p.lineTo(fx - 12, fy - 72); p.lineTo(fx - 48, fy - 8); p.quadraticCurveTo(fx - 50, fy, fx - 40, fy); p.lineTo(fx + 40, fy); p.quadraticCurveTo(fx + 50, fy, fx + 48, fy - 8); p.lineTo(fx + 12, fy - 72); p.lineTo(fx + 12, fy - 104);
-  g.save(); g.clip(p); const hh = 22 + (R.vS + R.added)*0.45; g.fillStyle = 'rgba('+c.map(Math.round).join(',')+',.8)'; g.fillRect(fx - 60, fy - hh, 120, hh); g.restore(); g.strokeStyle = '#5B6570'; g.lineWidth = 1.8; g.stroke(p); g.strokeStyle = '#9AA2AB'; g.beginPath(); g.moveTo(fx, 0); g.lineTo(fx, fy - 112); g.stroke(); if(V.tap){ g.fillStyle = '#7FA6C9'; g.beginPath(); g.arc(fx, fy - 98 + (performance.now()/9 % 40), 2.2, 0, TAU); g.fill(); }
-}
-function volRender(c){
-  const V = LAB.vol, st = V.stage, tab = (i, t) => '<li class="'+(st === i ? 'on' : st > i ? 'done' : '')+'">'+t+'</li>'; let h = '<div class="gm-top"><span>Lab \u00b7 weigh, measure, titrate</span><button type="button" data-lb="menu">Labs \u2039</button></div><ol class="vo-steps">'+tab(1, 'Weigh')+tab(2, 'Titrate')+tab(3, 'Work it out')+'</ol>';
-  const W = V.work, inp = (id, lab, val, u, dis) => '<label class="tc-f">'+lab+'<span class="vo-in"><input type="number" step="any" id="'+id+'" value="'+(val == null ? '' : val)+'"'+(dis ? ' disabled' : '')+'> '+u+'</span></label>';
-  if(st === 1) h += '<p class="gm-hint">You need a solution of sodium carbonate whose concentration you know exactly. Weigh out between <b>1.20 and 1.45 g</b>, then it is dissolved and made up to 250 cm\u00b3 in a volumetric flask.</p><div class="vo-bal" aria-label="Balance"><span id="voM" aria-live="off">0.00 g</span></div><div class="gm-row"><button type="button" class="gm-btn" data-vo="m:0.3">Spatula</button><button type="button" class="gm-btn" data-vo="m:0.04">Small tap</button><button type="button" class="gm-btn" data-vo="m:-0.12">Take some out</button></div>'+inp('voMr', 'Mass, as you read it from the balance', V.mRead, 'g')+'<p class="gm-hint" id="lbMsg">'+(V.msg || 'The last digit flickers, as it does on a real balance: each reading is good to \u00b10.01 g.')+'</p><div class="gm-row"><button type="button" class="gm-btn gm-go" data-vo="made">Dissolve it and make it up</button></div>';
-  else if(st === 2){ const R = V.run, two = volConc(V);
-    h += '<p class="gm-hint">Put 25.0 cm\u00b3 of your solution in the flask with methyl orange. Run in the acid until the yellow <b>just</b> turns orange. Repeat until two titres agree within 0.10 cm\u00b3.</p>'+
-      (R ? '<canvas id="lbChart" class="lb-chart" style="height:190px" role="img" aria-label="A close-up of the burette scale beside the flask. Read the bottom of the curved surface."></canvas><p class="gm-hint vo-fl">Flask: <i id="voCol"></i> <b id="voWord" aria-live="polite">yellow</b></p>'+
-        (R.r0 == null ? inp('voR0', 'Start reading', null, 'cm\u00b3')+'<div class="gm-row"><button type="button" class="gm-btn gm-go" data-vo="r0">Write it down</button></div>' : '<div class="gm-row vo-taps"><button type="button" class="gm-btn" data-vo="run:5">Run 5 cm\u00b3</button><button type="button" class="gm-btn'+(V.tap ? ' on' : '')+'" data-vo="tap">'+(V.tap ? 'Close tap' : 'Open tap')+'</button><button type="button" class="gm-btn" data-vo="run:0.05">One drop</button></div><p class="gm-hint">Started at '+R.r0.toFixed(2)+' cm\u00b3.</p>'+inp('voR1', 'End reading', null, 'cm\u00b3')+'<div class="gm-row"><button type="button" class="gm-btn gm-go" data-vo="r1">Write it down</button></div>') :
-        '<div class="mx-unit"><span>Measure it with</span>'+Object.entries(VOL_KIT).map(([k, o])=>'<button type="button" data-vo="kit:'+k+'" class="'+(V.kit === k ? 'on' : '')+'" title="\u00b1'+o.tol+' cm\u00b3">'+o.n+'</button>').join('')+'</div><div class="gm-row"><button type="button" class="gm-btn gm-go" data-vo="new">'+(V.runs.length ? 'Another run' : 'Start the first run')+'</button>'+(volTitres(V).length ? '<button type="button" class="gm-btn" data-vo="work">Work it out</button>' : '')+'</div>')+
-      '<p class="gm-hint" id="lbMsg">'+(V.msg || (two ? 'Two titres agree: you can work it out.' : ''))+'</p>'+(V.runs.length ? '<table class="tri"><tr><th>Run</th><th>Start</th><th>End</th><th>Titre</th><th>Use</th></tr>'+V.runs.map((r, i)=>'<tr><td>'+(i+1)+'</td><td>'+r.r0.toFixed(2)+'</td><td>'+r.r1.toFixed(2)+'</td><td><b>'+(r.r1 - r.r0).toFixed(2)+'</b></td><td><input type="checkbox" data-vo="use:'+i+'" aria-label="Use run '+(i+1)+' in the mean"'+(r.use ? ' checked' : '')+'></td></tr>').join('')+'</table>' : ''); }
-  else { const K = volKey(V), vt = volMean(V), done = W.ok1 && W.ok2 && W.ok3, pc = (u, v) => Math.round(1000*u/v)/10;
-    h += '<p class="gm-hint">You weighed <b>'+V.mRead.toFixed(2)+' g</b> into 250 cm\u00b3. Your mean titre is <b>'+vt.toFixed(2)+' cm\u00b3</b>.<br>Na\u2082CO\u2083 + 2 HCl \u2192 2 NaCl + H\u2082O + CO\u2082 \u00b7 M(Na\u2082CO\u2083) = 105.99 g/mol</p>'+inp('voW1', '1. Moles of Na\u2082CO\u2083 in 25.0 cm\u00b3'+(W.ok1 ? ' \u2713' : ''), W.v1, 'mol', W.ok1)+(W.ok1 ? inp('voW2', '2. Moles of HCl it reacts with'+(W.ok2 ? ' \u2713' : ''), W.v2, 'mol', W.ok2) : '')+(W.ok2 ? inp('voW3', '3. Concentration of the acid'+(W.ok3 ? ' \u2713' : ''), W.v3, 'mol/dm\u00b3', W.ok3) : '')+'<p class="gm-hint" id="lbMsg">'+(V.msg||'')+'</p>'+
-      (done ? (()=>{ const err = 100*(K.c - V.cA)/V.cA, used = V.runs.filter(r=>r.use), kt = Math.max(...used.map(r=>VOL_KIT[r.kit].tol)), kit = used.find(r=>VOL_KIT[r.kit].tol === kt).kit, U = [['Balance, \u00b10.01 g', pc(0.01, V.mRead)], ['Volumetric flask, \u00b10.2 cm\u00b3', pc(0.2, 250)], [VOL_KIT[kit].n+', \u00b1'+kt+' cm\u00b3', pc(kt, 25)], ['Burette, two readings, \u00b10.05 each', pc(0.1, vt)]], sum = U.reduce((t, u)=>t + u[1], 0);
-        return '<p><b>The bottle says '+V.cA.toFixed(4)+' mol/dm\u00b3.</b> You found '+K.c.toFixed(4)+': '+Math.abs(err).toFixed(1)+'% '+(err > 0 ? 'high' : 'low')+'.</p><table class="tri"><tr><th>Where uncertainty comes from</th><th>%</th></tr>'+U.map(u=>'<tr><td>'+u[0]+'</td><td>'+u[1].toFixed(1)+'</td></tr>').join('')+'<tr><td><b>Together</b></td><td><b>'+sum.toFixed(1)+'</b></td></tr></table><p class="gm-hint">'+(Math.abs(err) <= sum ? 'Your error is within what the apparatus allows: the method worked.' : 'Your error is bigger than the apparatus explains. Did the colour go past orange to red, or was a reading off?')+'</p>'; })() : '<div class="gm-row"><button type="button" class="gm-btn gm-go" data-vo="check">Check</button><button type="button" class="gm-btn" data-vo="back">Back to titrating</button></div>')+
-      '<div class="gm-row"><button type="button" class="gm-btn" data-vo="again">Start again with a new bottle</button></div>'; }
-  c.hidden = false; c.innerHTML = h; volTick(); if(V.run) volLive();
-  labShift();
-}
-function volClick(ev){
-  const b = ev.target.closest('[data-vo]'); if(!b || !LAB.vol) return; const V = LAB.vol, [k, a] = b.dataset.vo.split(':'), num = id => { const f = el(id), v = f ? String(f.value).trim() : ''; return v === '' || !isFinite(+v) ? null : +v; };
-  V.msg = '';
-  if(k === 'm'){ const f = el('voMr'); if(f && f.value) V.mRead = num('voMr'); V.m = clamp(V.m + a*(0.75 + 0.5*Math.random()), 0, 5); sfx('drop'); volTick(); }
-  else if(k === 'made'){ const r = num('voMr'); if(r == null){ volMsg('Read the balance and type the mass first.'); return; } if(Math.abs(r - V.m) > 0.021){ V.mRead = r; volMsg('That is not what the balance shows now. Read it again.'); return; } if(V.m < 1.2 || V.m > 1.45){ V.mRead = r; volMsg(V.m < 1.2 ? 'Too little: the titre would be small, so each reading error would matter more.' : 'Too much: take some out.'); return; } V.mRead = r; V.stage = 2; sfx('turn'); labRender(); }
-  else if(k === 'kit'){ V.kit = a; labRender(); } else if(k === 'new') volNewRun();
-  else if(k === 'r0' || k === 'r1'){ const R = V.run, true_ = R.v0 + (k === 'r1' ? R.added : 0), v = num(k === 'r0' ? 'voR0' : 'voR1'); if(v == null){ volMsg('Type the reading first.'); return; } V.tap = 0;
-    if(k === 'r1' && R.added < 1){ volMsg('Run some acid in first.'); return; }
-    if(Math.abs(v - true_) > 0.1001){ volMsg('Look again. The numbers get bigger going <b>down</b>, each small line is 0.1 cm\u00b3, and you read the <b>bottom</b> of the curve.'); return; }
-    if(k === 'r0'){ R.r0 = v; labRender(); } else { R.r1 = v; const w = volWord(); V.runs.push({r0:R.r0, r1:v, use:w === 'orange', kit:R.kit}); V.run = null; V.msg = w === 'yellow' ? 'The flask was still yellow, so this run stopped too soon. It is not ticked for the mean.' : w === 'red' ? 'The flask had gone red: past the end point. It is not ticked for the mean.' : ''; sfx('record'); labRender(); } }
-  else if(k === 'run') volAdd(+a); else if(k === 'tap'){ if(V.run && V.run.r0 == null) return; V.tap = V.tap ? 0 : 0.25; b.textContent = V.tap ? 'Close tap' : 'Open tap'; b.classList.toggle('on', !!V.tap); }
-  else if(k === 'use'){ V.runs[+a].use = b.checked; labRender(); }
-  else if(k === 'work'){ if(!volConc(V)){ volMsg('No two ticked titres agree within 0.10 cm\u00b3 yet. Do another run, or press again to carry on anyway.'); if(V.force){ V.stage = 3; labRender(); } V.force = true; return; } V.stage = 3; labRender(); }
-  else if(k === 'back'){ V.stage = 2; V.work = {}; V.force = false; labRender(); }
-  else if(k === 'check'){ const K = volKey(V), W = V.work, n = !W.ok1 ? 1 : !W.ok2 ? 2 : 3, v = num('voW'+n), want = [0, K.n1, K.n2, K.c][n]; if(v == null){ volMsg('Type your answer first.'); return; } W['v'+n] = v;
-    if(Math.abs(v - want) <= Math.abs(want)*0.015){ W['ok'+n] = true; sfx('win'); labRender(); } else { sfx('skip'); volMsg(n === 1 ? (Math.abs(v - want*10) < want*0.2 ? 'That is the moles in the whole 250 cm\u00b3. You only took 25.0 cm\u00b3 of it.' : 'Moles = mass \u00f7 105.99. Then think what share of the 250 cm\u00b3 went in the flask.') : n === 2 ? 'Look at the equation: how many HCl does each Na\u2082CO\u2083 need?' : Math.abs(v*1000 - want) < want*0.02 ? 'The titre must be in dm\u00b3: divide the cm\u00b3 by 1000.' : 'Concentration = moles \u00f7 volume in dm\u00b3.'); } }
-  else if(k === 'again') volStart();
-}
-labStart = (f => function(kind){ if(kind === 'vol'){ if(labOpen()) volStart(); return; } return f.apply(this, arguments); })(labStart);
-labDraw = (f => function(){ if(LAB.kind !== 'vol') return f.apply(this, arguments); const cv = el('lbChart'); if(!cv) return; const d = Math.min(window.devicePixelRatio||1, 2), W = cv.clientWidth || 290, H = cv.clientHeight || 190; if(cv.width !== Math.round(W*d)){ cv.width = Math.round(W*d); cv.height = Math.round(H*d); } const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H); volDraw(g, W, H); })(labDraw);
-labRender = (f => function(){ if(LAB.kind === 'vol' && el('labCard')){ volRender(el('labCard')); try{ labExtras(); }catch(e){ console.error(e); } return; } return f.apply(this, arguments); })(labRender);
-labTick = (f => function(){ if(LAB.on && LAB.kind === 'vol'){ volTick(); return; } return f.apply(this, arguments); })(labTick);
 
 /* ---------- the live class view ----------
    Where everyone is on one assignment, right now: who needs help, what the class predicted, and
@@ -19405,6 +19317,129 @@ function rateClick(b){
   if(k === 'go'){ rateGo(); return; } if(k === 'stop'){ const r = A.run; if(r){ r.done = true; A.run = null; A.at = Math.min(A.at, Math.floor(r.t)); } } else if(k === 'sp') A.sp = +v; else if(k === 'sel'){ A.sel = +v; const r = A.runs.find(q=>q.n === A.sel); A.at = Math.min(A.at, Math.floor(r.t)); }
   else if(k === 'clear'){ A.runs = []; A.n = 0; A.run = null; } else if(k === 'rx'){ A.rx = v; A.c = RATE_RX[v].c0; A.f = RATE_RX[v].f0; A.conv = 0; rateBench(); } else if(k === 'T' || k === 'c'){ A[k] = +v; A.conv = 0; rateBench(); } else if(k === 'f'){ A.f = v; A.conv = 0; rateBench(); }
   labRender();
+}
+
+/* ---- weigh, measure, titrate, in the box ----
+   The standard-solution practical with the apparatus a school has. First the box is the pan of a balance and the solid in it
+   is real sodium carbonate; then it is the flask. Every scale is read by eye, every piece of glassware has its real
+   tolerance. Four carbonate ions stand for the 25 cm3 in the flask, so eight H3O+ bring it to the end point: each takes
+   one proton, then another, and leaves as carbon dioxide. */
+const VOL_M = 105.99, VOL_KIT = {pip:{n:'25 cm\u00b3 pipette', tol:0.06}, cyl:{n:'25 cm\u00b3 measuring cylinder', tol:0.5}, bkr:{n:'beaker markings', tol:2.5}};
+const volGauss = () => Math.sqrt(-2*Math.log(1 - Math.random()))*Math.cos(TAU*Math.random());
+function volPH(V){
+  const R = V.run; if(!R) return 11.6; const tot = R.vS + R.added, C = V.m/VOL_M/0.25*R.vS/tot, A = V.cA*R.added/tot, K1 = 4.45e-7, K2 = 4.69e-11; let lo = 0, hi = 14;
+  for(let i=0;i<50;i++){ const p = (lo + hi)/2, H = Math.pow(10, -p), D = H*H + K1*H + K1*K2, q = 2*C + H - C*(K1*H + 2*K1*K2)/D - 1e-14/H - A; if(q > 0) lo = p; else hi = p; }
+  return (lo + hi)/2;
+}
+function volColour(){ const p = volPH(LAB.vol), Y = [250,205,60], O = [240,130,50], R = [222,62,62], m = (a, b, t) => a.map((v, i)=>v + (b[i] - v)*t); return p > 4 ? m(Y, O, clamp((4.55 - p)/0.2, 0, 1)) : m(O, R, clamp((3.9 - p)/0.6, 0, 1)); }
+function volWord(){ const p = volPH(LAB.vol); return p > 4.4 ? 'yellow' : p > 3.5 ? 'orange' : 'red'; }
+const volTitres = V => V.runs.map(r=>r.use ? +(r.r1 - r.r0).toFixed(2) : null).filter(v=>v != null);
+function volConc(V){ const t = volTitres(V); let best = null; for(let i=0;i<t.length;i++) for(let j=i+1;j<t.length;j++) if(Math.abs(t[i] - t[j]) <= 0.1001 && (!best || Math.abs(t[i] - t[j]) < Math.abs(best[0] - best[1]))) best = [t[i], t[j]]; return best; }
+const volMean = V => { const t = volTitres(V); return t.length ? t.reduce((a, b)=>a + b, 0)/t.length : null; };
+const volKey = V => { const n1 = V.mRead/VOL_M/0.25*0.025, n2 = 2*n1, vt = volMean(V); return {n1, n2, c:vt ? n2/(vt/1000) : 0}; };
+const VO_B = 640, VO_Y = -170, VO_G = 0.16;
+function volStart(go){ LAB.vol = {stage:go ? 1 : 0, cA:Math.round((0.085 + Math.random()*0.03)*10000)/10000, m:0, mRead:null, kit:'pip', runs:[], run:null, work:{}, tap:0, msg:'', bang:[], oh:[], h3:[], drip:[], q:0, col:[250, 205, 60]}; voBench(); }
+/* on the balance: nothing yet. In the flask: four carbonate ions with their eight sodium ions, in water */
+const VO_SLOT = [[0, 0], [1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]];
+function voBench(){
+  const V = LAB.vol, wet = V.stage > 1; V.q = 0; V.bang = []; V.oh = []; V.h3 = []; V.drip = []; nlBench(298, VO_B, ()=>{ if(!wet) return; for(let i=0;i<4;i++){ l3BuildAny('[O-]C(=O)[O-]'); l3BuildAny('[Na+]'); l3BuildAny('[Na+]'); } for(let i=0;i<40;i++) l3BuildAny('water'); for(const u of mixUnits()){ const c = dsMid(u), y = VO_Y + 50 + (c.y + VO_B)/(2*VO_B)*(VO_B - VO_Y - 70); u.forEach(a=>{ a.y += y - c.y; }); } });
+  L3.glass = voField; L3.rateHit = !wet; try{ beakerToggle(false); if(!!L3.mix !== wet) l3MixToggle(wet); if(wet) for(let i=0;i<40;i++) l3Step(1/60); else voPile(); }catch(e){ console.error(e); }
+}
+/* the heap on the balance: one Na2CO3 for every 0.16 g */
+function voPile(){
+  const V = LAB.vol, want = Math.round(V.m/VO_G), C = L3.atoms.filter(a=>EL[a.e].sym === 'C'); L3.quiet = (L3.quiet||0) + 1;
+  try{ for(let n=C.length;n<want;n++){ const n0 = L3.atoms.length, [gx, gz] = VO_SLOT[n % 9], y = VO_B - 130 - 480*Math.floor(n/9) - ((gx + gz) & 1 ? 120 : 0), up = 700 + 160*(n - C.length); l3BuildAny('[O-]C(=O)[O-]'); l3BuildAny('[Na+]'); l3BuildAny('[Na+]'); const at = L3.atoms.slice(n0), co = at.filter(a=>EL[a.e].sym !== 'Na'), na = at.filter(a=>EL[a.e].sym === 'Na'), x = gx*405, z = gz*405, c = co.find(a=>EL[a.e].sym === 'C');
+      let k = 0; for(const a of co){ const s = a === c ? {x, y, z} : {x:x + 129*Math.cos(0.26 + k*TAU/3), y, z:z + 129*Math.sin(0.26 + k++*TAU/3)}; a.site = s; } na[0].site = {x:x + 197, y:y + 70, z:z + 197}; na[1].site = {x, y:y - 240, z}; for(const a of at){ a.unitC = c.id; a.x = a.site.x; a.z = a.site.z; a.y = a.site.y - Math.min(up, y + VO_B - 280); a.vx = a.vy = a.vz = 0; a.cool = 1; } }
+    if(C.length > want){ const out = new Set(); C.slice(want).forEach(c=>L3.atoms.forEach(a=>{ if(a.unitC === c.id) out.add(a.id); })); L3.bonds = L3.bonds.filter(b=>!out.has(b.a) && !out.has(b.b)); L3.atoms = L3.atoms.filter(a=>!out.has(a.id)); L3.bv = (L3.bv||0) + 1; L3.idx = null; L3.sel = null; } }finally{ L3.quiet--; } L3.dirty = true;
+}
+/* the solid falls on the pan and heaps up; the solution keeps below its surface, and carbon dioxide goes up out of it */
+function voField(A){
+  const V = LAB.vol; if(!V) return; if(V.stage < 2){ for(const a of A){ if(!a.site) continue; const m = l3Mass(a), k = m*220, w = m*46, d = clamp(a.site.y - a.y, -150, 150); a.fx += k*(a.site.x - a.x) - w*a.vx; a.fy += k*d - w*a.vy; a.fz += k*(a.site.z - a.z) - w*a.vz; } return; }
+  for(const a of A){ const m = l3Mass(a); if(a.voG){ if(a.y > VO_Y - 80) a.fy += m*9*(-460 - a.vy); continue; } a.fy += m*60; const o = VO_Y + 50 - a.y; if(o > 0) a.fy += m*Math.min(2600, 24*o); } tiMeet(V);
+}
+/* one drop of acid off the tip: an H3O+ and its Cl- */
+function voDrop(){ const V = LAB.vol, n0 = L3.atoms.length; L3.quiet = (L3.quiet||0) + 1; try{ l3BuildAny('[OH3+]'); l3BuildAny('[Cl-]'); }finally{ L3.quiet--; } const at = L3.atoms.slice(n0); for(const [u, dx] of [[at.filter(a=>EL[a.e].sym !== 'Cl'), -110], [at.filter(a=>EL[a.e].sym === 'Cl'), 110]]){ const c = dsMid(u); u.forEach(a=>{ a.x += dx - c.x; a.y += -VO_B + 120 - c.y; a.z -= c.z; a.vx = a.vz = 0; a.vy = 260; }); } L3.dirty = true; sfx('drop'); }
+function volNewRun(){ const V = LAB.vol, tol = VOL_KIT[V.kit].tol; V.run = {vS:25 + clamp(volGauss(), -2, 2)*tol/2, v0:Math.round((0.2 + Math.random()*1.6)*20)/20, added:0, r0:null, r1:null, kit:V.kit, h:0}; V.tap = 0; V.shown = null; voBench(); labRender(); }
+function volAdd(v){ const V = LAB.vol, R = V.run; if(!R || R.r0 == null) return; v = Math.min(v, 50 - R.v0 - R.added); if(v <= 0){ V.tap = 0; return; } R.added += v; if(!V.tap) for(let i=0;i<Math.min(6, Math.ceil(v));i++) V.drip.push(performance.now() + i*110);
+  const want = Math.min(10, Math.floor(8*R.added/(2*V.m/VOL_M/0.25*R.vS/V.cA) + 0.1)); V.q += Math.max(0, want - R.h); R.h = Math.max(R.h, want); }
+function volMsg(t){ LAB.vol.msg = t; const m = el('lbMsg'); if(m){ m.innerHTML = t; m.hidden = !t; } }
+function volData(){ const V = LAB.vol; return V && V.runs.length ? {h:['Run', 'Start / cm\u00b3', 'End / cm\u00b3', 'Titre / cm\u00b3', 'Measured with', 'Used'], r:V.runs.map((r, i)=>[i + 1, r.r0.toFixed(2), r.r1.toFixed(2), (r.r1 - r.r0).toFixed(2), VOL_KIT[r.kit].n, r.use ? 'yes' : 'no'])} : null; }
+const voSay = V => { const R = V.run; if(R.r0 == null) return 'Read the burette before you start: the <b>bottom</b> of the curve, to the nearest 0.05.'; const w = volWord(); return R.added < 0.01 ? 'Now run some acid in. Go fast at first, then drop by drop.' : w === 'yellow' ? 'Still yellow. Each carbonate takes up two H\u207a, then leaves as a bubble of CO\u2082.' : w === 'orange' ? '<b>Orange: stop there.</b> The carbonate has just run out. Read the burette again.' : '<b>Red: too far.</b> There is acid left over. Read it anyway, then try another run.'; };
+/* the burette scale, as close as your eye would get */
+function volDraw(g, W, H){
+  const V = LAB.vol, R = V && V.run; if(!R) return; const lv = R.v0 + R.added, bw = Math.min(110, W*0.5), bx = W/2 - bw/2 + 14, top = 4, bh = H - 8, span = 2.4, v0 = clamp(lv - 1.1, 0, 50 - span), Y = v => top + (v - v0)/span*bh, y = Y(lv), G = g.createLinearGradient(bx, 0, bx + bw, 0); G.addColorStop(0, '#C9D4E6'); G.addColorStop(0.18, '#FFFFFF'); G.addColorStop(0.75, '#F2F6FC'); G.addColorStop(1, '#B9C6DC');
+  g.save(); g.beginPath(); g.rect(bx, top, bw, bh); g.clip(); g.fillStyle = G; g.fillRect(bx, top, bw, bh); const q = g.createLinearGradient(bx, 0, bx + bw, 0); q.addColorStop(0, 'rgba(96,140,214,.6)'); q.addColorStop(0.25, 'rgba(176,206,246,.5)'); q.addColorStop(1, 'rgba(96,140,214,.65)'); g.fillStyle = q; g.beginPath(); g.moveTo(bx, y - 15); g.quadraticCurveTo(bx + bw/2, y + 15, bx + bw, y - 15); g.lineTo(bx + bw, H); g.lineTo(bx, H); g.fill(); g.strokeStyle = '#2E5FA8'; g.lineWidth = 2; g.beginPath(); g.moveTo(bx, y - 15); g.quadraticCurveTo(bx + bw/2, y + 15, bx + bw, y - 15); g.stroke(); g.restore();
+  g.strokeStyle = '#8A96AC'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(bx, top); g.lineTo(bx, top + bh); g.moveTo(bx + bw, top); g.lineTo(bx + bw, top + bh); g.stroke(); g.font = '600 14px "IBM Plex Mono", monospace'; g.textAlign = 'right'; g.textBaseline = 'middle'; g.strokeStyle = '#232A3A'; for(let i=Math.ceil(v0*10 - 1e-6);i<=(v0 + span)*10 + 1e-6;i++){ const yy = Y(i/10), big = i % 10 === 0, mid = i % 5 === 0; g.lineWidth = big ? 2 : 1.1; g.beginPath(); g.moveTo(bx, yy); g.lineTo(bx + bw*(big ? 0.62 : mid ? 0.46 : 0.32), yy); g.stroke(); if(big && yy > top + 6 && yy < top + bh - 6){ g.fillStyle = '#14161A'; g.fillText(i/10, bx - 8, yy); } }
+}
+function volRender(c){
+  const V = LAB.vol, st = V.stage, W = V.work, R = V.run, two = st === 2 ? volConc(V) : null, inp = (id, lab, val, u, dis) => '<label class="tc-f">'+lab+'<span class="vo-in"><input type="number" step="any" inputmode="decimal" id="'+id+'" value="'+(val == null ? '' : val)+'"'+(dis ? ' disabled' : '')+'> '+u+'</span></label>', btn = (k, t, x) => '<button type="button" class="gm-btn'+(x||'')+'" data-vo="'+k+'">'+t+'</button>', big = (k, t, dis) => '<button type="button" class="mx-big" data-vo="'+k+'"'+(dis ? ' disabled' : '')+'>'+t+'</button>', note = t => '<p class="gl-why" id="lbMsg" aria-live="polite"'+(t ? '' : ' hidden')+'>'+(t||'')+'</p>';
+  const tab = V.runs.length ? '<table class="tri"><tr><th>Run</th><th>Start</th><th>End</th><th>Titre</th><th>Use</th></tr>'+V.runs.map((r, i)=>'<tr><td>'+(i + 1)+'</td><td>'+r.r0.toFixed(2)+'</td><td>'+r.r1.toFixed(2)+'</td><td><b>'+(r.r1 - r.r0).toFixed(2)+'</b></td><td><input type="checkbox" data-vo="use:'+i+'" aria-label="Use run '+(i + 1)+' in the mean"'+(r.use ? ' checked' : '')+'></td></tr>').join('')+'</table>' : '', m = Math.round(V.m*100)/100, ok = m >= 1.2 && m <= 1.45; let h = '';
+  if(st === 0) h = '<h3>How strong is the acid?</h3><p>The label on the acid bottle is smudged. You will find out how strong it is, using a solid you can weigh: sodium carbonate, Na\u2082CO\u2083.</p>'+guideAsk('How many H\u207a can one carbonate ion, CO\u2083\u00b2\u207b, take up?', [['1', 'One', ''], ['2', 'Two', ''], ['3', 'Three', '']], 'data-vo');
+  else if(st === 1) h = '<h3>Weigh the solid</h3><p>Put between <b>1.20</b> and <b>1.45 g</b> on the balance.</p><div class="gm-row">'+btn('m:0.3', 'Spatula')+btn('m:0.04', 'Small tap')+btn('m:-0.12', 'Take some out')+'</div>'+note(m > 1.45 ? 'Too much. Take some out.' : '')+big('made', ok ? 'Dissolve '+m.toFixed(2)+' g in 250 cm\u00b3' : 'Dissolve it', !ok);
+  else if(st === 2 && R) h = '<h3>Run '+(V.runs.length + 1)+'</h3><p id="voSay" aria-live="polite">'+voSay(V)+'</p>'+(R.r0 == null ? '' : '<div class="gm-row vo-taps">'+btn('run:5', 'Run 5 cm³')+btn('tap', V.tap ? 'Close tap' : 'Open tap', V.tap ? ' on' : '')+btn('run:0.05', 'One drop')+'</div>')+'<div class="vo-rd"><canvas id="lbChart" class="lb-chart" style="height:150px" role="img" aria-label="A close-up of the burette scale. Read the bottom of the curved surface."></canvas>'+(R.r0 == null ? inp('voR0', 'It reads', null, 'cm³') : inp('voR1', 'Started at '+R.r0.toFixed(2)+'. Now it reads', null, 'cm³'))+'</div>'+(R.r0 == null ? big('r0', 'Write it down') : big('r1', 'Write it down'))+note(V.msg);
+  else if(st === 2) h = (V.runs.length ? '<h3>'+(two ? 'Two runs agree' : V.runs[V.runs.length - 1].use ? 'One good run' : 'Not quite')+'</h3><p>'+(V.msg || (two ? 'They are within 0.10 cm\u00b3 of each other, so you can trust them.' : 'Do another. You need two within 0.10 cm\u00b3 of each other.'))+'</p>'+tab+note('')+(two ? big('work', 'Work out the acid')+'<button type="button" class="mx-small" data-vo="new">Another run</button>' : big('new', 'Another run')+(volTitres(V).length > 1 ? '<button type="button" class="mx-small" data-vo="work">Carry on anyway</button>' : ''))
+      : '<h3>Now use it up</h3><p>25 cm\u00b3 of your solution is in the box, with methyl orange. The acid is in the burette. Run it in until the yellow <b>just</b> turns orange.</p>'+big('new', 'Start the first run'))+'<details class="gl-more"><summary>How the 25 cm\u00b3 is measured</summary><div class="mx-unit">'+Object.entries(VOL_KIT).map(([k, o])=>'<button type="button" data-vo="kit:'+k+'" class="'+(V.kit === k ? 'on' : '')+'" title="\u00b1'+o.tol+' cm\u00b3">'+o.n+'</button>').join('')+'</div></details>';
+  else { const K = volKey(V), vt = volMean(V), done = W.ok1 && W.ok2 && W.ok3, pc = (u, v) => Math.round(1000*u/v)/10; h = '<h3>'+(done ? 'The acid is '+K.c.toFixed(3)+' mol/L' : 'Work it out')+'</h3>'; const steps = inp('voW1', '1. Moles of Na\u2082CO\u2083 in your 25 cm\u00b3'+(W.ok1 ? ' \u2713' : ''), W.v1, 'mol', W.ok1)+(W.ok1 ? inp('voW2', '2. Moles of HCl it used up'+(W.ok2 ? ' \u2713' : ''), W.v2, 'mol', W.ok2) : '')+(W.ok2 ? inp('voW3', '3. Moles of HCl in a litre'+(W.ok3 ? ' \u2713' : ''), W.v3, 'mol/L', W.ok3) : '');
+    if(!done) h += '<p><b>'+V.mRead.toFixed(2)+' g</b> in 250 cm\u00b3. 25 cm\u00b3 of that used <b>'+vt.toFixed(2)+' cm\u00b3</b> of acid. One mole of Na\u2082CO\u2083 is 105.99 g.</p><p class="gl-fine">Na\u2082CO\u2083 + 2 HCl \u2192 2 NaCl + H\u2082O + CO\u2082</p>'+steps+note(V.msg)+big('check', 'Check')+'<button type="button" class="mx-small" data-vo="back">Back to titrating</button>';
+    else { const err = 100*(K.c - V.cA)/V.cA, used = V.runs.filter(r=>r.use), kt = Math.max(...used.map(r=>VOL_KIT[r.kit].tol)), kit = used.find(r=>VOL_KIT[r.kit].tol === kt).kit, U = [['Balance, \u00b10.01 g', pc(0.01, V.mRead)], ['Volumetric flask, \u00b10.2 cm\u00b3', pc(0.2, 250)], [VOL_KIT[kit].n+', \u00b1'+kt+' cm\u00b3', pc(kt, 25)], ['Burette, two readings, \u00b10.05 each', pc(0.1, vt)]], sum = U.reduce((t, u)=>t + u[1], 0);
+      h += '<p>The maker says '+V.cA.toFixed(4)+'. You are <b>'+Math.abs(err).toFixed(1)+'% '+(err > 0 ? 'high' : 'low')+'</b>. '+(Math.abs(err) <= sum ? 'That is within what the glassware allows, so your method worked.' : 'That is more than the glassware explains. Did it go past orange, or was a reading off?')+'</p><table class="tri"><tr><th>Where it can be off</th><th>%</th></tr>'+U.map(u=>'<tr><td>'+u[0]+'</td><td>'+u[1].toFixed(1)+'</td></tr>').join('')+'<tr><td><b>Together</b></td><td><b>'+sum.toFixed(1)+'</b></td></tr></table>'+big('again', 'A new bottle of acid'); } }
+  c.hidden = false; c.innerHTML = nlTop('weigh and titrate')+'<div class="gl">'+guideDots(4, st)+h+'</div>'; labDraw();
+}
+NLAB.vol = {name:'Weigh and titrate', aim:'To find the concentration of hydrochloric acid by titrating it against a sodium carbonate solution of known concentration.', say:'Weigh a solid, dissolve it, and use it to measure an acid.', start(){ volStart(); }, render(c){ volRender(c); }, click(){},
+  tick(dt){ const V = LAB.vol; if(!V) return; if(V.stage > 1 && !L3.atoms.length){ V.run = null; voBench(); labRender(); return; } L3.glass = voField; if(paused){ labDraw(); return; }
+    if(V.tap) volAdd(dt*1.1); const s = L3.simT||0; if(V.q > 0 && s - (V.qT||-9) > 0.4){ V.q--; V.qT = s; voDrop(); }
+    if(V.stage > 1){ const oh = [], h3 = []; for(const a of L3.atoms){ if(tiIs(a, 1)) h3.push(a.id); else if(EL[a.e].sym === 'O' && (a.fq||0) + (a.ion||0) === -1 && l3Bonds(a).some(b=>b.type === 'covalent' && EL[l3Find(l3Other(b, a.id)).e].sym === 'C')) oh.push(a.id); else if(!a.voG && EL[a.e].sym === 'C'){ const b = l3Bonds(a).filter(x=>x.type === 'covalent'); if(b.length === 2){ a.voG = 1; b.forEach(x=>{ l3Find(l3Other(x, a.id)).voG = 1; }); V.bang.push({id:a.id, t:performance.now(), g:1}); sfx('turn'); } } }
+      for(const id of V.oh) if(!oh.includes(id) && V.h3.length > h3.length) V.bang.push({id, t:performance.now()}); V.oh = oh; V.h3 = h3; }
+    V.bang = V.bang.filter(b=>performance.now() - b.t < 1400); V.drip = V.drip.filter(t=>performance.now() - t < 420); const to = V.run || V.shown ? volColour2(V) : [250, 205, 60], k = 1 - Math.exp(-dt/0.5); V.col = V.col.map((c, i)=>c + (to[i] - c)*k);
+    const e = el('voSay'); if(e && V.run){ const t = voSay(V); if(e._t !== t){ e._t = t; e.innerHTML = t; } } labDraw(); },
+  draw(g, W, H){ volDraw(g, W, H); }, data:() => volData(), bare:() => !LAB.vol || LAB.vol.stage < 2 || !LAB.vol.runs.length,
+  scene:{hush:1, get calm(){ return !LAB.vol || LAB.vol.stage < 2 ? 1 : 0; }, get view(){ const w = LAB.vol && LAB.vol.stage > 1, p = window.innerWidth < 760; return w ? {k:p ? 7.6 : 6.9, y:p ? -0.6 : -0.56} : {k:p ? 6 : 5.4, y:p ? -0.02 : 0.02}; }, back:voBack, mid:voMid, front:voFront},
+  real:{ok:'The tolerances are those of real school glassware, the pH comes from the measured acid constants of carbonic acid, and you read every scale by eye.', no:'It leaves out some real errors: an air bubble in the burette tip, drops left on the flask wall, and powder lost while transferring it. Four carbonate ions stand for everything in the flask, and the acid is helped towards them.'}};
+/* the flask keeps its last colour until the next run starts */
+const volColour2 = V => { const R = V.run; if(!R) V.run = V.shown; const c = volColour(); V.run = R; return c; };
+function voBack(g, P3, B){
+  const V = LAB.vol; if(V.stage < 2){ eqPoly(g, eqHull(P3, B, -B, B)); g.fillStyle = 'rgba(240,245,254,.4)'; g.fill(); return; }
+  const t = performance.now()/1000, c = V.col.map(Math.round).join(','), y = VO_Y, H = eqHull(P3, B, y, B), p0 = P3({x:0, y, z:0}), p1 = P3({x:0, y:B, z:0}), q = g.createLinearGradient(0, p0.y, 0, p1.y); eqPoly(g, eqHull(P3, B, -B, B)); g.fillStyle = 'rgba(244,247,254,.4)'; g.fill(); q.addColorStop(0, 'rgba('+c+',.34)'); q.addColorStop(1, 'rgba('+c+',.66)'); eqPoly(g, H); g.fillStyle = q; g.fill();
+  const wav = (x, z) => { const p = P3({x:x*B, y:y + 8*Math.sin(t*2 + x*5 + z*4), z:z*B}); return [p.x, p.y]; }, top = []; for(const [a, b, e, f] of [[-1, -1, 1, 0], [1, -1, 0, 1], [1, 1, -1, 0], [-1, 1, 0, -1]]) for(let i=0;i<10;i++) top.push(wav(a + e*i/5, b + f*i/5)); eqPoly(g, top); g.fillStyle = 'rgba(255,255,255,.4)'; g.fill(); g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 1.6; g.stroke();
+}
+/* the balance or the white tile it stands on, and a glow on what is about to react */
+function voMid(g, P3, B){
+  const V = LAB.vol, now = performance.now(), at = (a, col, R0, al) => { const p = P3(a), R = R0*p.s; g.globalAlpha = al; g.drawImage(labHalo(col), p.x - R, p.y - R, 2*R, 2*R); }; eqPlate(g, P3, B, {heat:0});
+  if(V.stage < 2){ for(const a of L3.atoms) if(EL[a.e].sym === 'C') at(a, '255,255,255', 330, 0.9); g.globalAlpha = 1; return; }
+  for(const id of V.h3){ const a = l3Find(id); if(a) at(a, '236,84,72', 250, 0.8); } for(const a of L3.atoms) if(EL[a.e].sym === 'C'){ if(a.voG){ const p = P3(a), R = 250*p.s, q = g.createRadialGradient(p.x - R*0.35, p.y - R*0.4, 0, p.x, p.y, R); q.addColorStop(0, 'rgba(255,255,255,.9)'); q.addColorStop(0.6, 'rgba(232,240,255,.35)'); q.addColorStop(1, 'rgba(150,180,235,.55)'); g.globalAlpha = 0.9; g.fillStyle = q; g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 1.4; g.beginPath(); g.arc(p.x, p.y, R, 0, TAU); g.fill(); g.stroke(); } else at(a, '92,110,226', 330, 0.65); }
+  for(const b of V.bang){ const a = l3Find(b.id), u = (now - b.t)/1400; if(!a) continue; at(a, b.g ? '255,255,255' : '255,206,96', 260 + 440*u, 1 - u); const p = P3(a); g.globalAlpha = 1 - u; g.strokeStyle = b.g ? '#7FA0E0' : '#E8962C'; g.lineWidth = 3.2*(1 - u) + 0.5; g.beginPath(); g.arc(p.x, p.y, (110 + 360*u)*p.s, 0, TAU); g.stroke(); } g.globalAlpha = 1;
+}
+/* the balance display, or the burette standing over the box */
+function voFront(g, P3, B){
+  const V = LAB.vol, s = P3({x:0, y:0, z:0}).s, now = performance.now();
+  if(V.stage < 2){ if(now - (V.jT||0) > 260){ V.jT = now; V.j = Math.max(0, V.m + (Math.random() - 0.5)*0.011); } const c = P3({x:0, y:B + 12, z:0}), low = Math.max(...eqHull(P3, B*1.04, B + 12, B + 102).map(p=>p[1])), h = Math.max(34, 170*s), w = h*3.5, x = c.x - w/2, y = low + 6, G = g.createLinearGradient(0, y, 0, y + h); G.addColorStop(0, '#F3F5FA'); G.addColorStop(1, '#B9C1D2'); g.save(); g.shadowColor = 'rgba(40,50,90,.35)'; g.shadowBlur = 16; g.shadowOffsetY = 6; g.fillStyle = G; g.beginPath(); g.roundRect(x, y, w, h, h*0.24); g.fill(); g.restore();
+    g.fillStyle = '#1B2A24'; g.beginPath(); g.roundRect(x + h*0.16, y + h*0.16, w - h*0.32, h*0.68, h*0.12); g.fill(); g.fillStyle = V.m >= 1.2 && V.m <= 1.45 ? '#8DF7B4' : '#BFE6CF'; g.shadowColor = '#4BE08A'; g.shadowBlur = 8; g.font = '600 '+Math.round(h*0.5)+'px "IBM Plex Mono", monospace'; g.textAlign = 'right'; g.textBaseline = 'middle'; g.fillText((V.j||0).toFixed(2)+' g', x + w - h*0.34, y + h*0.52); g.shadowBlur = 0; return; }
+  const R = V.run || V.shown, lv = R ? R.v0 + R.added : 1, a = P3({x:0, y:-B*2.75, z:0}), b = P3({x:0, y:-B*1.4, z:0}), tip = P3({x:0, y:-B*0.98, z:0}), r = Math.max(8, 62*s), x = b.x, Y = v => a.y + (b.y - a.y)*(0.04 + 0.92*v/50), G = g.createLinearGradient(x - r, 0, x + r, 0); G.addColorStop(0, 'rgba(150,170,206,.85)'); G.addColorStop(0.28, 'rgba(255,255,255,.92)'); G.addColorStop(0.7, 'rgba(238,244,253,.8)'); G.addColorStop(1, 'rgba(140,160,200,.9)');
+  g.save(); g.shadowColor = 'rgba(50,60,110,.28)'; g.shadowBlur = 10; g.shadowOffsetX = 3; g.fillStyle = G; g.beginPath(); g.moveTo(x - r, a.y); g.lineTo(x + r, a.y); g.lineTo(x + r, b.y); g.quadraticCurveTo(x + r*0.3, b.y + r*0.7, x + r*0.26, b.y + r*1.2); g.lineTo(x + r*0.2, tip.y); g.lineTo(x - r*0.2, tip.y); g.lineTo(x - r*0.26, b.y + r*1.2); g.quadraticCurveTo(x - r*0.3, b.y + r*0.7, x - r, b.y); g.closePath(); g.fill(); g.restore();
+  const q = g.createLinearGradient(x - r, 0, x + r, 0); q.addColorStop(0, 'rgba(240,120,108,.75)'); q.addColorStop(0.35, 'rgba(255,196,188,.65)'); q.addColorStop(1, 'rgba(232,104,94,.8)'); g.fillStyle = q; g.beginPath(); g.moveTo(x - r*0.84, Y(lv) - r*0.25); g.quadraticCurveTo(x, Y(lv) + r*0.3, x + r*0.84, Y(lv) - r*0.25); g.lineTo(x + r*0.84, b.y); g.quadraticCurveTo(x + r*0.2, b.y + r*0.7, x + r*0.14, tip.y); g.lineTo(x - r*0.14, tip.y); g.quadraticCurveTo(x - r*0.2, b.y + r*0.7, x - r*0.84, b.y); g.closePath(); g.fill();
+  g.strokeStyle = '#39425C'; g.fillStyle = '#39425C'; g.font = '600 10px "IBM Plex Mono", monospace'; g.textAlign = 'left'; g.textBaseline = 'middle'; for(let v=0;v<=50;v+=2){ const l = v % 10 ? 0.5 : 1; g.lineWidth = v % 10 ? 0.9 : 1.5; g.beginPath(); g.moveTo(x + r, Y(v)); g.lineTo(x + r - r*l, Y(v)); g.stroke(); if(v % 10 === 0) g.fillText(v, x + r + 5, Y(v)); }
+  const ty = b.y + r*1.5, on = V.tap || V.drip.length, w = r*1.5; g.save(); g.translate(x, ty); g.fillStyle = '#E9EDF6'; g.strokeStyle = '#7C88A6'; g.lineWidth = 1.3; g.beginPath(); g.roundRect(-r*0.62, -r*0.42, r*1.24, r*0.84, r*0.3); g.fill(); g.stroke(); V.ang = (V.ang||0) + ((on ? Math.PI/2 : 0) - (V.ang||0))*0.25; g.rotate(V.ang); g.fillStyle = '#4E6BD8'; g.beginPath(); g.roundRect(-w, -r*0.17, 2*w, r*0.34, r*0.17); g.fill(); g.restore();
+  /* what is falling from the tip */
+  const s1 = P3({x:0, y:VO_Y, z:0}).y, drop = u => { if(u < 0 || u > 1) return; const y = tip.y + (s1 - tip.y)*u*u, k = Math.max(3, 24*s); g.fillStyle = 'rgba(236,110,98,.9)'; g.beginPath(); g.moveTo(x, y - k*1.7); g.quadraticCurveTo(x + k, y - k*0.2, x, y + k); g.quadraticCurveTo(x - k, y - k*0.2, x, y - k*1.7); g.fill(); g.fillStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.arc(x - k*0.2, y + k*0.1, k*0.2, 0, TAU); g.fill(); }; for(const t of V.drip) drop((now - t)/400); if(V.tap) for(let i=0;i<3;i++) drop((now/460 + i/3) % 1);
+}
+function volClick(ev){
+  const b = ev.target.closest('[data-vo]'); if(!b || !LAB.vol) return; const V = LAB.vol, [k, a] = b.dataset.vo.split(':'), num = id => { const f = el(id), v = f ? String(f.value).trim() : ''; return v === '' || !isFinite(+v) ? null : +v; };
+  V.msg = '';
+  if(k === 'guess'){ V.guess = a; V.stage = 1; voBench(); labRender(); }
+  else if(k === 'm'){ V.m = clamp(V.m + a*(0.75 + 0.5*Math.random()), 0, 2.8); sfx('drop'); voPile(); labRender(); }
+  else if(k === 'made'){ const r = Math.round(V.m*100)/100; if(r < 1.2 || r > 1.45) return; V.mRead = r; V.stage = 2; voBench(); sfx('turn'); labRender(); }
+  else if(k === 'kit'){ V.kit = a; labRender(); } else if(k === 'new') volNewRun();
+  else if(k === 'r0' || k === 'r1'){ const R = V.run, true_ = R.v0 + (k === 'r1' ? R.added : 0), v = num(k === 'r0' ? 'voR0' : 'voR1'); if(v == null){ volMsg('Type the reading first.'); return; } V.tap = 0;
+    if(k === 'r1' && R.added < 1){ volMsg('Run some acid in first.'); return; }
+    if(Math.abs(v - true_) > 0.1001){ volMsg('Look again. The numbers get bigger going <b>down</b>, each small line is 0.1 cm\u00b3, and you read the <b>bottom</b> of the curve.'); return; }
+    if(k === 'r0'){ R.r0 = v; labRender(); } else { R.r1 = v; const w = volWord(); V.runs.push({r0:R.r0, r1:v, use:w === 'orange', kit:R.kit}); V.run = null; V.shown = R; V.msg = w === 'yellow' ? 'The flask was still yellow, so this run stopped too soon. It is not ticked for the mean.' : w === 'red' ? 'The flask had gone red: past the end point. It is not ticked for the mean.' : ''; sfx('record'); labRender(); } }
+  else if(k === 'run') volAdd(+a); else if(k === 'tap'){ if(V.run && V.run.r0 == null) return; V.tap = V.tap ? 0 : 1; b.textContent = V.tap ? 'Close tap' : 'Open tap'; b.classList.toggle('on', !!V.tap); }
+  else if(k === 'use'){ V.runs[+a].use = b.checked; labRender(); }
+  else if(k === 'work'){ if(!volConc(V)){ volMsg('No two ticked titres agree within 0.10 cm\u00b3 yet. Do another run, or press again to carry on anyway.'); if(V.force){ V.stage = 3; labRender(); } V.force = true; return; } V.stage = 3; labRender(); }
+  else if(k === 'back'){ V.stage = 2; V.work = {}; V.force = false; labRender(); }
+  else if(k === 'check'){ const K = volKey(V), W = V.work, n = !W.ok1 ? 1 : !W.ok2 ? 2 : 3, v = num('voW'+n), want = [0, K.n1, K.n2, K.c][n]; if(v == null){ volMsg('Type your answer first.'); return; } W['v'+n] = v;
+    if(Math.abs(v - want) <= Math.abs(want)*0.015){ W['ok'+n] = true; sfx('win'); labRender(); } else { sfx('skip'); volMsg(n === 1 ? (Math.abs(v - want*10) < want*0.2 ? 'That is the moles in the whole 250 cm\u00b3. You only took 25.0 cm\u00b3 of it.' : 'Moles = mass \u00f7 105.99. Then think what share of the 250 cm\u00b3 went in the flask.') : n === 2 ? 'Look at the equation: how many HCl does each Na\u2082CO\u2083 need?' : Math.abs(v*1000 - want) < want*0.02 ? 'The titre must be in dm\u00b3: divide the cm\u00b3 by 1000.' : 'Concentration = moles \u00f7 volume in dm\u00b3.'); } }
+  else if(k === 'again') volStart(1); labRender();
 }
 
 /* ==== end of rebuilt labs ==== */
@@ -32289,8 +32324,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 275;
+const VERSION = 276;
 const CHANGELOG = [
+  [276, 'Weigh and titrate is rebuilt in the sandbox box. Real sodium carbonate piles up on a balance, then a burette drips real acid into it: each carbonate takes two H+ and bubbles off as carbon dioxide, and the water turns from yellow to orange at the end point.'],
   [275, 'Rates of reaction is rebuilt in the sandbox box. A strip of real magnesium stands in acid, hydrogen bubbles up through it, and the box is the gas syringe: the gas pushes the plunger up its scale. Peroxide and its catalysts work the same way.'],
   [274, 'The copper cycle no longer gets stuck on step 2. Its brown NO\u2082 was dissolving back into the water, so there was no gas to let off and Do next step refused to go on. In strong nitric acid the gas now stays a gas, and no route can get stuck that way. The heating curve is rebuilt: a real block of ice on a hotplate under a piston, with a thermometer standing in it.'],
   [273, 'Batteries are rebuilt in the box: two metal strips made of real atoms, a wire, a bulb and a voltmeter. Atoms leave one strip as ions, ions settle on the other, and the bulb goes out when they run out. That is the last lab: all of them now happen in the sandbox.'],
