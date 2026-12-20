@@ -2591,6 +2591,33 @@ body.hello .hud{display:none!important}body.hello .panel,body.hello .l3-bar,body
 /* a narrow card: the name keeps its room, and the crystal/powder switch goes on a line under it */
 .mx-rows{container-type:inline-size}
 @container (max-width:310px){#labCard .mx-row{flex-wrap:wrap;row-gap:8px}#labCard .mx-row > input[type=text]{flex:1 1 90px;min-width:90px}#labCard .mx-row .mx-form .mx-chip{order:5;min-height:36px!important;padding:0 12px}#labCard .mx-row .mx-form .mx-chip:last-child{margin-right:auto}#labCard .mx-row .mx-mode-sel{order:6}}
+/* the lesson builder beside the bench */
+#tcCard{position:fixed;right:18px;top:150px;z-index:72;width:min(400px,calc(100vw - 32px));max-height:calc(100vh - 166px);overflow:auto;background:#fff;border:1px solid var(--line);border-top:3px solid #1A1C20;border-radius:14px;box-shadow:var(--shadow-l);padding:0 16px 18px}
+#tcCard.gone{display:none}
+#tcCard .tcc-top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;margin:0 -16px 12px;padding:12px 16px 10px;background:#fff;border-bottom:1px solid var(--line)}
+#tcCard .tcc-top b{flex:1;font:500 17px var(--font-ui)}
+#tcCard .tcc-x{border:0;background:none;width:34px;height:34px;border-radius:9px;font-size:14px;color:var(--ink-2);cursor:pointer}#tcCard .tcc-x:hover{background:var(--sunk)}
+#tcCard .tcc-pill{display:none}
+#tcCard.min{top:auto;bottom:18px;width:auto;max-height:none;overflow:visible;padding:0;border-top-width:1px}
+#tcCard.min #tcSlot,#tcCard.min .tcc-top b,#tcCard.min .tcc-x{display:none}#tcCard.min .tcc-top{margin:0;padding:6px;border:0;border-radius:14px}
+#tcCard.min .tcc-pill{display:block;border:0;border-radius:10px;padding:0 16px;min-height:40px;background:#1A1C20;color:#fff;font:600 14px var(--font-ui);cursor:pointer}
+#tcCard.front{z-index:75}
+#tcCard .tc-row{flex-wrap:wrap;gap:8px}#tcCard .tc-row > .ghost-btn{min-height:36px}
+#tcCard .tc-3,#tcCard .tc-2{grid-template-columns:1fr}
+#tcCard .tc-step{margin-bottom:12px}
+#tcCard .tc-kinds{grid-template-columns:1fr}
+#tcCard .tc-f input,#tcCard .tc-f select,#tcCard .tc-f textarea{min-height:40px}
+.tc-tryrow{display:flex;justify-content:flex-end;margin:0 0 10px}.tc-tryrow .ghost-btn{min-height:36px}
+.tc-setup{margin:4px 0 12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#F7F8FA}
+.tc-setup .tc-sub{display:block;margin-bottom:6px}.tc-saved{margin:0 0 10px;font-size:13.5px;line-height:1.45}.tc-setup .tc-hint{margin:0 0 10px}
+.tc-setbtns{display:flex;flex-wrap:wrap;gap:8px}.tc-setbtns .ghost-btn{min-height:40px}
+.tc-other{margin-bottom:12px}
+@media (max-width:760px){
+  #tcCard{left:0;right:0;top:auto;bottom:0;width:auto;max-height:62vh;border-radius:16px 16px 0 0;padding:0 16px calc(18px + env(safe-area-inset-bottom))}
+  #tcCard .tcc-top{cursor:pointer}#tcCard .tcc-top::before{content:'';position:absolute;left:50%;top:5px;width:34px;height:4px;margin-left:-17px;border-radius:2px;background:#C9CDD3}
+  #tcCard.mini{max-height:62px;overflow:hidden}
+  #tcCard.min{left:auto;right:12px;top:104px;bottom:auto;border-radius:14px;padding:0}
+}
 /* Bonding Sandbox v2: three ways in. Loaded after everything in the main page. */
 #makeBtn,#labBtn,#showBtn,#anaBtn,#learnBtn,#playBtn,#recBtn,#teachBtn,#hello,#phBar{display:none!important}
 .bar .brand{cursor:pointer}
@@ -3172,6 +3199,7 @@ body.v2-learn #acct,body.v2-learn #teach{--so:#FFD100;--on:#1A1C20}
 <div id="gameCard" hidden role="region" aria-label="Build it! game"></div>
 <div id="labCard" hidden role="region" aria-label="Lab experiment"></div>
 <div id="expCard" hidden role="region" aria-label="Experiment"></div>
+<div id="tcCard" hidden role="region" aria-label="Lesson builder"><div class="tcc-top"><button type="button" class="tcc-pill" data-tcc="front">✎ Back to your lesson</button><b>Build a lesson</b><button type="button" class="tcc-x" data-tcc="close" aria-label="Close the lesson builder">✕</button></div><div id="tcSlot"></div></div>
 <div id="teach" hidden role="dialog" aria-modal="true" aria-label="Class">
   <div class="sheet">
     <div class="sheet-head">
@@ -14636,7 +14664,7 @@ function l3Unpack(p){
   const T = ['covalent', 'ionic', 'dative', 'metallic'];
   l3Restore({atoms:p.a.map((r, i)=>({id:i+1, e:r[0], x:r[1], y:r[2], z:r[3], A:r[4] || Math.round(EL[r[0]].mass), ion:r[5]||0, fq:r[6]||0})),
     bonds:p.b.map(r=>{ const pa = EL[p.a[r[0]][0]], pb = EL[p.a[r[1]][0]]; let en = 0; try{ en = bondEnthalpy(pa.sym, pb.sym, r[2]); }catch(e){} return {a:r[0]+1, b:r[1]+1, order:r[2], type:T[r[3]]||'covalent', energy:en, dat:0}; }),
-    round:p.rd == null ? undefined : !!p.rd, wide:p.wd ? clamp(+p.wd[0]||1, 0.5, 1.8) : 1, shape:p.wd ? clamp(+p.wd[1]||1, 0.5, 1.8) : 1, gear:(p.gear||[]).map(g=>{ const o = g[2] || {}, d = EQ_NEW[g[0]] ? EQ_NEW[g[0]]() : {}; return Object.assign({kind:String(g[0])}, d, {on:!!g[1]}, o.f != null ? {f:String(o.f).slice(0, 80)} : {}, isFinite(+o.x) ? {x:clamp(+o.x, -0.75, 0.75)} : {}, +o.u > 0 ? {up:Math.min(1, +o.u)} : {}, o.n != null ? {n:String(o.n).slice(0, 200)} : {}, +o.k > 0 ? {k:Math.min(200, +o.k)} : {}, /^(slow|mid|fast)$/.test(o.s) ? {s:o.s} : {}); }).filter(g=>L3_GEAR.includes(g.kind)), box:p.box, nm:p.nm, volts:p.volts});
+    round:p.rd == null ? undefined : !!p.rd, wide:p.wd ? clamp(+p.wd[0]||1, 0.5, 1.8) : 1, shape:p.wd ? clamp(+p.wd[1]||1, 0.5, 1.8) : 1, gear:(p.gear||[]).map(g=>{ const o = g[2] || {}, d = EQ_NEW[g[0]] ? EQ_NEW[g[0]]() : {}; return Object.assign({kind:String(g[0])}, d, {on:!!g[1]}, o.f != null ? {f:String(o.f).slice(0, 80)} : {}, isFinite(+o.x) ? {x:clamp(+o.x, -0.75, 0.75)} : {}, +o.u > 0 ? {up:Math.min(1, +o.u)} : {}, o.n != null ? {n:String(o.n).slice(0, 200)} : {}, +o.k > 0 ? {k:Math.min(200, +o.k)} : {}, /^(slow|mid|fast)$/.test(o.s) ? {s:o.s} : {}); }).filter(g=>L3_GEAR.includes(g.kind)), box:p.box, nm:p.nm, volts:p.volts, T:p.T});
   if(p.T) showK(p.T);
   try{ renderLeft3D(); l3Build(); l3FitView(true); }catch(e){}
 }
@@ -14718,8 +14746,47 @@ function expStepOfKind(k){
   if(k === 'measure') return S({text:'Build it, then cool the bench to 20 K or below so the angle holds still, and read it off the bench.', setup:'clear', reqs:[{k:'build', g:'water', n:1, h:0}, {k:'temp', c:'below', K:20, K2:40, hold:2}, {k:'num', q:'What is the H–O–H angle?', a:104.5, tol:3, u:'°', must:0}], ord:1, shows:['shape']});
   return expNewStep();
 }
+/* ---------- building a lesson beside the bench ----------
+   Editing a lesson happens in a card at the side (a sheet on phones), so the bench stays in view and can be set up
+   while writing. The Class window keeps the list of lessons, examples, assigning and links. */
+function tcDock(){
+  const c = el('tcCard'), b = el('teachBody'), sheet = el('teach'); if(!c || !b) return;
+  if(TEACH.cur >= 0 && !TEACH.noDock){ if(b.parentNode !== el('tcSlot')) el('tcSlot').appendChild(b); b.hidden = false; sheet.hidden = true; TEACH.dock = true; c.hidden = false; tcSync(); return; }
+  if(b.parentNode !== el('clsTabs').parentNode) el('clsTabs').parentNode.appendChild(b);
+  c.hidden = true; if(TEACH.dock){ TEACH.dock = false; sheet.hidden = false; el('acct').hidden = true; b.hidden = false; tcSync(); }
+}
+/* out of the way of whatever else is on the bench: a run hides it, another card shrinks it to a button */
+function tcSync(){
+  const c = el('tcCard'); if(!c) return; const on = TEACH.dock && TEACH.cur >= 0;
+  if(!on || EXP.on){ if(!c.hidden && !on) c.hidden = true; c.classList.toggle('gone', !!(on && EXP.on)); if(TEACH.shifted){ TEACH.shifted = false; if(!EXP.on){ L3.shiftX = 0; try{ l3FitView(true); }catch(e){} } } return; }
+  c.hidden = false; c.classList.remove('gone');
+  const other = ['labCard', 'gameCard', 'demoCard'].some(k=>{ const n = el(k); return n && !n.hidden; }); if(!other) TEACH.front = false;
+  const min = other && !TEACH.front; c.classList.toggle('min', min); c.classList.toggle('front', !!(other && TEACH.front));
+  const sh = !min && !isPhone() && L3.on && !other; if(sh){ const v = Math.round(c.offsetWidth/2 + 8); if(L3.shiftX !== v){ L3.shiftX = v; TEACH.shifted = true; try{ l3FitView(true); }catch(e){} } } else if(TEACH.shifted && !other){ TEACH.shifted = false; L3.shiftX = 0; }
+}
+function tcClose(){ TEACH.cur = -1; TEACH.dock = false; const c = el('tcCard'); if(c) c.hidden = true; el('clsTabs').parentNode.appendChild(el('teachBody')); if(TEACH.shifted){ TEACH.shifted = false; L3.shiftX = 0; try{ l3FitView(true); }catch(e){} } }
+/* everything about the bench a step can start from: the molecules, box, temperature, beaker, equipment, stirring, labels and view */
+function tcSnapNow(){ const p = l3Pack(); p.x = {st:L3.mix ? L3.mixPow || 'gentle' : 0, cam:[+L3.yaw.toFixed(3), +L3.pitch.toFixed(3), Math.round(L3.dist), Math.round(L3.target.x), Math.round(L3.target.y), Math.round(L3.target.z)]}; return p; }
+function tcSnapInto(st){ st.snap = tcSnapNow(); st.setup = 'snap'; st.T = ''; st.shows = EXP_SHOWS.map(x=>x[0]).filter(k=>{ const it = L3_SHOWS.find(y=>y[0] === k); return it && it[3]() && k !== 'hb'; }); if(!L3.hideHB) st.shows.push('hb'); st.eq = [...new Set(L3.gear.map(g=>g.kind === 'anode' || g.kind === 'cathode' ? 'plates' : g.kind))].filter(k=>EQ_KIT.some(x=>x[0] === k)); if(L3.round) st.eq.push('round'); }
+function tcSnapRest(p){ const x = p && p.x; if(!x) return; try{ if(x.st) l3MixToggle(true, x.st); else if(L3.mix) l3MixToggle(false); }catch(e){} const c = x.cam; if(c && c.length === 6 && c.every(isFinite)){ L3.yaw = c[0]; L3.pitch = c[1]; l3CamTo({x:c[3], y:c[4], z:c[5]}, c[2], false); } L3.dirty = true; }
+function tcSnapSay(p){ if(!p) return ''; const g = [...new Set((p.gear||[]).map(q=>{ const k = q[0] === 'anode' || q[0] === 'cathode' ? 'plates' : q[0], n = EQ_KIT.find(y=>y[0] === k); return n ? n[1].toLowerCase() : null; }).filter(Boolean))];
+  return [p.a.length+' atoms', Math.round(p.T || 298)+' K'].concat(p.rd ? ['round beaker'] : [], g, p.x && p.x.st ? [p.x.st === 'light' ? 'stirring lightly' : p.x.st === 'vigorous' ? 'stirring vigorously' : 'stirring'] : []).join(' \u00b7 '); }
+function tcSetupHTML(st, i){
+  const snap = st.setup === 'snap' && st.snap, empty = st.setup === 'clear';
+  return '<div class="tc-setup"><span class="tc-sub">At the start of this step</span>'+
+    (snap ? '<p class="tc-saved"><b>The bench you saved:</b> '+escH(tcSnapSay(st.snap))+'</p>' : empty ? '<p class="tc-saved"><b>An empty bench.</b></p>' : st.setup === 'keep' ? '<p class="tc-hint">The bench is left as the step before ended. Set the bench up beside this and save it to start from there instead.</p>' : '')+
+    '<div class="tc-setbtns"><button type="button" class="ghost-btn tc-main" data-tc="snap:'+i+'">'+(snap ? 'Replace with the bench now' : 'Use the bench as it is now')+'</button>'+(empty ? '' : '<button type="button" class="ghost-btn" data-tc="empty:'+i+'">Empty bench</button>')+(snap || empty ? '<button type="button" class="ghost-btn" data-tc="unsnap:'+i+'">Clear</button>' : '')+'</div></div>';
+}
+/* trying a step or the lesson: the bench is kept and comes back afterwards, with the lesson open where you were */
+function tcLeave(open){ TEACH.back = {pk:L3.on ? tcSnapNow() : null, cur:TEACH.cur, open, dock:TEACH.dock}; closeTeach(); }
+function tcBack(){
+  const B = TEACH.back; TEACH.back = null;
+  if(B && B.pk && B.pk.a.length){ try{ showFresh3D(B.pk.T || 298); l3Unpack(B.pk); tcSnapRest(B.pk); }catch(e){ console.error(e); } }
+  if(B && B.cur >= 0 && TEACH.exps[B.cur]){ TEACH.cur = B.cur; if(B.open != null) TEACH.open = B.open; teachRender(); } else openTeach();
+}
+setInterval(()=>{ if(TEACH.dock) tcSync(); }, 400);
 /* one Class window, two tabs: My class (sign in, work, marks) and Build a lesson */
-function openTeach(){ el('acct').hidden = true; accPollStop(); el('teachBody').hidden = false; el('teach').hidden = false; TEACH.tab = 'lesson'; TEACH.cur = -1; teachRender(); clsTabs(); }
+function openTeach(){ TEACH.dock = false; el('acct').hidden = true; accPollStop(); el('teachBody').hidden = false; el('teach').hidden = false; TEACH.tab = 'lesson'; TEACH.cur = -1; teachRender(); clsTabs(); }
 function closeTeach(){ el('teach').hidden = true; el('acct').hidden = true; accPollStop(); ACC.pick = -1; }
 function clsOpen(){ if(accOn() && TEACH.tab !== 'lesson') accOpen(); else openTeach(); }
 function clsTabs(){
@@ -14790,12 +14857,12 @@ function teachRender(){
     '<details class="tc-more"'+(x.due || x.skip ? ' open' : '')+'><summary>Lesson settings</summary><label class="tc-chk"><input type="checkbox" data-ef="skip"'+(x.skip ? ' checked' : '')+'>Let students skip a step they are stuck on (it shows as skipped in their results)</label><label class="tc-f tc-due">Due date (optional, shown to students)<input type="date" data-ef="due" value="'+escH(x.due||'')+'"></label></details>'+
     (x.steps.length ? '<h4 class="tc-h">Steps</h4>' : '')+x.steps.map((st, i)=>
       '<div class="tc-step'+(i === TEACH.open ? ' open' : '')+'"><div class="tc-step-h"><button type="button" class="tc-open" data-tc="open:'+i+'" aria-expanded="'+(i === TEACH.open)+'"><b>'+(i+1)+'</b><div><span>'+(i === TEACH.open ? 'Step '+(i+1) : escH(st.text || 'No instructions yet'))+'</span>'+tcChipHTML(st)+(i !== TEACH.open && expProblems(x).some(p=>p.startsWith('Step '+(i+1)+',') || p.startsWith('Step '+(i+1)+':')) ? '<span class="tc-chips"><i class="bad">needs finishing</i></span>' : '')+'</div></button><span>'+
-        '<button type="button" data-tc="up:'+i+'"'+(i ? '' : ' disabled')+' aria-label="Move up">↑</button><button type="button" data-tc="down:'+i+'"'+(i < x.steps.length-1 ? '' : ' disabled')+' aria-label="Move down">↓</button><button type="button" data-tc="dupstep:'+i+'" aria-label="Duplicate step" title="Duplicate this step">⧉</button><button type="button" data-tc="rm:'+i+'" aria-label="Remove step">✕</button></span></div>'+(i !== TEACH.open ? '' : '<div class="tc-body">'+
-      '<label class="tc-f">Instructions<textarea data-es="'+i+':text" rows="2" placeholder="What should students do or look for?">'+escH(st.text)+'</textarea></label>'+
-      '<label class="tc-f">On the bench<select data-es="'+i+':setup">'+opt(EXP_SETUPS, st.setup)+'</select></label>'+
+        (i !== TEACH.open ? '<button type="button" data-tc="trystep:'+i+'" aria-label="Try this step" title="Try this step">▶</button>' : '')+'<button type="button" data-tc="up:'+i+'"'+(i ? '' : ' disabled')+' aria-label="Move up">↑</button><button type="button" data-tc="down:'+i+'"'+(i < x.steps.length-1 ? '' : ' disabled')+' aria-label="Move down">↓</button><button type="button" data-tc="dupstep:'+i+'" aria-label="Duplicate step" title="Duplicate this step">⧉</button><button type="button" data-tc="rm:'+i+'" aria-label="Remove step">✕</button></span></div>'+(i !== TEACH.open ? '' : '<div class="tc-body">'+
+      '<div class="tc-tryrow"><button type="button" class="ghost-btn" data-tc="trystep:'+i+'">▶ Try this step</button></div><label class="tc-f">Instructions<textarea data-es="'+i+':text" rows="2" placeholder="What should students do or look for?">'+escH(st.text)+'</textarea></label>'+
+      tcSetupHTML(st, i)+'<details class="tc-more tc-other"'+(/^(mix|scene)$/.test(st.setup) ? ' open' : '')+'><summary>Other ways to start</summary><label class="tc-f">On the bench<select data-es="'+i+':setup">'+opt(EXP_SETUPS.filter(([k])=>k !== 'snap' || st.snap), st.setup)+'</select></label>'+
       (st.setup === 'mix' ? '<div class="tc-mix">'+st.mix.map((r, j)=>'<div class="mx-row"><input type="number" min="1" max="80" value="'+r[1]+'" data-em="'+i+':'+j+':1"><input type="text" list="mxNames2" value="'+escH(r[0])+'" data-em="'+i+':'+j+':0" placeholder="a molecule"><button type="button" class="mx-x" data-tc="mixrm:'+i+':'+j+'">✕</button></div>').join('')+'<button type="button" class="mx-addrow" data-tc="mixadd:'+i+'">+ Add another</button></div>' : '')+
       (st.setup === 'scene' ? '<label class="tc-f">Reaction<select data-es="'+i+':scene">'+scenes.replace('value="'+st.scene+'"', 'value="'+st.scene+'" selected')+'</select></label>' : '')+
-      (st.setup === 'snap' ? '<div class="tc-snap">'+(st.snap ? 'Saved: '+st.snap.a.length+' atoms.' : 'Nothing saved yet.')+' <button type="button" class="ghost-btn" data-tc="snap:'+i+'">'+(st.snap ? 'Replace with the bench now' : 'Use the bench as it is now')+'</button></div>' : '')+
+      '</details>'+
       '<div class="tc-reqs"><span class="tc-sub">To go on, students must</span>'+
         (st.reqs.length ? st.reqs.map((q, j)=>reqEd(i, q, j)).join('') : '<p class="tc-hint" style="margin:4px 0 6px">Nothing yet: they read the instructions and press Next.</p>')+
         '<div class="tc-row" style="margin-top:6px"><select class="tc-add" data-rqnew="'+i+'"><option value="">+ Add a requirement…</option>'+opt(EXP_REQS, '')+'</select>'+
@@ -14889,7 +14956,7 @@ async function teachClick(ev){
   const X = () => TEACH.exps[TEACH.cur];
   if(k === 'new'){ TEACH.exps.push({title:'', intro:'', skip:0, steps:[expNewStep()]}); TEACH.cur = TEACH.exps.length - 1; teachSave(); teachRender(); }
   else if(k === 'tpl'){ const t = expMigrate(JSON.parse(JSON.stringify(expTemplates()[+a]))); delete t.lvl; delete t.d; TEACH.exps.push(t); TEACH.cur = TEACH.exps.length - 1; teachSave(); teachRender(); msg('Copied into your experiments. Change anything, then try it or assign it.'); }
-  else if(k === 'tpltry'){ closeTeach(); expRun(expForLink(expMigrate(expTemplates()[+a])), true); }
+  else if(k === 'tpltry'){ tcLeave(null); expRun(expForLink(expMigrate(expTemplates()[+a])), true); }
   else if(k === 'dup'){ const c2 = JSON.parse(JSON.stringify(TEACH.exps[+a])); c2.title = (c2.title || 'Untitled experiment')+' (copy)'; TEACH.exps.splice(+a + 1, 0, c2); teachSave(); teachRender(); }
   else if(k === 'dupstep'){ const s2 = X().steps; s2.splice(+a + 1, 0, JSON.parse(JSON.stringify(s2[+a]))); teachSave(); teachRender(); }
   else if(k === 'example'){ TEACH.exps.push(expExample()); TEACH.cur = TEACH.exps.length - 1; teachSave(); teachRender(); }
@@ -14904,8 +14971,11 @@ async function teachClick(ev){
   else if(k === 'vset'){ const [,, rj, si] = b.dataset.tc.split(':'), q = X().steps[+a].reqs[+rj], S = V_SETS[+si]; if(q && S){ q.q = S[1]; q.f = S[2]; q.u = S[3]; q.tol = S[4]; q.v = 1; teachSave(); teachRender(); } }
   else if(k === 'rqrm'){ X().steps[+a].reqs.splice(+c, 1); teachSave(); teachRender(); }
   else if(k === 'rqoadd'){ X().steps[+a].reqs[+c].o.push(''); teachSave(); teachRender(); }
-  else if(k === 'snap'){ if(!L3.atoms.length){ msg('The bench is empty. Close this, set the bench up, then come back and press this again.'); return; } X().steps[+a].snap = l3Pack(); teachSave(); teachRender(); msg('Saved the bench as it is now ('+L3.atoms.length+' atoms) for step '+(+a+1)+'.'); }
-  else if(k === 'try'){ const x = TEACH.exps[+a], bad = expProblems(x); if(bad.length){ if(TEACH.cur < 0) TEACH.cur = +a, teachRender(); msg('<b>Fix first:</b> '+bad.map(escH).join('; ')+'.'); return; } closeTeach(); expRun(expForLink(x), true); }
+  else if(k === 'snap'){ if(!L3.on || !L3.atoms.length){ msg('The bench is empty. Set it up beside this (add molecules, Mix and react, equipment), then press this again.'); return; } tcSnapInto(X().steps[+a]); teachSave(); teachRender(); msg('Saved the bench for step '+(+a+1)+': '+tcSnapSay(X().steps[+a].snap)+'.'); }
+  else if(k === 'empty'){ const st = X().steps[+a]; st.setup = 'clear'; teachSave(); teachRender(); }
+  else if(k === 'unsnap'){ const st = X().steps[+a]; st.snap = null; st.setup = 'keep'; teachSave(); teachRender(); }
+  else if(k === 'trystep'){ const x = X(), st = x.steps[+a], one = Object.assign({}, x, {steps:[st]}), bad = expProblems(one); if(bad.length){ msg('<b>Fix first:</b> '+bad.map(t=>escH(t.replace(/^Step 1/, 'Step '+(+a+1)))).join('; ')+'.'); return; } tcLeave(+a); expRun(expForLink(one), true); try{ expGo(0); }catch(e){ console.error(e); } }
+  else if(k === 'try'){ const x = TEACH.exps[+a], bad = expProblems(x); if(bad.length){ if(TEACH.cur < 0) TEACH.cur = +a, teachRender(); msg('<b>Fix first:</b> '+bad.map(escH).join('; ')+'.'); return; } tcLeave(TEACH.open); expRun(expForLink(x), true); }
   else if(k === 'link'){ const x = TEACH.exps[+a], bad = expProblems(x); if(bad.length){ if(TEACH.cur < 0){ TEACH.cur = +a; teachRender(); } msg('<b>Fix first:</b> '+bad.map(escH).join('; ')+'.'); return; }
     const url = location.origin + location.pathname + '#exp=' + await packData(expForLink(x));
     let ok = false; try{ await navigator.clipboard.writeText(url); ok = true; }catch(e){}
@@ -15047,6 +15117,7 @@ function expSetup(st){
     L3_SHOWS.forEach(([k])=>{ const on = (st.sh||[]).includes(k); if(k === 'hb' || k === 'ionq' || k === 'temp') return; l3ShowSet(k, on); });
     if((st.sh||[]).includes('hb')) l3ShowSet('hb', true);
     renderLeft3D(); l3Build(); l3FitView(true);
+    if(st.su === 'snap' && st.sn) tcSnapRest(st.sn);
   }catch(e){ console.error(e); }
   EXP._in = false;
 }
@@ -15254,7 +15325,7 @@ function expInit(){
     if(k === 'report'){ expReportOpen(); return; }
     if(k === 'beaker'){ beakerToggle(); expRender(); return; }
     if(k === 'hint'){ const r = EXP.res[EXP.i]; if(r){ r.hint = true; if(EXP.assign) expReport(); expRender(); } return; }
-    if(k === 'close'){ const prev = EXP.preview; expStop(); if(prev) openTeach(), TEACH.cur = Math.max(0, TEACH.cur), teachRender(); else if(EXP.was && accOn()) accOpen('home'); }
+    if(k === 'close'){ const prev = EXP.preview; expStop(); if(prev) tcBack(); else if(EXP.was && accOn()) accOpen('home'); }
     else if(k === 'start'){ if(el('exName')) EXP.name = el('exName').value || ''; expGo(0); }
     else if(k === 'next'){ const r = EXP.res[EXP.i]; if(r && !r.done) return; expGo(EXP.i + 1); }
     else if(k === 'prev'){ expGo(Math.max(0, EXP.i - 1)); }
@@ -15264,6 +15335,7 @@ function expInit(){
   });
   const t = el('teach'); if(t){ t.addEventListener('click', ev=>{ if(ev.target === t) closeTeach(); else teachClick(ev); }); t.addEventListener('input', teachInput); t.addEventListener('change', teachInput); t.addEventListener('keydown', ev=>ev.stopPropagation()); }
   const ct = el('closeTeach'); if(ct) ct.onclick = closeTeach;
+  const tc = el('tcCard'); if(tc){ tc.addEventListener('click', ev=>{ const q = ev.target.closest('[data-tcc]'); if(q){ if(q.dataset.tcc === 'close') tcClose(); else { TEACH.front = true; tcSync(); } return; } if(isPhone() && ev.target.closest('.tcc-top')){ tc.classList.toggle('mini'); return; } teachClick(ev); }); tc.addEventListener('input', teachInput); tc.addEventListener('change', teachInput); tc.addEventListener('keydown', ev=>ev.stopPropagation()); }
   const tb = el('teachBtn'); if(tb) tb.onclick = clsOpen;
   /* a link to an experiment, or to a shared bench, opens straight into it */
   const h = location.hash || '';
@@ -20477,7 +20549,7 @@ teachClick = (f => async function(ev){
   const show = () => setTimeout(()=>{ const s = document.querySelector('#teachBody .tc-step.open'); if(s) s.scrollIntoView({block:'nearest', behavior:'smooth'}); }, 30), done = () => { TEACH.pick = false; teachSave(); teachRender(); show(); };
   if(k === 'new'){ TEACH.exps.push({title:'', intro:'', skip:0, steps:[]}); TEACH.cur = TEACH.exps.length - 1; TEACH.open = 0; TEACH.pick = true; teachSave(); teachRender(); const t = document.querySelector('#teachBody [data-ef=title]'); if(t) t.focus(); return; }
   if(k === 'open'){ TEACH.open = TEACH.open === +a ? -1 : +a; teachRender(); show(); return; }
-  if(k === 'kind' && X){ X.steps.push(expStepOfKind(a)); TEACH.open = X.steps.length - 1; done(); return; }
+  if(k === 'kind' && X){ const ns = expStepOfKind(a); if(!X.steps.length && ns.setup === 'keep' && L3.on && L3.atoms.length && !EXP.on) tcSnapInto(ns); X.steps.push(ns); TEACH.open = X.steps.length - 1; done(); return; }
   if(k === 'take'){
     const st = expMigrate({title:'', intro:'', steps:[JSON.parse(JSON.stringify(expTemplates()[+a].steps[+c]))]}).steps[0]; let L = X;
     if(!L){ L = TEACH.exps[TEACH.last]; if(!L){ L = {title:'', intro:'', skip:0, steps:[]}; TEACH.exps.push(L); } TEACH.cur = TEACH.exps.indexOf(L); }
@@ -20488,7 +20560,7 @@ teachClick = (f => async function(ev){
   if(k === 'rm' && X){ X.steps.splice(+a, 1); TEACH.open = TEACH.open === +a ? -1 : TEACH.open > +a ? TEACH.open - 1 : TEACH.open; teachSave(); teachRender(); return; }
   return f.apply(this, arguments);
 })(teachClick);
-teachRender = (f => function(){ if(TEACH.cur >= 0) TEACH.last = TEACH.cur; const r = f.apply(this, arguments); document.querySelectorAll('#teachBody [data-tcd]').forEach(d=>{ d.ontoggle = ()=>{ if(d.isConnected) TEACH[d.dataset.tcd] = d.open; }; }); return r; })(teachRender);
+teachRender = (f => function(){ if(TEACH.cur >= 0) TEACH.last = TEACH.cur; tcDock(); const r = f.apply(this, arguments); document.querySelectorAll('#teachBody [data-tcd]').forEach(d=>{ d.ontoggle = ()=>{ if(d.isConnected) TEACH[d.dataset.tcd] = d.open; }; }); return r; })(teachRender);
 
 /* ---------- How do I…? ----------
    Every feature in one searchable list. Picking a row does the thing (or takes you to
@@ -32210,6 +32282,8 @@ function l3Restore(s){
   L3.cats = s.cats || [];
   L3.cat = null; L3.flameQ = 0; L3.flameK = 0; L3.glowI = 0;
   L3.stable = null; L3.lastSig = null; L3.dirty = true;
+  /* saved positions carry no speeds: start every atom moving at the bench's temperature, not frozen near absolute zero */
+  { const T = s.T || kelvin(), g = () => Math.sqrt(-2*Math.log(Math.random() + 1e-9))*Math.cos(TAU*Math.random()); for(const a of L3.atoms){ const sd = Math.sqrt(T*22000/298/l3Mass(a)); a.vx = g()*sd; a.vy = g()*sd; a.vz = g()*sd; } }
 }
 const L3_UNDO = [];
 function l3Push(){ benchTouched = true; L3_UNDO.push(JSON.stringify(l3Snap())); if(L3_UNDO.length > 40) L3_UNDO.shift(); }
@@ -32785,8 +32859,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 300;
+const VERSION = 301;
 const CHANGELOG = [
+  [301, 'Build lessons beside the bench. Editing a lesson now opens in a panel at the side (a sheet on phones), so you can set the bench up while you write. Each step has Use the bench as it is now, which saves everything: molecules, box, temperature, beaker, equipment, stirring, labels and the view. Try this step runs just that step as a student would see it, and Back to editing returns you to the same lesson with your bench as you left it. A saved bench no longer starts frozen near absolute zero.'],
   [300, 'You can boil a solution dry. With the fume hood on, water above 100 °C goes up it as steam, the ions left behind join into a solid salt, and that salt stays put when you open the drain. A solution that still has its water drains as before. In narrow cards the name of a substance keeps its room instead of being squeezed out by the powder and crystal button. A newly added drain no longer pours for a moment.'],
   [299, 'Draining looks like draining: the liquid sinks, circles into the hole and runs into the beaker underneath over a few seconds, instead of vanishing. The drain has been redrawn in brushed steel with a holed strainer, and the water in it swirls, splashes and bubbles. Every step of a lab can have its own stirring: choose it above Do next step, or in the step itself. The thermometer no longer jumps about when only a few atoms are left.'],
   [298, 'The round beaker can be made taller and narrower or shorter and wider, with a Shape slider under Container in Equipment. It keeps the same room inside, so nothing is squeezed. A Size slider next to it scales the box or beaker as a whole. A thermometer now stands beside the box and shows how hot the molecules are, and the floor turns blue with cold and red with heat. Turn it off in View and labels.'],
