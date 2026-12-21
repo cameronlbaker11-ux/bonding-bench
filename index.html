@@ -32715,7 +32715,7 @@ function l3Build(){
   cv3.addEventListener('wheel', ev=>{ ev.preventDefault(); if(l3Zoomed()){ const r = cv3.getBoundingClientRect(); l3Zoom(ev.deltaY>0 ? 0.93 : 1.08, ev.clientX-r.left, ev.clientY-r.top); return; } L3.camAnim = null;
     if(!ev.ctrlKey && !ev.metaKey){   /* scroll: move up and down the length of the box; pinch or Ctrl+scroll zooms */
       const t = L3.target || (L3.target = {x:0, y:0, z:0}), lim = Math.max(0, L3.box - 60), dy = ev.deltaMode === 1 ? ev.deltaY*30 : ev.deltaY;
-      L3.target = {x:t.x, y:clamp(t.y + dy*L3.dist/4500, -lim, lim), z:t.z}; return; }
+      const P = l3Pan; P.goal = clamp((P.on ? P.goal : t.y) + dy*L3.dist/4500, -lim, lim); if(!P.on){ P.on = true; requestAnimationFrame(P.step); } return; }
     L3.dist = clamp(L3.dist*(ev.deltaY>0 ? 1.08 : 0.93), l3MinDist(L3.target), Math.max(6000, L3.box*8)); }, {passive:false});
   /* double-click an atom to look at it; double-click empty space to see everything */
   cv3.addEventListener('dblclick', ev=>{
@@ -33347,8 +33347,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 322;
+const VERSION = 323;
 const CHANGELOG = [
+  [323, 'Scrolling up and down the box now glides smoothly instead of jumping.'],
   [322, 'Scroll to move up and down the box; pinch or Ctrl+scroll to zoom. In Mix and react, drag a step by its handle to reorder it. Molecules leaving through an open drain now swirl into the hole and run down instead of vanishing.'],
   [321, 'The bench toolbar strip runs the full width again, behind the Clear button.'],
   [320, 'Fixed the bench toolbar again: it fits on one row, and Speed and Temp labels are normal size in every browser.'],
@@ -38597,4 +38598,10 @@ function mixMoveStep(from, to){
     let to = s.to + (s.after ? 1 : 0); if(to > d.from) to--; mixMoveStep(d.from, Math.max(1, to)); };
   window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
 })();
+
+/* scrolling along the box glides: each frame the view covers a share of the way to where the scrolling has asked for */
+const l3Pan = {on:false, goal:0, last:0, step(ts){ const P = l3Pan, t = L3.target; if(!t || L3.camAnim){ P.on = false; return; }
+  const dt = Math.min(0.05, P.last ? (ts - P.last)/1000 : 0.016); P.last = ts; const y = t.y + (P.goal - t.y)*(1 - Math.exp(-dt*14));
+  L3.target = {x:t.x, y:Math.abs(P.goal - y) < 0.5 ? P.goal : y, z:t.z}; L3.dirty = true;
+  if(L3.target.y === P.goal){ P.on = false; P.last = 0; return; } requestAnimationFrame(P.step); }};
 </script>
