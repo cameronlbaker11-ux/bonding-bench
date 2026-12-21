@@ -31047,7 +31047,7 @@ function l3Draw(){
     g.strokeStyle = 'rgba(84,96,158,'+(0.34 - depth*0.22).toFixed(3)+')';
     g.beginPath(); g.moveTo(corners[i].x, corners[i].y); g.lineTo(corners[j].x, corners[j].y); g.stroke();
   }
-  scn('mid'); m3GlFrame(); M3.gl = 1; try{ eqBack(g, P3, B); }finally{ M3.gl = 0; }
+  scn('mid'); m3GlFrame(); M3.gl = 1; M3G.defer = []; try{ eqBack(g, P3, B); }finally{ M3.gl = 0; m3GlFlush(g); }
   /* a glossy floor: each atom mirrored faintly below it, fading with height */
   if(!LOWP.on){ g.save();
   g.beginPath(); floor.forEach((p,i)=>i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y)); g.closePath(); g.clip();
@@ -31631,7 +31631,7 @@ function l3Draw(){
     else { g.fillText('Click an element in the table,', cx, cy+54); g.fillText('type a name like caffeine into Build,', cx, cy+74); g.fillText('or pick a reaction on the left.', cx, cy+94); }
     g.restore();
   }
-  if(tank){ g.save(); g.globalAlpha = 1; labTank(g, P3, B, 1, tank); g.restore(); } scn('front'); M3.gl = 1; try{ eqFront(g, P3, B); }finally{ M3.gl = 0; }
+  if(tank){ g.save(); g.globalAlpha = 1; labTank(g, P3, B, 1, tank); g.restore(); } scn('front'); M3.gl = 1; M3G.defer = []; try{ eqFront(g, P3, B); }finally{ M3.gl = 0; m3GlFlush(g); }
   if(L3.hitFx && L3.hitFx.length){ const tn = performance.now(); L3.hitFx = L3.hitFx.filter(f=>tn - f.t < (f.go ? 900 : 380));
     for(const f of L3.hitFx){ const k = (tn - f.t)/(f.go ? 900 : 380), pp = l3Project(f, W3, H3); g.save(); g.globalAlpha = (1 - k)*(f.go ? 0.95 : 0.55); g.strokeStyle = f.go ? '#E8742A' : '#7F8A97'; g.lineWidth = f.go ? 4*(1 - k) + 1 : 1.6; g.beginPath(); g.arc(pp.x, pp.y, (f.go ? 14 + 46*k : 7 + 9*k)*Math.max(0.5, Math.min(1.6, pp.s*3)), 0, 6.3); g.stroke(); g.restore(); } }
   if(STEP.on && STEP.focus.length && STEP.bench === '3D'){ const tn = performance.now();
@@ -33347,8 +33347,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 333;
+const VERSION = 334;
 const CHANGELOG = [
+  [334, 'The beaker glass is now part of the 3D drawing too: anything behind the glass is tinted by it, and anything in front hides it, from every angle.'],
   [333, 'Equipment is now drawn in real 3D with a depth buffer, so its parts no longer draw through each other from any angle. Molecules and everything else are unchanged.'],
   [332, 'The underside of the drain now looks like a real sink waste: grey body, eight-sided nut, threaded ring, clear trap cup and a ribbed hose into the beaker.'],
   [331, 'Fixed: looking up from under the floor, the drain grate no longer covers the tap and fittings below it.'],
@@ -38666,9 +38667,10 @@ function m3Gl(g, F){
   if(M3G.depthFrame !== M3G.frame){ gl.disable(gl.SCISSOR_TEST); gl.depthMask(true); gl.clearColor(0, 0, 0, 0); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); M3G.depthFrame = M3G.frame; }
   const T = g.getTransform(), D = (M3.D || L3.dist), near = Math.max(1, D*0.02);
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
-  const op = [], tr = [];
+  const op = [], tr = []; if(M3G.defer) M3G.dbox = M3G.dbox || [1e9, 1e9, -1e9, -1e9];
   const put = (out, q, c, a) => { const X = T.a*q.x + T.c*q.y + T.e, Y = T.b*q.x + T.d*q.y + T.f, w = Math.max(near*1.01, D + q.z);
     if(X < x0) x0 = X; if(X > x1) x1 = X; if(Y < y0) y0 = Y; if(Y > y1) y1 = Y;
+    if(M3G.defer && a < 0.99){ const d = M3G.dbox; if(X < d[0]) d[0] = X; if(X > d[2]) d[2] = X; if(Y < d[1]) d[1] = Y; if(Y > d[3]) d[3] = Y; }
     out.push(X/W*2 - 1, 1 - Y/H*2, 1 - 2*near/w, Math.min(255, Math.max(0, c[0]))/255, Math.min(255, Math.max(0, c[1]))/255, Math.min(255, Math.max(0, c[2]))/255, a); };
   const sc = (c, k) => c.map(x=>x*k);
   for(const f of F){
@@ -38685,10 +38687,23 @@ function m3Gl(g, F){
   gl.enable(gl.SCISSOR_TEST); gl.scissor(bx, H - by - bh, bw, bh); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
   const draw = (arr, write) => { if(!arr.length) return; gl.depthMask(write); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STREAM_DRAW); gl.drawArrays(gl.TRIANGLES, 0, arr.length/7); };
   draw(op, true);
+  if(M3G.defer && tr.length){ const al = M3.al == null ? 1 : M3.al; for(let i=6;i<tr.length;i += 7) tr[i] *= al; for(const v of tr) M3G.defer.push(v); tr.length = 0; }
   /* see-through faces last, far to near, tested against the solid ones but not hiding each other */
   if(tr.length){ const tris = []; for(let i=0;i<tr.length;i += 21) tris.push([tr[i + 2] + tr[i + 9] + tr[i + 16], tr.slice(i, i + 21)]); tris.sort((a, b)=>b[0] - a[0]); const o = []; tris.forEach(t=>{ for(const v of t[1]) o.push(v); }); draw(o, false); }
   gl.depthMask(true);
   g.save(); g.setTransform(1, 0, 0, 1, 0, 0); if(M3.al != null) g.globalAlpha = M3.al; g.drawImage(cv, bx, by, bw, bh, bx, by, bw, bh); g.restore();
   return true;
+}
+
+/* the glass of a whole pass, drawn last: sorted far to near and tested against every solid part already in the depth buffer */
+function m3GlFlush(g){
+  const tr = M3G.defer, d = M3G.dbox; M3G.defer = null; M3G.dbox = null; if(!tr || !tr.length || !d || !M3G.ok) return;
+  const gl = M3G.gl, cv = M3G.cv, W = cv.width, H = cv.height;
+  const bx = Math.max(0, Math.floor(d[0]) - 2), by = Math.max(0, Math.floor(d[1]) - 2), bw = Math.min(W, Math.ceil(d[2]) + 2) - bx, bh = Math.min(H, Math.ceil(d[3]) + 2) - by; if(bw <= 0 || bh <= 0) return;
+  gl.viewport(0, 0, W, H); gl.enable(gl.SCISSOR_TEST); gl.scissor(bx, H - by - bh, bw, bh); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+  const tris = []; for(let i=0;i<tr.length;i += 21) tris.push([tr[i + 2] + tr[i + 9] + tr[i + 16], i]); tris.sort((a, b)=>b[0] - a[0]);
+  const o = new Float32Array(tr.length); let k = 0; for(const [, i] of tris) for(let j=0;j<21;j++) o[k++] = tr[i + j];
+  gl.depthMask(false); gl.bufferData(gl.ARRAY_BUFFER, o, gl.STREAM_DRAW); gl.drawArrays(gl.TRIANGLES, 0, o.length/7); gl.depthMask(true);
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(cv, bx, by, bw, bh, bx, by, bw, bh); g.restore();
 }
 </script>
