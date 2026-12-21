@@ -17529,58 +17529,22 @@ function mixScaleNote(){
    anything dissolved when there is water, (l) for water itself, (s) for a salt without
    water. Only singly charged ions are paired; anything else stays as an ion. */
 function mixFullEq(R, Pr, same, rows){
-  const chg = f => /[⁺+]$/.test(f) ? 1 : /[⁻−-]$/.test(f) ? -1 : 0;
-  const base = f => f.replace(/[⁺⁻+−-]$/, '').replace(/^HO$/, 'OH').replace(/^H4N$/, 'NH4');
-  /* a metal dissolved in acid with no spectator (Mg + 2 HCl -> Mg2+ + 2 Cl- + H2): the ions it
-     makes are written as their salt, whatever their charges (MgCl2, Al2(SO4)3) */
-  { const sup = '\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079';
-    const chgN = f => { const m = f.match(/([\u2070\u00b9\u00b2\u00b3\u2074-\u2079]*)([⁺+⁻−-])$/); if(!m) return 0; const d = m[1] ? +m[1].replace(/./g, c=>sup.indexOf(c)) : 1; return /[⁺+]/.test(m[2]) ? d : -d; };
-    const bare = f => f.replace(/[\u2070\u00b9\u00b2\u00b3\u2074-\u2079]*[⁺⁻+−-]$/, '').replace(/^HO$/, 'OH');
-    const multi = R.concat(Pr).some(([r])=>Math.abs(chgN(r.L.f)) > 1);
-    if(multi && !same.some(r=>chgN(r.L.f) && !/^(H3O|HSO4|HO4S)/.test(r.L.f)) && !R.some(([r])=>chgN(r.L.f))){
-      const pc = Pr.filter(([r])=>chgN(r.L.f) > 0 && !/^H3O/.test(r.L.f)), pa = Pr.filter(([r])=>chgN(r.L.f) < 0);
-      if(pc.length === 1 && pa.length === 1){
-        const c = chgN(pc[0][0].L.f), an = -chgN(pa[0][0].L.f), gg = (x, y) => y ? gg(y, x % y) : x, g = gg(c, an), nM = an/g, nX = c/g, u = pc[0][1]/nM;
-        if(Number.isInteger(u) && pa[0][1] === u*nX){
-          const X = bare(pa[0][0].L.f), poly = (X.match(/[A-Z]/g) || []).length > 1;
-          const salt = bare(pc[0][0].L.f)+(nM > 1 ? nM : '')+(nX > 1 ? (poly ? '('+X+')'+nX : X+nX) : X);
-          return mixEqSide(R.map(([r, n])=>[bare(r.L.f), n]), Pr.filter(x=>x !== pc[0] && x !== pa[0]).map(([r, n])=>[bare(r.L.f), n]).concat([[salt, u]]), rows);
-        } }
-      return ''; } }
-  const water = rows.some(r=>r.b > 0 && r.L.f === 'H2O');
-  const spect = same.filter(r=>chg(r.L.f) > 0 && !/^H3O/.test(r.L.f));
-  if(!spect.length && !R.concat(Pr).some(([r])=>chg(r.L.f))) return '';
-  const M = spect[0] ? base(spect[0].L.f) : null;
-  /* no spectator, but a metal ion and an anion both made (2 Na + 2 H2O -> 2 Na+ + 2 OH- + H2): written as the salt */
-  if(!M){ const pc = Pr.find(([r])=>chg(r.L.f) > 0 && !/^H3O/.test(r.L.f)), pa = Pr.find(([r])=>chg(r.L.f) < 0);
-    if(pc && pa && pc[1] === pa[1] && !R.some(([r])=>chg(r.L.f)) && !/[\u00b2\u00b3]/.test(pc[0].L.f+pa[0].L.f)){
-      const salt = base(pc[0].L.f)+base(pa[0].L.f), Ls = R.map(([r, n])=>[base(r.L.f), n]), Rs = Pr.filter(x=>x !== pc && x !== pa).map(([r, n])=>[base(r.L.f), n]).concat([[salt, pc[1]]]);
-      if(Ls.concat(Rs).some(([f])=>chg(f))) return '';
-      return mixEqSide(Ls, Rs, rows);
-    } }
-  const L = new Map(), Rt = new Map();
-  const add = (m, f, n) => m.set(f, (m.get(f) || 0) + n);
-  /* reactants: anions get the spectator cation; cations would want a spectator anion (rare: leave them) */
-  for(const [r, n] of R){ const q = chg(r.L.f), b = base(r.L.f);
-    if(q < 0 && M) add(L, M+b, n); else if(q > 0 && /^H3O$/.test(b)){ add(L, 'H', n); } else add(L, q ? r.L.f : b, n); }
-  /* products: anions pair with the spectator cation first, as many as the reactant side used, then with H3O+ */
-  let mLeft = [...L.keys()].filter(f=>M && f.startsWith(M) && f !== M).reduce((t, f)=>t + L.get(f), 0);
-  let h3o = (Pr.find(([r])=>/^H3O/.test(r.L.f)) || [null, 0])[1];
-  for(const [r, n] of Pr){ const q = chg(r.L.f), b = base(r.L.f);
-    if(q < 0){ let k = n; const useM = Math.min(k, mLeft); if(useM){ add(Rt, M+b, useM); mLeft -= useM; k -= useM; }
-      const useH = Math.min(k, h3o); if(useH){ add(Rt, /^H(?![a-z])/.test(b) ? b.replace(/^H(\d*)/, (_, k)=>'H'+((+k||1) + 1)) : 'H'+b, useH); add(Rt, 'H2O', useH); h3o -= useH; k -= useH; }
-      if(k) add(Rt, r.L.f, k); }
-    else if(/^H3O/.test(r.L.f)) continue;
-    else add(Rt, q ? r.L.f : b, n); }
-  if(h3o) add(Rt, 'H3O⁺', h3o);
-  /* H3O+ written on the left as a stray "H" means an acid: it never happens in this pairing, drop the form */
-  if(L.has('H')) return '';
-  /* cancel what is on both sides, then reduce */
-  for(const f of [...L.keys()]) if(Rt.has(f)){ const c = Math.min(L.get(f), Rt.get(f)); L.set(f, L.get(f) - c); Rt.set(f, Rt.get(f) - c); }
-  const nz = m => [...m].filter(([, n])=>n > 0);
-  const Ls = nz(L), Rs = nz(Rt).sort((p, q)=>(p[0] === 'H2O') - (q[0] === 'H2O')); if(!Ls.length || !Rs.length) return '';
-  if(Ls.concat(Rs).some(([f])=>chg(f))) return '';
-  return mixEqSide(Ls, Rs, rows);
+  const sup = '\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079', m0 = f => f.match(/([\u2070\u00b9\u00b2\u00b3\u2074-\u2079]*)([\u207a+\u207b\u2212-])$/), gg = (x, y) => y ? gg(y, x % y) : x;
+  const chg = f => { const m = m0(f); if(!m) return 0; const d = m[1] ? +m[1].replace(/./g, c=>sup.indexOf(c)) : 1; return /[\u207a+]/.test(m[2]) ? d : -d; };
+  const bare = f => f.replace(/[\u2070\u00b9\u00b2\u00b3\u2074-\u2079]*[\u207a\u207b+\u2212-]$/, '').replace(/^HO$/, 'OH').replace(/^H4N$/, 'NH4').replace(/^CHO3$/, 'HCO3');
+  const ions = L => L.filter(([r])=>chg(r.L.f)), ok = f => !/^(H3O|HSO4|HO4S)/.test(f);
+  if(!ions(R).length && !ions(Pr).length) return R.concat(Pr).some(([r])=>/ \(s\)$/.test(r.L.f)) ? mixEqSide(R.map(([r, n])=>[r.L.f, n]), Pr.map(([r, n])=>[r.L.f, n]), rows) : '';
+  if(R.concat(Pr).some(([r])=>/^H3O/.test(r.L.f))) return '';
+  /* the ions that only watched make the charge up to nothing on each side, then each side is written as salts */
+  const rI = ions(R), pI = ions(Pr), q = rI.reduce((t, [r, n])=>t + n*chg(r.L.f), 0); if(rI.some(([r])=>chg(r.L.f) > 0) && rI.some(([r])=>chg(r.L.f) < 0)) return '';
+  let S = null; if(q){ const c = same.filter(r=>ok(r.L.f) && chg(r.L.f)*q < 0); if(c.length !== 1) return ''; S = c[0].L.f; }
+  const kS = S ? Math.abs(chg(S)) : 1, mul = kS/gg(Math.abs(q) || kS, kS), nS = Math.abs(q)*mul/kS;
+  const pair = L => { const I = ions(L).map(([r, n])=>[r.L.f, n*mul]); if(S) I.push([S, nS]); const C = I.filter(x=>chg(x[0]) > 0), A = I.filter(x=>chg(x[0]) < 0); if(!C.length && !A.length) return []; if(!C.length || !A.length || C.length > 1 && A.length > 1) return null;
+    const out = [], one = C.length === 1 ? C[0] : A[0], many = C.length === 1 ? A : C; for(const [f, n] of many){ const c = C.length === 1 ? one[0] : f, a = C.length === 1 ? f : one[0], zc = chg(c), za = -chg(a), g = gg(zc, za), x = za/g, y = zc/g, u = n/(C.length === 1 ? y : x), B = bare(a), poly = (B.match(/[A-Z]/g)||[]).length > 1, cb = bare(c), pc = (cb.match(/[A-Z]/g)||[]).length > 1;
+      out.push([(x > 1 ? pc ? '('+cb+')'+x : cb+x : cb)+(y > 1 ? poly ? '('+B+')'+y : B+y : B), u]); } return out; };
+  const Ls = pair(R), Rs = pair(Pr); if(!Ls || !Rs) return ''; const neu = L => L.filter(([r])=>!chg(r.L.f)).map(([r, n])=>[r.L.f, n*mul]);
+  let l = Ls.concat(neu(R)), r = Rs.concat(neu(Pr)); const all = l.concat(r); let d = 1; while(d < 7 && !all.every(x=>Number.isInteger(+(x[1]*d).toFixed(6)))) d++; if(d === 7) return ''; l = l.map(x=>[x[0], Math.round(x[1]*d)]); r = r.map(x=>[x[0], Math.round(x[1]*d)]);
+  const out = mixEqSide(l, r, rows); mixEqSide.g /= mul*d; return out;
 }
 function mixEqSide(Ls, Rs, rows){
   const water = rows.some(r=>(r.a > 0 || r.b > 0) && r.L.f === 'H2O');
@@ -17703,6 +17667,84 @@ function mixOnSurface(){
   return '<p class="gm-hint"><b>On the '+(L3.cat.sym === 'Pt' ? 'platinum' : 'palladium')+' now:</b> '+parts.join(', ')+' (not counted in the table until they leave as a molecule). Surface at about '+(Math.round(L3.cat.T/10)*10)+' K.</p>';
 }
 function mixUnitTally(){ const t = new Map(); for(const m of mixUnits()){ const k = mixKey(m); const e = t.get(k); if(e) e.c++; else { let L = mixName(m), mass = 0; try{ mass = anaMassOf(countsOf(m)); }catch(err){} t.set(k, {c:1, L:{f:L.f, n:L.n}, mass}); } } return t; }
+/* ---------- one reaction at a time ----------
+   Several reactions can run in one beaker, and the change in the counts is all of them added together. Here that change is taken apart into
+   the reactions chemistry knows: every species is first written as the ions it is made of in water (HCl as H+ and Cl-, HSO4- as H+ and SO4 2-,
+   ZnCl+ as Zn2+ and Cl-), then the smallest set of known reactions that adds up to exactly that change is found. Null when there is none. */
+const SPLIT_AN = [['OH', 1], ['O', 2], ['Cl', 1], ['Br', 1], ['I', 1], ['F', 1], ['S', 2], ['SO4', 2], ['CO3', 2], ['CrO4', 2], ['PO4', 3], ['SO3', 2], ['C2O4', 2], ['Cr2O7', 2]];
+const spK = (f, q) => benchFormula(qAtoms(f))+'|'+(q||0), spAt = k => qAtoms(k.split('|')[0]), spQ = k => +k.split('|')[1];
+const spIsM = s => !!(BY_SYM[s] && isMetal(BY_SYM[s]));
+function spSolid(k){   /* a salt taken apart: metal, its charge, its anion */
+  const at = spAt(k), ms = Object.keys(at).filter(spIsM); if(ms.length !== 1) return null; const M = ms[0], x = at[M], rest = Object.assign({}, at); delete rest[M];
+  for(const [f, z] of SPLIT_AN){ const b = qAtoms(f), ks = Object.keys(b), y = rest[ks[0]]/b[ks[0]]; if(y >= 1 && Number.isInteger(y) && ks.length === Object.keys(rest).length && ks.every(e=>rest[e] === b[e]*y) && Number.isInteger(y*z/x)) return {M, x, y, q:y*z/x, an:f, z, K:spK(M, y*z/x), A:spK(f, -z)}; }
+  return null;
+}
+function spCanon(r){   /* [[key, number]...] */
+  const k = r.k, H = 'H|1', W = 'H2O|0', solid = / \(s\)$/.test(r.L.f), T = {'H3O|1':[[H, 1], [W, 1]], [spK('N2O4')]:[['NO2|0', 2]], [spK('H2SO4')]:[[H, 2], [spK('SO4', -2), 1]], [spK('HSO4', -1)]:[[H, 1], [spK('SO4', -2), 1]], [spK('HNO3')]:[[H, 1], [spK('NO3', -1), 1]],
+    [spK('H2SO3')]:[[spK('SO2'), 1], [W, 1]], [spK('HSO3', -1)]:[[H, 1], [spK('SO3', -2), 1]], [spK('H2CO3')]:[[spK('CO2'), 1], [W, 1]], 'H|0':[['H2|0', 0.5]]};
+  for(const X of ['Cl', 'Br', 'I']) T[spK('H'+X)] = [[H, 1], [X+'|-1', 1]];
+  for(const [X, Y] of [['I', 'Br'], ['I', 'Cl'], ['Br', 'Cl']]) T[spK(X+Y)] = [[X+'2|0', 0.5], [Y+'2|0', 0.5]];
+  if(T[k]) return T[k]; if(solid) return [[k, 1]];
+  const at = spAt(k), ks = Object.keys(at), ms = ks.filter(spIsM), q = spQ(k);
+  if(ms.length === 1 && at[ms[0]] === 1 && ks.length > 1){ const X = ks.filter(e=>e !== ms[0]);
+    if(X.every(e=>/^(Cl|Br|I)$/.test(e))) return [[ms[0]+'|'+(q + X.reduce((t, e)=>t + at[e], 0)), 1]].concat(X.map(e=>[e+'|-1', at[e]]));
+    if(X.length === 2 && at.O && at.O === at.H) return [[ms[0]+'|'+(q + at.O), 1], [spK('OH', -1), at.O]]; }
+  return [[k, 1]];
+}
+function spTemplates(keys, solids, v){
+  const H = 'H|1', W = 'H2O|0', OH = spK('OH', -1), out = [], seen = new Set(), CO2 = spK('CO2'), NO3 = spK('NO3', -1), has = k => keys.has(k), used = k => (v.get(k)||0) < 0, made = k => (v.get(k)||0) > 0;
+  const t = (rank, note, ...L) => { const m = new Map(); for(const [k, n] of L) m.set(k, (m.get(k)||0) + n); for(const [k, n] of [...m]) if(!n) m.delete(k); const id = [...m].map(x=>x.join('=')).sort().join(';'); if(!seen.has(id)){ seen.add(id); out.push({rank, note, m}); } };
+  t(9, 'n', [H, -1], [OH, -1], [W, 1]);
+  const ions = [...keys].filter(k=>spQ(k) > 0 && spIsM(k.split('|')[0])), mets = [...keys].filter(k=>spQ(k) === 0 && spIsM(k.split('|')[0]));
+  for(const M of mets){ const s0 = M.split('|')[0]; for(const I of ions){ if(I.split('|')[0] !== s0) continue; const q = spQ(I);
+      if(used(M)){ t(4, 'a', [M, -1], [H, -q], [I, 1], ['H2|0', q/2]); if(/^(Li|Na|K|Rb|Cs|Ca|Sr|Ba|Mg)$/.test(s0)) t(4, 'w', [M, -1], [W, -q], [I, 1], [OH, q], ['H2|0', q/2]);
+        t(0, 'x', [M, -1], [H, -2*q], [NO3, -q], [I, 1], ['NO2|0', q], [W, q]); t(0, 'x', [M, -3], [H, -4*q], [NO3, -q], [I, 3], ['NO|0', q], [W, 2*q]); }
+      if(used(M)) for(const J of ions) for(const J2 of ions){ const d = spQ(J) - spQ(J2); if(d > 0 && J.split('|')[0] === J2.split('|')[0] && used(J)) t(1, 'x', [M, -d], [J, -q], [I, d], [J2, q]); }
+      for(const N of mets){ if(N === M || !used(M) || !made(N)) continue; for(const J of ions) if(J.split('|')[0] === N.split('|')[0]) t(0, 'x', [M, -spQ(J)], [J, -q], [I, spQ(J)], [N, q]); } }
+    /* a solid of the metal made straight from it: calcium in sulfuric acid */ }
+  for(const X of ['Cl', 'Br', 'I']) for(const Y of ['Br', 'I']) if(X !== Y && used(X+'2|0')) t(0, 'x', [X+'2|0', -1], [Y+'|-1', -2], [X+'|-1', 2], [Y+'2|0', 1]);
+  t(0, 'x', [spK('H2O2'), -1], ['I|-1', -2], [H, -2], ['I2|0', 1], [W, 2]);
+  t(3, 'o', [spK('H2O2'), -2], [W, 2], ['O2|0', 1]);
+  const sal = [...solids].map(k=>[k, spSolid(k)]).filter(x=>x[1]);
+  for(const [k, d] of sal){
+    if(made(k)){ t(1, 'p', [d.K, -d.x], [d.A, -d.y], [k, 1]);
+      if(d.an === 'CO3') t(1, 'p', [d.K, -d.x], [CO2, -d.y], [OH, -2*d.y], [k, 1], [W, d.y]);
+      if(/^(Ba|Sr|Ca)$/.test(d.M) && d.an !== 'OH' && d.an !== 'O') t(1, 'p', [d.K, -d.x], [OH, -d.q*d.x], [H, -d.q*d.x], [d.A, -d.y], [k, 1], [W, d.q*d.x]);
+      if(has(d.M+'|0') && used(d.M+'|0')) t(1, 'p', [d.M+'|0', -d.x], [H, -d.q*d.x], [d.A, -d.y], [k, 1], ['H2|0', d.q*d.x/2]); }
+    if(used(k)){ const z = d.x*d.q; if(d.an === 'O') t(1, 'd', [k, -1], [H, -z], [d.K, d.x], [W, z/2]), /^(Li|Na|K|Rb|Cs|Ca|Sr|Ba)$/.test(d.M) && t(2, 'd', [k, -1], [W, -z/2], [d.K, d.x], [OH, z]); else if(d.an === 'OH') t(1, 'd', [k, -1], [H, -z], [d.K, d.x], [W, z]); else if(d.an === 'CO3') t(1, 'd', [k, -1], [H, -2*d.y], [d.K, d.x], [CO2, d.y], [W, d.y]);
+      t(6, 'd', [k, -1], [d.K, d.x], [d.A, d.y]); for(const [j, e] of sal) if(e.M === d.M && d.an === 'OH' && e.an === 'O' && made(j) && e.x === d.x) t(1, 'h', [k, -1], [j, 1], [W, d.y - e.y]); } }
+  const C3 = spK('CO3', -2), HC = spK('HCO3', -1), S3 = spK('SO3', -2), SO2 = spK('SO2'), N2 = spK('NO2', -1);
+  t(2, 'g', [C3, -1], [H, -2], [CO2, 1], [W, 1]); t(2, 'g', [HC, -1], [H, -1], [CO2, 1], [W, 1]); t(3, 'c', [CO2, -1], [OH, -2], [C3, 1], [W, 1]); t(3, 'c', [CO2, -1], [OH, -1], [HC, 1]); t(3, 'c', [CO2, -1], [C3, -1], [W, -1], [HC, 2]);
+  t(2, 'g', [S3, -1], [H, -2], [SO2, 1], [W, 1]); t(3, 'c', [SO2, -1], [OH, -2], [S3, 1], [W, 1]);
+  t(7, 'x', ['NO2|0', -2], [W, -1], [H, 1], [NO3, 1], [spK('HNO2'), 1]); t(7, 'x', ['NO2|0', -2], [OH, -2], [NO3, 1], [N2, 1], [W, 1]);
+  /* an acid and what it leaves when one, two or three protons go */
+  const all = [...keys].filter(k=>!solids.has(k) && ![H, W, OH].includes(k)), str = k => { const a = spAt(k); return a; };
+  for(const A of all) for(const B of all){ const n = spQ(A) - spQ(B); if(n < 1 || n > 3) continue; const a = str(A), b = str(B); if((a.H||0) - (b.H||0) !== n || !Object.keys(a).every(e=>e === 'H' || a[e] === b[e]) || !Object.keys(b).every(e=>e === 'H' || a[e] === b[e])) continue;
+    if(used(A) || made(B)) t(3, 'b', [A, -1], [OH, -n], [B, 1], [W, n]); if(used(B) || made(A)) t(3, 'b', [B, -1], [H, -n], [A, 1]); if(used(A) && made(B)) t(8, 'e', [A, -1], [B, 1], [H, n]);
+    for(const Q of all){ const p = spQ(Q); if(p < 1 || Q === A) continue; } }
+  /* an acid handing its proton straight to a base (acetic acid and ammonia, vinegar and bicarbonate) */
+  const pairs = []; for(const A of all) for(const B of all){ if(spQ(A) - spQ(B) !== 1) continue; const a = str(A), b = str(B); if((a.H||0) - (b.H||0) === 1 && [...new Set([...Object.keys(a), ...Object.keys(b)])].every(e=>e === 'H' || a[e] === b[e])) pairs.push([A, B]); }
+  for(const [A, B] of pairs) if(used(A) && made(B)){ for(const [P, Q] of pairs) if(P !== A && used(Q) && made(P)) t(2, 'b', [A, -1], [Q, -1], [B, 1], [P, 1]); if(used(HC)) t(2, 'g', [A, -1], [HC, -1], [B, 1], [CO2, 1], [W, 1]); if(used(C3)) t(2, 'g', [A, -2], [C3, -1], [B, 2], [CO2, 1], [W, 1]); }
+  return out;
+}
+/* the numbers of times each of a few reactions ran, if together they make exactly the change; else null */
+function spSolve(S, v, ks){
+  const n = S.length, R = ks.map(k=>S.map(x=>x.m.get(k)||0).concat(v.get(k)||0)); let r = 0;
+  for(let c=0;c<n;c++){ let p = r; while(p < R.length && Math.abs(R[p][c]) < 1e-9) p++; if(p === R.length) return null; [R[r], R[p]] = [R[p], R[r]]; const d = R[r][c]; for(let j=c;j<=n;j++) R[r][j] /= d; for(let i=0;i<R.length;i++) if(i !== r && R[i][c]){ const f = R[i][c]; for(let j=c;j<=n;j++) R[i][j] -= f*R[r][j]; } r++; }
+  for(let i=n;i<R.length;i++) if(Math.abs(R[i][n]) > 1e-6) return null; const x = R.slice(0, n).map(q=>q[n]); return x.every(q=>q > 1e-6) ? x : null;
+}
+let SPLIT_C = null;
+function mixSplit(rows){
+  if(!rows.some(r=>r.L.f === 'H2O' && r.b)) return null;
+  const sig = rows.map(r=>r.k+':'+r.a+':'+r.b).join(';'); if(SPLIT_C && SPLIT_C.sig === sig) return SPLIT_C.v;
+  const v = new Map(), end = new Map(), start = new Map(), keys = new Set(), solids = new Set(), add = (m, k, n) => m.set(k, (m.get(k)||0) + n);
+  for(const r of rows){ if(/ \(s\)$/.test(r.L.f)) solids.add(r.k); for(const [k, n] of spCanon(r)){ keys.add(k); add(v, k, n*(r.b - r.a)); add(start, k, n*r.a); add(end, k, n*r.b); } }
+  for(const [k, n] of [...v]) if(Math.abs(n) < 1e-9) v.delete(k);
+  let best = null; if(v.size){ const T = spTemplates(keys, solids, v), ks = [...new Set([...v.keys(), ...T.flatMap(x=>[...x.m.keys()])])], need = [...v.keys()];
+    const go = (i, S, max) => { if(S.length === max){ if(!need.every(k=>S.some(x=>x.m.has(k)))) return; const x = spSolve(S, v, ks); if(x){ const c = S.reduce((t, y)=>t + (y.note === 'n' ? 1 : y.rank), 0); if(!best || c < best.c) best = {c, S:S.map((y, j)=>({n:x[j], rank:y.rank, note:y.note, m:y.m}))}; } return; } for(let j=i;j<T.length;j++) go(j + 1, S.concat(T[j]), max); };
+    for(let m=1;m<=(T.length > 26 ? 3 : 4) && !best;m++) go(0, [], m); }
+  const out = best ? {R:best.S.sort((p, q)=>p.rank - q.rank || q.n - p.n), start, end} : null; SPLIT_C = {sig, v:out}; return out;
+}
 function mixStoichHTML(){
   const S0 = MIX.ustart, now = mixUnitTally(); if(!S0) return '';
   const rows = []; new Set([...S0.keys(), ...now.keys()]).forEach(k=>{ const a = S0.get(k), b = now.get(k); MIX.seen = MIX.seen || new Map(); if(!MIX.seen.has(k)) MIX.seen.set(k, (a || b).L); rows.push({k, a:a ? a.c : 0, b:b ? b.c : 0, L:MIX.seen.get(k), mass:(a || b).mass}); });
@@ -17718,7 +17760,7 @@ function mixStoichHTML(){
   const settled = !both && tNow - MIX.sigT > 2500 && simT - MIX.sigS > 6;
   /* after a minute, show the result so far anyway, starred: some mixtures take a long time to finish */
   const late = !settled && MIX.t0 && tNow - MIX.t0 > 60000, shown = settled || late, star = late ? '<sup class="st-star">*</sup>' : '';
-  const fm = L => L.f.replace(/^HO(?=[^a-z0-9]|$)/, 'OH').replace(/(\d+)/g, '<sub>$1</sub>').replace(/<sub>(\d+)<\/sub>([+\u2212-])/, '<sup>$1$2</sup>');
+  const fm = L => L.f.replace(/^HO(?=[^a-z0-9]|$)/, 'OH').replace(/^CHO3/, 'HCO3').replace(/(\d+)/g, '<sub>$1</sub>').replace(/<sub>(\d+)<\/sub>([+\u2212-])/, '<sup>$1$2</sup>');
   const gcd = (a, b) => b ? gcd(b, a % b) : a;
   const per = MIX.per || 0, ms = v => per ? (v*per >= 100 ? Math.round(v*per) : +(v*per).toPrecision(3))+' mol' : v;
   /* a water split by heat into H and OH is a side reaction, not part of this one: for the
@@ -17747,43 +17789,31 @@ function mixStoichHTML(){
       let w = er.find(r=>r.L.f === 'H2O'); if(!w){ w = {k:'H2O|0', a:0, b:0, L:{f:'H2O', n:'water'}, mass:18.02}; er.push(w); }
       const x = anR ? Math.min(h3o.b - h3o.a, sa.a - sa.b, anR.b - anR.a) : 0;
       if(x > 0){ h3o.b -= x; sa.b += x; anR.b -= x; w.b += x; exAcid = x; exAcidR = sa; } } }
-  const M2 = '\u207b', g1 = f => er.find(r=>r.L.f === f), dl = r => r ? r.b - r.a : 0, also = [], unit = (f, k) => ({k, a:0, b:0, L:{f, n:''}, mass:0}),
-    alsoEq = (R, P, note) => { const H = mixHeat(R, P, true), sd = L => L.map(([r, n])=>(n > 1 ? n+' ' : '')+fm(r.L)).join(' + '); also.push('<p class="st-eq st-net"><span>Also</span>'+sd(R)+' \u2192 '+sd(P)+mixHeatHTML(H, '')+'</p><p class="gm-hint">'+note+'</p>'); };
   /* an oxide still coming apart when the step began: its loose O2- and metal ion are counted as the solid they came from */
-  { const o = er.find(r=>r.L.f === 'O\u00b2'+M2 && r.a > r.b), n = o ? o.a - o.b : 0, ms2 = o ? er.filter(r=>/^[A-Z][a-z]?\u00b2\u207a$/.test(r.L.f) && r.a >= n && isMetal(BY_SYM[r.L.f.slice(0, -2)])) : [], mi = ms2.length === 1 && ms2[0];
+  { const o = er.find(r=>r.L.f === 'O\u00b2\u207b' && r.a > r.b), n = o ? o.a - o.b : 0, ms2 = o ? er.filter(r=>/^[A-Z][a-z]?\u00b2\u207a$/.test(r.L.f) && r.a >= n && isMetal(BY_SYM[r.L.f.slice(0, -2)])) : [], mi = ms2.length === 1 && ms2[0];
     if(mi){ const f = mi.L.f.slice(0, -2)+'O'; let ox = er.find(r=>r.L.f === f+' (s)'); if(!ox) er.push(ox = {k:f+'|0', a:0, b:0, L:{f:f+' (s)', n:elName(mi.L.f.slice(0, -2)).toLowerCase()+' oxide'}, mass:(mi.mass||0) + (o.mass||0)}); o.a -= n; mi.a -= n; ox.a += n; } }
-  /* sulfate and hydrogen sulfate trade a proton with the water all the time: beside a real reaction that is not part of the equation */
-  { const h1 = er.find(r=>/^HSO4|^HO4S/.test(r.L.f)), so = er.find(r=>/^(SO4|O4S)\u00b2/.test(r.L.f)), h3 = er.find(r=>/^H3O/.test(r.L.f)), w = g1('H2O'), d1 = dl(h1), d3 = dl(h3);
-    if(h1 && so && h3 && w && d1*d3 < 0 && er.some(r=>r.a > r.b && ![h1, so, h3, w].includes(r))){ const x = Math.sign(d1)*Math.min(Math.abs(d1), Math.abs(d3)); [[h1, -x], [h3, x], [so, x], [w, -x]].forEach(([r, n])=>{ if(n > 0) r.b += n; else if(r.b >= -n) r.b += n; else r.a -= n; }); } }
-  /* sulfuric acid left over is there as HSO4- and H3O+: counted back as the H2SO4 it is, so it reads as excess and not as a product */
-  let exSulf = 0; { const h2 = g1('H2SO4'), h1 = er.find(r=>/^HSO4|^HO4S/.test(r.L.f)), so = er.find(r=>/^(SO4|O4S)\u00b2/.test(r.L.f)), h3 = er.find(r=>/^H3O/.test(r.L.f)), w = g1('H2O'), oh = er.some(r=>/^(HO|OH)[\u207b\u2212-]$/.test(r.L.f) && r.a > r.b);
-    const d1 = dl(h1), d3 = dl(h3), x = Math.floor((d1 + d3)/2), odd = (d1 + d3) % 2;
-    if(h2 && w && x > 0 && h2.a - h2.b > x && er.some(r=>r.a > r.b && r !== h2 && r !== h1 && r !== h3 && r !== so && r !== w) && !(oh && d3 <= 0 && dl(so) <= 0)){
-      const ds = d1 + dl(so) - x - odd, S = so || unit('SO4\u00b2'+M2, 'O4S|-2');
-      if(ds >= 0 && (h1 || !odd)){ if(!so) er.push(S); if(h1) h1.b = h1.a + odd; if(h3) h3.b = h3.a; w.b += d3; S.b = S.a + ds; h2.b += x; exSulf = x; } } }
-  /* NO2 that has dissolved again as nitric and nitrous acid: a second reaction, after the metal's */
-  { const n2 = g1('HNO2'), n3 = g1('HNO3'), no = g1('NO2'), w = g1('H2O'), m = dl(n2);
-    if(m > 0 && n3 && no && w && dl(no) > 0 && n3.a > n3.b && er.some(r=>BY_SYM[r.L.f] && isMetal(BY_SYM[r.L.f]) && r.a > r.b)){
-      const an = er.find(r=>/^NO3[\u207b\u2212-]$/.test(r.L.f)), h3 = er.find(r=>/^H3O/.test(r.L.f)); n2.b -= m; no.b += 2*m; w.b += m; if(n3.b >= m) n3.b -= m; else if(an && h3 && an.b - an.a >= m && h3.b - h3.a >= m){ an.b -= m; h3.b -= m; w.b += m; } else n3.a += m;
-      alsoEq([[no, 2], [w, 1]], [[n3, 1], [n2, 1]], 'Some of the NO\u2082 has dissolved again: a separate reaction, so it has its own line.'); } }
-  /* NO2 still about when hydroxide goes in: it makes nitrate and nitrite, a reaction of its own */
-  { const oh = er.find(r=>/^(HO|OH)[\u207b\u2212-]$/.test(r.L.f)), w = g1('H2O'), n3 = g1('NO3'+M2), n2 = g1('NO2'+M2), d = g1('N2O4'), no = g1('NO2'), x4 = Math.max(0, -dl(d)), x2 = Math.max(0, -dl(no)), x = x4 + x2/2;
-    if(x > 0 && x % 1 === 0 && oh && w && n3 && n2 && oh.a - oh.b > 2*x && dl(n3) >= x && dl(n2) >= x && dl(w) >= x && er.some(r=>r.a > r.b && ![oh, w, d, no].includes(r) && !/^(H3O|HNO)/.test(r.L.f))){
-      if(d) d.a -= x4; if(no) no.a -= x2; oh.a -= 2*x; n3.b -= x; n2.b -= x; w.b -= x;
-      alsoEq([[no || unit('NO2', 'NO2|0'), 2], [oh, 2]], [[n3, 1], [n2, 1], [w, 1]], 'Some NO\u2082 was still in the mix: a separate reaction, so it has its own line.'); } }
-  /* a metal pushing another out of solution and fizzing with acid at the same time: two reactions */
-  { const H2 = g1('H2'), k = dl(H2), w = g1('H2O'), h1 = er.find(r=>/^HSO4|^HO4S/.test(r.L.f)), so = er.find(r=>/^(SO4|O4S)\u00b2/.test(r.L.f)), h3 = er.find(r=>/^H3O/.test(r.L.f)), met = r => BY_SYM[r.L.f] && isMetal(BY_SYM[r.L.f]);
-    const Z = er.find(r=>met(r) && r.a > r.b), Q = er.find(r=>met(r) && r.b > r.a), zi = Z && er.find(r=>r.L.f === Z.L.f+'\u00b2\u207a'), u1 = -dl(h1), u3 = -dl(h3);
-    const ox = Q && er.find(r=>r.L.f === Q.L.f+'O (s)' && r.a > r.b), m = ox ? ox.a - ox.b : 0, qi = Q && er.find(r=>r.L.f === Q.L.f+'\u00b2\u207a');
-    if(k + m > 0 && Z && Q && zi && w && u1 >= 0 && u3 >= 0 && u1 + u3 === 2*k + 2*m && Z.a - Z.b > k && dl(zi) > k && (!u1 || dl(so) >= u1) && (!m || qi)){
-      Z.a -= k; zi.b -= k; if(H2) H2.b -= k; if(m){ ox.a -= m; qi.a += m; w.b -= m; } if(h1){ h1.a -= u1; } if(so) so.b -= u1; if(h3) h3.a -= u3; w.b -= u3;
-      const p = h3 || unit('H3O\u207a', 'H3O|1'); if(m) alsoEq([[ox, 1], [p, 2]], [[qi, 1], [w, 3]], 'The last of the '+Q.L.f+'O was still dissolving in the acid: a separate reaction, so it has its own line.'); if(k) alsoEq([[Z, 1], [p, 2]], [[zi, 1], [H2, 1], [w, 2]], 'The '+elName(Z.L.f).toLowerCase()+' also fizzes with the acid still in the mix: a separate reaction, so it has its own line and is left out of the counts below.'); } }
-  /* leftover acid and OH- neutralise each other beside the main reaction (Cu2+ + 2 OH- -> Cu(OH)2 with acid still about): that is a
-     reaction of its own, so it is taken out of this equation and given its own line. Only when nothing but OH- used the acid up */
-  let nNeut = 0; { const g0 = f => er.find(r=>f.test(r.L.f)), oh = g0(/^(HO|OH)[\u207b\u2212-]$/), w = g0(/^H2O$/), h3 = g0(/^H3O/), mol = er.filter(r=>/^(HCl|HBr|HI|HNO3|HNO2)$/.test(r.L.f) && r.a > r.b).map(r=>[r, er.find(q=>/[\u207b\u2212-]$/.test(q.L.f) && q.L.f.slice(0, -1) === r.L.f.slice(1))]);
-    const nh = h3 ? Math.max(0, h3.a - h3.b) : 0, nm = mol.reduce((t, [r])=>t + r.a - r.b, 0), n = nh + nm;
-    if(oh && w && n && oh.a - oh.b > n && w.b - w.a >= 2*nh + nm && mol.every(([r, q])=>q && q.b - q.a >= r.a - r.b) && er.some(r=>r.a > r.b && r !== oh && r !== h3 && !mol.some(x=>x[0] === r))){
-      if(h3) h3.a -= nh; oh.a -= n; w.b -= 2*nh + nm; mol.forEach(([r, q])=>{ const x = r.a - r.b; r.a -= x; q.b -= x; }); nNeut = n; } }
+  /* several reactions at once are taken apart: the main one is what the equation, limiting reactant and yields are about, the others get a line each */
+  const also = []; let xsA = null; const sp = shown ? mixSplit(er) : null;
+  if(sp){ exAcid = 0; exAcidR = null;
+    const by = new Map(er.map(r=>[r.k, r])), H = 'H|1', nameOf = k => { const r = by.get(k); if(r) return r.L; const [f, q] = k.split('|'); return {f:f+chargeSup(+q), n:''}; }, h3 = 'H3O|1';
+    /* the acid as it was poured in: HCl or H2SO4 rather than the H3O+ it turns into, when there was enough of one of them */
+    const poured = er.filter(r=>/^(HCl|HBr|HI|HNO3|H2SO4)$/.test(r.L.f) && r.a > 0).sort((p, q)=>q.a - p.a), side = (R, n0) => { const m = new Map(R.m), h = -(m.get(H)||0); let acid = null;
+      if(m.has(H)){ m.delete(H); const add = (k, n) => { const x = (m.get(k)||0) + n; if(Math.abs(x) < 1e-9) m.delete(k); else m.set(k, x); };
+        for(const A of h > 0 ? poured : []){ const c = spCanon(A), nh = c.find(x=>x[0] === H)[1], an = c.find(x=>x[0] !== H)[0], u = h/nh; if(u*n0 > A.a + 1e-9 || !Number.isInteger(u*n0) || R.note === 'n' && poured.length > 1) continue; add(A.k, -u); add(an, u); acid = A; break; }
+        if(!acid){ add(h3, -h); add('H2O|0', h); } }
+      return {m, acid}; };
+    const main = sp.R[0], ms = side(main, main.n), counts = [...ms.m].map(([k, c])=>[k, c*main.n]);
+    if(counts.every(x=>Number.isInteger(+(2*x[1]).toFixed(6)))){
+      const freeH = sp.end.get(H) || 0, leftOf = k => { const r = by.get(k); if(ms.acid && ms.acid.k === k){ const c = spCanon(ms.acid), nh = c.find(x=>x[0] === H)[1], an = c.find(x=>x[0] !== H); return Math.max(0, Math.min(Math.floor(freeH/nh), ms.acid.a + 1e-9 - Math.round(-(counts.find(x=>x[0] === k)[1])))) | 0; } return Math.round(sp.end.get(k) != null ? sp.end.get(k) : r ? r.b : 0); };
+      const nr = counts.map(([k, c0])=>{ const c = Math.round(2*c0)/2, r = by.get(k), L = nameOf(k), left = leftOf(k); let mass = r && r.mass; if(mass == null) try{ mass = anaMassOf(qAtoms(k.split('|')[0])); }catch(e){ mass = 0; } return c < 0 ? {k, L, mass, a:left - c, b:left} : {k, L, mass, a:Math.max(0, left - c), b:Math.max(0, left - c) + c}; });
+      const inM = new Set(nr.map(r=>r.k)), rest = er.filter(r=>!inM.has(r.k) && r.b > 0 && !/^H3O/.test(r.L.f)).map(r=>Object.assign({}, r, {a:r.b}));
+      if(ms.acid){ const l = leftOf(ms.acid.k); if(l > 0) xsA = {r:ms.acid, n:l}; }
+      const g2 = L => { let d = 1; while(d < 7 && !L.every(x=>Math.abs(x*d - Math.round(x*d)) < 1e-6)) d++; const I = L.map(x=>Math.round(x*d)); return I.map(x=>x/I.reduce((p, q)=>q ? gcd(Math.abs(p), Math.abs(q)) : p)); };
+      const WHY = {n:'Acid and hydroxide neutralise each other', a:'Some of the metal fizzes with the acid', p:'A second solid comes out', d:'A solid dissolves', g:'Gas is given off', b:'A proton is passed on'};
+      for(const R of sp.R.slice(1)){ if(R.note === 'e') continue; const {m} = side({m:R.m, note:'n'}, 1e9), ks = [...m.keys()], n = g2(ks.map(k=>m.get(k))), rw = (k, i) => [{k, L:nameOf(k)}, Math.abs(n[i])], l = ks.map(rw).filter((_, i)=>n[i] < 0), r = ks.map(rw).filter((_, i)=>n[i] > 0), rk = x => x[0].L.f === 'H2O' ? 2 : /^(H2|CO2|NO2|SO2)$/.test(x[0].L.f) ? 1 : 0, sd = L => L.sort((p, q)=>rk(p) - rk(q)).map(([x, c])=>(c > 1 ? c+' ' : '')+fm(x.L)).join(' + ');
+        also.push('<p class="st-eq st-net"><span>Also</span>'+sd(l)+' \u2192 '+sd(r)+mixHeatHTML(mixHeat(l, r, true), '')+'</p>'); }
+      if(also.length) also.push('<p class="gm-hint">'+(also.length > 1 ? 'More than one other reaction is' : (WHY[sp.R[1].note] || 'Another reaction happens')+' in the same mix. That is')+' separate, so '+(also.length > 1 ? 'each has its own line' : 'it has its own line')+' and is left out of the counts below.</p>');
+      er.length = 0; er.push(...nr, ...rest); } }
   const used = er.filter(r=>r.a > r.b), made = er.filter(r=>r.b > r.a), same = er.filter(r=>r.a && r.a === r.b);
   const massOf = r => r.mass || 0;
   const starters = rows.filter(r=>r.a > 0);
@@ -17792,8 +17822,9 @@ function mixStoichHTML(){
     '<button type="button" data-lb="mxguess" data-k="'+r.k.replace(/"/g, '&quot;')+'" class="'+(MIX.guess === r.k ? 'on' : '')+'">'+fm(r.L)+'</button>').join('')+'</div>' : '';
   let h = '<div class="mx-st"><b class="st-h">Stoichiometry</b>';
   if(!used.length || !made.length) return h + guessHTML + '<p class="gm-hint">The equation appears here once something has reacted.</p></div>';
-  const all = used.map(r=>r.a - r.b).concat(made.map(r=>r.b - r.a)), g = all.reduce(gcd);
+  const all = used.map(r=>r.a - r.b).concat(made.map(r=>r.b - r.a)), g = all.map(x=>Math.round(2*x)).reduce(gcd)/2;
   const gone = used.filter(r=>r.b === 0), lim0 = shown && gone.length;
+  const lump = !sp && used.length + made.length > 6 && rows.some(r=>r.L.f === 'H2O');
   const co = r => Math.abs(r.b - r.a)/g, big = Math.max(...all)/g > 12;
   const rk = r => r.L.f === 'H2O' ? 2 : /^(H2|O2|N2|Cl2|CO2)$/.test(r.L.f) ? 1 : 0;
   const side = L => L.slice().sort((p, q)=>rk(p) - rk(q)).map(r=>(co(r) > 1 ? co(r)+' ' : '')+fm(r.L)).join(' + ');
@@ -17805,10 +17836,9 @@ function mixStoichHTML(){
     h += '<p class="st-row"><b>Equation</b> still reacting: it appears once nothing has changed for a few seconds, or after a minute (marked * if it is still going). The table above shows what is changing.</p>';
   } else h += big ? '<p class="st-eq"><span>Overall'+star+'</span>'+used.map(r=>ms(r.a - r.b)+' '+fm(r.L)).join(' + ')+' → '+made.map(r=>ms(r.b - r.a)+' '+fm(r.L)).join(' + ')+heat(per || 1, 1)+'</p><p class="gm-hint">No small whole-number ratio: more than one reaction has happened here, added together.</p>'
     : (()=>{ const full = shown ? mixFullEq(used.map(r=>[r, co(r)]), made.map(r=>[r, co(r)]), same, rows) : '';
-        return (full ? '<p class="st-eq"><span>Equation'+star+'</span>'+full+heat(1, g*mixEqSide.g)+'</p><p class="st-eq st-net"><span>Net ionic'+star+'</span>' : '<p class="st-eq"><span>Equation'+star+'</span>')+side(used)+' → '+side(made)+(full ? '' : heat(1, g))+'</p>'; })();
+        return (full ? '<p class="st-eq"><span>Equation'+star+'</span>'+full+heat(1, g*mixEqSide.g)+'</p><p class="st-eq st-net"><span>Net ionic'+star+'</span>' : '<p class="st-eq"><span>'+(lump ? 'Overall' : 'Equation')+star+'</span>')+side(used)+' → '+side(made)+(full ? '' : heat(1, g))+'</p>'+(lump ? '<p class="gm-hint">More than one reaction has happened here, added together.</p>' : ''); })();
   if(shown) h += also.join('');
-  if(shown && exSulf) h += '<p class="gm-hint">'+ms(exSulf)+' H<sub>2</sub>SO<sub>4</sub> had nothing left to react with. In water it is there as HSO<sub>4</sub><sup>\u2212</sup>, SO<sub>4</sub><sup>2\u2212</sup> and H<sub>3</sub>O<sup>+</sup>, which is why they are in the table.</p>';
-  if(shown && nNeut) h += '<p class="st-eq st-net"><span>Also</span>'+fm({f:'H3O\u207a'})+' + '+fm({f:'HO\u207b'})+' \u2192 2 H<sub>2</sub>O'+mixHeatHTML(-57.1, '')+'</p><p class="gm-hint">The mix still had acid in it. OH\u207b neutralised '+ms(nNeut)+' of it, a separate reaction, so it has its own line and is left out of the counts below.</p>';
+  if(shown && xsA) h += '<p class="gm-hint">'+ms(xsA.n)+' '+fm(xsA.r.L)+' had nothing left to react with. In water a strong acid is there as its ions, so the table shows H<sub>3</sub>O<sup>+</sup> and '+(xsA.r.L.f === 'H2SO4' ? 'HSO<sub>4</sub><sup>\u2212</sup>' : fm({f:xsA.r.L.f.slice(1)+'\u207b'}))+' instead.</p>';
   if(shown && nH2) h += '<p class="gm-hint">'+(2*nH2)+' hydrogen atoms had not yet paired up; the equation counts them as '+nH2+' H\u2082, which is what they become.</p>';
   if(shown && nSplit) h += '<p class="gm-hint">'+nSplit+' water molecule'+(nSplit > 1 ? 's were' : ' was')+' split by heat (into H and OH, or O and H\u2082: the energy the reaction gives out arrives in one spot). That is a side reaction, so '+(nSplit > 1 ? 'they are' : 'it is')+' counted back as water in the equation.</p>';
   if(shown && sideP.length) h += '<p class="gm-hint">'+sideP.map(r=>fm(r.L)).join(' and ')+(sideP.length > 1 ? ' are' : ' is a')+' fragment'+(sideP.length > 1 ? 's' : '')+' of a molecule broken apart by heat or a spark: a side reaction, mixed into the equation. Cooler, it would not happen.</p>';
@@ -17818,7 +17848,7 @@ function mixStoichHTML(){
      that no base reached: so the acid counts as used only for the part that met the base,
      and the rest is its excess. Water as the solvent is never the limiting reactant. */
   const eff = used.map(r=>({r, a:r.a, u:r.a - r.b, left:r.b, asH3O:r === exAcidR ? exAcid : 0})), acidAdj = !!exAcid;
-  const gE = eff.map(e=>e.u).reduce(gcd, 0) || 1, coE = e => e.u/gE;
+  const gE = eff.map(e=>Math.round(2*e.u)).reduce(gcd, 0)/2 || 1, coE = e => e.u/gE;
   const goneE = eff.filter(e=>e.left === 0);
   const lim = lim0 && goneE.length ? goneE.slice().sort((p, q)=>p.a/coE(p) - q.a/coE(q))[0] : null;
   if(lim){
@@ -28745,7 +28775,7 @@ function l3Step(dt){
         /* in water, at the bath's temperature: the liquid takes up a jolt at once (a nitrate N-O, 170, was torn by a local
            spike as ions crowded together on the floor of the beaker) */
         const Tl = wetB ? kelvin() : Math.max(kelvin(), ((p.Ts||0) + (q.Ts||0))/2);
-        if(!held && (b.energy > 0.25*Tl || !L3.flameK && (l3NO2N(p) || l3NO2N(q)))){
+        if(!held && (b.energy > 0.25*Tl || L3.bark || L3.sGather || !L3.flameK && (l3NO2N(p) || l3NO2N(q)))){
           const [lt, hv] = l3Mass(p) <= l3Mass(q) ? [p, q] : [q, p], ux = (lt.x - hv.x)/d, uy = (lt.y - hv.y)/d, uz = (lt.z - hv.z)/d, Lb = l3Len(p, q, b.order||1);
           lt.x = hv.x + ux*Lb; lt.y = hv.y + uy*Lb; lt.z = hv.z + uz*Lb; lt.vx = hv.vx; lt.vy = hv.vy; lt.vz = hv.vz; continue; } }
       l3Break(b, 'pulled apart'); continue; }
@@ -28829,9 +28859,9 @@ function l3Step(dt){
     const AG = L3.cat ? A.filter(a=>!a.cat) : A;
     let T = 0; AG.forEach(a=>T += l3Temp(a)); T /= Math.max(1, AG.length);
     const Tgoal = Math.max(5, kelvin() + (wetT ? l3SolDT() : 0));
-    if(wetT && L3.addSoak > 0){} else if(wetT) L3.tInt = clamp((L3.tInt||0) + (Tgoal - (L3.Tkin||Tgoal))*dt*0.6, -60, 20); else L3.tInt = 0;   /* the jostling in so small a box keeps adding a little heat: take out what is left over */
+    if(wetT && L3.addSoak > 0){} else if(wetT) L3.tInt = clamp((L3.tInt||0) + (Tgoal - (L3.Tkin||Tgoal))*dt*0.6, -0.6*Tgoal, 20); else L3.tInt = 0;   /* the jostling in so small a box keeps adding a little heat: take out what is left over */
     const Tset = Math.max(5, Tgoal + L3.tInt), vg = L3.mix ? l3StirS()*l3StirS() : 1;
-    if(T > Tset || wetT && T > 1){ const lam = Math.sqrt(clamp(1 + Math.min(1, dt*vg/0.12)*(Tset/T - 1), 0.6, 1.2));
+    if(T > Tset || wetT && T > 1){ const lam = Math.sqrt(clamp(1 + Math.min(1, dt*vg/(wetT ? 0.03 : 0.12))*(Tset/T - 1), 0.6, 1.2));
       for(const a of AG){ const f = a.flow || {x:0, y:0, z:0}; a.vx = f.x + (a.vx - f.x)*lam; a.vy = f.y + (a.vy - f.y)*lam; a.vz = f.z + (a.vz - f.z)*lam; } }
   }
   /* anything just added lands near what is there and is pushed apart, and that push showed up as a 10-30 K spike:
@@ -33593,8 +33623,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 352;
+const VERSION = 353;
 const CHANGELOG = [
+  [353, 'When several reactions run at once, each gets its own equation, in most mixes. Solutions stay closer to the temperature you set, and the drain sits to the side, clear of the stirrer. Fixed: formulas such as Na2SO4 in full equations.'],
   [352, 'Equations show one reaction at a time. Leftover sulfuric acid is counted as left over, not as a product, and a second reaction going on beside the first gets its own line.'],
   [351, 'The barking dog works: nitrous oxide and carbon disulfide, then Spark, and a blue flash runs through the gas with a woof (Mix and react, Start from an example). When leftover acid is neutralised beside another reaction, it now has its own equation.'],
   [350, 'An audit of the copper cycle. Moving on early from step 1 no longer costs you copper, NO\u2082 no longer sticks to nitrate, the equation appears sooner, and solids and gases carry the right state symbols. Also: N2O, NNO and NO typed as formulas now build nitrous oxide and nitric oxide.'],
@@ -34091,6 +34122,8 @@ const m3Ring = (P3, R, y, n) => Array.from({length:n || 36}, (_, i)=>P3({x:Math.
 /* draw something flat on a surface in the scene: in units of the scene, along two directions */
 /* is the underside of a level surface at height y what you see? Told from which way round its corners come out on the screen, which is right for
    any camera: how far the view is tilted is not enough, because a tilted-down camera can still be below something high up */
+/* the drain sits to one side of the floor, clear of the stirrer bar in the middle; on the divider's line, so both halves can reach it */
+const EQ_DZ = -0.7;
 const m3Under = (P3, y, x) => { const o = P3({x:x||0, y, z:0}), u = P3({x:(x||0) + 40, y, z:0}), v = P3({x:x||0, y, z:40}); return (u.x - o.x)*(v.y - o.y) - (u.y - o.y)*(v.x - o.x) > 0; };
 function m3Plane(g, P3, c, U, V, fn){ const at = (a, b) => P3({x:c[0] + U[0]*a + V[0]*b, y:c[1] + U[1]*a + V[1]*b, z:c[2] + U[2]*a + V[2]*b}), o = at(0, 0), u = at(60, 0), v = at(0, 60); g.save(); g.transform((u.x - o.x)/60, (u.y - o.y)/60, (v.x - o.x)/60, (v.y - o.y)/60, o.x, o.y); try{ fn(); }finally{ g.restore(); } }
 /* the side of a square thing that faces the viewer, and which way is right along it */
@@ -34201,8 +34234,8 @@ function eqRun(dt){
   EQ.next = new Map(); if(!D) EQ.wetRun = false; else if(!EQ.wetRun && L3.atoms.some(a=>a.ion || a.fq) && !mixDryNow()) EQ.wetRun = true;   /* a solution running out takes its last ions with it */
   if(H || D){ if(EQ.sig !== L3.atoms.length+'|'+L3.bv || T - EQ.t > 0.35 || T < EQ.t){ EQ.t = T; EQ.sig = L3.atoms.length+'|'+L3.bv; const U = mixUnits(); EQ.up = H ? U.filter(u=>eqIsGas(u) && (!H.f || mixKey(u) === H.f)) : []; eqEvap(U, T - (EQ.tv == null ? T : EQ.tv)); EQ.tv = T; EQ.up = H ? U.filter(u=>eqIsGas(u) && (!H.f || mixKey(u) === H.f)) : []; EQ.dn = D ? U.filter(u=>eqFluid(u) && (!D.f || mixKey(u) === D.f)) : []; }
     const out = []; (EQ.up||[]).forEach(u=>{ const y = eqMid(u, 'y'); if(eqSteam(u)) eqDrift(u, [0, y < -B*0.3 ? -170 : -70, 0]); else eqDrift(u, [0, -230, 0]); if(y < -B + 75) out.push(u); }); if(out.length) eqTake(out, 'hood');   /* steam rises by itself and the hood draws it in near the top */
-    const run = [], W = (EQ.dn||[]).map(u=>{ const x = eqMid(u, 'x'), y = eqMid(u, 'y'), z = eqMid(u, 'z'); return {u, x, y, z, r:Math.hypot(x, z), d:Math.hypot(x, B - y, z)}; }).sort((p, q)=>p.d - q.d);
-    W.forEach(({u, x, y, z, r, d}, i)=>{ const near = i < 5; if(near) eqDrift(u, [-x/(d||1)*150, y > B - 90 ? 0 : (B - y)/(d||1)*150, -z/(d||1)*150]); else if(y < B - 260) eqDrift(u, [0, 45, 0]); if(y > B - 150 && r < B*0.36) run.push(u); });
+    const run = [], W = (EQ.dn||[]).map(u=>{ const x = eqMid(u, 'x'), y = eqMid(u, 'y'), z = eqMid(u, 'z') - EQ_DZ*B; return {u, x, y, z, r:Math.hypot(x, z), d:Math.hypot(x, B - y, z)}; }).sort((p, q)=>p.d - q.d);
+    W.forEach(({u, x, y, z, r, d}, i)=>{ const near = i < 9; if(near) eqDrift(u, [-x/(d||1)*260, y > B - 90 ? 0 : (B - y)/(d||1)*260, -z/(d||1)*260]); else if(y < B - 260) eqDrift(u, [0, 45, 0]); if(y > B - 150 && r < B*0.36) run.push(u); });
     EQ.bank = Math.min(3, (EQ.bank||0) + dt*7); if(run.length && EQ.bank >= 1){ const n = Math.floor(EQ.bank); EQ.bank -= n; EQ.drip = performance.now(); eqTake(run.sort((a, b)=>eqMid(b, 'y') - eqMid(a, 'y')).slice(0, n), 'drain'); } }
   EQ.fl = EQ.next.size ? EQ.next : null;
   if(P){ const gap = {slow:1.1, mid:0.45, fast:0.16}[P.s] || 0.45; if(P.got >= P.k){ P.on = false; eqPanel(); } else if((EQ.pt = (EQ.pt||0) + dt) >= gap){ if(eqDropIn(P)){ EQ.pt = 0; EQ.wait = 0; EQ.fall = performance.now(); P.got++; const n = document.getElementById('eqGot'); if(n) n.textContent = P.got+' of '+P.k+' in'; } else if((EQ.wait = (EQ.wait||0) + dt) > 0.8 && !eqInMix()){ EQ.wait = 0; if(!(+MIX.boxSz > 0 && LAB.on) && L3.box < 3000) L3.boxTo = Math.max(L3.boxTo||0, L3.box)*1.03; } } }
@@ -34268,7 +34301,7 @@ function eqSend(units){
   let add = false; for(const how of ['hood', 'drain']){ const L = U[how]; if(!L.length) continue;
     if(!eqOf(how)){ if(how === 'hood' && EQ_TOPS.some(eqOf)) continue; eqAdd(how, {on:false, f:''}); eqOf(how).tmp = true; add = true; }
     const g = eqOf(how), N = Math.min(L.length, 240), span = how === 'drain' ? clamp(110*N, 900, 5500) : Math.min(2600, 120*N); g.show = now + span + 1600; if(how === 'drain') EQ.pour = now + span + 1000;
-    if(how === 'drain'){ const B = L3.box, far = u=>Math.hypot(eqMid(u, 'x')*0.6, B - eqMid(u, 'y'), eqMid(u, 'z')*0.6); L.sort((a, b)=>far(a) - far(b)); } else L.sort((a, b)=>eqMid(a, 'y') - eqMid(b, 'y'));
+    if(how === 'drain'){ const B = L3.box, far = u=>Math.hypot(eqMid(u, 'x')*0.6, B - eqMid(u, 'y'), (eqMid(u, 'z') - EQ_DZ*B)*0.6); L.sort((a, b)=>far(a) - far(b)); } else L.sort((a, b)=>eqMid(a, 'y') - eqMid(b, 'y'));
     L.forEach((u, i)=>{ const k = how+'|'+mixName(u).f; EQ.gone.set(k, (EQ.gone.get(k) || 0) + 1); if(i < N) eqGhost(u, how, now + (how === 'drain' ? 450 + span*(i + 1)/N : span*i/N)); }); }
   if(add) try{ renderLeft3D(); eqPanel(); eqFit(); }catch(e){}
 }
@@ -34430,8 +34463,8 @@ function eqPip3(g, P3, B, Pp){
   if(!M3.cam){ m3End(); const a = P3({x:x, y:y + top + B*0.07, z:0}), q = P3({x:x, y:y - B*0.24, z:0}); g.save(); g.lineCap = 'round'; g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = r*0.26*a.s; g.beginPath(); g.moveTo(a.x - r*0.5*a.s, a.y); g.lineTo(q.x - r*0.5*q.s, q.y); g.stroke(); g.restore(); m3Begin(g, P3); } m3End();
   const u = (performance.now() - (EQ.fall||0))/420; if(u < 1 && !M3.cam){ const p = P3({x, y:y + u*u*B*0.35, z:0}), s = B*p.s; g.save(); g.globalAlpha = 0.95*(1 - u*u); g.fillStyle = 'rgb('+tint.join(',')+')'; g.beginPath(); g.moveTo(p.x, p.y - s*0.075); g.bezierCurveTo(p.x + s*0.012, p.y - s*0.035, p.x + s*0.036, p.y - s*0.012, p.x + s*0.036, p.y + s*0.012); g.arc(p.x, p.y + s*0.012, s*0.036, 0, Math.PI); g.bezierCurveTo(p.x - s*0.036, p.y - s*0.012, p.x - s*0.012, p.y - s*0.035, p.x, p.y - s*0.075); g.fill(); g.fillStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.arc(p.x - s*0.012, p.y + s*0.004, s*0.009, 0, TAU); g.fill(); g.restore(); }
 }
-function eqDrain3(g, P3, B, D){
-  const r = B*0.24, y = B + 2, pic = !!M3.cam, now = performance.now(), dn = eqBusy(D); if(!pic) EQ.tap = (EQ.tap||0) + ((dn ? 1 : 0) - (EQ.tap||0))*0.15; const tap = pic ? 1 : EQ.tap, th = tap*Math.PI/2, col = dn ? 'blue' : 'red';
+function eqDrain3(g, P0, B, D){
+  const r = B*0.22, y = B + 2, pic = !!M3.cam, oz = pic ? 0 : EQ_DZ*B, P3 = pic ? P0 : p => P0({x:p.x, y:p.y, z:p.z + oz}), now = performance.now(), dn = eqBusy(D); if(!pic) EQ.tap = (EQ.tap||0) + ((dn ? 1 : 0) - (EQ.tap||0))*0.15; const tap = pic ? 1 : EQ.tap, th = tap*Math.PI/2, col = dn ? 'blue' : 'red';
   const S = 'steel', v = y + B*0.165, end = y + B*0.42, hx = B*0.27, run = !pic && (D.on && now - (EQ.drip||-1e9) < 900 || now < (EQ.pour||0)), G = {c:[160, 192, 226], k:'glass', a:1, b:0.08}, brass = {c:[206, 168, 92], k:'metal'};
   /* the water goes down the hose into a closed tank on the bench */
   const str = pic ? 1 : EQ.str = (EQ.str||0) + ((run ? 1 : 0) - (EQ.str||0))*0.12;
@@ -34444,7 +34477,7 @@ function eqDrain3(g, P3, B, D){
   if(!pic) eqGhosts(g, P3, B, 'sink'); };
   const up = m3Under(P3, B); if(up) grate();
   /* under the floor, like a sink waste: a grey body with an eight-sided nut, a threaded ring and a trap cup, and a long ribbed hose out of the side down into a tank */
-  m3Begin(g, P3); const Pl = {c:[150, 157, 168], k:'paint'}, Pl2 = {c:[178, 184, 193], k:'paint'};
+  m3Begin(g, P3); if(!pic) M3.T = Object.assign({}, M3.T, {z:(M3.T.z||0) - oz}); const Pl = {c:[150, 157, 168], k:'paint'}, Pl2 = {c:[178, 184, 193], k:'paint'};
   /* one closed outline, flange to the bottom of the cup, so there are no gaps between the parts */
   { const th = []; for(let i=0;i<4;i++){ const k = r*(0.9 + i*0.055); th.push([r*0.7, k], [r*0.75, k + r*0.02], [r*0.7, k + r*0.04]); }
     m3Lathe([0, y, 0], [[r*1.2, -6], [r*1.3, -3], [r*1.3, 6], [r*1.16, 12], ...m3Soft([[r*1.06, 13], [r*0.9, r*0.14], [r*0.68, r*0.2]], 3), [r*0.68, r*0.4], [r*0.72, r*0.42], [r*0.72, r*0.86], [r*0.7, r*0.88], ...th, [r*0.7, r*1.14], [r*0.66, r*1.16], ...m3Soft([[r*0.66, r*1.18], [r*0.64, r*1.36], [r*0.52, r*1.46], [0, r*1.48]], 3)], Pl2, {seg:40}); }
@@ -34477,8 +34510,9 @@ function eqGhosts(g, P3, B, how, o){
     else if(h.how !== 'drain') continue;
     else if(how === 'sink'){
       /* still in the box: it goes down as the level falls, keeps its distance until its turn is near, then circles in to the hole */
-      if(now >= h.t) continue; const w = clamp((now - h.t0)/Math.max(1, h.t - h.t0), 0, 1), near = clamp(1 - (h.t - now)/900, 0, 1), n = near*near*(3 - 2*near), r0 = Math.hypot(h.c[0], h.c[2]), a = Math.atan2(h.c[2], h.c[0]) + 0.5*w + 2.6*n*n, r = r0*(1 - 0.12*w)*(1 - n) + B*0.05*(1 - n), hy = Math.max(0, B - h.c[1]), wob = 14*(1 - n)*Math.min(1, w*6);
-      c = [Math.cos(a)*r + wob*Math.sin(now/310 + h.w), B - hy*(1 - Math.pow(w, 1.35)) - B*0.05*(1 - n)*w + B*0.03*n + wob*Math.sin(now/270 + h.w*2), Math.sin(a)*r + wob*Math.cos(now/350 + h.w)]; k = 1 - 0.5*clamp(n*2 - 1, 0, 1); al = clamp((h.t - now)/90, 0, 1); }
+      if(now >= h.t) continue; const w = clamp((now - h.t0)/Math.max(1, h.t - h.t0), 0, 1), near = clamp(1 - (h.t - now)/900, 0, 1), n = near*near*(3 - 2*near), dz = EQ_DZ*B, z0 = h.c[2] - dz, r0 = Math.hypot(h.c[0], z0), a = Math.atan2(z0, h.c[0]) + 0.5*w + 2.6*n*n, r = r0*(1 - 0.12*w)*(1 - n) + B*0.05*(1 - n), hy = Math.max(0, B - h.c[1]), wob = 14*(1 - n)*Math.min(1, w*6);
+      c = [Math.cos(a)*r + wob*Math.sin(now/310 + h.w), B - hy*(1 - Math.pow(w, 1.35)) - B*0.05*(1 - n)*w + B*0.03*n + wob*Math.sin(now/270 + h.w*2), Math.sin(a)*r + wob*Math.cos(now/350 + h.w)];
+      { const Rw = (eqRound() ? eqR() : 1)*B*0.94, m = eqRound() ? Math.hypot(c[0], c[2] + dz) : Math.max(Math.abs(c[0]), Math.abs(c[2] + dz)); if(m > Rw){ c[0] *= Rw/m; c[2] = (c[2] + dz)*Rw/m - dz; } }   /* never out through the side */ k = 1 - 0.5*clamp(n*2 - 1, 0, 1); al = clamp((h.t - now)/90, 0, 1); }
     else { /* out of the spout and into the flask, where it spreads and fades */
       const t = now - h.t - 120; if(t < 0) continue; const e = Math.min(1, t/300), q = clamp((t - 300)/220, 0, 1); c = [Math.cos(h.w)*B*0.14*q, mix(o.end - B*0.06, o.lv + B*0.03, e*e) + B*0.06*q, Math.sin(h.w)*B*0.14*q]; k = 0.5; al = Math.min(1, t/50)*(1 - q); }
     if(al > 0) L.push({h, c, k, al, z:P3({x:c[0], y:c[1], z:c[2]}).z}); }
@@ -34549,7 +34583,7 @@ function eqThermo(g, P3, B){
   const p = at(T), c = Math.round(T - 273.15), tx = (c < 0 ? '\u2212' : '')+Math.abs(c).toLocaleString('en-US')+' \u00b0C'; g.font = '600 14px Spectral, Georgia, serif'; const w = g.measureText(tx).width + 18, edge = l3Canvas().clientWidth - 8; let x = p.x + r + 8, y = p.y; if(x + w > edge){ const q = P3({x:X, y:ya, z:Z}); x = Math.min(q.x - w/2, edge - w); y = q.y - 20; }   /* no room beside it: above it */
   g.fillStyle = '#fff'; g.strokeStyle = '#DDE0E8'; g.beginPath(); g.roundRect(x, y - 13, w, 26, 8); g.fill(); g.stroke(); g.fillStyle = hot === 'red' ? '#C40025' : '#0062B3'; g.textAlign = 'left'; g.fillText(tx, x + 9, y + 0.5); g.restore();
 }
-const eqDrainUp = (P3, B) => m3Under(P3, B);
+const eqDrainUp = (P3, B) => m3Under(p => P3({x:p.x, y:p.y, z:p.z + EQ_DZ*B}), B);
 function eqBack(g, P3, B){
   if(!eqLab()) eqHeatFloor(g, P3, B);
   if(!eqLab()){ eqPack(g, P3, B, true); eqStand(g, P3, B, true); }
@@ -34619,7 +34653,7 @@ function eqHit(sx, sy, touch){
   if(V){ q = eqPane(); const top = q.y - B*1.03, bot = q.y + B, s = P(q.x, q.y).s;
     if(near([q.x, q.y - B*1.14, -q.z*0.26], [q.x, q.y - B*1.14, q.z*0.26], B*0.06)) return {k:'divider', part:'edge', s};
     if(near([q.x, top, -q.z], [q.x, top, q.z], B*0.04) && !atom()) return {k:'divider', part:'edge', s}; }
-  if(eqOf('drain') && sy > P(0, B).y){ const v = B*1.165, r = B*0.24; if((near([0, B*1.06, 0], [0, B*1.42, 0], B*0.12) || near([0, v, -r*0.72], [r*1.5, v, -r*0.72], B*0.06) || near([0, v, -r*0.72], [0, v + r*1.5, -r*0.72], B*0.06) || near([0, B*1.72, 0], [0, B*1.74, 0], B*0.27)) && !atom()) return {k:'drain'}; }
+  if(eqOf('drain') && sy > P(0, B).y){ const v = B*1.165, r = B*0.22, dz = EQ_DZ*B; if((near([0, B*1.06, 0 + dz], [0, B*1.42, 0 + dz], B*0.12) || near([0, v, -r*0.72 + dz], [r*1.5, v, -r*0.72 + dz], B*0.06) || near([0, v, -r*0.72 + dz], [0, v + r*1.5, -r*0.72 + dz], B*0.06) || near([0, B*1.72, 0 + dz], [0, B*1.74, 0 + dz], B*0.27)) && !atom()) return {k:'drain'}; }
   const Pp = eqOf('pipette'); if(Pp){ const x = eqTipX(Pp); if(near([x, -B*1.9, 0], [x, -B*2.08, 0], B*0.11)) return {k:'pipette', part:'bulb'}; if(near([x, -B*1.0, 0], [x, -B*1.82, 0], B*0.08) && !atom()) return {k:'pipette', part:'glass'}; }
   if(eqOf('lamp') && near([0, -B*1.42, 0], [0, -B*1.72, 0], B*0.26) && !atom()) return {k:'lamp'};
   if(eqOf('hood') && (inside(slab(-B*1.31, B*0.74, -B*1.45, B*0.72)) || inside(slab(-B*1.42, B*0.68, -B*1.68, B*0.23))) && !atom()) return {k:'hood'};
