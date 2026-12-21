@@ -33408,8 +33408,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 331;
+const VERSION = 332;
 const CHANGELOG = [
+  [332, 'The underside of the drain now looks like a real sink waste: grey body, eight-sided nut, threaded ring, clear trap cup and a ribbed hose into the beaker.'],
   [331, 'Fixed: looking up from under the floor, the drain grate no longer covers the tap and fittings below it.'],
   [330, 'Fixed: the beaker under the drain no longer draws over the tap and spout when you look down into it.'],
   [329, 'Removed the cables between the electrodes and the power supply, so nothing runs through the glass.'],
@@ -34219,7 +34220,7 @@ function eqPip3(g, P3, B, Pp){
 }
 function eqDrain3(g, P3, B, D){
   const r = B*0.24, y = B + 2, pic = !!M3.cam, now = performance.now(), dn = eqBusy(D); if(!pic) EQ.tap = (EQ.tap||0) + ((dn ? 1 : 0) - (EQ.tap||0))*0.15; const tap = pic ? 1 : EQ.tap, th = tap*Math.PI/2, col = dn ? 'blue' : 'red';
-  const S = 'steel', v = y + B*0.165, end = y + B*0.42, run = !pic && (D.on && now - (EQ.drip||-1e9) < 900 || now < (EQ.pour||0)), G = {c:[160, 192, 226], k:'glass', a:1, b:0.08}, brass = {c:[206, 168, 92], k:'metal'};
+  const S = 'steel', v = y + B*0.165, end = y + B*0.42, hx = B*0.27, run = !pic && (D.on && now - (EQ.drip||-1e9) < 900 || now < (EQ.pour||0)), G = {c:[160, 192, 226], k:'glass', a:1, b:0.08}, brass = {c:[206, 168, 92], k:'metal'};
   /* the flask underneath fills as molecules arrive */
   const n = [...EQ.gone].reduce((t, [k, c])=>t + (k.startsWith('drain|') ? c : 0), 0) - (pic ? 0 : (EQ.gh||[]).reduce((t, h)=>t + (h.how === 'drain' && now < h.t + 420 ? 1 : 0), 0)), F = {r:B*0.28, t:y + B*0.5, b:y + B*0.92}, fl = pic ? 0.45 : EQ.fill = (EQ.fill||0) + ((n > 0 ? 0.12 + 0.76*(1 - Math.exp(-n/16)) : 0) - (EQ.fill||0))*0.05; const lv = F.b - 4 - (F.b - F.t)*0.92*fl;
   if(!pic) m3Shadow(g, P3, 0, F.b + 4, 0, F.r, F.r);
@@ -34233,7 +34234,7 @@ function eqDrain3(g, P3, B, D){
     if(run) for(let i=0;i<7;i++){ const u = (now/430 + i/7) % 1, an = i*2.4 + Math.floor(now/430 + i/7)*1.7, rr = F.r*(0.1 + 0.36*u), q = P3({x:Math.cos(an)*rr, y:lv - B*0.2*u*(1 - u)*(0.7 + 0.5*((i*0.618) % 1)), z:Math.sin(an)*rr}); g.fillStyle = 'rgba(88,160,226,'+(0.9*(1 - u*u)).toFixed(2)+')'; g.beginPath(); g.arc(q.x, q.y, B*0.011*(1 - 0.4*u)*q.s, 0, TAU); g.fill(); }
     if(run) for(let i=0;i<2;i++){ const u = (now/700 + i/2) % 1; g.lineWidth = 1.4; disc(lv, F.r*(0.15 + 0.75*u), null, 'rgba(255,255,255,'+(0.8*(1 - u)).toFixed(2)+')'); } }
   /* the stream: thick at the spout, drawn thinner as it speeds up, never quite still */
-  const str = pic ? 1 : EQ.str = (EQ.str||0) + ((run ? 1 : 0) - (EQ.str||0))*0.12; if(str > 0.03){ const to = fl > 0.02 ? lv : F.b - 4, L = [], Rr = []; for(let i=0;i<=12;i++){ const u = i/12, p = P3({x:Math.sin(now/90 + u*7)*B*0.004*u, y:end + (to - end)*u, z:0}), w = B*0.034*str*(1 - 0.45*u)*(1 + 0.12*Math.sin(now/60 - u*14))*p.s; L.push([p.x - w, p.y]); Rr.unshift([p.x + w, p.y]); } { const p = P3({x:0, y:end, z:0}), w = B*0.034*str*p.s, W = g.createLinearGradient(p.x - w, 0, p.x + w, 0); [[0, 'rgba(46,112,188,.9)'], [0.28, 'rgba(190,226,250,.95)'], [0.5, 'rgba(96,170,232,.82)'], [0.82, 'rgba(70,144,214,.9)'], [1, 'rgba(38,100,176,.92)']].forEach(q=>W.addColorStop(...q)); g.fillStyle = W; } g.beginPath(); L.concat(Rr).forEach((q, i)=>i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.fill(); g.strokeStyle = 'rgba(255,255,255,.65)'; g.lineWidth = B*0.01*str*P3({x:0, y:end, z:0}).s; g.beginPath(); L.forEach((q, i)=>i ? g.lineTo(q[0] + g.lineWidth*1.6, q[1]) : g.moveTo(q[0] + g.lineWidth*1.6, q[1])); g.stroke(); }
+  const str = pic ? 1 : EQ.str = (EQ.str||0) + ((run ? 1 : 0) - (EQ.str||0))*0.12; if(str > 0.03){ const to = fl > 0.02 ? lv : F.b - 4, L = [], Rr = []; for(let i=0;i<=12;i++){ const u = i/12, p = P3({x:hx + Math.sin(now/90 + u*7)*B*0.004*u, y:end + (to - end)*u, z:0}), w = B*0.034*str*(1 - 0.45*u)*(1 + 0.12*Math.sin(now/60 - u*14))*p.s; L.push([p.x - w, p.y]); Rr.unshift([p.x + w, p.y]); } { const p = P3({x:hx, y:end, z:0}), w = B*0.034*str*p.s, W = g.createLinearGradient(p.x - w, 0, p.x + w, 0); [[0, 'rgba(46,112,188,.9)'], [0.28, 'rgba(190,226,250,.95)'], [0.5, 'rgba(96,170,232,.82)'], [0.82, 'rgba(70,144,214,.9)'], [1, 'rgba(38,100,176,.92)']].forEach(q=>W.addColorStop(...q)); g.fillStyle = W; } g.beginPath(); L.concat(Rr).forEach((q, i)=>i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.fill(); g.strokeStyle = 'rgba(255,255,255,.65)'; g.lineWidth = B*0.01*str*P3({x:hx, y:end, z:0}).s; g.beginPath(); L.forEach((q, i)=>i ? g.lineTo(q[0] + g.lineWidth*1.6, q[1]) : g.moveTo(q[0] + g.lineWidth*1.6, q[1])); g.stroke(); }
   /* the grate in the floor: seen from below, it is behind the fitting under it, so it is drawn first */
   const grate = () => { /* looking down into it: brushed steel, a dished strainer with rows of round holes, and the water turning over it while it runs */
   m3Plane(g, P3, [0, y - 6, 0], [1, 0, 0], [0, 0, 1], ()=>{ const C = (k, f) => { g.fillStyle = f; g.beginPath(); g.arc(0, 0, r*k, 0, TAU); g.fill(); }, O = (k, c, w) => { g.strokeStyle = c; g.lineWidth = r*w; g.beginPath(); g.arc(0, 0, r*k, 0, TAU); g.stroke(); };
@@ -34249,17 +34250,22 @@ function eqDrain3(g, P3, B, D){
       for(let i=0;i<7;i++){ const L = [], M = [], tn = now/(i % 2 ? 420 : 340) + i*TAU/7; for(let j=0;j<=18;j++){ const u = j/18, k = r*(1.7 - 1.58*u), a = tn + 2.9*u*u + 0.8*u, w = r*0.05*Math.sin(Math.PI*u)*(i % 2 ? 0.6 : 1); L.push([Math.cos(a)*(k + w), Math.sin(a)*(k + w)]); M.unshift([Math.cos(a)*(k - w), Math.sin(a)*(k - w)]); } g.fillStyle = i % 2 ? 'rgba(255,255,255,'+(0.55*str).toFixed(3)+')' : 'rgba(34,104,180,'+(0.34*str).toFixed(3)+')'; g.beginPath(); L.concat(M).forEach((q, n)=>n ? g.lineTo(...q) : g.moveTo(...q)); g.fill(); } } });
   if(!pic) eqGhosts(g, P3, B, 'sink'); };
   const up = P3({x:0, y:y + B*0.5, z:0}).z < P3({x:0, y:y - B*0.5, z:0}).z; if(up) grate();
-  /* the fitting: a flange let into the floor, its bowl, two nuts, the ball valve and a glass spout */
-  m3Begin(g, P3);
-  m3Lathe([0, y, 0], [[r*1.2, -6], [r*1.3, -3], [r*1.3, 6], [r*1.16, 12], ...m3Soft([[r*1.06, 13], [r*0.92, r*0.22], [r*0.6, r*0.36], [r*0.36, r*0.42]], 3)], S, {seg:40});
+  /* under the floor, like a sink waste: a grey body with an eight-sided nut, a threaded ring and a clear trap cup, and a ribbed hose out of the side bending down to the beaker */
+  m3Begin(g, P3); const Pl = {c:[150, 157, 168], k:'paint'}, Pl2 = {c:[178, 184, 193], k:'paint'};
+  m3Lathe([0, y, 0], [[r*1.2, -6], [r*1.3, -3], [r*1.3, 6], [r*1.16, 12], ...m3Soft([[r*1.06, 13], [r*0.9, r*0.14], [r*0.68, r*0.2]], 3)], Pl2, {seg:40});
   m3Lathe([0, y, 0], [[r*1.04, 12], [r*1.25, 12], [r*1.27, 16], [r*1.25, 21], [r*1.02, 21]], {c:[40, 45, 54], k:'paint'}, {seg:36});
-  m3Lathe([0, y, 0], [[0, r*0.38], [r*0.44, r*0.38], [r*0.46, r*0.41], [r*0.46, r*0.53], [r*0.44, r*0.56], [0, r*0.56]], brass, {seg:6});
-  m3Lathe([0, v, 0], [[r*0.2, -r*0.38], [r*0.26, -r*0.34], [r*0.26, r*0.34], [r*0.2, r*0.38]], S, {seg:30});   /* a slim straight valve body */
-  m3Lathe([0, v, 0], [[0, r*0.36], [r*0.4, r*0.36], [r*0.42, r*0.39], [r*0.42, r*0.5], [r*0.4, r*0.53], [0, r*0.53]], brass, {seg:6});
-  m3Lathe([0, v, 0], [[r*0.2, r*0.5], [r*0.2, end - v - r*0.12], [r*0.15, end - v]], G, {seg:22});
+  m3Lathe([0, y, 0], [[r*0.62, r*0.2], [r*0.66, r*0.23], [r*0.66, r*0.38], [r*0.7, r*0.4]], Pl2, {seg:32});
+  m3Lathe([0, y, 0], [[r*0.7, r*0.4], [r*0.76, r*0.44], [r*0.76, r*0.84], [r*0.7, r*0.88]], Pl, {seg:8});
+  for(let i=0;i<4;i++){ const k = r*(0.9 + i*0.055); m3Lathe([0, y, 0], [[r*0.68, k], [r*0.73, k + r*0.02], [r*0.68, k + r*0.04]], Pl2, {seg:28}); }
+  m3Lathe([0, y, 0], [[r*0.66, r*1.12], ...m3Soft([[r*0.66, r*1.16], [r*0.64, r*1.36], [r*0.52, r*1.46], [0, r*1.48]], 3)], {c:[190, 214, 236], k:'glass', a:1, b:0.1}, {seg:28});
+  { const hy = y + r*0.62, R0 = r*0.3, x0 = r*0.76, pts = [];
+    m3Rod([r*0.6, hy, 0], [x0 + r*0.06, hy, 0], r*0.27, Pl2, {seg:18}); for(let i=0;i<4;i++) m3Rod([x0 - r*0.1 + i*r*0.045, hy, 0], [x0 - r*0.08 + i*r*0.045, hy, 0], r*0.3, Pl, {seg:18});
+    for(let i=0;i<=10;i++){ const t = i/10*Math.PI/2; pts.push([x0 + r*0.06 + R0*Math.sin(t), hy + R0*(1 - Math.cos(t)), 0]); } for(let yy = hy + R0 + r*0.08; yy < end - r*0.05; yy += r*0.08) pts.push([hx, yy, 0]); pts.push([hx, end, 0]);
+    for(let i=0;i<pts.length - 1;i++) m3Rod(pts[i], pts[i + 1], r*(i % 2 ? 0.2 : 0.245), i % 2 ? Pl : Pl2, {seg:16});
+    m3Lathe([hx, end, 0], [[r*0.25, -r*0.07], [r*0.25, 0], [r*0.17, r*0.025]], Pl, {seg:16}); }
   /* the stem and its lever: across the pipe when shut, along it when open */
-  m3Rod([0, v, -r*0.2], [0, v, -r*0.74], r*0.11, S, {seg:14}); const at = k => [Math.cos(th)*k, v + Math.sin(th)*k, -r*0.72], a0 = at(-r*0.1), a1 = at(r*0.5), a2 = at(r*1.5);
-  m3Rod(a0, a1, r*0.085, S, {seg:12}); m3Rod(a1, a2, r*0.125, col, {seg:14}); m3Ball(a1, r*0.125, col, {seg:14}); m3Ball(a2, r*0.135, col, {seg:14}); for(let i=0;i<5;i++) m3Rod(at(r*(0.66 + i*0.17)), at(r*(0.72 + i*0.17)), r*0.146, {c:dn ? [0, 84, 158] : [172, 0, 34], k:'paint'}, {seg:14}); m3Lathe([0, v, -r*0.72], [[0, -r*0.1], [r*0.17, -r*0.08], [r*0.17, r*0.08], [0, r*0.1]], S, {ax:[0, 0, 1], seg:6}); m3End();
+  m3Rod([0, v, -r*0.7], [0, v, -r*0.9], r*0.11, S, {seg:14}); const at = k => [Math.cos(th)*k, v + Math.sin(th)*k, -r*0.88], a0 = at(-r*0.1), a1 = at(r*0.4), a2 = at(r*0.95);
+  m3Rod(a0, a1, r*0.085, S, {seg:12}); m3Rod(a1, a2, r*0.125, col, {seg:14}); m3Ball(a1, r*0.125, col, {seg:14}); m3Ball(a2, r*0.135, col, {seg:14}); for(let i=0;i<3;i++) m3Rod(at(r*(0.52 + i*0.15)), at(r*(0.58 + i*0.15)), r*0.146, {c:dn ? [0, 84, 158] : [172, 0, 34], k:'paint'}, {seg:14}); m3Lathe([0, v, -r*0.88], [[0, -r*0.1], [r*0.17, -r*0.08], [r*0.17, r*0.08], [0, r*0.1]], S, {ax:[0, 0, 1], seg:6}); m3End();
   if(!pic) eqGhosts(g, P3, B, 'drain', {end, lv:fl > 0.02 ? lv : F.b - B*0.04});
   if(!down){ m3Begin(g, P3); m3Lathe([0, 0, 0], [[F.r*1.1, F.t - B*0.012], [F.r, F.t + B*0.02], [F.r, F.b - B*0.03], [F.r*0.92, F.b]], G, {seg:36, half:'front'}); m3End(); }
   g.save(); g.lineCap = 'round'; g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = Math.max(1, B*0.016*P3({x:0, y:F.t, z:0}).s); { const f = k => { const a = -(pic ? 0.55 : L3.yaw) - 2.3; return P3({x:Math.cos(a)*F.r, y:k, z:Math.sin(a)*F.r}); }, q = f(F.t + B*0.06), w = f(F.b - B*0.08); g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(w.x, w.y); g.stroke(); } g.restore();
