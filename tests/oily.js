@@ -1,0 +1,14 @@
+/* Oily parts gather in water, charged ends face out. node tests/oily.js [0-3] */
+const src = require('./harness.js'); let clock = 0; global.performance = {now:()=>clock}; console.error = ()=>{};
+const a = new Function(src+`;return {EL, L3, l3Step, MIX, mixReact, labStart, mixUnitTally, mixUnits, mixStoichHTML, l3Bonds};`)(); a.L3.on = true; a.labStart('mix'); a.MIX.mode = 'one';
+const only = process.argv[2], sy = x => a.EL[x.e].sym, D = (p, q) => Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z); let bad = 0; const fail = (...x) => { bad++; console.log('WRONG', ...x); };
+/* mix, molecules that should end up together, heads that should face out (of how many), words in the panel */
+[[[['soap', 6], ['grease', 1], ['water', 60]], 6, 4, 'round the grease'], [[['detergent', 6], ['water', 60]], 5, 4, 'micelle'], [[['octane', 6], ['water', 50]], 5, 0, 'squeeze the oily'], [[['soap', 2], ['grease', 1]], 0, 0, 'Add water']].forEach(([rows, near, out, say], i)=>{ if(only != null && +only !== i) return;
+  a.MIX.rows = rows; a.MIX.K = 298; a.MIX.stir = true; a.mixReact(); const T = () => [...a.mixUnitTally().values()].map(x=>x.L.f+x.c).sort().join(' '), was = T(); let c = 0, h = 0, n = 0, jump = 0; const secs = near ? 26 : 2;
+  for(let k=0;k<60*secs;k++){ const at = k%5 ? [] : a.L3.atoms.filter(x=>sy(x) === 'C').map(x=>[x, x.x, x.y, x.z]); clock += 16.7; a.l3Step(1/60); for(const [x, X, Y, Z] of at) jump = Math.max(jump, Math.hypot(x.x - X, x.y - Y, x.z - Z)); if(!near || k < 60*18 || k%60) continue;
+    const G = a.mixUnits().map(u=>({C:u.filter(x=>sy(x) === 'C'), h:u.find(x=>(x.fq||0) < 0)})).filter(g=>g.C.length), par = G.map((_, i)=>i), f = i => par[i] === i ? i : f(par[i]);
+    G.forEach((p, i)=>G.forEach((q, j)=>{ if(j > i && p.C.reduce((t, x)=>t + q.C.filter(y=>D(x, y) < 480).length, 0) >= 6) par[f(i)] = f(j); })); const sz = {}; G.forEach((_, i)=>sz[f(i)] = (sz[f(i)]||0) + 1); const big = Math.max(...Object.values(sz)), root = +Object.keys(sz).find(k=>sz[k] === big), M = G.filter((_, i)=>f(i) === root);
+    const all = [].concat(...M.map(g=>g.C)), cc = {x:0, y:0, z:0}; all.forEach(x=>{ for(const k of 'xyz') cc[k] += x[k]/all.length; }); const mid = all.reduce((t, x)=>t + D(x, cc), 0)/all.length; n++; c += big; h += M.filter(g=>g.h && D(g.h, cc) > mid).length; }
+  if(near && c/n < near) fail(rows[0][0], 'together', (c/n).toFixed(1), 'wanted', near); if(out && h/n < out) fail(rows[0][0], 'heads outside', (h/n).toFixed(1), 'wanted', out); if(jump > 45) fail(rows[0][0], 'a carbon jumped', Math.round(jump)); if(T() !== was) fail('something reacted', was, T());
+  clock += 3000; const t = a.mixStoichHTML().replace(/<[^>]+>/g, ''); if(!t.includes(say)) fail('panel', t.slice(0, 300)); if(n) console.log(rows[0][0], 'together', (c/n).toFixed(1), 'heads out', (h/n).toFixed(1), 'jump', Math.round(jump)); });
+console.log(bad ? bad+' wrong' : 'oily ok'); process.exit(bad ? 1 : 0);

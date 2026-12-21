@@ -17814,6 +17814,7 @@ function mixStoichNow(){
   const guessHTML = starters.length > 1 ? '<div class="st-guess"><span>Predict: which runs out first?</span>'+starters.map(r=>
     '<button type="button" data-lb="mxguess" data-k="'+r.k.replace(/"/g, '&quot;')+'" class="'+(MIX.guess === r.k ? 'on' : '')+'">'+fm(r.L)+'</button>').join('')+'</div>' : '';
   const charred = made.some(r=>r.L.f === 'C (s)'); let fullP = null, h = '<div class="mx-st"><b class="st-h">Stoichiometry</b>';
+  const oilN = !used.length || !made.length ? l3OilNote(rows) : ''; if(oilN) return h + '<p class="gm-hint">'+oilN+'</p></div>';
   if(!used.length || !made.length) return h + guessHTML + '<p class="gm-hint">'+(L3._sugs && L3._sugs.length && rows.some(r=>/^(H2SO4|HSO4|SO4)/.test(r.L.f) && r.b) && !l3ConcAcid() ? 'The acid is too dilute to char the sugar. Take the water out of the mix: concentrated acid pulls it from the sugar instead.' : 'The equation appears here once something has reacted.')+'</p></div>';
   const all = used.map(r=>r.a - r.b).concat(made.map(r=>r.b - r.a)), g = all.map(x=>Math.round(2*x)).reduce(gcd)/2;
   const gone = used.filter(r=>r.b === 0), lim0 = shown && gone.length;
@@ -20657,7 +20658,7 @@ const LIFE = [
   ['How does descaler clean a kettle?', 'Hard water leaves calcium carbonate behind when it is heated: the same stuff as chalk. Water will not shift it.', {run:1, b:'Add strong descaler', T:320, box:280, m:[['water', 12], ['calcium carbonate', 2], ['hydrochloric acid', 5]], r:'The acid goes for the carbonate. It may need a moment, and Stir helps.'}, [['What would you see in the kettle?', ['Fizzing, and the scale disappears', 'The scale turns blue', 'Nothing, for hours'], 'The fizz is carbon dioxide, and the calcium ends up dissolved.'], ['Why is strong acid wrong for a marble worktop?', ['Marble is calcium carbonate too', 'Marble is a metal', 'It would stain it blue'], 'It would dissolve the worktop exactly as it dissolves the scale.']], 'CaCO\u2083 + 2 HCl \u2192 CaCl\u2082 + H\u2082O + CO\u2082'],
   ['How does a cold pack get cold?', 'Squeeze a sports cold pack and a bag of water bursts inside, over a dry salt. Seconds later it is icy.', {scene:'coldpack', run:1, b:'Burst the bag', r:'The salt is coming apart into ions. Pulling them apart takes energy, and it is taken from the water.'}, [['Where does the energy to separate the ions come from?', ['The water, so the water cools', 'The air', 'The plastic bag'], 'More energy is needed to pull the ions apart than the water gives back by gathering round them.'], ['Which word describes this change?', ['Endothermic', 'Exothermic', 'Catalysed'], 'Endothermic means it takes heat in from its surroundings.']], '', 'The bench uses potassium chloride. Most packs use ammonium nitrate or urea, which cool the water more.'],
   ['What fills an airbag?', 'A crash sends a spark into a pellet of sodium azide, NaN\u2083. In about 0.03 seconds the bag is full.', {b:'Show the gas in the bag', T:298, box:520, m:[['nitrogen', 16]], r:'This is the gas that fills the bag: nitrogen, two atoms held by a triple bond. The bench is showing the result, not the reaction.'}, [['The pellet makes nitrogen. Why is that a good choice?', ['It does not burn or react with people', 'It is heavier than air', 'It smells, so you notice leaks'], 'Nitrogen is already 78% of the air you breathe, and its triple bond makes it very unreactive.'], ['65 g of sodium azide makes 1.5 moles of nitrogen. About what volume is that at room temperature?', ['36 dm\u00b3', '1.5 dm\u00b3', '360 dm\u00b3'], 'A mole of any gas fills about 24 dm\u00b3 at room temperature, and 1.5 \u00d7 24 = 36.']], '2 NaN\u2083 \u2192 2 Na + 3 N\u2082', 'Newer cars use other solids, because sodium azide is poisonous. They also make mostly nitrogen.'],
-  ['How does soap lift grease?', 'Water slides off grease. Soap is a long molecule with two different ends, and it can hold on to both.', {b:'Put a soap ion in water', T:298, box:380, m:[['water', 26], ['CCCCCCCCCCCC(=O)[O-]', 1], ['[Na+]', 1]], r:'Find the long chain of carbons. At one end are two oxygens with a minus charge: waters gather there, not along the chain.'}, [['Which end goes into the grease?', ['The long carbon chain', 'The charged end', 'Both'], 'Grease is made of long carbon chains too, and like mixes with like.'], ['Why does the other end stay in the water?', ['It is charged, and water molecules are polar', 'It is heavier', 'It is magnetic'], 'So each speck of grease ends up coated in soap with its charged ends facing out, and rinses away.']], '', 'The bench shows one soap ion. Cleaning takes a ball of dozens of them, too many to draw here.']];
+  ['How does soap lift grease?', 'Water slides off grease. Soap is a long molecule with two different ends, and it can hold on to both.', {b:'Put soap and grease in water', T:298, box:800, m:[['water', 50], ['CCCCCCCCCCCC(=O)[O-]', 5], ['[Na+]', 5], ['CCCCCCCCCCCCCCCC', 2]], r:'The grease is the two chains with no oxygen. The soap is the chains with two oxygens and a minus charge at one end. Watch which end turns towards the grease, and which end the waters gather round.'}, [['Which end goes into the grease?', ['The long carbon chain', 'The charged end', 'Both'], 'Grease is made of long carbon chains too, and like mixes with like.'], ['Why does the other end stay in the water?', ['It is charged, and water molecules are polar', 'It is heavier', 'It is magnetic'], 'So each speck of grease ends up coated in soap with its charged ends facing out, and rinses away.']], '', 'The bench shows a few soap ions on a speck of grease. Cleaning takes dozens round each one.']];
 NLAB.life = {name:'Chemistry in real life', aim:'To explain something from daily life with chemistry.', say:'Six everyday things, and the chemistry inside them.', start(){ LAB.lf = {i:null}; nlBench(298, 420, ()=>{}); },
   render(c){ const A = LAB.lf; if(A.i == null){ c.innerHTML = nlTop('real life')+'<p class="gm-hint">Pick one. See it on the bench, then explain it.</p>'+LIFE.map((l, i)=>'<button type="button" class="gm-pack" data-nl="go:'+i+'"><b>'+l[0]+'</b><em>'+(l[2].run ? 'runs on the bench' : 'shown on the bench')+'</em></button>').join(''); return; }
     const L = LIFE[A.i], B = L[2]; c.innerHTML = nlTop('real life')+'<h3 class="oo-h">'+L[0]+'</h3><p class="oo-s">'+L[1]+'</p><div class="gm-row">'+nlBtn('run', A.run ? 'Do it again' : B.b, !A.run)+'</div>'+(A.run ? '<p class="gm-hint" id="lbMsg" aria-live="polite">'+B.r+'</p>'+L[3].slice(0, A.a.length + (A.a.length < L[3].length ? 1 : 0)).map((q, n)=>{ const p = A.a[n], no = A.no[n]||[]; return '<p class="oo-s"><b>'+q[0]+'</b></p>'+A.ord[n].map(k=>'<button type="button" class="qz-opt'+(p && k === 0 ? ' right' : no.includes(k) ? ' wrong' : '')+'" data-nl="an:'+n+'.'+k+'"'+(p || no.includes(k) ? ' disabled' : '')+'>'+q[1][k]+'</button>').join('')+(p ? '<p class="gm-hint">'+q[2]+'</p>' : ''); }).join('')+(A.a.length === L[3].length ? (L[4] ? '<p class="oo-eq">'+L[4]+'</p>' : '')+(L[5] ? '<p class="gm-hint"><b>The fine print.</b> '+L[5]+'</p>' : '') : '') : '')+'<div class="gm-row">'+(A.run && A.a.length === L[3].length && A.i + 1 < LIFE.length ? nlBtn('go:'+(A.i + 1), 'Next one', true) : '')+nlBtn('list', 'All of them')+'</div>'; },
@@ -28198,6 +28199,72 @@ function l3Shells(pull){
     if(!t){ let bs = -1; for(const o of free){ let m = 2000; for(const u of used) m = Math.min(m, D(u, o)); if(m > bs){ bs = m; t = o; } } h._to = t; }
     if(t){ used.push(t); if(D(h, t) > 300) pull(h, t, 170); } }
 }
+/* ---------- oily and water-loving parts ----------
+   Water holds on to water, and squeezes out whatever cannot hold on to it. So in water the oily stretches of molecules (runs of carbon with only
+   hydrogen on them) are pushed together, and charged or OH ends stay out where the water is. Nothing here knows what a soap is: a
+   chain with a charged end lines up round grease because its two ends are pushed opposite ways. Each oily stretch is taken as beads of about four
+   carbons; the push on every bead and head is added up, and the whole molecule drifts and turns with it, unstretched. */
+const OIL = {near:500, reach:650, v:260, head:900, hr:600, max:150, flex:0.3, full:5, wIn:110, wOut:90};
+function l3OilParts(){
+  const S = L3._oil; if(S && S.tv === L3.tv && S.n === L3.atoms.length && S.A === L3.atoms) return S;
+  const sym = a => EL[a.e].sym, cov = a => l3Bonds(a).filter(b=>b.type === 'covalent').map(b=>l3Find(l3Other(b, a.id))).filter(Boolean), seen = new Set(), M = [];
+  const oily = a => sym(a) === 'C' && !a.fq && !a.ion && !a._char && !a._chg && cov(a).every(o=>/^(C|H|F|Cl|Br|I)$/.test(sym(o))) && !cov(a).some(o=>sym(o) === 'C' && cov(o).filter(x=>sym(x) === 'O').length > 1);
+  for(const a0 of L3.atoms){ if(seen.has(a0.id) || sym(a0) !== 'C') continue; const g = [a0]; seen.add(a0.id); for(let i=0;i<g.length;i++) for(const o of cov(g[i])) if(!seen.has(o.id)){ seen.add(o.id); g.push(o); }
+    const left = new Set(g.filter(oily)), beads = [];
+    for(const c of g){ if(!left.has(c)) continue; const run = [c]; left.delete(c); for(let i=0;i<run.length;i++) for(const o of cov(run[i])) if(left.has(o)){ left.delete(o); run.push(o); }
+      if(run.length < 5) continue; const inR = new Set(run), ends = run.filter(x=>cov(x).filter(o=>inR.has(o)).length < 2), from = ends[0] || run[0], ord = [from]; inR.delete(from); for(let i=0;i<ord.length;i++) for(const o of cov(ord[i])) if(inR.has(o)){ inR.delete(o); ord.push(o); }
+      const n = Math.max(1, Math.round(ord.length/4)); for(let i=0;i<n;i++){ const L = ord.slice(Math.floor(i*ord.length/n), Math.floor((i + 1)*ord.length/n)); if(L.length) beads.push({L, w:L.length/4}); } }
+    if(!beads.length) continue;
+    const heads = []; for(const a of g){ const q = (a.fq||0) + (a.ion||0); if(q) heads.push({a, w:1}); else if(/^(O|N)$/.test(sym(a)) && cov(a).some(o=>sym(o) === 'H')) heads.push({a, w:0.4}); }
+    M.push({g, beads, heads, v:[0, 0, 0], w:[0, 0, 0], tv:[0, 0, 0], tw:[0, 0, 0]}); }
+  /* what was already moving keeps moving */
+  if(S) for(const m of M){ const o = S.M.find(x=>x.g[0] === m.g[0]); if(o){ m.v = o.v; m.w = o.w; } }
+  return L3._oil = {tv:L3.tv, n:L3.atoms.length, A:L3.atoms, M, t:1};
+}
+function l3Oil(dt){
+  if((L3.waterO||[]).length < 8 || (L3.Tkin||0) > 420){ return; }
+  const O = l3OilParts(), M = O.M; if(M.length < 2 || M.length > 80) return; O.t += dt;
+  if(O.t >= 0.05){ O.t = 0; const B = [];
+    for(const m of M){ let x = 0, y = 0, z = 0; for(const a of m.g){ x += a.x; y += a.y; z += a.z; } m.c = [x/m.g.length, y/m.g.length, z/m.g.length];
+      m.P = m.beads.map(b=>{ let X = 0, Y = 0, Z = 0; for(const a of b.L){ X += a.x; Y += a.y; Z += a.z; } const n = b.L.length; const o = {x:X/n, y:Y/n, z:Z/n, w:b.w, m, u:[0, 0, 0]}; B.push(o); return o; });
+      m.H = m.heads.map(h=>({x:h.a.x, y:h.a.y, z:h.a.z, w:h.w, m, u:[0, 0, 0]})); }
+    /* only what still faces the water is pushed: a stretch with oil all round it is left in peace */
+    for(const p of B) p.n = 0; for(let i=0;i<B.length;i++) for(let j=i+1;j<B.length;j++){ const p = B[i], q = B[j], d = Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z); if(d < 620){ p.n += q.w; q.n += p.w; } }
+    for(const p of B) p.ex = Math.max(0, Math.min(1, 1.4 - p.n/OIL.full));
+    for(let i=0;i<B.length;i++) for(let j=i+1;j<B.length;j++){ const p = B[i], q = B[j]; if(p.m === q.m) continue; const dx = q.x - p.x, dy = q.y - p.y, dz = q.z - p.z, d = Math.hypot(dx, dy, dz)||1; if(d < OIL.near || d > 2600) continue;
+      const k = OIL.v*Math.min(1, (d - OIL.near)/150)*Math.exp(-(d - OIL.near)/OIL.reach)/d*Math.min(p.ex, q.ex + 0.25); p.u[0] += dx*k*q.w; p.u[1] += dy*k*q.w; p.u[2] += dz*k*q.w; q.u[0] -= dx*k*p.w; q.u[1] -= dy*k*p.w; q.u[2] -= dz*k*p.w; }
+    for(const m of M) for(const h of m.H) for(const b of B){ if(b.m === m) continue; const dx = h.x - b.x, dy = h.y - b.y, dz = h.z - b.z, d = Math.hypot(dx, dy, dz)||1; if(d > 1800) continue; const k = OIL.head*h.w*b.w*Math.exp(-d/OIL.hr)/d; h.u[0] += dx*k; h.u[1] += dy*k; h.u[2] += dz*k; }
+    for(const m of M){ const Q = m.P.concat(m.H), v = [0, 0, 0], T = [0, 0, 0]; let I = 1;
+      for(const p of Q){ const r = [p.x - m.c[0], p.y - m.c[1], p.z - m.c[2]], u = p.u, l = Math.hypot(u[0], u[1], u[2]), s = l > OIL.max ? OIL.max/l : 1; for(let i=0;i<3;i++) v[i] += u[i]*s/Q.length;
+        T[0] += (r[1]*u[2] - r[2]*u[1])*s; T[1] += (r[2]*u[0] - r[0]*u[2])*s; T[2] += (r[0]*u[1] - r[1]*u[0])*s; I += r[0]*r[0] + r[1]*r[1] + r[2]*r[2]; }
+      let far = 1; for(const a of m.g) far = Math.max(far, Math.hypot(a.x - m.c[0], a.y - m.c[1], a.z - m.c[2])); I = Math.max(I, Q.length*4e4); const w = T.map(t=>t/I), lw = Math.hypot(...w)*far, sw = lw > OIL.max ? OIL.max/lw : 1;
+      m.tv = v; m.tw = w.map(t=>t*sw);
+      /* what turning and drifting as one cannot do, the chain does by bending: each stretch is nudged its own way as well */
+      const parts = m.beads.map(b=>b.L).concat(m.heads.map(h=>[h.a])); m.fx = Q.map((p, i)=>{ const l = Math.hypot(...p.u), s = (l > OIL.max ? OIL.max/l : 1)*OIL.flex; return [parts[i], p.u[0]*s, p.u[1]*s, p.u[2]*s]; }); }
+    /* the waters: drawn round a charged end until it has its shell, and pushed out from among the oil */
+    const W = L3.waterO.filter(o=>!l3Bonds(o).some(b=>b.type === 'dative')), HH = [].concat(...M.map(m=>m.H)).filter(h=>h.w === 1), need = HH.map(()=>4), mv = O.wv || (O.wv = new Map()), want = new Map(), busy = new Set();
+    for(const o of W) HH.forEach((h, i)=>{ if(need[i] > 0 && !busy.has(o) && Math.hypot(o.x - h.x, o.y - h.y, o.z - h.z) < 330){ need[i]--; busy.add(o); } });
+    HH.forEach((h, i)=>{ if(need[i] <= 0) return; W.filter(o=>!busy.has(o)).map(o=>[Math.hypot(o.x - h.x, o.y - h.y, o.z - h.z), o]).filter(x=>x[0] < 1500).sort((p, q)=>p[0] - q[0]).slice(0, need[i]).forEach(([d, o])=>{ busy.add(o); const k = OIL.wIn/d; want.set(o, [(h.x - o.x)*k, (h.y - o.y)*k, (h.z - o.z)*k]); }); });
+    for(const o of W){ let n = 0, x = 0, y = 0, z = 0; for(const b of B){ const dx = o.x - b.x, dy = o.y - b.y, dz = o.z - b.z, d = Math.hypot(dx, dy, dz)||1; if(d < 600){ n += b.w; x += dx/d; y += dy/d; z += dz/d; } } if(n < 2.5) continue; const l = Math.hypot(x, y, z)||1, u = want.get(o) || [0, 0, 0], k = OIL.wOut/l; want.set(o, [u[0] + x*k, u[1] + y*k, u[2] + z*k]); }
+    for(const o of W) if(want.has(o) || mv.has(o)){ const e = mv.get(o) || {v:[0, 0, 0]}; e.t = want.get(o) || [0, 0, 0]; mv.set(o, e); } }
+  const ez = 1 - Math.exp(-dt/0.2);
+  if(O.wv) for(const [o, e] of O.wv){ for(let i=0;i<3;i++) e.v[i] += (e.t[i] - e.v[i])*ez; if(!L3.waterO.includes(o) || Math.abs(e.v[0]) + Math.abs(e.v[1]) + Math.abs(e.v[2]) < 1 && !e.t[0]){ O.wv.delete(o); continue; }
+    for(const a of [o].concat(l3Bonds(o).filter(b=>b.type === 'covalent').map(b=>l3Find(l3Other(b, o.id))))) if(a){ a.x += e.v[0]*dt; a.y += e.v[1]*dt; a.z += e.v[2]*dt; } }
+  for(const m of M){ for(let i=0;i<3;i++){ m.v[i] += (m.tv[i] - m.v[i])*ez; m.w[i] += (m.tw[i] - m.w[i])*ez; }
+    if(m.g.some(a=>a.site || a.pin || (L3.drag && L3.drag.atom === a))) continue;
+    let x = 0, y = 0, z = 0; for(const a of m.g){ x += a.x; y += a.y; z += a.z; } x /= m.g.length; y /= m.g.length; z /= m.g.length; const [wx, wy, wz] = m.w;
+    for(const a of m.g){ const rx = a.x - x, ry = a.y - y, rz = a.z - z; a.x += (m.v[0] + wy*rz - wz*ry)*dt; a.y += (m.v[1] + wz*rx - wx*rz)*dt; a.z += (m.v[2] + wx*ry - wy*rx)*dt; }
+    if(m.fx) for(const [L, X, Y, Z] of m.fx) for(const a of L){ a.x += X*dt; a.y += Y*dt; a.z += Z*dt; } }
+}
+/* nothing reacts when oil and soap meet water, so the Mix panel says what is happening instead of waiting for an equation */
+function l3OilNote(rows){
+  let M; try{ M = l3OilParts().M; }catch(e){ return ''; } if(M.length < 2) return '';
+  /* only when there is nothing else about that could react */
+  const ok = new Set(['H2O|0', 'Na|1', 'K|1']); for(const m of M) ok.add(mixKey(m.g)); if(rows.some(r=>(r.a || r.b) && !ok.has(r.k))) return '';
+  const soap = M.filter(m=>m.heads.some(h=>h.w === 1)).length, oil = M.length - soap, wet = (L3.waterO||[]).length >= 8;
+  if(!wet) return soap ? 'Nothing reacts here. Add water: soap only gathers when there is water to push its oily tails together.' : '';
+  return soap ? 'Nothing reacts here, it only mixes. The oily tails of the soap gather'+(oil ? ' round the grease' : ' together')+', out of the water, and the charged ends stay outside, in the water.'+(oil ? ' That coat is what lets grease rinse away.' : ' The ball they make is a micelle.') : 'Nothing reacts here. Water molecules hold on to each other and squeeze the oily molecules together.';
+}
 function l3Seek(dt){
   /* Who is drawn to whom is worked out twenty times a second; the movement itself is spread over every frame, as one eased
      glide for each molecule. Moved in shoves of 6 pm, one for every partner, molecules buzzed. What is held in place stays. */
@@ -28261,6 +28328,7 @@ function l3Step(dt){
   if(!L3.noAuto){ if((L3.pairT = ((L3.pairT||0) + 1) % 2) === 0) l3PairH(dt*2); l3Seek(dt); }
   const A = L3.atoms;
   if(!A.length || !(dt > 0)) return;
+  l3Oil(dt);
   /* a pinned atom stays where it was pinned; dragging it carries the pin along */
   l3Pins(); l3NO2Fix();
   /* the topology version: changes only when a bond, its order or a charge really
@@ -30124,10 +30192,11 @@ const giantSays = t => { const g = GIANT[tyNorm(t)]; return g ? escH(String(t).t
   /* everyday mixtures: the molecule most like them */
   TYPED_SM.triolein = 'CCCCCCCCC=CCCCCCCCC(=O)OCC(COC(=O)CCCCCCCC=CCCCCCCCC)OC(=O)CCCCCCCC=CCCCCCCCC';
   TYPED_SM['sodium stearate'] = '[Na+].CCCCCCCCCCCCCCCCCC(=O)[O-]';
+  TYPED_SM['sodium dodecyl sulfate'] = '[Na+].CCCCCCCCCCCCOS(=O)(=O)[O-]';
   TYPED_SM.gypsum = '[Ca+2].[O-]S(=O)(=O)[O-].O.O';
   TYPED_SM.icosane = x('C', 20); TYPED_SM.hexadecane = x('C', 16); TYPED_SM.dodecane = x('C', 12);
   for(const [to, from] of [['isooctane', ['gasoline', 'petrol']], ['hexadecane', ['diesel']], ['dodecane', ['kerosene', 'paraffin oil', 'jet fuel']], ['icosane', ['wax', 'candle wax', 'paraffin', 'paraffin wax']],
-    ['tristearin', ['fat', 'animal fat', 'lard', 'butter', 'triglyceride', 'lipid']], ['triolein', ['oil', 'olive oil', 'vegetable oil', 'cooking oil']], ['sodium stearate', ['soap']]]) from.forEach(a=>{ TYPED[a] = to; });
+    ['tristearin', ['fat', 'animal fat', 'lard', 'butter', 'triglyceride', 'lipid', 'grease']], ['triolein', ['oil', 'olive oil', 'vegetable oil', 'cooking oil']], ['sodium stearate', ['soap']], ['sodium dodecyl sulfate', ['detergent', 'sds', 'sodium lauryl sulfate', 'shampoo']]]) from.forEach(a=>{ TYPED[a] = to; });
 }
 let TYPED_IN = false;
 let TYPED_N = null;
@@ -33812,8 +33881,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 360;
+const VERSION = 361;
 const CHANGELOG = [
+  [361, 'Oil and water behave like oil and water. In water, the oily parts of molecules are squeezed together and charged ends stay outside, so soap gathers round grease with its heads facing the water, soap on its own makes a ball (a micelle), and oils clump into drops. You can type grease and detergent too.'],
   [360, 'New under View & labels: Colour by molecule. Every substance on the 3D bench gets its own colour, with a key in the corner (or beside the names in the Mix table), so you can watch one turn into another.'],
   [359, 'Baking soda with citric acid (and other acids that give two or three H\u207a) now shows the real balanced equation, the right limiting reactant and what is left over. The answer waits until the acid has no H\u207a left to give. The reaction also finishes sooner. A finished answer no longer blinks back to \u201cstill reacting\u201d when there is acid left over. Coppers in CuO now leave the solid one at a time every time, which v356 only mostly fixed.'],
   [358, 'Sugar in concentrated sulfuric acid: the carbon is no longer moved into a pattern. Each carbon stays where it is, drifts, and bonds to another only when they touch, and the water forms where its atoms were. Large molecules also stir more gently, and a stretched bond draws back in smoothly instead of snapping.'],
