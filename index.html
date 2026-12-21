@@ -28518,11 +28518,16 @@ function l3Step(dt){
     const AG = L3.cat ? A.filter(a=>!a.cat) : A;
     let T = 0; AG.forEach(a=>T += l3Temp(a)); T /= Math.max(1, AG.length);
     const Tgoal = Math.max(5, kelvin() + (wetT ? l3SolDT() : 0));
-    if(wetT) L3.tInt = clamp((L3.tInt||0) + (Tgoal - (L3.Tkin||Tgoal))*dt*0.6, -60, 20); else L3.tInt = 0;   /* the jostling in so small a box keeps adding a little heat: take out what is left over */
+    if(wetT && L3.addSoak > 0){} else if(wetT) L3.tInt = clamp((L3.tInt||0) + (Tgoal - (L3.Tkin||Tgoal))*dt*0.6, -60, 20); else L3.tInt = 0;   /* the jostling in so small a box keeps adding a little heat: take out what is left over */
     const Tset = Math.max(5, Tgoal + L3.tInt), vg = L3.mix ? l3StirS()*l3StirS() : 1;
     if(T > Tset || wetT && T > 1){ const lam = Math.sqrt(clamp(1 + Math.min(1, dt*vg/0.12)*(Tset/T - 1), 0.6, 1.2));
       for(const a of AG){ const f = a.flow || {x:0, y:0, z:0}; a.vx = f.x + (a.vx - f.x)*lam; a.vy = f.y + (a.vy - f.y)*lam; a.vz = f.z + (a.vz - f.z)*lam; } }
   }
+  /* anything just added lands near what is there and is pushed apart, and that push showed up as a 10-30 K spike:
+     for 1.5 s after the box gains atoms, the bath takes that extra heat away (cooling only, never below the setting) */
+  if(A.length > (L3.addSeen||0) && MD.thermostat !== false && !L3.flameK) L3.addSoak = 2.5; L3.addSeen = A.length;
+  if(L3.addSoak > 0){ L3.addSoak -= dt; if(MD.thermostat !== false && !L3.flameK && !L3.cat && A.length){ let T = 0; for(const a of A) T += l3Temp(a); T /= A.length; const Ts = Math.max(5, kelvin());
+    if(T > Ts){ const lam = Math.sqrt(clamp(1 + Math.min(1, dt/0.03)*(Ts/T - 1), 0.5, 1)); for(const a of A){ const f = a.flow || {x:0, y:0, z:0}; a.vx = f.x + (a.vx - f.x)*lam; a.vy = f.y + (a.vy - f.y)*lam; a.vz = f.z + (a.vz - f.z)*lam; } } } }
   /* and a hot spot in water is gone at once: what one reaction gives out lands on an atom or two, which flew off at up to 30 000 K */
   /* a dry mix in a warm flask is no flame either, unless there is oxygen to burn in or a metal to light it: bromine adding to ethene put
      6900 K into a few atoms, and the rest of the bromine was shaken apart */
@@ -33252,8 +33257,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 308;
+const VERSION = 309;
 const CHANGELOG = [
+  [309, 'Adding something to the box no longer makes the temperature spike: the heat from new molecules being pushed apart is taken away straight after.'],
   [308, 'The temperature slider now sits in the bench toolbar next to Speed.'],
   [307, 'Fixed: Try it in the lesson builder did nothing (and earlier crashed) when the page had just opened and nothing had been on the bench yet.'],
   [306, 'A button in the lesson builder that fails no longer stops the page: it says what went wrong and your lesson is kept. The crash screen now names where it broke.'],
