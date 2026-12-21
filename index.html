@@ -2685,6 +2685,10 @@ body.hello .hud{display:none!important}body.hello .panel,body.hello .l3-bar,body
 #walk.wk-do .wk-hole{box-shadow:0 0 0 3px var(--accent);animation:wkPulse 1.6s ease-in-out infinite}
 @keyframes wkPulse{50%{box-shadow:0 0 0 6px rgba(0,114,206,.35)}}
 
+#lab3d #l3tools.tools-hid{padding:0!important;background:none!important;box-shadow:none!important;border:0!important;width:auto!important;min-width:0;display:block!important;backdrop-filter:none!important}
+#l3tools .tg-show svg{flex:none}
+#l3tools .tg-show{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--hair);background:rgba(255,255,255,.96);box-shadow:var(--shadow-s);font:600 13px var(--font-ui);color:var(--ink);cursor:pointer}
+
 </style>
 
 <div class="app">
@@ -32236,7 +32240,8 @@ try{ L3.toolsMore = localStorage.getItem('bondingbench.toolsmore') === '1'; }cat
 function l3ClearBtn(){
   const host = el('lab3d'); if(!host || el('l3ClearTop')) return; const b = document.createElement('button'); b.type = 'button'; b.id = 'l3ClearTop'; b.className = 'l3-cleartop'; b.title = 'Clear everything off the bench (Undo brings it back)';
   b.innerHTML = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4"/></svg>Clear';
-  b.onclick = ()=>{ if(!L3.atoms.length){ say('The bench is already empty.', 'bench'); return; } L3.menu = null; l3Push(); l3Clear(); l3Build(); say('Bench cleared. Undo (\u2318Z / Ctrl+Z) brings it all back.', 'bench'); }; host.appendChild(b);
+  b.onclick = ()=>{ L3.menu = null; if(!L3.atoms.length){ l3Preset('H\u2082O'); l3Preset('NaCl'); l3Preset('C\u2082H\u2084'); l3Build(); try{ showFit(); }catch(e){} b.lastChild.textContent = 'Clear'; say('Back to the starting bench: water, sodium chloride and ethene.', 'bench'); return; } l3Push(); l3Clear(); l3Build(); b.lastChild.textContent = 'Reset'; say('Bench cleared. Press Reset for the starting molecules, or Undo (\u2318Z / Ctrl+Z) to bring it all back.', 'bench'); };
+  setInterval(()=>{ const t = L3.atoms.length ? 'Clear' : 'Reset'; if(b.lastChild.textContent !== t) b.lastChild.textContent = t; }, 500); host.appendChild(b);
 }
 function l3BuildTools(){
   const wrap = el('l3tools'); if(!wrap) return;
@@ -32249,9 +32254,12 @@ function l3BuildTools(){
       '</svg><small>'+L3_TOOL_NAMES[k]+'</small><span class="tip">'+L3_TIPS[k]+(i < 10 ? '<kbd>'+((i+1)%10)+'</kbd>' : '')+'</span></button>';
   };
   const tiles = ks => ks.map(k=>btn(k, L3_TOOLS.indexOf(k))).join('');
+  if(L3.toolsHid == null){ try{ L3.toolsHid = localStorage.getItem('bondingbench.toolshid') === '1'; }catch(e){ L3.toolsHid = false; } }
+  wrap.classList.toggle('tools-hid', !!L3.toolsHid);
+  if(L3.toolsHid){ wrap.innerHTML = '<button type="button" class="tg-show" data-l3hide="0" aria-label="Show the tools"><svg width="14" height="14" viewBox="0 0 15 15" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M3 2.5 12.4 7 8.6 8.6 7 12.4z" fill="currentColor" stroke="none"/></svg>Tools</button>'; return; }
   wrap.innerHTML = tiles(L3_TOOL_GROUPS[0][1])+tiles(L3_TOOL_GROUPS[1][1])+'<button type="button" class="tool tool-pause'+(paused?' on':'')+'" data-l3tool="pause" aria-label="Pause">'+pauseIcon()+'<small>'+(paused?'Resume':'Pause')+'</small>'+
     '<span class="tip">'+(paused?'Resume':'Pause')+'<kbd>space</kbd></span></button>'+
-    (more ? tiles(L3_TOOLS_MORE) : '')+'<button type="button" class="tg-more" data-l3more="1" aria-expanded="'+more+'">'+(more ? 'Fewer tools \u25b4' : 'More tools \u25be')+'</button>';
+    (more ? tiles(L3_TOOLS_MORE) : '')+'<button type="button" class="tg-more" data-l3more="1" aria-expanded="'+more+'">'+(more ? 'Fewer tools \u25b4' : 'More tools \u25be')+'</button><button type="button" class="tg-more" data-l3hide="1">Hide tools</button>';
   /* the descriptions float outside the rail: inside it they were clipped by its edge */
   if(!wrap._tip){ wrap._tip = true;
     const ft = document.createElement('div'); ft.id = 'toolTip'; ft.hidden = true; document.body.appendChild(ft);
@@ -32262,6 +32270,7 @@ function l3BuildTools(){
     wrap.addEventListener('click', ()=>{ ft.hidden = true; });
   }
   wrap.onclick = ev=>{
+    const hd = ev.target.closest('[data-l3hide]'); if(hd){ L3.toolsHid = hd.dataset.l3hide === '1'; try{ localStorage.setItem('bondingbench.toolshid', L3.toolsHid ? '1' : '0'); }catch(e){} l3BuildTools(); return; }
     if(ev.target.closest('[data-l3more]')){ L3.toolsMore = !more; try{ localStorage.setItem('bondingbench.toolsmore', L3.toolsMore ? '1' : '0'); }catch(e){} l3BuildTools(); return; }
     const b = ev.target.closest('[data-l3tool]'); if(!b) return;
     if(b.dataset.l3tool === 'pause'){ togglePause(); l3BuildTools(); return; }
@@ -33276,8 +33285,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 311;
+const VERSION = 312;
 const CHANGELOG = [
+  [312, 'Clear on an empty bench becomes Reset, which brings back the starting water, sodium chloride and ethene. The tools panel can be hidden down to one small button.'],
   [311, 'The bench now starts with water, sodium chloride and ethene. The tutorial water step waits for a new water. Full screen is in More.'],
   [310, 'A new hands-on tutorial: drop an atom, make water, turn up the heat and make something react. Each step ticks itself off when you do it, with Show me if you get stuck.'],
   [309, 'Adding something to the box no longer makes the temperature spike: the heat from new molecules being pushed apart is taken away straight after.'],
