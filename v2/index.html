@@ -31255,6 +31255,7 @@ function l3Draw(){
         if(bond.type==='dative') g.setLineDash([lw*1.2, lw*0.7]);   /* a coordinate bond to a metal ion */
         if(bond.type==='metallic') g.setLineDash([lw*0.35, lw*1.2]);
         [[x0,y0,mx,my,A1,p.z],[mx,my,x1,y1,A2,q.z]].forEach(([a0,b0,a1,b1,A,zz])=>{
+          if(!isFinite(a0 + b0 + a1 + b1 + nx + ny + lw)) return;   /* ends on top of each other: nothing to draw */
           if(!dash){   /* a plain tube: one shared gradient, turned and stretched into place */
             g.save(); g.transform(a1 - a0, b1 - b0, -nx*lw, -ny*lw, (a0 + a1)/2, (b0 + b1)/2); g.fillStyle = l3Tube(g, l3Vivid(EL[A.e]), fog(zz)); g.fillRect(-0.5, -0.5, 1, 1); g.restore(); return; }
           const col = fogCol(l3Vivid(EL[A.e]), zz);
@@ -33408,8 +33409,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 337;
+const VERSION = 338;
 const CHANGELOG = [
+  [338, 'Fixed: the power supply display no longer shows through the drain, and a rare crash when a bond was seen end-on.'],
   [337, 'The drain now runs through a long ribbed hose into a closed tank on the bench. No clear parts under the floor.'],
   [336, 'Fixed draw order: molecules now sort properly against the equipment, the electrode mesh is real 3D, and the drain is right from below.'],
   [335, 'The drain strainer has a new brushed stainless texture with bevelled holes, and fixed: equipment no longer breaks up when the camera is very close.'],
@@ -34462,8 +34464,11 @@ function eqGripWire(cv){
 /* looking straight along the box, a sideways push still moves things: never less than this many pixels to a picometre */
 const h3Min = D => 0.35*l3Project({x:0, y:0, z:0}, l3Canvas().clientWidth, l3Canvas().clientHeight).s;
 function eqFront(g, P3, B){
-  if(eqLab()) return; { const D = eqOf('drain'); if(D && eqDrainUp(P3, B)) eqDrain3(g, P3, B, D); } eqThermo(g, P3, B); m3Begin(g, P3); eqPlate3('anode', B, 'front'); eqPlate3('cathode', B, 'front'); m3End(); if(eqRound()){ m3Begin(g, P3); eqGlass(B, B*eqR(), 'front'); m3End(); }
-  eqPack(g, P3, B, false); eqStand(g, P3, B, false); const H = eqOf('hood'), Lm = eqOf('lamp'), Pp = eqOf('pipette');
+  if(eqLab()) return;
+  /* pieces with flat painted details (the supply's display) go first: everything after them is depth-tested, so it covers those details only where it is really in front */
+  eqPack(g, P3, B, false); eqStand(g, P3, B, false);
+  { const D = eqOf('drain'); if(D && eqDrainUp(P3, B)) eqDrain3(g, P3, B, D); } eqThermo(g, P3, B); m3Begin(g, P3); eqPlate3('anode', B, 'front'); eqPlate3('cathode', B, 'front'); m3End(); if(eqRound()){ m3Begin(g, P3); eqGlass(B, B*eqR(), 'front'); m3End(); }
+  const H = eqOf('hood'), Lm = eqOf('lamp'), Pp = eqOf('pipette');
   if(Lm) eqLamp3(g, P3, B, Lm); if(H) eqHood3(g, P3, B, H); if(Pp) eqPip3(g, P3, B, Pp);
 }
 function m3Hull(P){ const p = P.slice().sort((a, b)=>a.x - b.x || a.y - b.y), c = (o, a, b)=>(a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), h = s => { const r = []; for(const q of s){ while(r.length > 1 && c(r[r.length-2], r[r.length-1], q) <= 0) r.pop(); r.push(q); } r.pop(); return r; }; return h(p).concat(h(p.reverse())); }
