@@ -15003,7 +15003,7 @@ function teachRender(){
         '<label class="tc-chk"><input type="checkbox" data-es="'+i+':rs"'+(st.rs ? ' checked' : '')+'>Students can redo the bench: put it back as this step started (answers they gave are kept)</label>'+
       '</details></div>')+'</div>').join('')+
     tcPick(x)+
-    '<datalist id="mxNames2">'+['water','cellulose','starch','protein','DNA','polyethylene','nylon','olive oil','soap','hydrogen','oxygen','nitrogen','methane','ethane','ethene','ethanol','ammonia','hydrogen chloride','hydrochloric acid','sodium hydroxide','sodium chloride','carbon dioxide','acetic acid','glucose','ozone','hydrogen peroxide','benzene','acetone','sodium','zinc','magnesium'].map(n=>'<option value="'+n+'">').join('')+'</datalist>';
+    '<datalist id="mxNames2">'+MOL_SUGG_MIX.map(n=>'<option value="'+n+'">').join('')+'</datalist>';
 }
 function teachInput(ev){
   const t = ev.target; if(t.id === 'aiAsk'){ AI.ask = t.value; return; } if(t.id === 'aiBack'){ AI.back = t.value; return; }
@@ -17773,7 +17773,7 @@ function labRender(){
     /* a row of the options: a name on the left, one dropdown on the right */
     const opt = (lab, tip, list, cur, extra) => '<label class="mx-opt"><span title="'+tip+'">'+lab+'</span><select data-lbsel>'+list.map(([v, l])=>'<option value="'+v+'"'+(v === cur ? ' selected' : '')+'>'+l+'</option>').join('')+'</select></label>'+(extra || '');
     const xsIn = MIX_XS.some(x=>x[0] === mixXs()) && !MIX.xsCus ? mixXs()+'' : 'cus', bxIn = MIX_BOXES.some(x=>x[0] === (+MIX.boxSz||0)) && !MIX.bxCus ? (+MIX.boxSz||0)+'' : 'cus';
-    const names = '<datalist id="mxNames">'+['water','cellulose','starch','protein','DNA','polyethylene','nylon','olive oil','soap','hydrogen','oxygen','nitrogen','methane','ethane','propane','ethene','ethanol','ammonia','hydrogen chloride','hydrochloric acid','hydrogen bromide','bromine','chlorine','carbon dioxide','carbon monoxide','sodium hydroxide','sodium chloride','silver nitrate','copper(II) sulfate','copper nitrate','acetic acid','sulfuric acid','nitric acid','glucose','ozone','hydrogen peroxide','sodium','zinc','magnesium','copper','iron'].map(n=>'<option value="'+n+'">').join('')+'</datalist>';
+    const names = '<datalist id="mxNames">'+MOL_SUGG_MIX.map(n=>'<option value="'+n+'">').join('')+'</datalist>';
     const pickHTML = MIX.goal ? '' : '<div class="mx-pick mx-top"><label><select id="mxPick" aria-label="Start from an example or a saved experiment"><option value="">Start from an example\u2026</option>'+(mixMine().length ? '<optgroup label="Your saved experiments">'+mixMine().map((p, i)=>'<option value="m:'+i+'"'+(MIX.pick === 'm:'+i ? ' selected' : '')+'>\u2605 '+escH(p.name)+'</option>').join('')+'</optgroup>' : '')+'<optgroup label="Several steps">'+MIX_ROUTES.map((r, i)=>'<option value="r:'+i+'"'+(multi && MIX.plan && MIX.plan.from === i ? ' selected' : '')+'>'+escH(r.name)+'</option>').join('')+'</optgroup><optgroup label="One reaction">'+MIX_PRESETS.map((p, i)=>'<option value="p:'+i+'"'+(!multi && MIX.pick === 'p:'+i ? ' selected' : '')+'>'+escH(p[0])+'</option>').join('')+'</optgroup>'+
       '<option value="c"'+(!multi && MIX.pick === 'c' ? ' selected' : '')+'>Start empty</option></select></label>'+(/^m:/.test(MIX.pick||'') ? '<button type="button" class="mx-del" data-lb="mxdel:'+MIX.pick.slice(2)+'" title="Delete this saved experiment">Delete</button>' : '')+'</div>';
     const setup = (MIX.goal ? mixGoalCardHTML() : '')+pickHTML+
@@ -21175,6 +21175,8 @@ function finderInit(){
 /* hands-on: each stop is something to do, and it ticks itself off when it happens on the bench */
 const walkHas = (f, n) => { try{ return l3Molecules().filter(g=>{ const c = {}; g.forEach(a=>{ const y = EL[a.e].sym; c[y] = (c[y]||0) + 1; }); const k = Object.keys(f); return k.length === Object.keys(c).length && k.every(y=>c[y] === f[y]); }).length > (n||0); }catch(e){ return false; } };
 const walkCount = f => { let n = 0; while(n < 999 && walkHas(f, n)) n++; return n; };
+const MOL_SUGG = ["water", "hydrogen", "oxygen", "nitrogen", "chlorine", "bromine", "iodine", "fluorine", "ozone", "helium", "neon", "argon", "methane", "ethane", "propane", "butane", "octane", "ethene", "propene", "ethyne", "benzene", "toluene", "cyclohexane", "naphthalene", "methanol", "ethanol", "glycerol", "acetone", "formaldehyde", "acetaldehyde", "acetic acid", "formic acid", "citric acid", "lactic acid", "oxalic acid", "ethyl acetate", "diethyl ether", "phenol", "urea", "glycine", "alanine", "aspirin", "caffeine", "paracetamol", "ibuprofen", "vitamin C", "nicotine", "menthol", "vanillin", "capsaicin", "dopamine", "adrenaline", "serotonin", "cholesterol", "testosterone", "glucose", "fructose", "sucrose", "lactose", "cellulose", "starch", "protein", "DNA", "polyethylene", "polystyrene", "PVC", "nylon", "teflon", "olive oil", "soap", "carbon dioxide", "carbon monoxide", "nitrogen dioxide", "nitric oxide", "nitrous oxide", "sulfur dioxide", "sulfur trioxide", "hydrogen sulfide", "ammonia", "hydrogen peroxide", "hydrogen fluoride", "hydrogen chloride", "hydrogen bromide", "hydrogen cyanide", "phosphine", "silane", "hydrochloric acid", "sulfuric acid", "nitric acid", "phosphoric acid", "carbonic acid", "sodium hydroxide", "potassium hydroxide", "calcium hydroxide", "sodium chloride", "potassium chloride", "calcium chloride", "magnesium chloride", "sodium bromide", "potassium iodide", "sodium carbonate", "sodium bicarbonate", "calcium carbonate", "sodium sulfate", "ammonium chloride", "ammonium nitrate", "potassium nitrate", "silver nitrate", "copper(II) sulfate", "copper nitrate", "iron(III) chloride", "zinc sulfate", "barium chloride", "lead nitrate", "potassium permanganate", "sodium hypochlorite"];   /* every one of these builds: checked by .dev/sugg.js */
+const MOL_SUGG_MIX = MOL_SUGG.concat(['sodium','potassium','lithium','calcium','magnesium','aluminium','zinc','iron','copper','silver','gold','lead','tin']);
 const WALK = { on:false, i:0, steps:[
   {t:'Welcome to Bonding Sandbox', d:'A chemistry lab where you can see the atoms. Four quick things to try, about a minute. Each one ticks itself off when you do it.'},
   {q:()=>isPhone() ? document.querySelector('#phBar [data-ph=build]') : document.querySelector('#left3d .l3-table'), t:'Drop an atom', d:isPhone() ? 'Tap Build, pick any element, then tap the bench.' : 'Click any element here, then click the bench to drop it.',
@@ -32174,7 +32176,7 @@ function renderLeft3D(){
     (tmode === 'common' ? '<div class="l3-table l3-common" style="margin-top:8px">'+common+'</div>'
                         : '<div class="l3-table l3-full" style="margin-top:8px">'+table+'</div>')+
     '<div class="l3-fam">'+[['#0072CE','Metal'],['#FFD100','Metalloid'],['#E4002B','Nonmetal'],['#8089A0','Noble gas']].map(([c, n])=>'<span><i style="background:'+c+'"></i>'+n+'</span>').join('')+'</div>'+
-    '<div class="l3-build" style="margin-top:10px"><input id="l3Formula" type="text" placeholder="Build: caffeine, H2SO4, H+, SO4 2-…" spellcheck="false" autocomplete="off"><button type="button" data-l3build="1">Build</button><button type="button" class="ghost-sm" data-l3undo="1" title="Undo (Ctrl/Cmd + Z)">Undo</button></div>'+
+    '<div class="l3-build" style="margin-top:10px"><input id="l3Formula" list="l3Sugg" type="text" placeholder="Build: caffeine, H2SO4, H+, SO4 2-…" spellcheck="false" autocomplete="off"><button type="button" data-l3build="1">Build</button><datalist id="l3Sugg">'+MOL_SUGG.map(n=>'<option value="'+n+'">').join('')+'</datalist><button type="button" class="ghost-sm" data-l3undo="1" title="Undo (Ctrl/Cmd + Z)">Undo</button></div>'+
     sec('mol', 'Molecules', '<div class="l3-pres">'+Object.keys(L3_PRESETS).map(k=>'<button type="button" data-l3pre="'+k+'">'+k+'</button>').join('')+'</div>'+
       '<div class="btn-row" style="margin-top:8px"><button class="ghost-btn" type="button" data-l3lib="1">Molecule library</button><button class="ghost-btn" type="button" data-l3poly="1">Polymerise the alkenes</button></div>', Object.keys(L3_PRESETS).length)+
     sec('gear', 'Equipment', '<div id="eqSide">'+eqInner()+'</div>', new Set(L3.gear.map(g=>g.kind === 'cathode' ? 'anode' : g.kind)).size || '')+
@@ -33346,8 +33348,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 313;
+const VERSION = 314;
 const CHANGELOG = [
+  [314, 'More suggestions as you type: about 130 substances in Mix and react, and the Build box now suggests too.'],
   [313, 'Fixed: the Tools button did not bring the tools back after a reload.'],
   [312, 'Clear on an empty bench becomes Reset, which brings back the starting water, sodium chloride and ethene. The tools panel can be hidden down to one small button.'],
   [311, 'The bench now starts with water, sodium chloride and ethene. The tutorial water step waits for a new water. Full screen is in More.'],
