@@ -2702,6 +2702,12 @@ body.hello .hud{display:none!important}body.hello .panel,body.hello .l3-bar,body
 .l3-tempc b{white-space:nowrap}
 .l3-bar.tight3 .l3-tempc input{width:56px}
 
+.mx-drag{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;color:#8A8F99;font-size:16px;line-height:1;padding:4px 6px 4px 0;margin-right:2px}
+.mx-drag:hover{color:#1A1C20}
+.mx-pstep.dragging{opacity:.45}
+.mx-pstep.drop-before{box-shadow:0 -3px 0 #0072CE}
+.mx-pstep.drop-after{box-shadow:0 3px 0 #0072CE}
+
 /* Bonding Sandbox v2: three ways in. Loaded after everything in the main page. */
 #makeBtn,#labBtn,#showBtn,#anaBtn,#learnBtn,#playBtn,#recBtn,#teachBtn,#hello,#phBar{display:none!important}
 .bar .brand{cursor:pointer}
@@ -17192,7 +17198,7 @@ function mixPlanHTML(){
         : md === 'back' ? '<div class="mx-ratio"><span>taken out in</span>'+stepSel(si, ri, r, si + 1)+'</div>' : ''); };
   const live = MIX.started && MIX.route ? MIX.rstep : -1;
   return (P.intro ? '<p class="gm-hint" style="margin:4px 0 2px">'+P.intro+'</p>' : '')+
-    '<div class="mx-plan">'+P.steps.map((st, si)=>'<div class="mx-pstep'+(si === live ? ' now' : si < live ? ' done' : '')+'"><div class="mx-phead"><b>'+(si + 1)+'</b><span>'+(si ? 'Then' : 'Mix')+'</span>'+(si === live ? '<em>running</em>' : si < live ? '<em>done</em>' : '')+(si ? '<button type="button" class="mx-x" data-lb="pl:rmstep:'+si+'" aria-label="Remove this step" title="Remove this step">✕</button>' : '')+'</div>'+
+    '<div class="mx-plan">'+P.steps.map((st, si)=>'<div class="mx-pstep'+(si === live ? ' now' : si < live ? ' done' : '')+'" data-psi="'+si+'"><div class="mx-phead">'+(si && live < 0 ? '<span class="mx-drag" data-pdrag="'+si+'" aria-label="Drag to move this step" title="Drag to move this step">⠿</span>' : '')+'<b>'+(si + 1)+'</b><span>'+(si ? 'Then' : 'Mix')+'</span>'+(si === live ? '<em>running</em>' : si < live ? '<em>done</em>' : '')+(si ? '<button type="button" class="mx-x" data-lb="pl:rmstep:'+si+'" aria-label="Remove this step" title="Remove this step">✕</button>' : '')+'</div>'+
       (si ? '<div class="mx-ptake"><select data-pltake="'+si+'" aria-label="What to take out">'+MIX_TAKE_OPTS.map(([v, l])=>'<option value="'+v+'"'+(st.take === v ? ' selected' : '')+'>'+l+'</option>').join('')+'</select>'+
         '<label class="mx-pspark"><input type="checkbox" data-plspark="'+si+'"'+(st.spark ? ' checked' : '')+'> spark</label></div>'+
         '<div class="mx-ptake mx-ptemp"><select data-pltemp="'+si+'" aria-label="Heat or cool"><option value="">keep the temperature</option><option value="heat"'+(st.temp === 'heat' ? ' selected' : '')+'>\u2668 heat it to</option><option value="cool"'+(st.temp === 'cool' ? ' selected' : '')+'>\u2744 cool it to</option></select>'+
@@ -32767,7 +32773,11 @@ function l3Build(){
   cv3.addEventListener('pointerup', up); cv3.addEventListener('pointercancel', up);
   el('l3All').onclick = ()=>l3FitView(true);
   /* never so close that the front of the box reaches the camera */
-  cv3.addEventListener('wheel', ev=>{ ev.preventDefault(); if(l3Zoomed()){ const r = cv3.getBoundingClientRect(); l3Zoom(ev.deltaY>0 ? 0.93 : 1.08, ev.clientX-r.left, ev.clientY-r.top); return; } L3.camAnim = null; L3.dist = clamp(L3.dist*(ev.deltaY>0 ? 1.08 : 0.93), l3MinDist(L3.target), Math.max(6000, L3.box*8)); }, {passive:false});
+  cv3.addEventListener('wheel', ev=>{ ev.preventDefault(); if(l3Zoomed()){ const r = cv3.getBoundingClientRect(); l3Zoom(ev.deltaY>0 ? 0.93 : 1.08, ev.clientX-r.left, ev.clientY-r.top); return; } L3.camAnim = null;
+    if(!ev.ctrlKey && !ev.metaKey){   /* scroll: move up and down the length of the box; pinch or Ctrl+scroll zooms */
+      const t = L3.target || (L3.target = {x:0, y:0, z:0}), lim = Math.max(0, L3.box - 60), dy = ev.deltaMode === 1 ? ev.deltaY*30 : ev.deltaY;
+      L3.target = {x:t.x, y:clamp(t.y + dy*L3.dist/4500, -lim, lim), z:t.z}; return; }
+    L3.dist = clamp(L3.dist*(ev.deltaY>0 ? 1.08 : 0.93), l3MinDist(L3.target), Math.max(6000, L3.box*8)); }, {passive:false});
   /* double-click an atom to look at it; double-click empty space to see everything */
   cv3.addEventListener('dblclick', ev=>{
     const r = cv3.getBoundingClientRect(), hit = pick(ev.clientX-r.left, ev.clientY-r.top);
@@ -33398,8 +33408,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 321;
+const VERSION = 322;
 const CHANGELOG = [
+  [322, 'Scroll to move up and down the box; pinch or Ctrl+scroll to zoom. In Mix and react, drag a step by its handle to reorder it. Molecules leaving through an open drain now swirl into the hole and run down instead of vanishing.'],
   [321, 'The bench toolbar strip runs the full width again, behind the Clear button.'],
   [320, 'Fixed the bench toolbar again: it fits on one row, and Speed and Temp labels are normal size in every browser.'],
   [319, 'Fixed the bench toolbar: nothing is hidden or overlapped any more. When it runs out of room it goes onto two rows, and the tools panel moves down to match.'],
@@ -33960,6 +33971,7 @@ function eqGhost(u, how, t){ const c = ['x', 'y', 'z'].map(k=>eqMid(u, k)), L = 
 function eqTake(units, how){
   units = units.filter(u=>u.every(a=>l3Find(a.id) === a));
   if(!units.length) return; const ids = new Set(units.flat().map(a=>a.id));
+  if(how === 'drain'){ const now = performance.now(); units.forEach((u, i)=>{ try{ eqGhost(u, 'drain', now + 550 + 120*i); }catch(e){} }); }   /* from the open tap too: it circles into the hole and runs down, never just vanishes */
   if(MIX.started && MIX.ustart && LAB.on && LAB.kind === 'mix'){ const now = mixUnitTally();
     units.forEach(u=>{ const k = mixKey(u), s = MIX.ustart.get(k), n = now.get(k), v = EQ.vent.get(k); if(s && s.c > 0 && (!n || n.c - (v ? v.c : 0) <= s.c)){ s.c--; const s2 = MIX.start && MIX.start.get(k); if(s2) s2.c = Math.max(0, s2.c - 1); } else if(v) v.c++; else { let mass = 0; try{ mass = anaMassOf(countsOf(u)); }catch(e){} const L = mixName(u); EQ.vent.set(k, {c:1, L:{f:L.f, n:L.n}, mass}); } }); MIX.sig = null; }
   { const G = EQ.gh || (EQ.gh = []); units.forEach(u=>{ if(G.length <= 60) eqGhost(u, how, performance.now() + (how === 'drain' ? 420 : 0)); }); }
@@ -38625,6 +38637,27 @@ teachClick = (f => async function(ev){ try{ return await f.apply(this, arguments
 /* an atom's base strength only changes when a bond or charge does (L3.bv counts every such change):
    the proton check asked again and again for the same atoms, 3.7 ms a frame with 400 molecules */
 l3BasePKa = (f => function(b){ const c = b._pkb, v = L3.bv||0; if(c && c.v === v) return c.r; const r = f.apply(this, arguments); b._pkb = {v, r}; return r; })(l3BasePKa);
+
+/* drag a "Then" step by its handle to move it; step 1, the starting mix, stays first. Amounts that name a step by number follow it. */
+function mixMoveStep(from, to){
+  const P = MIX.plan; if(!P || from < 1 || to < 1 || from === to || from >= P.steps.length || to >= P.steps.length) return;
+  const order = P.steps.map((_, i)=>i), [m] = order.splice(from, 1); order.splice(to, 0, m);
+  const where = []; order.forEach((old, now)=>{ where[old] = now; });
+  P.steps = order.map(i=>P.steps[i]);
+  P.steps.forEach((st, si)=>[st.rows, st.add].forEach(L=>(L || []).forEach(r=>{ if(r && r[4] != null && +r[4] > 0){ const n = where[+r[4] - 1] + 1, max = r[3] === 'back' ? si : Math.max(1, si); r[4] = Math.max(1, Math.min(n, max)); } })));
+  MIX.route = null; MIX.started = false; labRender();
+}
+(function(){
+  if(typeof window === 'undefined' || !window.addEventListener) return;
+  let D = null;
+  const clear = () => document.querySelectorAll('.mx-pstep.drop-before,.mx-pstep.drop-after').forEach(x=>x.classList.remove('drop-before', 'drop-after'));
+  const spot = ev => { const n = document.elementFromPoint(ev.clientX, ev.clientY), card = n && n.closest && n.closest('.mx-pstep[data-psi]'); if(!card) return null; const si = +card.dataset.psi; if(si < 1) return {card, to:1, after:false}; const r = card.getBoundingClientRect(), after = ev.clientY > r.top + r.height/2; return {card, after, to:si}; };
+  window.addEventListener('pointerdown', ev=>{ const h = ev.target.closest && ev.target.closest('[data-pdrag]'); if(!h) return; ev.preventDefault(); const card = h.closest('.mx-pstep'); D = {from:+h.dataset.pdrag, card}; card.classList.add('dragging'); try{ h.setPointerCapture(ev.pointerId); }catch(e){} });
+  window.addEventListener('pointermove', ev=>{ if(!D) return; clear(); const s = spot(ev); if(s && s.card !== D.card){ s.card.classList.add(s.after ? 'drop-after' : 'drop-before'); D.s = s; } else D.s = null; });
+  const end = () => { if(!D) return; const d = D; D = null; clear(); d.card.classList.remove('dragging'); const s = d.s; if(!s) return;
+    let to = s.to + (s.after ? 1 : 0); if(to > d.from) to--; mixMoveStep(d.from, Math.max(1, to)); };
+  window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
+})();
 </script>
 <script>
 /* Bonding Sandbox v2: the 3D pictures on the cards, made with the main page's own mesh kit. +y is down. */
