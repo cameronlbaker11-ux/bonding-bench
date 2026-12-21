@@ -16217,6 +16217,7 @@ function moreRender(){
   const ic = (k, c, p, t, sub) => '<button type="button" data-mo="'+k+'" style="--lt:var(--r'+c+');--ld:var(--r'+c+'d)"><i>'+lmIcon(p)+'</i><span>'+t+(sub ? '<small>'+sub+'</small>' : '')+'</span></button>';
   m.innerHTML = ic('games', 3, '<path d="M12 3.500l2.600 5.400 5.900.800-4.300 4.100 1.100 5.900L12 16.900l-5.300 2.800 1.100-5.900L3.500 9.700l5.900-.800z"/>', 'Games', 'Predict, or build against the clock')+
     ic('tour', 2, '<path d="M4 12a8 8 0 1 0 2.500-5.800M6 3v4h4"/>', 'Redo the tutorial')+
+    (document.fullscreenEnabled || document.webkitFullscreenEnabled ? ic('full', 2, '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>', (document.fullscreenElement || document.webkitFullscreenElement) ? 'Leave full screen' : 'Full screen', 'Everything stays, the browser bars go') : '')+
     ic('prefs', 7, '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>', 'Settings', 'Language, colours, text size')+
     '<hr><div class="mo-sm"><button type="button" data-mo="install">Install as an app</button>'+
     '<button type="button" data-mo="sound">Sounds: '+(SFX.on ? 'on' : 'off')+'</button>'+
@@ -16227,7 +16228,7 @@ function moreToggle(open){ const m = el('moreMenu'); if(!m) return; const on = o
 function moreInit(){
   const b = el('moreBtn'); if(!b) return;
   b.onclick = ev=>{ ev.stopPropagation(); moreToggle(); };
-  el('moreMenu').addEventListener('click', ev=>{ const t = ev.target.closest('[data-mo]'); if(!t) return; const k = t.dataset.mo; if(k === 'about') return; moreToggle(false); if(k === 'games'){ gameStart(); return; } if(k === 'tour'){ labStop(); navLeave(); walkOpen(); return; }
+  el('moreMenu').addEventListener('click', ev=>{ const t = ev.target.closest('[data-mo]'); if(!t) return; const k = t.dataset.mo; if(k === 'full'){ moreToggle(false); const d = document, on = d.fullscreenElement || d.webkitFullscreenElement; try{ const pr = on ? (d.exitFullscreen || d.webkitExitFullscreen).call(d) : (d.documentElement.requestFullscreen || d.documentElement.webkitRequestFullscreen).call(d.documentElement); if(pr && pr.catch) pr.catch(()=>say('This browser would not go full screen.', 'note')); }catch(e){ say('This browser would not go full screen.', 'note'); } return; } if(k === 'about') return; moreToggle(false); if(k === 'games'){ gameStart(); return; } if(k === 'tour'){ labStop(); navLeave(); walkOpen(); return; }
     if(k === 'ana') el('anaBtn').click(); else if(k === 'learn') el('learnBtn').click(); else if(k === 'clear') el('clearBtn').click();
     else if(k === 'prefs') prefsOpen(); else if(k === 'install') installApp(); else if(k === 'versions') el('versions').hidden = false;
     else if(k === 'sound'){ SFX.on = !SFX.on; try{ localStorage.setItem('bondingbench.sound', SFX.on ? '1' : '0'); }catch(e){} say(SFX.on ? 'Sounds on.' : 'Sounds off.', 'bench'); } });
@@ -21168,17 +21169,18 @@ function finderInit(){
    A dozen short stops that point at the real controls. It can be left for now, or
    switched off for good; finishing it counts as switching it off. */
 /* hands-on: each stop is something to do, and it ticks itself off when it happens on the bench */
-const walkHas = f => { try{ return l3Molecules().some(g=>{ const c = {}; g.forEach(a=>{ const y = EL[a.e].sym; c[y] = (c[y]||0) + 1; }); const k = Object.keys(f); return k.length === Object.keys(c).length && k.every(y=>c[y] === f[y]); }); }catch(e){ return false; } };
+const walkHas = (f, n) => { try{ return l3Molecules().filter(g=>{ const c = {}; g.forEach(a=>{ const y = EL[a.e].sym; c[y] = (c[y]||0) + 1; }); const k = Object.keys(f); return k.length === Object.keys(c).length && k.every(y=>c[y] === f[y]); }).length > (n||0); }catch(e){ return false; } };
+const walkCount = f => { let n = 0; while(n < 999 && walkHas(f, n)) n++; return n; };
 const WALK = { on:false, i:0, steps:[
   {t:'Welcome to Bonding Sandbox', d:'A chemistry lab where you can see the atoms. Four quick things to try, about a minute. Each one ticks itself off when you do it.'},
   {q:()=>isPhone() ? document.querySelector('#phBar [data-ph=build]') : document.querySelector('#left3d .l3-table'), t:'Drop an atom', d:isPhone() ? 'Tap Build, pick any element, then tap the bench.' : 'Click any element here, then click the bench to drop it.',
     go:()=>{ WALK.n0 = L3.atoms.length; }, chk:()=>L3.atoms.length > (WALK.n0||0), show:()=>l3Add('O', 0, 0, 0)},
-  {q:()=>isPhone() ? document.querySelector('#phBar [data-ph=build]') : document.querySelector('#left3d .l3-build'), t:'Make water', d:'Type water in the Build box and press Build. Or drop two hydrogens next to an oxygen and watch them bond.',
-    chk:()=>walkHas({H:2, O:1}), show:()=>l3Bulk([['water', 6]], true)},
+  {q:()=>isPhone() ? document.querySelector('#phBar [data-ph=build]') : document.querySelector('#left3d .l3-build'), t:'Make water', d:'There is one water already. Make another: type water in the Build box and press Build, or drop two hydrogens next to an oxygen and watch them bond.',
+    go:()=>{ WALK.w0 = walkCount({H:2, O:1}); }, chk:()=>walkHas({H:2, O:1}, WALK.w0||0), show:()=>l3Bulk([['water', 6]], true)},
   {q:()=>el('l3Temp') && el('l3Temp').closest('label'), t:'Turn up the heat', d:isPhone() ? 'Slide the toolbar along to Temp and drag it past 400 K. Watch the molecules speed up.' : 'Drag Temp in the toolbar past 400 K. Watch the molecules speed up.',
     chk:()=>kelvin() >= 400, show:()=>showK(420)},
   {q:()=>isPhone() ? document.querySelector('#phBar [data-ph=mix]') : el('makeBtn'), t:'Make something react', d:'Open Mix and react, add calcium carbonate and hydrochloric acid, and press React. Look for carbon dioxide fizzing off.',
-    go:()=>{ try{ if(kelvin() > 330) showK(298); }catch(e){} }, chk:()=>walkHas({C:1, O:2}), show:()=>{ l3Bulk([['water', 10], ['calcium carbonate', 2], ['hydrochloric acid', 5]], true); try{ l3MixToggle(true, 'gentle'); }catch(e){} }},
+    go:()=>{ try{ if(kelvin() > 330) showK(298); }catch(e){} WALK.c0 = walkCount({C:1, O:2}); }, chk:()=>walkHas({C:1, O:2}, WALK.c0||0), show:()=>{ l3Bulk([['water', 10], ['calcium carbonate', 2], ['hydrochloric acid', 5]], true); try{ l3MixToggle(true, 'gentle'); }catch(e){} }},
   {q:()=>isPhone() ? [...document.querySelectorAll('#phBar [data-ph=lab],#phBar [data-ph=cls]')] : [el('labBtn'), el('showBtn'), el('teachBtn')], t:'Where next', d:'Labs are experiments where you measure things. Quick labs play in one tap. Class has lessons from your teacher, or ones to try. You can redo this from More.', last:true}
 ]};
 function walkRect(st){
@@ -32874,7 +32876,7 @@ function set3D(on){
   el('lab3d').hidden = !L3.on;
   if(L3.on){
     l3Build(); l3BuildTools();
-    if(!L3.atoms.length && !l3Load()){ l3Preset('CH₄'); l3Preset('H₂O'); l3Preset('NH₃'); }
+    if(!L3.atoms.length && !l3Load()){ l3Preset('H₂O'); l3Preset('NaCl'); l3Preset('C₂H₄'); }
     say('Every element in real space. Drag to turn the view, drag an atom to move it, scroll to zoom.','bench');
   }
   l3PanelMode(L3.on);
@@ -33335,8 +33337,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 310;
+const VERSION = 311;
 const CHANGELOG = [
+  [311, 'The bench now starts with water, sodium chloride and ethene. The tutorial water step waits for a new water. Full screen is in More.'],
   [310, 'A new hands-on tutorial: drop an atom, make water, turn up the heat and make something react. Each step ticks itself off when you do it, with Show me if you get stuck.'],
   [309, 'Adding something to the box no longer makes the temperature spike: the heat from new molecules being pushed apart is taken away straight after.'],
   [308, 'The temperature slider now sits in the bench toolbar next to Speed.'],
