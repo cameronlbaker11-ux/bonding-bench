@@ -12,6 +12,7 @@ function elStub(tag){
     _html:'', style:{setProperty(k,v){ node.style[k]=v; }},
     classList:{add(c){cls.add(c)},remove(c){cls.delete(c)},toggle(c,on){ if(on===undefined) cls.has(c)?cls.delete(c):cls.add(c); else on?cls.add(c):cls.delete(c); return cls.has(c);},contains(c){return cls.has(c)}},
     _cls:cls, _listeners:{},
+    insertAdjacentHTML(pos, h){ node._html = pos === 'afterbegin' || pos === 'beforebegin' ? h + node._html : node._html + h; },
     addEventListener(k,f){ (node._listeners[k]=node._listeners[k]||[]).push(f); },
     dispatchEvent(e){ (node._listeners[e&&e.type]||[]).forEach(f=>f(e)); return true; },
     removeEventListener(){}, appendChild(c){ node.children.push(c); c.parentNode=node; return c; },
