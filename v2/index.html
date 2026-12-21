@@ -2001,6 +2001,7 @@ svg.lewis .lw-q{font-family:var(--font-ui);font-weight:600;fill:var(--ink)}
 .st-ion b{display:block;font:600 10px var(--font-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--r7d)}
 
 .st-eq .st-st{font:500 11px var(--font-ui);color:var(--muted);margin-left:1px}
+.st-heat{display:inline-block;margin-left:6px;padding:2px 9px;border-radius:999px;background:var(--sunk);font:600 12px var(--font-ui);color:var(--ink-2);white-space:nowrap;vertical-align:1px}.st-heat.out{background:#FDE9EC;color:#B3001F}.st-heat.in{background:#E3F0FB;color:#00559B}
 .st-eq.st-net{font-size:13px;font-weight:500;color:var(--ink-2)}
 
 .l3-bar .l3-mix.on.vig{background:var(--r1d)!important;color:#fff}
@@ -17576,6 +17577,7 @@ function mixFullEq(R, Pr, same, rows){
 function mixEqSide(Ls, Rs, rows){
   const water = rows.some(r=>(r.a > 0 || r.b > 0) && r.L.f === 'H2O');
   const gcd = (a, b) => b ? gcd(b, a % b) : a, g = Ls.concat(Rs).map(x=>x[1]).reduce(gcd);
+  mixEqSide.g = g;   /* what the coefficients were divided by: the heat goes with them */
   const metal = f => !!(BY_SYM[f] && isMetal(BY_SYM[f]));
   /* without water the states depend on the temperature: left off */
   const st = f => !water ? '' : f === 'H2O' ? '(l)' : /^(H2|O2|N2|Cl2|CO2)$/.test(f) ? '(g)' : metal(f) ? '(s)' : '(aq)';
@@ -17585,6 +17587,49 @@ function mixEqSide(Ls, Rs, rows){
   const sideF = list => ord(list).map(([f, n])=>(n/g > 1 ? n/g+' ' : '')+sub(f)+'<small class="st-st">'+st(f)+'</small>').join(' + ');
   if(Ls.length === 1 && Rs.length === 1 && Ls[0][0] === Rs[0][0]) return sub(Ls[0][0])+'<small class="st-st">(s)</small> \u2192 '+sub(Ls[0][0])+'<small class="st-st">(aq)</small>';
   return sideF(Ls)+' \u2192 '+sideF(Rs);
+}
+/* ---------- the heat of the equation ----------
+   Hess's law: the enthalpies of formation of the products less those of the reactants, for the moles the equation
+   shows, everything in its usual state at 25 degrees C. kJ/mol, from data-book tables (NBS, CRC); hydroxide is
+   set so that a strong acid and alkali give the 57.1 the calorimetry lab uses. */
+const HF_IONS = 'H3O 1 -285.8;HO -1 -228.7;Li 1 -278.5;Na 1 -240.1;K 1 -252.4;Rb 1 -251.2;Cs 1 -258.3;NH4 1 -132.5;Ag 1 105.6;Cu 1 71.7;Mg 2 -466.9;Ca 2 -542.8;Sr 2 -545.8;Ba 2 -537.6;Zn 2 -153.9;Cu 2 64.8;Fe 2 -89.1;Fe 3 -48.5;Al 3 -531;Pb 2 -1.7;Ni 2 -54;Co 2 -58.2;Mn 2 -220.8;Cd 2 -75.9;Sn 2 -8.8;'+
+  'F -1 -332.6;Cl -1 -167.2;Br -1 -121.6;I -1 -55.2;NO3 -1 -207.4;NO2 -1 -104.6;SO4 -2 -909.3;HSO4 -1 -887.3;SO3 -2 -635.5;HSO3 -1 -626.2;CO3 -2 -677.1;HCO3 -1 -692;PO4 -3 -1277.4;HPO4 -2 -1292.1;H2PO4 -1 -1296.3;S -2 33.1;HS -1 -17.6;CrO4 -2 -881.2;Cr2O7 -2 -1490.3;MnO4 -1 -541.4;C2H3O2 -1 -486;CHO2 -1 -425.6;ClO -1 -107.1;S2O3 -2 -648.5';
+/* neutral: the value on its own, then dissolved in water where that differs; a name where the formula alone is not enough */
+const HF_MOLS = 'H 218;O 249.2;Cl 121.3;Br 111.9;I 106.8;F 79.4;N 472.7;HO 39;H2O -285.8;H2O2 -187.8 -191.2;O3 142.7;HF -273.3 -320.1;HCl -92.3 -167.2;HBr -36.3 -121.6;HI 26.5 -55.2;HNO3 -174.1 -207.4;H2SO4 -814 -909.3;HNO2 -79.5 -119.2;HClO -78.7 -120.9;H3PO4 -1284.4 -1288.3;H2CO3 -699.7;H2SO3 -608.8;NH3 -45.9 -80.3;H2S -20.6 -39.7;PH3 5.4;SiH4 34.3;CO -110.5;CO2 -393.5;SO2 -296.8 -323;SO3 -395.7;NO 91.3;NO2 33.2;N2O 81.6;N2O4 11.1;N2O5 11.3;PCl3 -319.7;PCl5 -443.5;SiO2 -910.7;'+
+  'CH4 -74.6;C2H6 -84;C3H8 -103.8;C2H4 52.4;C2H2 227.4;CH4O -239.2;C2H5Br -90.1;C2H5Cl -136.8;C2H5I -40;CH3Cl -81.9;CH3Br -36.4;CH2O -108.6;CH2O2 -425;C2H6O -277.6 @ethanol;C2H4O2 -484.3 -485.8 @acetic acid;C4H8O2 -479.3 @ethyl acetate;C3H6O2 -445.9 @methyl acetate;C2H4O -192.2 @acetaldehyde;C3H6 20 @propene;C3H6O -248.4 @acetone;C3H8O -302.6 @propan-1-ol;C3H8O -318.1 @propan-2-ol;C2H4Br2 -79.2 @1,2-dibromoethane;C2H4Cl2 -166.8 @1,2-dichloroethane;C4H10 -125.7 @butane;C5H12 -173.5 @pentane;C6H14 -198.7 @hexane;C8H18 -250.1 @octane;C6H6 49.1 @benzene;C6H12 -156.4 @cyclohexane;C6H12O6 -1273.3 @glucose;CH4N2O -333.1 @urea;'+
+  'AgCl -127;AgBr -100.4;AgI -61.8;Ag2CO3 -505.8;Ag2CrO4 -731.7;PbI2 -175.5;PbCl2 -359.4;PbBr2 -278.7;PbSO4 -920;PbCO3 -699.1;PbCrO4 -930.9;PbS -100.4;Pb(OH)2 -515.9;BaSO4 -1473.2;BaCO3 -1213;BaCrO4 -1446;BaF2 -1207.1;SrSO4 -1453.1;SrCO3 -1220.1;CaF2 -1219.6;CaCO3 -1207.6;CaSO4 -1434.5;Ca(OH)2 -985.2;Mg(OH)2 -924.5;MgCO3 -1095.8;MgF2 -1124.2;Cu(OH)2 -449.8;CuCO3 -595;CuS -53.1;CuO -157.3;Fe(OH)2 -574;Fe(OH)3 -823;FeS -100;FeCO3 -740.6;Zn(OH)2 -641.9;ZnCO3 -812.8;ZnS -206;ZnO -350.5;Al(OH)3 -1277;Ni(OH)2 -529.7;Co(OH)2 -539.7;Mn(OH)2 -695.4;CdS -161.9;MgO -601.6;CaO -634.9;BaO -548;Li2O -597.9;Na2O -414.2;Na2O2 -510.9;K2O -363.2;Al2O3 -1675.7;Fe2O3 -824.2;MgS -346;Na2S -364.8;AlCl3 -704.2;FeCl3 -399.5;FeCl2 -341.8;LiF -616;NH4Cl -314.4;NH4Br -270.8;NH4NO3 -365.6;NH4C2H3O2 -616.1';
+let HF_T = null;
+function hfTable(){
+  if(HF_T) return HF_T; HF_T = new Map(); const key = (f, q) => benchFormula(qAtoms(f))+'|'+q, put = (k, v) => { if(!HF_T.has(k)) HF_T.set(k, []); HF_T.get(k).push(v); };
+  HF_IONS.split(';').forEach(x=>{ const [f, q, h] = x.split(' '); put(key(f, +q), {h:+h, aq:+h}); });
+  HF_MOLS.split(';').forEach(x=>{ const [d, n] = x.split(' @'), [f, h, aq] = d.split(' '); put(key(f, 0), {h:+h, aq:aq == null ? +h : +aq, n}); });
+  return HF_T;
+}
+/* enthalpy of formation of one substance, or null when it is not known */
+function hfOf(k, name, aq){
+  const L = hfTable().get(k); if(L){ const v = L.find(x=>!x.n || x.n === String(name || '').toLowerCase()); return v ? (aq ? v.aq : v.h) : null; }
+  /* an element as it usually is: a metal, or H2, O2, S8 and the like */
+  const m = k.match(/^([A-Z][a-z]?)(\d*)\|0$/), e = m && BY_SYM[m[1]]; return e && (isMetal(e) ? !m[2] : m[1] === 'S' || m[2] === '2' && /^(H|N|O|F|Cl|Br|I)$/.test(m[1])) ? 0 : null;
+}
+/* the change for an equation: used and made as [row, number], negative when heat comes out; null if anything in it has no value */
+function mixHeat(used, made, wet){
+  const is = f => ([r]) => r.L.f === f, acid = /^(HCl|HBr|HI|HNO3|H2SO4)\|0$/, into = used.some(is('H2O')) && used.every(([r])=>r.L.f === 'H2O' || acid.test(r.k)); let H = 0; const ions = new Map();
+  for(const [L, sg] of [[used, -1], [made, 1]]) for(const [r, n] of L){
+    /* an acid only going into water starts as itself; reacting with anything else it is already dissolved */
+    const h = hfOf(r.k, r.L.n, wet && !(sg < 0 && into && acid.test(r.k))); if(h == null && (wet || / \(s\)$/.test(r.L.f) || !/\|-?[1-9]/.test(r.k))) return null; H += sg*n*(h || 0); if(!/\|0$/.test(r.k)) ions.set(r.k, (ions.get(r.k) || 0) + sg*n);
+  }
+  /* no water: the ions made are a solid salt, not a solution */
+  if(!wet && ions.size){
+    const I = [...ions].filter(x=>x[1]).map(([k, n])=>({f:k.split('|')[0], q:+k.split('|')[1], n, h:hfOf(k, '', true)})), c = I.find(x=>x.q > 0), a = I.find(x=>x.q < 0); if(I.length !== 2 || !c || !a || c.n*c.q !== -a.n*a.q) return null;
+    const g0 = (x, y) => y ? g0(y, x % y) : x, g = g0(c.q, -a.q), x = -a.q/g, y = c.q/g, u = c.n/x, at = {}; for(const [f, m] of [[c.f, x], [a.f, y]]) for(const [el, k] of Object.entries(qAtoms(f))) at[el] = (at[el] || 0) + k*m;
+    const s = hfOf(benchFormula(at)+'|0', '', false), sol = SOL_H[c.f+'|'+({HO:'OH', C2H3O2:'CH3COO'}[a.f] || a.f)]; H -= c.n*(c.h || 0) + a.n*(a.h || 0);
+    if(s != null) H += u*s; else if(sol != null && c.h != null && a.h != null) H += u*(x*c.h + y*a.h - sol); else return null;
+  }
+  return H;
+}
+function mixHeatHTML(H, star){
+  if(H == null || !isFinite(H)) return ''; const a = Math.abs(H), t = a >= 10 ? Math.round(a).toLocaleString('en-US') : a.toFixed(1), none = a < 0.5;
+  return ' <em class="st-heat'+(none ? '' : H < 0 ? ' out' : ' in')+'" title="'+(none ? 'About as much heat goes in as comes out.' : '\u0394H = '+(H < 0 ? '\u2212' : '+')+t+' kJ for the moles in this equation, from data-book values at 25 \u00b0C. '+(H < 0 ? 'Exothermic: it warms its surroundings.' : 'Endothermic: it cools its surroundings.'))+'">'+(none ? 'almost no heat' : (H < 0 ? 'gives out ' : 'takes in ')+t+' kJ')+star+'</em>';
 }
 /* ---------- stoichiometry, read off what happened in the box ----------
    The change in each count is the reaction's own recipe: divided by their common
@@ -17705,11 +17750,12 @@ function mixStoichHTML(){
   /* a neutral fragment (OH, H, Cl, O...) is a molecule broken by heat or a spark: a side reaction */
   const frag = r => !r.a && /^(H|O|OH|HO|Cl|Br|I|F|N|C|CH3|H2N|NH2)$/.test(r.L.f);
   const sideP = made.filter(frag);
+  const heat = (k, d) => { const H = mixHeat(used.map(r=>[r, r.a - r.b]), made.map(r=>[r, r.b - r.a]), rows.some(r=>r.L.f === 'H2O')); return mixHeatHTML(H == null ? null : H*k/d, star); };
   if(!shown){
     h += '<p class="st-row"><b>Equation</b> still reacting: it appears once nothing has changed for a few seconds, or after a minute (marked * if it is still going). The table above shows what is changing.</p>';
-  } else h += big ? '<p class="st-eq"><span>Overall'+star+'</span>'+used.map(r=>ms(r.a - r.b)+' '+fm(r.L)).join(' + ')+' → '+made.map(r=>ms(r.b - r.a)+' '+fm(r.L)).join(' + ')+'</p><p class="gm-hint">No small whole-number ratio: more than one reaction has happened here, added together.</p>'
+  } else h += big ? '<p class="st-eq"><span>Overall'+star+'</span>'+used.map(r=>ms(r.a - r.b)+' '+fm(r.L)).join(' + ')+' → '+made.map(r=>ms(r.b - r.a)+' '+fm(r.L)).join(' + ')+heat(per || 1, 1)+'</p><p class="gm-hint">No small whole-number ratio: more than one reaction has happened here, added together.</p>'
     : (()=>{ const full = shown ? mixFullEq(used.map(r=>[r, co(r)]), made.map(r=>[r, co(r)]), same, rows) : '';
-        return (full ? '<p class="st-eq"><span>Equation'+star+'</span>'+full+'</p><p class="st-eq st-net"><span>Net ionic'+star+'</span>' : '<p class="st-eq"><span>Equation'+star+'</span>')+side(used)+' → '+side(made)+'</p>'; })();
+        return (full ? '<p class="st-eq"><span>Equation'+star+'</span>'+full+heat(1, g*mixEqSide.g)+'</p><p class="st-eq st-net"><span>Net ionic'+star+'</span>' : '<p class="st-eq"><span>Equation'+star+'</span>')+side(used)+' → '+side(made)+(full ? '' : heat(1, g))+'</p>'; })();
   if(shown && nH2) h += '<p class="gm-hint">'+(2*nH2)+' hydrogen atoms had not yet paired up; the equation counts them as '+nH2+' H\u2082, which is what they become.</p>';
   if(shown && nSplit) h += '<p class="gm-hint">'+nSplit+' water molecule'+(nSplit > 1 ? 's were' : ' was')+' split by heat (into H and OH, or O and H\u2082: the energy the reaction gives out arrives in one spot). That is a side reaction, so '+(nSplit > 1 ? 'they are' : 'it is')+' counted back as water in the equation.</p>';
   if(shown && sideP.length) h += '<p class="gm-hint">'+sideP.map(r=>fm(r.L)).join(' and ')+(sideP.length > 1 ? ' are' : ' is a')+' fragment'+(sideP.length > 1 ? 's' : '')+' of a molecule broken apart by heat or a spark: a side reaction, mixed into the equation. Cooler, it would not happen.</p>';
@@ -33425,8 +33471,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 343;
+const VERSION = 344;
 const CHANGELOG = [
+  [344, 'Mix and react now shows the heat given out or taken in next to the balanced equation.'],
   [343, 'The visitor counter is now shown only to the site owner.'],
   [342, 'The calorimetry cup is redrawn: smooth white foam with a full rim. Fixed: labs with round glass could fail to draw after the last update.'],
   [341, 'The beaker no longer has volume markings on the glass.'],
