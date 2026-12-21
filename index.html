@@ -31631,7 +31631,7 @@ function l3Draw(){
     else { g.fillText('Click an element in the table,', cx, cy+54); g.fillText('type a name like caffeine into Build,', cx, cy+74); g.fillText('or pick a reaction on the left.', cx, cy+94); }
     g.restore();
   }
-  if(tank){ g.save(); g.globalAlpha = 1; labTank(g, P3, B, 1, tank); g.restore(); } scn('front'); M3.gl = 1; M3G.defer = []; try{ eqFront(g, P3, B); }finally{ M3.gl = 0; m3GlFlush(g); }
+  if(tank){ g.save(); g.globalAlpha = 1; labTank(g, P3, B, 1, tank); g.restore(); } scn('front'); m3GlAtoms(g, items); M3.gl = 1; M3G.defer = []; try{ eqFront(g, P3, B); }finally{ M3.gl = 0; m3GlFlush(g); }
   if(L3.hitFx && L3.hitFx.length){ const tn = performance.now(); L3.hitFx = L3.hitFx.filter(f=>tn - f.t < (f.go ? 900 : 380));
     for(const f of L3.hitFx){ const k = (tn - f.t)/(f.go ? 900 : 380), pp = l3Project(f, W3, H3); g.save(); g.globalAlpha = (1 - k)*(f.go ? 0.95 : 0.55); g.strokeStyle = f.go ? '#E8742A' : '#7F8A97'; g.lineWidth = f.go ? 4*(1 - k) + 1 : 1.6; g.beginPath(); g.arc(pp.x, pp.y, (f.go ? 14 + 46*k : 7 + 9*k)*Math.max(0.5, Math.min(1.6, pp.s*3)), 0, 6.3); g.stroke(); g.restore(); } }
   if(STEP.on && STEP.focus.length && STEP.bench === '3D'){ const tn = performance.now();
@@ -33347,8 +33347,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 335;
+const VERSION = 336;
 const CHANGELOG = [
+  [336, 'Fixed draw order: molecules now sort properly against the equipment, the electrode mesh is real 3D, and the drain is right from below.'],
   [335, 'The drain strainer has a new brushed stainless texture with bevelled holes, and fixed: equipment no longer breaks up when the camera is very close.'],
   [334, 'The beaker glass is now part of the 3D drawing too: anything behind the glass is tinted by it, and anything in front hides it, from every angle.'],
   [333, 'Equipment is now drawn in real 3D with a depth buffer, so its parts no longer draw through each other from any angle. Molecules and everything else are unchanged.'],
@@ -34229,8 +34230,13 @@ function eqPlate3(k, B, half, G){ const g = G || eqOf(k); if(!g) return; const s
   const rd = !G && eqRound(), R = B*(eqR() - 0.045), sw = 0.66, w = B*0.72, h = B*0.8, f = B*0.02, m = k === 'anode' ? {c:[224, 138, 92], k:'metal'} : {c:[176, 188, 206], k:'metal'}, lead = !g.on ? 'dark' : k === 'anode' ? 'red' : 'blue';
   /* a point on it: u across from -1 to 1, y up and down */
   const at = (u, y) => rd ? [sd*Math.cos(u*sw)*R, y, Math.sin(u*sw)*R] : [sd*(B + 8), y, u*w], N = rd ? 10 : 1, c = M3.g, pt = (u, y) => { const q = at(u, y); return M3.P({x:q[0], y:q[1], z:q[2]}); }, X = at(0, 0)[0], col = a => 'rgba('+m.c.map(v=>Math.round(v*0.86)).join(',')+','+a+')';
-  c.save(); if(M3.al != null) c.globalAlpha = M3.al; c.lineCap = 'round'; c.beginPath(); for(let i=0;i<=N;i++){ const q = pt(-1 + 2*i/N, -h); i ? c.lineTo(q.x, q.y) : c.moveTo(q.x, q.y); } for(let i=N;i>=0;i--){ const q = pt(-1 + 2*i/N, h); c.lineTo(q.x, q.y); } c.closePath(); c.fillStyle = col(far ? 0.2 : 0.09); c.fill();
-  c.strokeStyle = col(far ? 0.85 : 0.6); c.lineWidth = Math.max(0.6, B*0.0095*M3.P({x:X, y:0, z:0}).s); c.beginPath(); for(let i=1;i<14;i++){ const a = pt(-1 + 2*i/14, -h), b = pt(-1 + 2*i/14, h); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); } for(let j=1;j<15;j++) for(let i=0;i<=N;i++){ const q = pt(-1 + 2*i/N, -h + 2*h*j/15); i ? c.lineTo(q.x, q.y) : c.moveTo(q.x, q.y); } c.stroke(); c.restore();
+  /* the mesh as real faces, so it hides and is hidden properly: a faint panel, then thin wires both ways */
+  { const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], crs = (a, b) => [a[1]*b[2] - a[2]*b[1], a[2]*b[0] - a[0]*b[2], a[0]*b[1] - a[1]*b[0]], quad = (P, mt) => m3Face(P, crs(sub(P[1], P[0]), sub(P[3], P[0])), mt, {two:1});
+    const pc = m.c.map(v=>Math.round(v*0.86)), pan = {c:pc, k:'glow', a:far ? 0.2 : 0.09}, wire = {c:pc, k:'glow', a:1}, hw = B*0.0055;
+    for(let i=0;i<N;i++){ const u0 = -1 + 2*i/N, u1 = -1 + 2*(i + 1)/N; quad([at(u0, -h), at(u1, -h), at(u1, h), at(u0, h)], pan); }
+    for(let i=1;i<14;i++){ const u = -1 + 2*i/14, e = 0.004, t = sub(at(u + e, 0), at(u - e, 0)), l = Math.hypot(...t) || 1, d = t.map(v=>v/l*hw), A = at(u, -h), C = at(u, h);
+      quad([sub(A, d), [A[0] + d[0], A[1] + d[1], A[2] + d[2]], [C[0] + d[0], C[1] + d[1], C[2] + d[2]], sub(C, d)], wire); }
+    for(let j=1;j<15;j++){ const y = -h + 2*h*j/15; for(let i=0;i<N;i++){ const u0 = -1 + 2*i/N, u1 = -1 + 2*(i + 1)/N; quad([at(u0, y - hw), at(u1, y - hw), at(u1, y + hw), at(u0, y + hw)], wire); } } }
   [-1, 1].forEach(u=>{ m3Rod(at(u, -h), at(u, h), f, m, {seg:10}); [-h, h].forEach(y=>m3Ball(at(u, y), f*1.02, m, {seg:10})); }); [-h, h].forEach(y=>{ for(let i=0;i<N;i++) m3Rod(at(-1 + 2*i/N, y), at(-1 + 2*(i + 1)/N, y), f, m, {seg:N > 1 ? 8 : 10}); });
   /* the stem; in the beaker it bends over the rim and hangs on the outside */
   const top = rd ? -B*1.15 : -h - B*0.2; m3Rod([X, -h, 0], [X, top, 0], B*0.03, m, {seg:14});
@@ -34281,13 +34287,15 @@ function eqThermo(g, P3, B){
   const p = at(T), c = Math.round(T - 273.15), tx = (c < 0 ? '\u2212' : '')+Math.abs(c).toLocaleString('en-US')+' \u00b0C'; g.font = '600 14px Spectral, Georgia, serif'; const w = g.measureText(tx).width + 18, edge = l3Canvas().clientWidth - 8; let x = p.x + r + 8, y = p.y; if(x + w > edge){ const q = P3({x:X, y:ya, z:Z}); x = Math.min(q.x - w/2, edge - w); y = q.y - 20; }   /* no room beside it: above it */
   g.fillStyle = '#fff'; g.strokeStyle = '#DDE0E8'; g.beginPath(); g.roundRect(x, y - 13, w, 26, 8); g.fill(); g.stroke(); g.fillStyle = hot === 'red' ? '#C40025' : '#0062B3'; g.textAlign = 'left'; g.fillText(tx, x + 9, y + 0.5); g.restore();
 }
+const eqDrainUp = (P3, B) => P3({x:0, y:B*1.5, z:0}).z < P3({x:0, y:B*0.5, z:0}).z;
 function eqBack(g, P3, B){
   if(!eqLab()) eqHeatFloor(g, P3, B);
   if(!eqLab()){ eqPack(g, P3, B, true); eqStand(g, P3, B, true); }
   if(eqLab()){ const s = NLAB[LAB.kind].scene; if(!s.dark){ m3Begin(g, P3); eqStir(B); m3End(); } return; }
   m3Begin(g, P3);
   if(eqRound()){ const R = B*eqR(); eqGlass(B, R, 'back'); m3End(); eqTicks(g, P3, B, R); m3Begin(g, P3); }
-  const D = eqOf('drain'); if(D){ m3End(); eqDrain3(g, P3, B, D); m3Begin(g, P3); }
+  /* the drain sits under the floor: from above it is behind the molecules, from below in front of them (then it is drawn with the front) */
+  const D = eqOf('drain'); if(D && !eqDrainUp(P3, B)){ m3End(); eqDrain3(g, P3, B, D); m3Begin(g, P3); }
   eqStir(B); eqPlate3('anode', B, 'back'); eqPlate3('cathode', B, 'back'); m3End();
 }
 /* the round beaker: one smooth wall, a rolled rim with a spout, a thick base and the light along it */
@@ -34398,7 +34406,7 @@ function eqGripWire(cv){
 /* looking straight along the box, a sideways push still moves things: never less than this many pixels to a picometre */
 const h3Min = D => 0.35*l3Project({x:0, y:0, z:0}, l3Canvas().clientWidth, l3Canvas().clientHeight).s;
 function eqFront(g, P3, B){
-  if(eqLab()) return; eqThermo(g, P3, B); m3Begin(g, P3); eqPlate3('anode', B, 'front'); eqPlate3('cathode', B, 'front'); m3End(); if(eqRound()){ m3Begin(g, P3); eqGlass(B, B*eqR(), 'front'); m3End(); }
+  if(eqLab()) return; { const D = eqOf('drain'); if(D && eqDrainUp(P3, B)) eqDrain3(g, P3, B, D); } eqThermo(g, P3, B); m3Begin(g, P3); eqPlate3('anode', B, 'front'); eqPlate3('cathode', B, 'front'); m3End(); if(eqRound()){ m3Begin(g, P3); eqGlass(B, B*eqR(), 'front'); m3End(); }
   eqPack(g, P3, B, false); eqStand(g, P3, B, false); const H = eqOf('hood'), Lm = eqOf('lamp'), Pp = eqOf('pipette');
   if(Lm) eqLamp3(g, P3, B, Lm); if(H) eqHood3(g, P3, B, H); if(Pp) eqPip3(g, P3, B, Pp);
 }
@@ -38681,7 +38689,7 @@ function m3Gl(g, F){
   if(bw <= 0 || bh <= 0) return true;
   gl.enable(gl.SCISSOR_TEST); gl.scissor(bx, H - by - bh, bw, bh); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
   const draw = (arr, write) => { if(!arr.length) return; gl.depthMask(write); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STREAM_DRAW); gl.drawArrays(gl.TRIANGLES, 0, arr.length/7); };
-  draw(op, true);
+  draw(op, !(M3.al != null && M3.al < 0.99));   /* a faded part (near the camera) does not hide what is behind it */
   if(M3G.defer && tr.length){ const al = M3.al == null ? 1 : M3.al; for(let i=6;i<tr.length;i += 7) tr[i] *= al; for(const v of tr) M3G.defer.push(v); tr.length = 0; }
   /* see-through faces last, far to near, tested against the solid ones but not hiding each other */
   if(tr.length){ const tris = []; for(let i=0;i<tr.length;i += 21) tris.push([tr[i + 2] + tr[i + 9] + tr[i + 16], tr.slice(i, i + 21)]); tris.sort((a, b)=>b[0] - a[0]); const o = []; tris.forEach(t=>{ for(const v of t[1]) o.push(v); }); draw(o, false); }
@@ -38736,5 +38744,19 @@ function eqGrateTex(){
     const H = g.createRadialGradient(-q*0.35, -q*0.4, q*0.1, 0, 0, q); H.addColorStop(0, '#FFFFFF'); H.addColorStop(0.6, '#BFC7D2'); H.addColorStop(1, '#6E7A8C'); g.fillStyle = H; g.beginPath(); g.arc(0, 0, q, 0, TAU); g.fill();
     g.rotate(i*1.1 + 0.4); g.strokeStyle = '#2F3846'; g.lineWidth = q*0.24; g.lineCap = 'round'; g.beginPath(); g.moveTo(-q*0.55, 0); g.lineTo(q*0.55, 0); g.moveTo(0, -q*0.55); g.lineTo(0, q*0.55); g.stroke(); g.restore(); }
   return eqGrateTex.c = c;
+}
+
+/* the molecules in the depth buffer: each atom marks how near it is (no colour), so equipment drawn after it is hidden
+   wherever an atom is in front of it, and still covers atoms that are behind it */
+function m3GlAtoms(g, items){
+  if(!M3G.ok || !items || !items.length || M3G.depthFrame !== M3G.frame) return;
+  const gl = M3G.gl, W = M3G.cv.width, H = M3G.cv.height, T = g.getTransform(), D = L3.dist, near = Math.max(1, D*0.02), sc = Math.hypot(T.a, T.b), v = [], N = 10;
+  for(const it of items){ if(!it.atom || !it.p) continue; const p = it.p, r = l3R(it.atom, p.s); if(!(r > 0.5)) continue;
+    const X = T.a*p.x + T.c*p.y + T.e, Y = T.b*p.x + T.d*p.y + T.f, R = r*sc*0.92, w = D + p.z - r/(p.s || 1); if(w < near) continue; const z = 1 - 2*near/w;
+    for(let i=0;i<N;i++){ const a0 = i/N*TAU, a1 = (i + 1)/N*TAU; v.push(X/W*2 - 1, 1 - Y/H*2, z, (X + Math.cos(a0)*R)/W*2 - 1, 1 - (Y + Math.sin(a0)*R)/H*2, z, (X + Math.cos(a1)*R)/W*2 - 1, 1 - (Y + Math.sin(a1)*R)/H*2, z); } }
+  if(!v.length) return;
+  const o = new Float32Array(v.length/3*7); for(let i=0, j=0;i<v.length;i += 3, j += 7){ o[j] = v[i]; o[j + 1] = v[i + 1]; o[j + 2] = v[i + 2]; }
+  gl.viewport(0, 0, W, H); gl.disable(gl.SCISSOR_TEST); gl.colorMask(false, false, false, false); gl.depthMask(true);
+  gl.bufferData(gl.ARRAY_BUFFER, o, gl.STREAM_DRAW); gl.drawArrays(gl.TRIANGLES, 0, o.length/7); gl.colorMask(true, true, true, true);
 }
 </script>
