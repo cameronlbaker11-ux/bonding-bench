@@ -17476,7 +17476,7 @@ function mixFullEq(R, Pr, same, rows){
     const chgN = f => { const m = f.match(/([\u2070\u00b9\u00b2\u00b3\u2074-\u2079]*)([⁺+⁻−-])$/); if(!m) return 0; const d = m[1] ? +m[1].replace(/./g, c=>sup.indexOf(c)) : 1; return /[⁺+]/.test(m[2]) ? d : -d; };
     const bare = f => f.replace(/[\u2070\u00b9\u00b2\u00b3\u2074-\u2079]*[⁺⁻+−-]$/, '').replace(/^HO$/, 'OH');
     const multi = R.concat(Pr).some(([r])=>Math.abs(chgN(r.L.f)) > 1);
-    if(multi && !same.some(r=>chgN(r.L.f)) && !R.some(([r])=>chgN(r.L.f))){
+    if(multi && !same.some(r=>chgN(r.L.f) && !/^(H3O|HSO4|HO4S)/.test(r.L.f)) && !R.some(([r])=>chgN(r.L.f))){
       const pc = Pr.filter(([r])=>chgN(r.L.f) > 0 && !/^H3O/.test(r.L.f)), pa = Pr.filter(([r])=>chgN(r.L.f) < 0);
       if(pc.length === 1 && pa.length === 1){
         const c = chgN(pc[0][0].L.f), an = -chgN(pa[0][0].L.f), gg = (x, y) => y ? gg(y, x % y) : x, g = gg(c, an), nM = an/g, nX = c/g, u = pc[0][1]/nM;
@@ -17492,7 +17492,7 @@ function mixFullEq(R, Pr, same, rows){
   const M = spect[0] ? base(spect[0].L.f) : null;
   /* no spectator, but a metal ion and an anion both made (2 Na + 2 H2O -> 2 Na+ + 2 OH- + H2): written as the salt */
   if(!M){ const pc = Pr.find(([r])=>chg(r.L.f) > 0 && !/^H3O/.test(r.L.f)), pa = Pr.find(([r])=>chg(r.L.f) < 0);
-    if(pc && pa && pc[1] === pa[1] && !R.some(([r])=>chg(r.L.f))){
+    if(pc && pa && pc[1] === pa[1] && !R.some(([r])=>chg(r.L.f)) && !/[\u00b2\u00b3]/.test(pc[0].L.f+pa[0].L.f)){
       const salt = base(pc[0].L.f)+base(pa[0].L.f), Ls = R.map(([r, n])=>[base(r.L.f), n]), Rs = Pr.filter(x=>x !== pc && x !== pa).map(([r, n])=>[base(r.L.f), n]).concat([[salt, pc[1]]]);
       if(Ls.concat(Rs).some(([f])=>chg(f))) return '';
       return mixEqSide(Ls, Rs, rows);
@@ -17686,6 +17686,37 @@ function mixStoichHTML(){
       let w = er.find(r=>r.L.f === 'H2O'); if(!w){ w = {k:'H2O|0', a:0, b:0, L:{f:'H2O', n:'water'}, mass:18.02}; er.push(w); }
       const x = anR ? Math.min(h3o.b - h3o.a, sa.a - sa.b, anR.b - anR.a) : 0;
       if(x > 0){ h3o.b -= x; sa.b += x; anR.b -= x; w.b += x; exAcid = x; exAcidR = sa; } } }
+  const M2 = '\u207b', g1 = f => er.find(r=>r.L.f === f), dl = r => r ? r.b - r.a : 0, also = [], unit = (f, k) => ({k, a:0, b:0, L:{f, n:''}, mass:0}),
+    alsoEq = (R, P, note) => { const H = mixHeat(R, P, true), sd = L => L.map(([r, n])=>(n > 1 ? n+' ' : '')+fm(r.L)).join(' + '); also.push('<p class="st-eq st-net"><span>Also</span>'+sd(R)+' \u2192 '+sd(P)+mixHeatHTML(H, '')+'</p><p class="gm-hint">'+note+'</p>'); };
+  /* an oxide still coming apart when the step began: its loose O2- and metal ion are counted as the solid they came from */
+  { const o = er.find(r=>r.L.f === 'O\u00b2'+M2 && r.a > r.b), n = o ? o.a - o.b : 0, ms2 = o ? er.filter(r=>/^[A-Z][a-z]?\u00b2\u207a$/.test(r.L.f) && r.a >= n && isMetal(BY_SYM[r.L.f.slice(0, -2)])) : [], mi = ms2.length === 1 && ms2[0];
+    if(mi){ const f = mi.L.f.slice(0, -2)+'O'; let ox = er.find(r=>r.L.f === f+' (s)'); if(!ox) er.push(ox = {k:f+'|0', a:0, b:0, L:{f:f+' (s)', n:elName(mi.L.f.slice(0, -2)).toLowerCase()+' oxide'}, mass:(mi.mass||0) + (o.mass||0)}); o.a -= n; mi.a -= n; ox.a += n; } }
+  /* sulfate and hydrogen sulfate trade a proton with the water all the time: beside a real reaction that is not part of the equation */
+  { const h1 = er.find(r=>/^HSO4|^HO4S/.test(r.L.f)), so = er.find(r=>/^(SO4|O4S)\u00b2/.test(r.L.f)), h3 = er.find(r=>/^H3O/.test(r.L.f)), w = g1('H2O'), d1 = dl(h1), d3 = dl(h3);
+    if(h1 && so && h3 && w && d1*d3 < 0 && er.some(r=>r.a > r.b && ![h1, so, h3, w].includes(r))){ const x = Math.sign(d1)*Math.min(Math.abs(d1), Math.abs(d3)); [[h1, -x], [h3, x], [so, x], [w, -x]].forEach(([r, n])=>{ if(n > 0) r.b += n; else if(r.b >= -n) r.b += n; else r.a -= n; }); } }
+  /* sulfuric acid left over is there as HSO4- and H3O+: counted back as the H2SO4 it is, so it reads as excess and not as a product */
+  let exSulf = 0; { const h2 = g1('H2SO4'), h1 = er.find(r=>/^HSO4|^HO4S/.test(r.L.f)), so = er.find(r=>/^(SO4|O4S)\u00b2/.test(r.L.f)), h3 = er.find(r=>/^H3O/.test(r.L.f)), w = g1('H2O'), oh = er.some(r=>/^(HO|OH)[\u207b\u2212-]$/.test(r.L.f) && r.a > r.b);
+    const d1 = dl(h1), d3 = dl(h3), x = Math.floor((d1 + d3)/2), odd = (d1 + d3) % 2;
+    if(h2 && w && x > 0 && h2.a - h2.b > x && er.some(r=>r.a > r.b && r !== h2 && r !== h1 && r !== h3 && r !== so && r !== w) && !(oh && d3 <= 0 && dl(so) <= 0)){
+      const ds = d1 + dl(so) - x - odd, S = so || unit('SO4\u00b2'+M2, 'O4S|-2');
+      if(ds >= 0 && (h1 || !odd)){ if(!so) er.push(S); if(h1) h1.b = h1.a + odd; if(h3) h3.b = h3.a; w.b += d3; S.b = S.a + ds; h2.b += x; exSulf = x; } } }
+  /* NO2 that has dissolved again as nitric and nitrous acid: a second reaction, after the metal's */
+  { const n2 = g1('HNO2'), n3 = g1('HNO3'), no = g1('NO2'), w = g1('H2O'), m = dl(n2);
+    if(m > 0 && n3 && no && w && dl(no) > 0 && n3.a > n3.b && er.some(r=>BY_SYM[r.L.f] && isMetal(BY_SYM[r.L.f]) && r.a > r.b)){
+      const an = er.find(r=>/^NO3[\u207b\u2212-]$/.test(r.L.f)), h3 = er.find(r=>/^H3O/.test(r.L.f)); n2.b -= m; no.b += 2*m; w.b += m; if(n3.b >= m) n3.b -= m; else if(an && h3 && an.b - an.a >= m && h3.b - h3.a >= m){ an.b -= m; h3.b -= m; w.b += m; } else n3.a += m;
+      alsoEq([[no, 2], [w, 1]], [[n3, 1], [n2, 1]], 'Some of the NO\u2082 has dissolved again: a separate reaction, so it has its own line.'); } }
+  /* NO2 still about when hydroxide goes in: it makes nitrate and nitrite, a reaction of its own */
+  { const oh = er.find(r=>/^(HO|OH)[\u207b\u2212-]$/.test(r.L.f)), w = g1('H2O'), n3 = g1('NO3'+M2), n2 = g1('NO2'+M2), d = g1('N2O4'), no = g1('NO2'), x4 = Math.max(0, -dl(d)), x2 = Math.max(0, -dl(no)), x = x4 + x2/2;
+    if(x > 0 && x % 1 === 0 && oh && w && n3 && n2 && oh.a - oh.b > 2*x && dl(n3) >= x && dl(n2) >= x && dl(w) >= x && er.some(r=>r.a > r.b && ![oh, w, d, no].includes(r) && !/^(H3O|HNO)/.test(r.L.f))){
+      if(d) d.a -= x4; if(no) no.a -= x2; oh.a -= 2*x; n3.b -= x; n2.b -= x; w.b -= x;
+      alsoEq([[no || unit('NO2', 'NO2|0'), 2], [oh, 2]], [[n3, 1], [n2, 1], [w, 1]], 'Some NO\u2082 was still in the mix: a separate reaction, so it has its own line.'); } }
+  /* a metal pushing another out of solution and fizzing with acid at the same time: two reactions */
+  { const H2 = g1('H2'), k = dl(H2), w = g1('H2O'), h1 = er.find(r=>/^HSO4|^HO4S/.test(r.L.f)), so = er.find(r=>/^(SO4|O4S)\u00b2/.test(r.L.f)), h3 = er.find(r=>/^H3O/.test(r.L.f)), met = r => BY_SYM[r.L.f] && isMetal(BY_SYM[r.L.f]);
+    const Z = er.find(r=>met(r) && r.a > r.b), Q = er.find(r=>met(r) && r.b > r.a), zi = Z && er.find(r=>r.L.f === Z.L.f+'\u00b2\u207a'), u1 = -dl(h1), u3 = -dl(h3);
+    const ox = Q && er.find(r=>r.L.f === Q.L.f+'O (s)' && r.a > r.b), m = ox ? ox.a - ox.b : 0, qi = Q && er.find(r=>r.L.f === Q.L.f+'\u00b2\u207a');
+    if(k + m > 0 && Z && Q && zi && w && u1 >= 0 && u3 >= 0 && u1 + u3 === 2*k + 2*m && Z.a - Z.b > k && dl(zi) > k && (!u1 || dl(so) >= u1) && (!m || qi)){
+      Z.a -= k; zi.b -= k; if(H2) H2.b -= k; if(m){ ox.a -= m; qi.a += m; w.b -= m; } if(h1){ h1.a -= u1; } if(so) so.b -= u1; if(h3) h3.a -= u3; w.b -= u3;
+      const p = h3 || unit('H3O\u207a', 'H3O|1'); if(m) alsoEq([[ox, 1], [p, 2]], [[qi, 1], [w, 3]], 'The last of the '+Q.L.f+'O was still dissolving in the acid: a separate reaction, so it has its own line.'); if(k) alsoEq([[Z, 1], [p, 2]], [[zi, 1], [H2, 1], [w, 2]], 'The '+elName(Z.L.f).toLowerCase()+' also fizzes with the acid still in the mix: a separate reaction, so it has its own line and is left out of the counts below.'); } }
   /* leftover acid and OH- neutralise each other beside the main reaction (Cu2+ + 2 OH- -> Cu(OH)2 with acid still about): that is a
      reaction of its own, so it is taken out of this equation and given its own line. Only when nothing but OH- used the acid up */
   let nNeut = 0; { const g0 = f => er.find(r=>f.test(r.L.f)), oh = g0(/^(HO|OH)[\u207b\u2212-]$/), w = g0(/^H2O$/), h3 = g0(/^H3O/), mol = er.filter(r=>/^(HCl|HBr|HI|HNO3|HNO2)$/.test(r.L.f) && r.a > r.b).map(r=>[r, er.find(q=>/[\u207b\u2212-]$/.test(q.L.f) && q.L.f.slice(0, -1) === r.L.f.slice(1))]);
@@ -17714,6 +17745,8 @@ function mixStoichHTML(){
   } else h += big ? '<p class="st-eq"><span>Overall'+star+'</span>'+used.map(r=>ms(r.a - r.b)+' '+fm(r.L)).join(' + ')+' → '+made.map(r=>ms(r.b - r.a)+' '+fm(r.L)).join(' + ')+heat(per || 1, 1)+'</p><p class="gm-hint">No small whole-number ratio: more than one reaction has happened here, added together.</p>'
     : (()=>{ const full = shown ? mixFullEq(used.map(r=>[r, co(r)]), made.map(r=>[r, co(r)]), same, rows) : '';
         return (full ? '<p class="st-eq"><span>Equation'+star+'</span>'+full+heat(1, g*mixEqSide.g)+'</p><p class="st-eq st-net"><span>Net ionic'+star+'</span>' : '<p class="st-eq"><span>Equation'+star+'</span>')+side(used)+' → '+side(made)+(full ? '' : heat(1, g))+'</p>'; })();
+  if(shown) h += also.join('');
+  if(shown && exSulf) h += '<p class="gm-hint">'+ms(exSulf)+' H<sub>2</sub>SO<sub>4</sub> had nothing left to react with. In water it is there as HSO<sub>4</sub><sup>\u2212</sup>, SO<sub>4</sub><sup>2\u2212</sup> and H<sub>3</sub>O<sup>+</sup>, which is why they are in the table.</p>';
   if(shown && nNeut) h += '<p class="st-eq st-net"><span>Also</span>'+fm({f:'H3O\u207a'})+' + '+fm({f:'HO\u207b'})+' \u2192 2 H<sub>2</sub>O'+mixHeatHTML(-57.1, '')+'</p><p class="gm-hint">The mix still had acid in it. OH\u207b neutralised '+ms(nNeut)+' of it, a separate reaction, so it has its own line and is left out of the counts below.</p>';
   if(shown && nH2) h += '<p class="gm-hint">'+(2*nH2)+' hydrogen atoms had not yet paired up; the equation counts them as '+nH2+' H\u2082, which is what they become.</p>';
   if(shown && nSplit) h += '<p class="gm-hint">'+nSplit+' water molecule'+(nSplit > 1 ? 's were' : ' was')+' split by heat (into H and OH, or O and H\u2082: the energy the reaction gives out arrives in one spot). That is a side reaction, so '+(nSplit > 1 ? 'they are' : 'it is')+' counted back as water in the equation.</p>';
@@ -33499,8 +33532,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 351;
+const VERSION = 352;
 const CHANGELOG = [
+  [352, 'Equations show one reaction at a time. Leftover sulfuric acid is counted as left over, not as a product, and a second reaction going on beside the first gets its own line.'],
   [351, 'The barking dog works: nitrous oxide and carbon disulfide, then Spark, and a blue flash runs through the gas with a woof (Mix and react, Start from an example). When leftover acid is neutralised beside another reaction, it now has its own equation.'],
   [350, 'An audit of the copper cycle. Moving on early from step 1 no longer costs you copper, NO\u2082 no longer sticks to nitrate, the equation appears sooner, and solids and gases carry the right state symbols. Also: N2O, NNO and NO typed as formulas now build nitrous oxide and nitric oxide.'],
   [349, 'Clips can be up to 2 minutes long.'],
