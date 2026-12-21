@@ -19692,7 +19692,7 @@ const caLog = C => C.log.length ? '<table class="tri"><tr><th>Acid</th><th>Alkal
 const caCol = h => (h < 0.35 ? [186 + 185*h, 214 + 54*h, 246 - 86*h] : [251 + 2*(h - 0.35), 233 - 66*(h - 0.35), 216 - 130*(h - 0.35)]).map(Math.round).join(',');
 /* the foam cup. Its near wall is left clear so the molecules show; the rim goes all the way round */
 function caFoam(g, P3, B, R, front){
-  const yT = -B*1.06, yL = -B*0.97, ring = (r, y) => m3Ring(P3, r, y, 72), T = ring(R*1.24, yT), above = P3({x:0, y:yT, z:0}).z < P3({x:0, y:0, z:0}).z, path = Q => { g.beginPath(); Q.forEach((q, i)=>i ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y)); g.closePath(); };
+  const yT = -B*1.06, yL = -B*0.97, ring = (r, y) => m3Ring(P3, r, y, 72), T = ring(R*1.24, yT), above = !m3Under(P3, yT), path = Q => { g.beginPath(); Q.forEach((q, i)=>i ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y)); g.closePath(); };
   const xs = T.map(q=>q.x), G = g.createLinearGradient(Math.min(...xs), 0, Math.max(...xs), 0); [[0, '#D5DAE6'], [0.12, '#EBEEF5'], [0.36, '#FDFDFF'], [0.7, '#F0F2F8'], [0.9, '#DDE1EB'], [1, '#CDD3E0']].forEach(c=>G.addColorStop(...c));
   g.save(); g.lineJoin = 'round'; g.strokeStyle = 'rgba(112,124,156,.45)'; g.lineWidth = 1.1;
   if(front){
@@ -33417,8 +33417,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 346;
+const VERSION = 347;
 const CHANGELOG = [
+  [347, 'The drain and the fume hood no longer flicker as you tilt the view, and the stirrer bar shows on top of the drain.'],
   [346, 'The stirrer pulls down more gently.'],
   [345, 'The stirrer now sucks. Whatever is at the top is drawn in to the middle, pulled down to the bar and thrown back up round the sides. Hydrogen peroxide and potassium iodide no longer leave IO⁻ behind: all the iodide comes back, as a catalyst should.'],
   [344, 'Mix and react now shows the heat given out or taken in next to the balanced equation.'],
@@ -33907,6 +33908,9 @@ const eqSeen = (P3, x, z) => clamp(0.3 + P3({x, y:0, z}).z/(L3.box*0.9), 0.2, 1)
 const m3Norm = v => { const l = Math.hypot(...v) || 1; return v.map(x=>x/l); }, m3Rgb = h => h[0] === '#' ? [1, 3, 5].map(i=>parseInt(h.slice(i, i + 2), 16)) : (h.match(/[\d.]+/g)||[200, 200, 200]).slice(0, 3).map(Number);
 const m3Ring = (P3, R, y, n) => Array.from({length:n || 36}, (_, i)=>P3({x:Math.cos(i/(n || 36)*TAU)*R, y, z:Math.sin(i/(n || 36)*TAU)*R}));
 /* draw something flat on a surface in the scene: in units of the scene, along two directions */
+/* is the underside of a level surface at height y what you see? Told from which way round its corners come out on the screen, which is right for
+   any camera: how far the view is tilted is not enough, because a tilted-down camera can still be below something high up */
+const m3Under = (P3, y, x) => { const o = P3({x:x||0, y, z:0}), u = P3({x:(x||0) + 40, y, z:0}), v = P3({x:x||0, y, z:40}); return (u.x - o.x)*(v.y - o.y) - (u.y - o.y)*(v.x - o.x) > 0; };
 function m3Plane(g, P3, c, U, V, fn){ const at = (a, b) => P3({x:c[0] + U[0]*a + V[0]*b, y:c[1] + U[1]*a + V[1]*b, z:c[2] + U[2]*a + V[2]*b}), o = at(0, 0), u = at(60, 0), v = at(0, 60); g.save(); g.transform((u.x - o.x)/60, (u.y - o.y)/60, (v.x - o.x)/60, (v.y - o.y)/60, o.x, o.y); try{ fn(); }finally{ g.restore(); } }
 /* the side of a square thing that faces the viewer, and which way is right along it */
 function m3Side(P3, w){ let b = null; for(const n of [[1, 0], [-1, 0], [0, 1], [0, -1]]){ const p = P3({x:n[0]*w, y:L3.box, z:n[1]*w}); if(!b || p.z < b.z) b = {n, z:p.z, p}; } const r = [-b.n[1], b.n[0]], q = P3({x:b.n[0]*w + r[0]*50, y:L3.box, z:b.n[1]*w + r[1]*50}); return {n:b.n, r:q.x >= b.p.x ? r : r.map(v=>-v)}; }
@@ -34202,7 +34206,7 @@ function eqHood3(g, P3, B, H){
   const hon = H.on || eqBusy(H);
   if(hon && !M3.cam){ /* air drawn in: long soft ribbons that curve inwards as they rise */
     g.save(); g.lineCap = 'round'; for(let i=0;i<12;i++){ const u = (t*0.42 + i*0.271) % 1, th = i*2.4, at = v => { const r = B*(0.92 - 0.62*v*v); return P3({x:Math.cos(th + v*0.9)*r, y:-B*0.35 - v*B*1.0, z:Math.sin(th + v*0.9)*r}); }, a = Math.sin(u*Math.PI); for(let j=0;j<12;j++){ const v = u - 0.34*j/12, q = at(Math.max(0, v)), w = at(Math.max(0, v - 0.34/12)), k = 1 - j/12; if(v <= 0) break; g.strokeStyle = 'rgba(92,160,222,'+(0.42*a*k).toFixed(3)+')'; g.lineWidth = B*0.02*k*q.s + 0.4; g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(w.x, w.y); g.stroke(); } } g.restore(); eqGhosts(g, P3, B, 'hood'); }
-  const rd = eqRound(), Rh = B*eqR()*1.06, under = P3({x:0, y:y + B*0.5, z:0}).z < P3({x:0, y:y - B*0.5, z:0}).z;   /* below it, you see its underside */
+  const rd = eqRound(), Rh = B*eqR()*1.06, under = m3Under(P3, y + B*0.05);   /* below it, you see its underside */
   if(rd){ /* the round beaker gets a round canopy: a steel skirt, a dish rising to the duct, a glass band below and a ring light inside */
     m3Begin(g, P3);
     m3Lathe([0, y, 0], [[Rh*0.97, B*0.055], [Rh*1.02, B*0.05], [Rh*1.03, B*0.035], [Rh*1.03, -B*0.045], [Rh, -B*0.06]], S, {seg:56});
@@ -34257,7 +34261,7 @@ function eqDrain3(g, P3, B, D){
     if(!pic && str > 0.03){ const G = g.createRadialGradient(0, 0, 0, 0, 0, r*1.9); G.addColorStop(0, 'rgba(18,70,130,'+(0.72*str).toFixed(3)+')'); G.addColorStop(0.2, 'rgba(48,122,196,'+(0.58*str).toFixed(3)+')'); G.addColorStop(0.6, 'rgba(96,170,232,'+(0.34*str).toFixed(3)+')'); G.addColorStop(1, 'rgba(140,200,246,0)'); C(1.9, G);
       for(let i=0;i<7;i++){ const L = [], M = [], tn = now/(i % 2 ? 420 : 340) + i*TAU/7; for(let j=0;j<=18;j++){ const u = j/18, k = r*(1.7 - 1.58*u), a = tn + 2.9*u*u + 0.8*u, w = r*0.05*Math.sin(Math.PI*u)*(i % 2 ? 0.6 : 1); L.push([Math.cos(a)*(k + w), Math.sin(a)*(k + w)]); M.unshift([Math.cos(a)*(k - w), Math.sin(a)*(k - w)]); } g.fillStyle = i % 2 ? 'rgba(255,255,255,'+(0.55*str).toFixed(3)+')' : 'rgba(34,104,180,'+(0.34*str).toFixed(3)+')'; g.beginPath(); L.concat(M).forEach((q, n)=>n ? g.lineTo(...q) : g.moveTo(...q)); g.fill(); } } });
   if(!pic) eqGhosts(g, P3, B, 'sink'); };
-  const up = P3({x:0, y:y + B*0.5, z:0}).z < P3({x:0, y:y - B*0.5, z:0}).z; if(up) grate();
+  const up = m3Under(P3, B); if(up) grate();
   /* under the floor, like a sink waste: a grey body with an eight-sided nut, a threaded ring and a trap cup, and a long ribbed hose out of the side down into a tank */
   m3Begin(g, P3); const Pl = {c:[150, 157, 168], k:'paint'}, Pl2 = {c:[178, 184, 193], k:'paint'};
   /* one closed outline, flange to the bottom of the cup, so there are no gaps between the parts */
@@ -34364,7 +34368,7 @@ function eqThermo(g, P3, B){
   const p = at(T), c = Math.round(T - 273.15), tx = (c < 0 ? '\u2212' : '')+Math.abs(c).toLocaleString('en-US')+' \u00b0C'; g.font = '600 14px Spectral, Georgia, serif'; const w = g.measureText(tx).width + 18, edge = l3Canvas().clientWidth - 8; let x = p.x + r + 8, y = p.y; if(x + w > edge){ const q = P3({x:X, y:ya, z:Z}); x = Math.min(q.x - w/2, edge - w); y = q.y - 20; }   /* no room beside it: above it */
   g.fillStyle = '#fff'; g.strokeStyle = '#DDE0E8'; g.beginPath(); g.roundRect(x, y - 13, w, 26, 8); g.fill(); g.stroke(); g.fillStyle = hot === 'red' ? '#C40025' : '#0062B3'; g.textAlign = 'left'; g.fillText(tx, x + 9, y + 0.5); g.restore();
 }
-const eqDrainUp = (P3, B) => P3({x:0, y:B*1.5, z:0}).z < P3({x:0, y:B*0.5, z:0}).z;
+const eqDrainUp = (P3, B) => m3Under(P3, B);
 function eqBack(g, P3, B){
   if(!eqLab()) eqHeatFloor(g, P3, B);
   if(!eqLab()){ eqPack(g, P3, B, true); eqStand(g, P3, B, true); }
@@ -34373,7 +34377,9 @@ function eqBack(g, P3, B){
   if(eqRound()){ const R = B*eqR(); eqGlass(B, R, 'back'); m3End(); eqBase(g, P3, B, R); m3Begin(g, P3); }
   /* the drain sits under the floor: from above it is behind the molecules, from below in front of them (then it is drawn with the front) */
   const D = eqOf('drain'); if(D && !eqDrainUp(P3, B)){ m3End(); eqDrain3(g, P3, B, D); m3Begin(g, P3); }
-  eqStir(B); eqPlate3('anode', B, 'back'); eqPlate3('cathode', B, 'back'); m3End();
+  /* the bar lies on the grate, and the grate is painted last, so the bar goes on after it */
+  if(D && M3G.after) M3G.after.push(()=>{ M3.gl = 1; try{ m3Begin(g, P3); eqStir(B); m3End(); }finally{ M3.gl = 0; } }); else eqStir(B);
+  eqPlate3('anode', B, 'back'); eqPlate3('cathode', B, 'back'); m3End();
 }
 /* the round beaker: one smooth wall, a rolled rim with a spout, a thick base and the light along it */
 function eqGlass(B, R, half){
