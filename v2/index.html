@@ -33408,8 +33408,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 323;
+const VERSION = 324;
 const CHANGELOG = [
+  [324, 'New equipment looks: a proper bench power supply with a voltage display, knob, switch and terminals; a conical flask under the drain; a slimmer glass pipette with a red bulb; and a round fume hood for the beaker.'],
   [323, 'Scrolling up and down the box now glides smoothly instead of jumping.'],
   [322, 'Scroll to move up and down the box; pinch or Ctrl+scroll to zoom. In Mix and react, drag a step by its handle to reorder it. Molecules leaving through an open drain now swirl into the hole and run down instead of vanishing.'],
   [321, 'The bench toolbar strip runs the full width again, behind the Clear button.'],
@@ -34166,15 +34167,26 @@ function eqHood3(g, P3, B, H){
   const hon = H.on || eqBusy(H);
   if(hon && !M3.cam){ /* air drawn in: long soft ribbons that curve inwards as they rise */
     g.save(); g.lineCap = 'round'; for(let i=0;i<12;i++){ const u = (t*0.42 + i*0.271) % 1, th = i*2.4, at = v => { const r = B*(0.92 - 0.62*v*v); return P3({x:Math.cos(th + v*0.9)*r, y:-B*0.35 - v*B*1.0, z:Math.sin(th + v*0.9)*r}); }, a = Math.sin(u*Math.PI); for(let j=0;j<12;j++){ const v = u - 0.34*j/12, q = at(Math.max(0, v)), w = at(Math.max(0, v - 0.34/12)), k = 1 - j/12; if(v <= 0) break; g.strokeStyle = 'rgba(92,160,222,'+(0.42*a*k).toFixed(3)+')'; g.lineWidth = B*0.02*k*q.s + 0.4; g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(w.x, w.y); g.stroke(); } } g.restore(); eqGhosts(g, P3, B, 'hood'); }
+  const rd = eqRound(), Rh = B*eqR()*1.06, under = P3({x:0, y:y + B*0.5, z:0}).z < P3({x:0, y:y - B*0.5, z:0}).z;   /* below it, you see its underside */
+  if(rd){ /* the round beaker gets a round canopy: a steel skirt, a dish rising to the duct, a glass band below and a ring light inside */
+    m3Begin(g, P3);
+    m3Lathe([0, y, 0], [[Rh*0.97, B*0.055], [Rh*1.02, B*0.05], [Rh*1.03, B*0.035], [Rh*1.03, -B*0.045], [Rh, -B*0.06]], S, {seg:56});
+    m3Lathe([0, y, 0], [...m3Soft([[Rh, -B*0.06], [Rh*0.88, -B*0.17], [Rh*0.6, -B*0.3], [B*0.32, -B*0.38], [B*0.25, -B*0.4]], 3), [B*0.25, -B*0.42], [0, -B*0.42]].reverse(), S, {seg:56});
+  } else {
   m3Begin(g, P3);
   m3Face([[-w, y + B*0.03, -w], [w, y + B*0.03, -w], [w, y + B*0.03, w], [-w, y + B*0.03, w]], [0, 1, 0], {c:[132, 143, 160], k:'metal'}, {dz:B*0.9}); for(let i=-4;i<=4;i++) m3Rod([-w*0.9, y + B*0.04, i*w*0.2], [w*0.9, y + B*0.04, i*w*0.2], B*0.014, 'dark', {seg:6, dz:B*0.75});
   if(hon) m3Face([[-w*0.6, y + B*0.045, -w*0.07], [w*0.6, y + B*0.045, -w*0.07], [w*0.6, y + B*0.045, w*0.07], [-w*0.6, y + B*0.045, w*0.07]], [0, 1, 0], {c:[255, 250, 226], k:'glow'}, {dz:B*0.6});
   m3Block([0, y, 0], w, w, w*1.02, w*1.02, B*0.11, S, {open:1, hollow:1}); m3Block([0, y - B*0.075, 0], w*0.9, w*0.9, w, w, B*0.04, S, {open:1, hollow:1}); m3Block([0, y - B*0.22, 0], B*0.23, B*0.23, w*0.9, w*0.9, B*0.25, S, {hollow:1});
+  }
   /* the duct runs on up to the ceiling */
   const nd = M3.cam ? 6 : 26, duct = [[B*0.2, -B*(0.08 + nd*0.07)]]; for(let i=0;i<nd;i++){ const a = -B*(0.04 + (nd - i)*0.07); duct.push([B*0.2, a], [B*0.218, a + B*0.018], [B*0.218, a + B*0.036], [B*0.2, a + B*0.054]); } duct.push([B*0.2, -B*0.05], [B*0.235, -B*0.045, 'dark'], [B*0.235, -B*0.005, 'dark'], [B*0.25, 0], [B*0.25, B*0.01]); m3Lathe([0, y - B*0.34, 0], duct, 'steel', {seg:30});
-  m3Block([0, y + B*0.13, 0], w, w, w*1.06, w*1.06, B*0.16, {c:[150, 186, 226], k:'glass', a:0.9, b:0.03}, {open:1, hollow:1}); m3End();
+  if(rd && under){ m3End(); m3Plane(g, P3, [0, y + B*0.05, 0], [1, 0, 0], [0, 0, 1], ()=>{ const R0 = Rh*0.985; g.fillStyle = '#8C97A8'; g.beginPath(); g.arc(0, 0, R0, 0, TAU); g.fill(); g.strokeStyle = '#C9D0DA'; g.lineWidth = B*0.02; g.stroke();
+      g.save(); g.beginPath(); g.arc(0, 0, R0*0.9, 0, TAU); g.clip(); g.fillStyle = '#2B323E'; for(let i=-6;i<=6;i++){ const z = i*R0*0.14; g.beginPath(); g.roundRect(-R0, z - B*0.018, 2*R0, B*0.036, B*0.018); g.fill(); } g.restore();
+      if(hon){ g.strokeStyle = 'rgba(255,250,226,.95)'; g.lineWidth = B*0.05; g.beginPath(); g.arc(0, 0, R0*0.94, 0, TAU); g.stroke(); } }); m3Begin(g, P3); }
+  if(rd) m3Lathe([0, y, 0], [[Rh*1.0, B*0.21], [Rh*1.0, B*0.055]], {c:[150, 186, 226], k:'glass', a:0.9, b:0.03}, {seg:56}); else m3Block([0, y + B*0.13, 0], w, w, w*1.06, w*1.06, B*0.16, {c:[150, 186, 226], k:'glass', a:0.9, b:0.03}, {open:1, hollow:1}); m3End();
   /* the control strip on the side you are looking at */
-  const s = m3Side(P3, w), o = [s.n[0]*w*1.022, y, s.n[1]*w*1.022]; m3Plane(g, P3, o, [s.r[0], 0, s.r[1]], [0, 1, 0], ()=>{ const u = B*0.01; g.fillStyle = '#1A1C20'; g.beginPath(); g.roundRect(-17*u, -3.6*u, 34*u, 7.2*u, 2*u); g.fill(); g.fillStyle = H.on ? '#35C56B' : '#5A616C'; g.beginPath(); g.arc(-12*u, 0, 1.7*u, 0, TAU); g.fill(); for(let i=0;i<4;i++){ g.fillStyle = H.on && i <= (t*3 % 4) ? '#4C9BE0' : '#4A505A'; g.fillRect((-6 + i*3.6)*u, -1.5*u, 2.4*u, 3*u); } g.fillStyle = '#D6DBE3'; g.beginPath(); g.arc(12*u, 0, 2.2*u, 0, TAU); g.fill(); });
+  let s; if(rd){ let bz = 1e9, bn = null; for(let i=0;i<24;i++){ const a = i/24*TAU, q = P3({x:Math.cos(a)*Rh, y, z:Math.sin(a)*Rh}); if(q.z < bz){ bz = q.z; bn = [Math.cos(a), Math.sin(a)]; } } const rr = [-bn[1], bn[0]], p0 = P3({x:bn[0]*Rh, y, z:bn[1]*Rh}), p1 = P3({x:bn[0]*Rh + rr[0]*50, y, z:bn[1]*Rh + rr[1]*50}); s = {n:bn, r:p1.x >= p0.x ? rr : rr.map(v=>-v)}; } else s = m3Side(P3, w);
+  const o = rd ? [s.n[0]*Rh*1.035, y, s.n[1]*Rh*1.035] : [s.n[0]*w*1.022, y, s.n[1]*w*1.022]; m3Plane(g, P3, o, [s.r[0], 0, s.r[1]], [0, 1, 0], ()=>{ const u = B*0.01; g.fillStyle = '#1A1C20'; g.beginPath(); g.roundRect(-17*u, -3.6*u, 34*u, 7.2*u, 2*u); g.fill(); g.fillStyle = H.on ? '#35C56B' : '#5A616C'; g.beginPath(); g.arc(-12*u, 0, 1.7*u, 0, TAU); g.fill(); for(let i=0;i<4;i++){ g.fillStyle = H.on && i <= (t*3 % 4) ? '#4C9BE0' : '#4A505A'; g.fillRect((-6 + i*3.6)*u, -1.5*u, 2.4*u, 3*u); } g.fillStyle = '#D6DBE3'; g.beginPath(); g.arc(12*u, 0, 2.2*u, 0, TAU); g.fill(); });
 }
 function eqLamp3(g, P3, B, Lm){
   const x = 0, y = -B*1.42, r = B*0.34, c = m3Rgb(lampTint(L3.nm)), ax = [0, 1, 0], at = k => [x + ax[0]*k, y + ax[1]*k, 0], body = {c:[52, 60, 76], k:'metal'};
@@ -34187,13 +34199,13 @@ function eqLamp3(g, P3, B, Lm){
   if(Lm.on){ const q = at(r*0.2), p = P3({x:q[0], y:q[1], z:q[2]}), R = r*1.5*p.s, G = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, R); G.addColorStop(0, 'rgba(255,255,255,.75)'); G.addColorStop(0.3, 'rgba('+c.join(',')+',.35)'); G.addColorStop(1, 'rgba('+c.join(',')+',0)'); g.fillStyle = G; g.beginPath(); g.arc(p.x, p.y, R, 0, TAU); g.fill(); }
 }
 function eqPip3(g, P3, B, Pp){
-  const x = eqTipX(Pp), y = -B*0.97, left = 1 - Math.min(1, (Pp.got||0)/Math.max(1, Pp.k)), r = B*0.08, sq = performance.now() - (EQ.fall||0) < 180 ? 0.8 : 1, tint = eqTint(Pp.n), ax = [0, 1, 0], top = -B*0.84, full = B*0.5*left, O = {seg:26, ax};
+  const x = eqTipX(Pp), y = -B*0.97, left = 1 - Math.min(1, (Pp.got||0)/Math.max(1, Pp.k)), r = B*0.062, sq = performance.now() - (EQ.fall||0) < 180 ? 0.8 : 1, tint = eqTint(Pp.n), ax = [0, 1, 0], top = -B*0.84, full = B*0.5*left, O = {seg:26, ax};
   EQ.lv = M3.cam ? full : (EQ.lv == null ? full : EQ.lv) + (full - (EQ.lv||0))*0.12; m3Begin(g, P3);
-  if(EQ.lv > 3) m3Lathe([x, y, 0], [[0, -B*0.2 - EQ.lv, {c:tint.map(v=>v + (255 - v)*0.35), k:'glow', a:0.9}], [r*0.84, -B*0.2 - EQ.lv], [r*0.84, -B*0.22], [r*0.5, -B*0.12], [r*0.18, -B*0.03], [r*0.14, 0]], {c:tint, k:'paint', a:0.88}, O);
-  m3Lathe([x, y, 0], [[r, top], [r, -B*0.22], [r*0.62, -B*0.12], [r*0.3, -B*0.04], [r*0.24, 0]], 'glass', O);
-  for(let i=0;i<=8;i++){ const k = -B*(0.24 + i*0.062), big = i % 4 === 0; m3Lathe([x, y, 0], [[r*1.02, k], [r*1.02, k + B*(big ? 0.011 : 0.006)]], {c:[40, 58, 92], k:'glow', a:big ? 0.75 : 0.4}, Object.assign({half:'front'}, O)); }
+  if(EQ.lv > 3) m3Lathe([x, y, 0], [[0, -B*0.26 - EQ.lv, {c:tint.map(v=>v + (255 - v)*0.35), k:'glow', a:0.9}], [r*0.8, -B*0.26 - EQ.lv], [r*0.8, -B*0.27], ...m3Soft([[r*0.6, -B*0.2], [r*0.26, -B*0.1], [r*0.12, -B*0.02]], 3), [r*0.1, 0]], {c:tint, k:'paint', a:0.88}, O);
+  m3Lathe([x, y, 0], [[r, top], [r, -B*0.27], ...m3Soft([[r*0.78, -B*0.2], [r*0.36, -B*0.1], [r*0.2, -B*0.02]], 3), [r*0.17, 0], [r*0.12, B*0.004]], 'glass', O);
+  for(let i=0;i<=8;i++){ const k = -B*(0.29 + i*0.056), big = i % 4 === 0; m3Lathe([x, y, 0], [[r*1.02, k], [r*1.02, k + B*(big ? 0.011 : 0.006)]], {c:[40, 58, 92], k:'glow', a:big ? 0.75 : 0.4}, Object.assign({half:'front'}, O)); }
   m3Lathe([x, y, 0], [[r*0.9, top - B*0.03], [r*1.2, top - B*0.02], [r*1.24, top], [r*1.24, top + B*0.03], [r*1.1, top + B*0.045]], 'steel', O);
-  const b = B*0.15*sq, w = B*0.135*(2 - sq), tp = top - B*0.02, A = k => [x + ax[0]*k, y + ax[1]*k, 0]; m3Lathe(A(tp), m3Soft([[0, -b*2.2], [w*0.34, -b*2.15], [w*0.62, -b*1.96], [w*0.8, -b*1.66], [w*0.84, -b*1.3], [w*0.77, -b*0.9], [w*0.6, -b*0.5], [w*0.56, -b*0.2], [w*0.62, 0]], 4), 'rubber', O);
+  const b = B*0.15*sq, w = B*0.135*(2 - sq), tp = top - B*0.02, A = k => [x + ax[0]*k, y + ax[1]*k, 0]; m3Lathe(A(tp), m3Soft([[0, -b*2.2], [w*0.34, -b*2.15], [w*0.62, -b*1.96], [w*0.8, -b*1.66], [w*0.84, -b*1.3], [w*0.77, -b*0.9], [w*0.6, -b*0.5], [w*0.56, -b*0.2], [w*0.62, 0]], 4), {c:[196, 22, 48], k:'paint'}, O); for(let i=0;i<3;i++){ const k = y + tp - b*(0.05 + i*0.12); m3Lathe([x, k, 0], [[w*0.6, -b*0.03], [w*0.68, 0], [w*0.6, b*0.03]], {c:[150, 14, 36], k:'paint'}, O); }
   /* a shine down the glass, on the side the light comes from */
   if(!M3.cam){ m3End(); const a = P3({x:x, y:y + top + B*0.07, z:0}), q = P3({x:x, y:y - B*0.24, z:0}); g.save(); g.lineCap = 'round'; g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = r*0.26*a.s; g.beginPath(); g.moveTo(a.x - r*0.5*a.s, a.y); g.lineTo(q.x - r*0.5*q.s, q.y); g.stroke(); g.restore(); m3Begin(g, P3); } m3End();
   const u = (performance.now() - (EQ.fall||0))/420; if(u < 1 && !M3.cam){ const p = P3({x, y:y + u*u*B*0.35, z:0}), s = B*p.s; g.save(); g.globalAlpha = 0.95*(1 - u*u); g.fillStyle = 'rgb('+tint.join(',')+')'; g.beginPath(); g.moveTo(p.x, p.y - s*0.075); g.bezierCurveTo(p.x + s*0.012, p.y - s*0.035, p.x + s*0.036, p.y - s*0.012, p.x + s*0.036, p.y + s*0.012); g.arc(p.x, p.y + s*0.012, s*0.036, 0, Math.PI); g.bezierCurveTo(p.x - s*0.036, p.y - s*0.012, p.x - s*0.012, p.y - s*0.035, p.x, p.y - s*0.075); g.fill(); g.fillStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.arc(p.x - s*0.012, p.y + s*0.004, s*0.009, 0, TAU); g.fill(); g.restore(); }
@@ -34202,15 +34214,16 @@ function eqDrain3(g, P3, B, D){
   const r = B*0.24, y = B + 2, pic = !!M3.cam, now = performance.now(), dn = eqBusy(D); if(!pic) EQ.tap = (EQ.tap||0) + ((dn ? 1 : 0) - (EQ.tap||0))*0.15; const tap = pic ? 1 : EQ.tap, th = tap*Math.PI/2, col = dn ? 'blue' : 'red';
   const S = 'steel', v = y + B*0.165, end = y + B*0.42, run = !pic && (D.on && now - (EQ.drip||-1e9) < 900 || now < (EQ.pour||0)), G = {c:[160, 192, 226], k:'glass', a:1, b:0.08}, brass = {c:[206, 168, 92], k:'metal'};
   /* the flask underneath fills as molecules arrive */
-  const n = [...EQ.gone].reduce((t, [k, c])=>t + (k.startsWith('drain|') ? c : 0), 0) - (pic ? 0 : (EQ.gh||[]).reduce((t, h)=>t + (h.how === 'drain' && now < h.t + 420 ? 1 : 0), 0)), F = {r:B*0.28, t:y + B*0.5, b:y + B*0.92}, fl = pic ? 0.45 : EQ.fill = (EQ.fill||0) + ((n > 0 ? 0.12 + 0.76*(1 - Math.exp(-n/16)) : 0) - (EQ.fill||0))*0.05; const lv = F.b - 4 - (F.b - F.t)*0.92*fl;
+  const n = [...EQ.gone].reduce((t, [k, c])=>t + (k.startsWith('drain|') ? c : 0), 0) - (pic ? 0 : (EQ.gh||[]).reduce((t, h)=>t + (h.how === 'drain' && now < h.t + 420 ? 1 : 0), 0)), F = {r:B*0.34, n:B*0.088, t:y + B*0.5, s:y + B*0.68, b:y + B*1.02}, fl = pic ? 0.45 : EQ.fill = (EQ.fill||0) + ((n > 0 ? 0.12 + 0.76*(1 - Math.exp(-n/16)) : 0) - (EQ.fill||0))*0.05; const lv = F.b - 4 - (F.b - F.s)*0.9*fl;
+  /* a conical flask: a narrow neck, then the wall slopes out to a wide base */ const rad = Y => Y <= F.s ? F.n : F.n + (F.r - F.n)*(Y - F.s)/(F.b - F.s), Rl = rad(lv), prof = [[F.n*1.3, F.t - B*0.012], [F.n*1.3, F.t + B*0.008], [F.n, F.t + B*0.02], [F.n, F.s], ...m3Soft([[F.n*1.06, F.s + B*0.02], [F.r*0.97, F.b - B*0.05], [F.r, F.b - B*0.025], [F.r*0.93, F.b]], 3)];
   if(!pic) m3Shadow(g, P3, 0, F.b + 4, 0, F.r, F.r);
-  m3Begin(g, P3); m3Lathe([0, 0, 0], [[F.r*1.1, F.t - B*0.012], [F.r, F.t + B*0.02], [F.r, F.b - B*0.03], [F.r*0.92, F.b], [0, F.b]], G, {seg:36, half:'back'}); m3End();
+  m3Begin(g, P3); m3Lathe([0, 0, 0], [...prof, [0, F.b]], G, {seg:40, half:'back'}); m3End();
   const disc = (Y, R0, fill, line) => { g.beginPath(); m3Ring(P3, R0, Y, 40).forEach((q, i)=>i ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y)); g.closePath(); if(fill){ g.fillStyle = fill; g.fill(); } if(line){ g.strokeStyle = line; g.stroke(); } };
-  if(fl > 0.02){ const H = m3Hull(m3Ring(P3, F.r*0.97, lv, 40).concat(m3Ring(P3, F.r*0.97, F.b - B*0.03, 40), m3Ring(P3, F.r*0.9, F.b - 3, 40))); g.beginPath(); H.forEach((q, i)=>i ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y)); g.closePath(); { const xs = H.map(q=>q.x), x0 = Math.min(...xs), x1 = Math.max(...xs), W = g.createLinearGradient(x0, 0, x1, 0); [[0, '52,122,196', 0.8], [0.12, '96,168,232', 0.66], [0.3, '148,204,246', 0.58], [0.62, '92,166,230', 0.64], [0.9, '64,138,210', 0.74], [1, '44,110,186', 0.84]].forEach(([u, c, al])=>W.addColorStop(u, 'rgba('+c+','+al+')')); g.fillStyle = W; } g.fill();
-    if(run) for(let i=0;i<9;i++){ const u = (now/900 + i*0.37) % 1, an = i*2.4, rr = F.r*(0.12 + 0.3*((i*0.618) % 1)), q = P3({x:Math.cos(an)*rr, y:lv + (F.b - lv)*0.75*(1 - u) + B*0.02, z:Math.sin(an)*rr}); g.fillStyle = 'rgba(255,255,255,'+(0.5*(1 - u*0.5)).toFixed(2)+')'; g.beginPath(); g.arc(q.x, q.y, B*(0.006 + 0.007*((i*0.37) % 1))*q.s, 0, TAU); g.fill(); }
-    g.lineWidth = 1.4; disc(lv, F.r*0.97, 'rgba(176,216,248,.92)', 'rgba(255,255,255,.85)'); g.lineWidth = 1; disc(lv + B*0.008, F.r*0.97, null, 'rgba(44,104,172,.35)'); disc(lv, F.r*0.8, 'rgba(206,232,252,.5)');
-    if(run) for(let i=0;i<7;i++){ const u = (now/430 + i/7) % 1, an = i*2.4 + Math.floor(now/430 + i/7)*1.7, rr = F.r*(0.1 + 0.36*u), q = P3({x:Math.cos(an)*rr, y:lv - B*0.2*u*(1 - u)*(0.7 + 0.5*((i*0.618) % 1)), z:Math.sin(an)*rr}); g.fillStyle = 'rgba(88,160,226,'+(0.9*(1 - u*u)).toFixed(2)+')'; g.beginPath(); g.arc(q.x, q.y, B*0.011*(1 - 0.4*u)*q.s, 0, TAU); g.fill(); }
-    if(run) for(let i=0;i<2;i++){ const u = (now/700 + i/2) % 1; g.lineWidth = 1.4; disc(lv, F.r*(0.15 + 0.75*u), null, 'rgba(255,255,255,'+(0.8*(1 - u)).toFixed(2)+')'); } }
+  if(fl > 0.02){ const H = m3Hull(m3Ring(P3, Rl*0.96, lv, 40).concat(m3Ring(P3, F.r*0.95, F.b - B*0.035, 40), m3Ring(P3, F.r*0.88, F.b - 3, 40))); g.beginPath(); H.forEach((q, i)=>i ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y)); g.closePath(); { const xs = H.map(q=>q.x), x0 = Math.min(...xs), x1 = Math.max(...xs), W = g.createLinearGradient(x0, 0, x1, 0); [[0, '52,122,196', 0.8], [0.12, '96,168,232', 0.66], [0.3, '148,204,246', 0.58], [0.62, '92,166,230', 0.64], [0.9, '64,138,210', 0.74], [1, '44,110,186', 0.84]].forEach(([u, c, al])=>W.addColorStop(u, 'rgba('+c+','+al+')')); g.fillStyle = W; } g.fill();
+    if(run) for(let i=0;i<9;i++){ const u = (now/900 + i*0.37) % 1, an = i*2.4, rr = rad(lv + (F.b - lv)*0.75*(1 - u))*(0.12 + 0.3*((i*0.618) % 1)), q = P3({x:Math.cos(an)*rr, y:lv + (F.b - lv)*0.75*(1 - u) + B*0.02, z:Math.sin(an)*rr}); g.fillStyle = 'rgba(255,255,255,'+(0.5*(1 - u*0.5)).toFixed(2)+')'; g.beginPath(); g.arc(q.x, q.y, B*(0.006 + 0.007*((i*0.37) % 1))*q.s, 0, TAU); g.fill(); }
+    g.lineWidth = 1.4; disc(lv, Rl*0.96, 'rgba(176,216,248,.92)', 'rgba(255,255,255,.85)'); g.lineWidth = 1; disc(lv + B*0.008, Rl*0.96, null, 'rgba(44,104,172,.35)'); disc(lv, Rl*0.8, 'rgba(206,232,252,.5)');
+    if(run) for(let i=0;i<7;i++){ const u = (now/430 + i/7) % 1, an = i*2.4 + Math.floor(now/430 + i/7)*1.7, rr = Rl*(0.1 + 0.36*u), q = P3({x:Math.cos(an)*rr, y:lv - B*0.2*u*(1 - u)*(0.7 + 0.5*((i*0.618) % 1)), z:Math.sin(an)*rr}); g.fillStyle = 'rgba(88,160,226,'+(0.9*(1 - u*u)).toFixed(2)+')'; g.beginPath(); g.arc(q.x, q.y, B*0.011*(1 - 0.4*u)*q.s, 0, TAU); g.fill(); }
+    if(run) for(let i=0;i<2;i++){ const u = (now/700 + i/2) % 1; g.lineWidth = 1.4; disc(lv, Rl*(0.15 + 0.75*u), null, 'rgba(255,255,255,'+(0.8*(1 - u)).toFixed(2)+')'); } }
   /* the stream: thick at the spout, drawn thinner as it speeds up, never quite still */
   const str = pic ? 1 : EQ.str = (EQ.str||0) + ((run ? 1 : 0) - (EQ.str||0))*0.12; if(str > 0.03){ const to = fl > 0.02 ? lv : F.b - 4, L = [], Rr = []; for(let i=0;i<=12;i++){ const u = i/12, p = P3({x:Math.sin(now/90 + u*7)*B*0.004*u, y:end + (to - end)*u, z:0}), w = B*0.034*str*(1 - 0.45*u)*(1 + 0.12*Math.sin(now/60 - u*14))*p.s; L.push([p.x - w, p.y]); Rr.unshift([p.x + w, p.y]); } { const p = P3({x:0, y:end, z:0}), w = B*0.034*str*p.s, W = g.createLinearGradient(p.x - w, 0, p.x + w, 0); [[0, 'rgba(46,112,188,.9)'], [0.28, 'rgba(190,226,250,.95)'], [0.5, 'rgba(96,170,232,.82)'], [0.82, 'rgba(70,144,214,.9)'], [1, 'rgba(38,100,176,.92)']].forEach(q=>W.addColorStop(...q)); g.fillStyle = W; } g.beginPath(); L.concat(Rr).forEach((q, i)=>i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.fill(); g.strokeStyle = 'rgba(255,255,255,.65)'; g.lineWidth = B*0.01*str*P3({x:0, y:end, z:0}).s; g.beginPath(); L.forEach((q, i)=>i ? g.lineTo(q[0] + g.lineWidth*1.6, q[1]) : g.moveTo(q[0] + g.lineWidth*1.6, q[1])); g.stroke(); }
   /* the fitting: a flange let into the floor, its bowl, two nuts, the ball valve and a glass spout */
@@ -34225,8 +34238,8 @@ function eqDrain3(g, P3, B, D){
   m3Rod([0, v, -r*0.36], [0, v, -r*0.74], r*0.11, S, {seg:14}); const at = k => [Math.cos(th)*k, v + Math.sin(th)*k, -r*0.72], a0 = at(-r*0.1), a1 = at(r*0.5), a2 = at(r*1.5);
   m3Rod(a0, a1, r*0.085, S, {seg:12}); m3Rod(a1, a2, r*0.125, col, {seg:14}); m3Ball(a1, r*0.125, col, {seg:14}); m3Ball(a2, r*0.135, col, {seg:14}); for(let i=0;i<5;i++) m3Rod(at(r*(0.66 + i*0.17)), at(r*(0.72 + i*0.17)), r*0.146, {c:dn ? [0, 84, 158] : [172, 0, 34], k:'paint'}, {seg:14}); m3Lathe([0, v, -r*0.72], [[0, -r*0.1], [r*0.17, -r*0.08], [r*0.17, r*0.08], [0, r*0.1]], S, {ax:[0, 0, 1], seg:6}); m3End();
   if(!pic) eqGhosts(g, P3, B, 'drain', {end, lv:fl > 0.02 ? lv : F.b - B*0.04});
-  m3Begin(g, P3); m3Lathe([0, 0, 0], [[F.r*1.1, F.t - B*0.012], [F.r, F.t + B*0.02], [F.r, F.b - B*0.03], [F.r*0.92, F.b]], G, {seg:36, half:'front'}); m3End();
-  g.save(); g.lineCap = 'round'; g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = Math.max(1, B*0.016*P3({x:0, y:F.t, z:0}).s); { const f = k => { const a = -(pic ? 0.55 : L3.yaw) - 2.3; return P3({x:Math.cos(a)*F.r, y:k, z:Math.sin(a)*F.r}); }, q = f(F.t + B*0.06), w = f(F.b - B*0.08); g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(w.x, w.y); g.stroke(); } g.restore();
+  m3Begin(g, P3); m3Lathe([0, 0, 0], prof, G, {seg:40, half:'front'}); m3End();
+  g.save(); g.lineCap = 'round'; g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = Math.max(1, B*0.016*P3({x:0, y:F.t, z:0}).s); { const f = k => { const a = -(pic ? 0.55 : L3.yaw) - 2.3; return P3({x:Math.cos(a)*rad(k), y:k, z:Math.sin(a)*rad(k)}); }, q = f(F.s + B*0.04), w = f(F.b - B*0.07); g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(w.x, w.y); g.stroke(); } g.restore();
   /* looking down into it: brushed steel, a dished strainer with rows of round holes, and the water turning over it while it runs */
   m3Plane(g, P3, [0, y - 6, 0], [1, 0, 0], [0, 0, 1], ()=>{ const C = (k, f) => { g.fillStyle = f; g.beginPath(); g.arc(0, 0, r*k, 0, TAU); g.fill(); }, O = (k, c, w) => { g.strokeStyle = c; g.lineWidth = r*w; g.beginPath(); g.arc(0, 0, r*k, 0, TAU); g.stroke(); };
     /* metal turned on a lathe: bright where its fine rings face the light, dark between */
@@ -34261,7 +34274,7 @@ function eqGhosts(g, P3, B, how, o){
 }
 /* an electrode is a metal gauze in a frame, hung over the rim: flat against the side of the box, curved to the glass in the round beaker */
 function eqPlate3(k, B, half, G){ const g = G || eqOf(k); if(!g) return; const sd = k === 'anode' ? -1 : 1, far = M3.P({x:sd*B, y:0, z:0}).z > M3.P({x:0, y:0, z:0}).z; if(half && (half === 'back') !== far) return;
-  const rd = !G && eqRound(), R = B*(eqR() - 0.045), sw = 0.66, w = B*0.72, h = B*0.8, f = B*0.02, m = k === 'anode' ? {c:[224, 138, 92], k:'metal'} : {c:[176, 188, 206], k:'metal'}, lead = !g.on ? 'dark' : k === 'anode' ? 'red' : 'blue';
+  const rd = !G && eqRound(), R = B*(eqR() - 0.045), sw = 0.66, w = B*0.72, h = B*0.8, f = B*0.02, m = k === 'anode' ? {c:[224, 138, 92], k:'metal'} : {c:[176, 188, 206], k:'metal'}, lead = !g.on ? 'dark' : k === 'anode' ? 'red' : 'black';
   /* a point on it: u across from -1 to 1, y up and down */
   const at = (u, y) => rd ? [sd*Math.cos(u*sw)*R, y, Math.sin(u*sw)*R] : [sd*(B + 8), y, u*w], N = rd ? 10 : 1, c = M3.g, pt = (u, y) => { const q = at(u, y); return M3.P({x:q[0], y:q[1], z:q[2]}); }, X = at(0, 0)[0], col = a => 'rgba('+m.c.map(v=>Math.round(v*0.86)).join(',')+','+a+')';
   c.save(); if(M3.al != null) c.globalAlpha = M3.al; c.lineCap = 'round'; c.beginPath(); for(let i=0;i<=N;i++){ const q = pt(-1 + 2*i/N, -h); i ? c.lineTo(q.x, q.y) : c.moveTo(q.x, q.y); } for(let i=N;i>=0;i--){ const q = pt(-1 + 2*i/N, h); c.lineTo(q.x, q.y); } c.closePath(); c.fillStyle = col(far ? 0.2 : 0.09); c.fill();
@@ -34275,16 +34288,47 @@ function eqPlate3(k, B, half, G){ const g = G || eqOf(k); if(!g) return; const s
   if(G){ let p = [X, L - B*0.18, 0]; for(let i=1;i<=9;i++){ const u = i/9, q = [X + sd*B*0.34*u*u, L - B*0.18 - B*0.2*Math.sin(u*Math.PI*0.62), 0]; m3Rod(p, q, B*0.016, lead, {seg:8}); p = q; } }
 }
 /* the two leads, and the low-voltage supply they come from */
-const eqOut = () => Math.max(0, eqR() - 1.128), EQ_PK = {x:0.45, get z(){ return 1.62 + eqOut(); }, w:0.36, d:0.17, h:0.4};
+const eqOut = () => Math.max(0, eqR() - 1.128), EQ_PK = {w:0.3, d:0.2, h:0.34};
+/* the power supply stands on your left as you look at the box (the thermometer is on your right), turned to face you */
+function eqPkAt(B, P3){ const cy = Math.cos(L3.yaw), sy = Math.sin(L3.yaw), d = (eqRound() ? B*eqR()*1.08 : B*(Math.abs(cy) + Math.abs(sy))) + B*0.62, cx = -cy*d, cz = sy*d;
+  let n = [sy, cy]; if(P3 && P3({x:cx + n[0]*50, y:B, z:cz + n[1]*50}).z > P3({x:cx, y:B, z:cz}).z) n = [-sy, -cy];
+  const sn = n[0], cs = -n[1], th = Math.atan2(sn, cs); return {cx, cz, th, cs, sn, at:(x, y, z) => [cx + x*cs - z*sn, y, cz + x*sn + z*cs]}; }
 function eqPack(g, P3, B, far){
-  if(!eqHas('plates')) return; const K = EQ_PK, cx = K.x*B, cz = K.z*B, f = cz - K.d*B, on = L3.gear.some(q=>(q.kind === 'anode' || q.kind === 'cathode') && q.on), back = eqIsFar(P3, cx, cz), rd = eqRound();
-  if(back === far){ M3.al = eqSeen(P3, cx, cz); const y = B - K.h*B/2 - B*0.03; m3Shadow(g, P3, cx, B, cz, K.w*B, K.d*B*1.2); m3Begin(g, P3); [-1, 1].forEach(a=>[-1, 1].forEach(b=>m3Lathe([cx + a*K.w*B*0.8, B - B*0.03, cz + b*K.d*B*0.7], [[B*0.025, 0], [B*0.02, B*0.03]], 'black', {seg:10})));
-    m3Block([cx, y, cz], K.w*B, K.d*B, K.w*B, K.d*B, K.h*B, {c:[232, 236, 242], k:'paint'}); m3Block([cx, y - K.h*B/2 - B*0.012, cz], K.w*B*0.97, K.d*B*0.95, K.w*B, K.d*B, B*0.024, {c:[0, 114, 206], k:'paint'}); m3End();
-    if(P3({x:cx, y, z:f}).z < P3({x:cx, y, z:cz}).z){ g.save(); g.globalAlpha = M3.al; m3Plane(g, P3, [cx, y, f - 1], [1, 0, 0], [0, 1, 0], ()=>{ const u = B*0.01; g.fillStyle = '#1A1C20'; g.beginPath(); g.roundRect(-31*u, -16*u, 38*u, 17*u, 2.5*u); g.fill(); g.fillStyle = on ? '#FFD100' : '#5A616C'; g.font = '600 '+(12*u)+'px ui-monospace,Menlo,monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(on ? L3.volts+' V' : 'off', -12*u, -7.2*u);
-        g.fillStyle = '#C4CCD8'; g.beginPath(); g.arc(20*u, -7*u, 8*u, 0, TAU); g.fill(); g.fillStyle = '#2B323E'; g.beginPath(); g.arc(20*u, -7*u, 6.2*u, 0, TAU); g.fill(); const a = -2.3 + 4.6*clamp(L3.volts/200, 0, 1) - Math.PI/2; g.strokeStyle = '#fff'; g.lineWidth = 1.5*u; g.lineCap = 'round'; g.beginPath(); g.moveTo(20*u + Math.cos(a)*2.5*u, -7*u + Math.sin(a)*2.5*u); g.lineTo(20*u + Math.cos(a)*5.2*u, -7*u + Math.sin(a)*5.2*u); g.stroke();
-        g.fillStyle = '#3A4250'; g.font = '700 '+(8*u)+'px ui-sans-serif,system-ui'; g.fillText('+', -27*u, 11*u); g.fillText('\u2212', 27*u, 11*u); }); g.restore();
-      m3Begin(g, P3); [['red', -0.16], ['blue', 0.16]].forEach(([c, k])=>m3Lathe([cx + k*B, y + B*0.11, f], [[0, -B*0.08], [B*0.026, -B*0.078], [B*0.036, -B*0.04], [B*0.044, 0]], c, {ax:[0, 0, 1], seg:16})); m3End(); } M3.al = null; }
-  [['anode', -1, -0.16, 'red'], ['cathode', 1, 0.16, 'blue']].forEach(([k, sd, t, c])=>{ const q = eqOf(k); if(!q) return; const X = sd*(rd ? B*(eqR() - 0.045) : B + 8), L = rd ? -B*1.17 : -B*1.0; m3Wire(g, P3, [[X, L - B*0.18, 0], [X + sd*B*0.3, L - B*0.62, B*0.12], [sd*B*(1.75 + eqOut()), B*0.75, B*(1.15 + eqOut())], [cx + t*B, B - K.h*B/2 + B*0.08, f - B*0.07]], q.on ? c : 'dark', B*0.014, far); });
+  if(!eqHas('plates')) return; const K = EQ_PK, Q = eqPkAt(B, P3), cx = Q.cx, cz = Q.cz, A = Q.at, T = {turn:Q.th}, W = K.w*B, D = K.d*B, H = K.h*B, on = L3.gear.some(q=>(q.kind === 'anode' || q.kind === 'cathode') && q.on), back = eqIsFar(P3, cx, cz), rd = eqRound(), y = B - H/2 - B*0.03;
+  const post = {'+':[W*0.42, y + H*0.22], '-':[W*0.74, y + H*0.22]};   /* across the front from its middle, and height */   /* where the leads plug in, on the front */
+  if(back === far){ M3.al = eqSeen(P3, cx, cz); m3Shadow(g, P3, cx, B, cz, W*1.05, W*1.05); m3Begin(g, P3);
+    [-1, 1].forEach(a=>[-1, 1].forEach(b=>m3Lathe(A(a*W*0.82, B - B*0.03, b*D*0.72), [[B*0.028, 0], [B*0.024, B*0.03]], 'black', {seg:12})));
+    const shell = {c:[52, 58, 70], k:'paint'};
+    m3Block([cx, y, cz], W, D, W, D, H, shell, T); m3Block([cx, y - H/2 - B*0.008, cz], W*0.96, D*0.94, W, D, B*0.016, {c:[70, 78, 92], k:'paint'}, T);
+    /* a carry handle over the top */
+    const ht = y - H/2 - B*0.016, hy = ht - B*0.09; [-1, 1].forEach(a=>{ m3Block(A(a*W*0.7, ht - B*0.012, 0), B*0.03, B*0.035, B*0.03, B*0.035, B*0.024, 'dark', T); m3Rod(A(a*W*0.7, ht - B*0.02, 0), A(a*W*0.62, hy, 0), B*0.016, 'steel', {seg:10}); m3Ball(A(a*W*0.62, hy, 0), B*0.017, 'steel', {seg:10}); }); m3Rod(A(-W*0.62, hy, 0), A(W*0.62, hy, 0), B*0.018, 'black', {seg:12});
+    m3End();
+    { const fr = A(0, y, -D - 1); g.save(); g.globalAlpha = M3.al;
+      m3Plane(g, P3, fr, [Q.cs, 0, Q.sn], [0, 1, 0], ()=>{ const u = B*0.01, X0 = -K.w*100*u, Y0 = -K.h*50*u, w = K.w*200*u, h = K.h*100*u;
+        g.fillStyle = '#E6E9EF'; g.beginPath(); g.roundRect(X0 + 2.2*u, Y0 + 2.2*u, w - 4.4*u, h - 4.4*u, 2.6*u); g.fill();
+        g.fillStyle = '#0072CE'; g.fillRect(X0 + 2.2*u, Y0 + 2.2*u + 2.6*u, 1.6*u, h - 9.6*u);
+        g.fillStyle = '#5A616C'; g.font = '600 '+(3.2*u)+'px Spectral, Georgia, serif'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText('DC POWER SUPPLY', X0 + 6*u, Y0 + 6.4*u);
+        /* the display */
+        const lx = X0 + 6*u, ly = Y0 + 10*u; g.fillStyle = '#1A1C20'; g.beginPath(); g.roundRect(lx, ly, 25*u, 11*u, 1.6*u); g.fill();
+        g.fillStyle = on ? '#FFD100' : '#3A4250'; g.font = '600 '+(7*u)+'px ui-monospace,Menlo,monospace'; g.textAlign = 'right'; g.fillText((on ? (+L3.volts).toFixed(1) : '0.0'), lx + 20*u, ly + 5.8*u); g.font = '600 '+(3.6*u)+'px ui-monospace,Menlo,monospace'; g.fillText('V', lx + 24*u, ly + 7*u);
+        /* the power switch */
+        const sx = X0 + 6*u, sy = Y0 + h - 9.5*u; g.fillStyle = '#1A1C20'; g.beginPath(); g.roundRect(sx, sy, 8*u, 5*u, 1*u); g.fill(); g.fillStyle = on ? '#35C56B' : '#8A919C'; g.beginPath(); g.roundRect(sx + (on ? 4.2 : 0.8)*u, sy + 0.8*u, 3*u, 3.4*u, 0.7*u); g.fill();
+        g.fillStyle = '#5A616C'; g.font = '600 '+(2.6*u)+'px Spectral, Georgia, serif'; g.textAlign = 'left'; g.fillText(on ? 'ON' : 'OFF', sx + 9.5*u, sy + 2.6*u);
+        /* the voltage knob, with its scale */
+        const kx = X0 + w*0.72, ky = Y0 + h*0.36, kr = 6.4*u, a = -2.36 + 4.72*clamp((+L3.volts||0)/200, 0, 1) - Math.PI/2;
+        g.strokeStyle = '#8A919C'; g.lineWidth = 0.6*u; g.lineCap = 'round'; for(let i=0;i<=10;i++){ const t = -2.36 + 4.72*i/10 - Math.PI/2, r0 = kr + 1.4*u, r1 = kr + (i % 5 ? 2.4 : 3.2)*u; g.beginPath(); g.moveTo(kx + Math.cos(t)*r0, ky + Math.sin(t)*r0); g.lineTo(kx + Math.cos(t)*r1, ky + Math.sin(t)*r1); g.stroke(); }
+        g.fillStyle = '#1A1C20'; g.beginPath(); g.arc(kx, ky + 0.6*u, kr, 0, TAU); g.fill(); g.fillStyle = '#3A4250'; g.beginPath(); g.arc(kx, ky, kr*0.92, 0, TAU); g.fill(); g.fillStyle = '#4A5262'; g.beginPath(); g.arc(kx, ky, kr*0.62, 0, TAU); g.fill();
+        g.strokeStyle = '#FFD100'; g.lineWidth = 1.1*u; g.beginPath(); g.moveTo(kx + Math.cos(a)*kr*0.25, ky + Math.sin(a)*kr*0.25); g.lineTo(kx + Math.cos(a)*kr*0.85, ky + Math.sin(a)*kr*0.85); g.stroke();
+        /* labels under the terminals */
+        g.font = '700 '+(4*u)+'px ui-sans-serif,system-ui'; g.textAlign = 'center'; [['+', '#C40025'], ['-', '#1A1C20']].forEach(([k, c])=>{ g.fillStyle = c; g.fillText(k === '+' ? '+' : '\u2212', post[k][0], (post[k][1] - y) + 7*u); });
+      });
+      g.restore();
+      /* the terminals stand out from the panel */
+      m3Begin(g, P3); [['+', 'red'], ['-', 'black']].forEach(([k, c])=>{ const [px, py] = post[k]; m3Lathe(A(px, py, -D - 1), [[B*0.03, 0], [B*0.03, -B*0.018], [B*0.022, -B*0.024], [B*0.022, -B*0.05], [B*0.012, -B*0.056], [0, -B*0.058]], c, {ax:[Q.sn, 0, -Q.cs], seg:16}); }); m3End(); }
+    M3.al = null; }
+  /* the leads: from each clip they fall away from the box and lie along the floor to the supply */
+  [['anode', -1, '+', 'red'], ['cathode', 1, '-', 'black']].forEach(([k, sd, t, c])=>{ const q = eqOf(k); if(!q) return; const X = sd*(rd ? B*(eqR() - 0.045) : B + 8), L = rd ? -B*1.17 : -B*1.0, e = sd*(rd ? B*eqR() : B), [px, py] = post[t], end = A(px, py, -D - B*0.06), mid = [end[0]*0.75, B*1.25, end[2]*0.75];
+    m3Wire(g, P3, [[X, L - B*0.18, 0], [e + sd*B*0.55, -B*0.75, 0], mid, end], q.on ? (c === 'black' ? 'dark' : c) : 'dark', B*0.013, far); });
 }
 /* a retort stand behind the box holds the pipette */
 function eqStand(g, P3, B, far){
@@ -34386,7 +34430,7 @@ function eqHit(sx, sy, touch){
   const Pp = eqOf('pipette'); if(Pp){ const x = eqTipX(Pp); if(near([x, -B*1.9, 0], [x, -B*2.08, 0], B*0.11)) return {k:'pipette', part:'bulb'}; if(near([x, -B*1.0, 0], [x, -B*1.82, 0], B*0.08) && !atom()) return {k:'pipette', part:'glass'}; }
   if(eqOf('lamp') && near([0, -B*1.42, 0], [0, -B*1.72, 0], B*0.26) && !atom()) return {k:'lamp'};
   if(eqOf('hood') && (inside(slab(-B*1.31, B*0.74, -B*1.45, B*0.72)) || inside(slab(-B*1.42, B*0.68, -B*1.68, B*0.23))) && !atom()) return {k:'hood'};
-  if(eqHas('plates')){ const K = EQ_PK, x = K.x*B, z = K.z*B, pts = []; for(const i of [-1, 1]) for(const j of [0.03, 0.03 + K.h]) for(const l of [-1, 1]) pts.push([x + i*K.w*B, B - j*B, z + l*K.d*B]); if(inside(pts) && !atom()) return {k:'plates'}; }
+  if(eqHas('plates')){ const K = EQ_PK, Q = eqPkAt(B), pts = []; for(const i of [-1, 1]) for(const j of [0.03, 0.03 + K.h]) for(const l of [-1, 1]) pts.push(Q.at(i*K.w*B, B - j*B, l*K.d*B)); if(inside(pts) && !atom()) return {k:'plates'}; }
   if(V && ([-1, 1].some(d=>near([q.x, q.y - B, d*q.z], [q.x, q.y + B, d*q.z], B*0.02)) || near([q.x, q.y + B, -q.z], [q.x, q.y + B, q.z], B*0.02)) && !atom()) return {k:'divider', part:'edge', s:P(q.x, q.y).s};
   if(V && q.up < 0.97 && inside([[q.x, q.y - B, -q.z], [q.x, q.y - B, q.z], [q.x, q.y + B, q.z], [q.x, q.y + B, -q.z]]) && !atom()) return {k:'divider', part:'pane', s:P(q.x, q.y).s};
   return null;
