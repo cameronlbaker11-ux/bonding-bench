@@ -28385,6 +28385,18 @@ function l3NO2Pair(p, q){
 }
 /* how often an N2O4 comes apart, per second: the real change with temperature (57 kJ/mol), slowed down to be watched */
 const l3N2O4Rate = T => NO2_KD*Math.exp(-6856*(1/T - 1/298)), NO2_KD = 0.6, l3NO2Ev = (k, n) => { const E = L3.no2ev || (L3.no2ev = []); E.push([k, n.id, L3.simT||0]); if(E.length > 400) E.splice(0, 200); };
+/* an atom whose position or speed is no longer a number (a force that divided by nothing) would take the whole bench down
+   with it when drawn. It goes back to where it last was, at rest, and what happened is kept so the cause can be found */
+function l3Sane(){
+  let bad = null; const K = kelvin(), fix = o => { for(const f in o){ const v = o[f]; if(typeof v === 'number' && !Number.isFinite(v)) o[f] = f === 'Ts' || f === 'Tkin' ? K : 0; } };
+  /* what the atoms share (the bench's temperature, pressure) is checked every time: one bad sum would spoil them all again */
+  fix(L3);
+  for(const a of L3.atoms){ if(Number.isFinite(a.x + a.y + a.z + a.vx + a.vy + a.vz)){ a._gx = a.x; a._gy = a.y; a._gz = a.z; continue; }
+    (bad = bad || []).push(a); a.x = a._gx ?? 0; a.y = a._gy ?? 0; a.z = a._gz ?? 0; a.vx = a.vy = a.vz = 0; a.fx = a.fy = a.fz = 0; }
+  if(!bad) return; for(const a of L3.atoms) fix(a);
+  try{ const k = 'bondingbench.nan', log = JSON.parse(localStorage.getItem(k) || '[]'); if(log.length < 8){ const nb = a => l3Bonds(a).map(b=>{ const o = l3Find(l3Other(b, a.id)); return o ? EL[o.e].sym+(b.order||1)+b.type[0] : '?'; }).join('');
+    log.push({v:VERSION, t:Date.now(), K:Math.round(kelvin()), Tkin:Math.round(L3.Tkin||0), flame:Math.round(L3.flameK||0), sp:L3.speed, n:L3.atoms.length, box:Math.round(L3.box), round:!!L3.round, stir:!!L3.mix, lab:LAB.on ? LAB.kind : '', bad:bad.slice(0, 6).map(a=>EL[a.e].sym+(a.ion ? a.ion : '')+':'+nb(a)), nBad:bad.length}); localStorage.setItem(k, JSON.stringify(log)); } }catch(e){}
+}
 function l3Step(dt){
   if(!L3.noAuto){ if((L3.pairT = ((L3.pairT||0) + 1) % 2) === 0) l3PairH(dt*2); l3Seek(dt); }
   const A = L3.atoms;
@@ -33375,7 +33387,8 @@ function l3Undo(){
   l3Restore(JSON.parse(L3_UNDO.pop())); renderLeft3D(); say('Undone.','bench');
 }
 function l3Save(){ try{ localStorage.setItem('bondingbench.3d', JSON.stringify(l3Snap())); }catch(e){} }
-function l3Load(){ try{ const s = JSON.parse(localStorage.getItem('bondingbench.3d')||'null'); if(s && s.atoms && s.atoms.length){ l3Restore(s); return true; } }catch(e){} return false; }
+function l3Load(){ try{ const s = JSON.parse(localStorage.getItem('bondingbench.3d')||'null'); /* a bench saved after its atoms lost their positions is not brought back: they would all sit in one spot */
+  if(s && s.atoms && s.atoms.length && s.atoms.every(o=>[o.x, o.y, o.z].every(Number.isFinite))){ l3Restore(s); return true; } }catch(e){} return false; }
 setInterval(()=>{ if(L3.on && !LEARN.on && !CRS.on && !ANA.on) l3Save(); }, 4000);   /* a Learn, Course or Analysis set-up is not your bench */
 window.addEventListener('keydown', ev=>{
   if(!L3.on) return;
@@ -33942,8 +33955,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 361;
+const VERSION = 362;
 const CHANGELOG = [
+  [362, 'Fixed: the bench could crash (\u201cThe provided value is non-finite\u201d) while heating a burning mix. An atom that loses its position now goes back to where it was instead of taking the bench down, and a bench saved in that state is no longer reopened.'],
   [361, 'Oil and water behave like oil and water. In water, the oily parts of molecules are squeezed together and charged ends stay outside, so soap gathers round grease with its heads facing the water, soap on its own makes a ball (a micelle), and oils clump into drops. You can type grease and detergent too.'],
   [360, 'New under View & labels: Colour by molecule. Every substance on the 3D bench gets its own colour, with a key in the corner (or beside the names in the Mix table), so you can watch one turn into another.'],
   [359, 'Baking soda with citric acid (and other acids that give two or three H\u207a) now shows the real balanced equation, the right limiting reactant and what is left over. The answer waits until the acid has no H\u207a left to give. The reaction also finishes sooner. A finished answer no longer blinks back to \u201cstill reacting\u201d when there is acid left over. Coppers in CuO now leave the solid one at a time every time, which v356 only mostly fixed.'],
@@ -35070,7 +35084,7 @@ function frameBody(now){
     /* the 3D bench's own speed, 0.1x to 3x; at 3x a frame is cut into more steps so it stays steady */
     /* step through slows it further, and holds it still after each reaction step */
     stepTick(now);
-    if(!paused && !STEP.hold && !learnHeld() && !(ANA.on && ANA.held) && !expHeld()){ const sp = (L3.speed || 1)*stepRate(now), n = sp > 1.5 ? 2 : 1; for(let i=0;i<n;i++) l3Step(dt*sp/n); l3Pins(); } l3FocusTidy();
+    if(!paused && !STEP.hold && !learnHeld() && !(ANA.on && ANA.held) && !expHeld()){ const sp = (L3.speed || 1)*stepRate(now), n = sp > 1.5 ? 2 : 1; for(let i=0;i<n;i++) l3Step(dt*sp/n); l3Pins(); l3Sane(); } l3FocusTidy();
     if(L3.spin && !L3.drag){ L3.yaw += Math.min(dt, 0.05)*0.35; L3.dirty = true; }
     if(LEARN.on && now - (renderLearnDock._t||0) > 1000){ renderLearnDock._t = now; renderLearnDock(); }
     l3Draw();
