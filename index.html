@@ -33347,8 +33347,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 326;
+const VERSION = 327;
 const CHANGELOG = [
+  [327, 'Power supply leads now cross above the rim and drop down outside the glass, so they never pass through the beaker or box from any angle.'],
   [326, 'Power supply leads no longer pass through the glass: they go over the rim, down the outside and round along the bench. Its shadow is smaller.'],
   [325, 'The drain empties into a beaker again, and its valve is a slim straight body instead of a round ball.'],
   [324, 'New equipment looks: a proper bench power supply with a voltage display, knob, switch and terminals; a conical flask under the drain; a slimmer glass pipette with a red bulb; and a round fume hood for the beaker.'],
@@ -34268,10 +34269,10 @@ function eqPack(g, P3, B, far){
     M3.al = null; }
   /* the leads: from each clip they fall away from the box and lie along the floor to the supply */
   [['anode', -1, '+', 'red'], ['cathode', 1, '-', 'black']].forEach(([k, sd, t, c])=>{ const q = eqOf(k); if(!q) return; const X = sd*(rd ? B*(eqR() - 0.045) : B + 8), L = rd ? -B*1.17 : -B*1.0, e = sd*(rd ? B*eqR() : B), [px, py] = post[t], end = A(px, py, -D - B*0.06), col = q.on ? (c === 'black' ? 'dark' : c) : 'dark';
-    /* never through the glass: up over the rim and down outside it, then round the front along the floor to the supply */
-    const Rb = rd ? B*eqR() : B*1.42, tw = [Q.sn, -Q.cs], o = [sd*(Rb + B*0.22), B*0.96, 0];
-    m3Wire(g, P3, [[X, L - B*0.18, 0], [X + sd*B*0.3, L - B*0.5, 0], [sd*(Rb + B*0.4), -B*0.2, 0], o], col, B*0.013, far);
-    m3Wire(g, P3, [o, [o[0] + tw[0]*Rb*1.9, B*0.98, tw[1]*Rb*1.9], [end[0] + tw[0]*B*0.9, B*0.98, end[2] + tw[1]*B*0.9], end], col, B*0.013, far); });
+    /* never through the glass: rise from the clip and cross above the rim to the supply's side, then drop outside the glass to the supply */
+    const Rb = rd ? B*eqR() : B*1.42, ul = Math.hypot(cx, cz) || 1, u = [cx/ul, cz/ul], top = -B*1.3, pa = [u[0]*(Rb + B*0.18), top, u[1]*(Rb + B*0.18)];
+    m3Wire(g, P3, [[X, L - B*0.18, 0], [X, top - B*0.35, 0], [pa[0], top - B*0.25, pa[1]], pa], col, B*0.013, far);
+    m3Wire(g, P3, [pa, [u[0]*(Rb + B*0.45), top + B*0.3, u[1]*(Rb + B*0.45)], [end[0], B*0.6, end[2]], end], col, B*0.013, far); });
 }
 /* a retort stand behind the box holds the pipette */
 function eqStand(g, P3, B, far){
