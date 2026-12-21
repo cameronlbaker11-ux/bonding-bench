@@ -33347,8 +33347,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 325;
+const VERSION = 326;
 const CHANGELOG = [
+  [326, 'Power supply leads no longer pass through the glass: they go over the rim, down the outside and round along the bench. Its shadow is smaller.'],
   [325, 'The drain empties into a beaker again, and its valve is a slim straight body instead of a round ball.'],
   [324, 'New equipment looks: a proper bench power supply with a voltage display, knob, switch and terminals; a conical flask under the drain; a slimmer glass pipette with a red bulb; and a round fume hood for the beaker.'],
   [323, 'Scrolling up and down the box now glides smoothly instead of jumping.'],
@@ -34235,7 +34236,7 @@ function eqPkAt(B, P3){ const cy = Math.cos(L3.yaw), sy = Math.sin(L3.yaw), d = 
 function eqPack(g, P3, B, far){
   if(!eqHas('plates')) return; const K = EQ_PK, Q = eqPkAt(B, P3), cx = Q.cx, cz = Q.cz, A = Q.at, T = {turn:Q.th}, W = K.w*B, D = K.d*B, H = K.h*B, on = L3.gear.some(q=>(q.kind === 'anode' || q.kind === 'cathode') && q.on), back = eqIsFar(P3, cx, cz), rd = eqRound(), y = B - H/2 - B*0.03;
   const post = {'+':[W*0.42, y + H*0.22], '-':[W*0.74, y + H*0.22]};   /* across the front from its middle, and height */   /* where the leads plug in, on the front */
-  if(back === far){ M3.al = eqSeen(P3, cx, cz); m3Shadow(g, P3, cx, B, cz, W*1.05, W*1.05); m3Begin(g, P3);
+  if(back === far){ M3.al = eqSeen(P3, cx, cz); m3Shadow(g, P3, cx, B, cz, W*0.8, W*0.6); m3Begin(g, P3);
     [-1, 1].forEach(a=>[-1, 1].forEach(b=>m3Lathe(A(a*W*0.82, B - B*0.03, b*D*0.72), [[B*0.028, 0], [B*0.024, B*0.03]], 'black', {seg:12})));
     const shell = {c:[52, 58, 70], k:'paint'};
     m3Block([cx, y, cz], W, D, W, D, H, shell, T); m3Block([cx, y - H/2 - B*0.008, cz], W*0.96, D*0.94, W, D, B*0.016, {c:[70, 78, 92], k:'paint'}, T);
@@ -34266,8 +34267,11 @@ function eqPack(g, P3, B, far){
       m3Begin(g, P3); [['+', 'red'], ['-', 'black']].forEach(([k, c])=>{ const [px, py] = post[k]; m3Lathe(A(px, py, -D - 1), [[B*0.03, 0], [B*0.03, -B*0.018], [B*0.022, -B*0.024], [B*0.022, -B*0.05], [B*0.012, -B*0.056], [0, -B*0.058]], c, {ax:[Q.sn, 0, -Q.cs], seg:16}); }); m3End(); }
     M3.al = null; }
   /* the leads: from each clip they fall away from the box and lie along the floor to the supply */
-  [['anode', -1, '+', 'red'], ['cathode', 1, '-', 'black']].forEach(([k, sd, t, c])=>{ const q = eqOf(k); if(!q) return; const X = sd*(rd ? B*(eqR() - 0.045) : B + 8), L = rd ? -B*1.17 : -B*1.0, e = sd*(rd ? B*eqR() : B), [px, py] = post[t], end = A(px, py, -D - B*0.06), mid = [end[0]*0.75, B*1.25, end[2]*0.75];
-    m3Wire(g, P3, [[X, L - B*0.18, 0], [e + sd*B*0.55, -B*0.75, 0], mid, end], q.on ? (c === 'black' ? 'dark' : c) : 'dark', B*0.013, far); });
+  [['anode', -1, '+', 'red'], ['cathode', 1, '-', 'black']].forEach(([k, sd, t, c])=>{ const q = eqOf(k); if(!q) return; const X = sd*(rd ? B*(eqR() - 0.045) : B + 8), L = rd ? -B*1.17 : -B*1.0, e = sd*(rd ? B*eqR() : B), [px, py] = post[t], end = A(px, py, -D - B*0.06), col = q.on ? (c === 'black' ? 'dark' : c) : 'dark';
+    /* never through the glass: up over the rim and down outside it, then round the front along the floor to the supply */
+    const Rb = rd ? B*eqR() : B*1.42, tw = [Q.sn, -Q.cs], o = [sd*(Rb + B*0.22), B*0.96, 0];
+    m3Wire(g, P3, [[X, L - B*0.18, 0], [X + sd*B*0.3, L - B*0.5, 0], [sd*(Rb + B*0.4), -B*0.2, 0], o], col, B*0.013, far);
+    m3Wire(g, P3, [o, [o[0] + tw[0]*Rb*1.9, B*0.98, tw[1]*Rb*1.9], [end[0] + tw[0]*B*0.9, B*0.98, end[2] + tw[1]*B*0.9], end], col, B*0.013, far); });
 }
 /* a retort stand behind the box holds the pipette */
 function eqStand(g, P3, B, far){
