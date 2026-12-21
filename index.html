@@ -20572,12 +20572,19 @@ function benchBackdrop(g, w, h){
   for(const [x, y, r, c] of [[0.1, 0.06, 0.75, '217,228,252'], [0.94, 0.12, 0.7, '234,222,248'], [0.9, 1, 0.75, '254,240,230'], [0.06, 0.98, 0.72, '225,244,239'], [0.5, 0.42, 0.42, '255,255,255']]){ const R = r*Math.max(w, h), G = g.createRadialGradient(x*w, y*h, 0, x*w, y*h, R); G.addColorStop(0, 'rgba('+c+',.95)'); G.addColorStop(1, 'rgba('+c+',0)'); g.fillStyle = G; g.fillRect(0, 0, w, h); }
   g.restore();
 }
+/* the part of the bench canvas that is not under an open panel, with the bench in its middle: what a clip or a picture shows. In canvas pixels */
+function benchPart(src){
+  const k = src.width/(src.clientWidth || src.width), sx = (L3.shiftX||0)*k, sy = (L3.shiftY||0)*k, w = Math.max(src.width*0.25, src.width - 2*Math.abs(sx)), h = Math.max(src.height*0.25, src.height - 2*Math.abs(sy));
+  return {x:Math.round(src.width/2 - sx - w/2), y:Math.round(src.height/2 - sy - h/2), w:Math.round(w), h:Math.round(h)};
+}
 const clipType = () => typeof MediaRecorder === 'undefined' || !HTMLCanvasElement.prototype.captureStream ? '' : ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find(t=>{ try{ return MediaRecorder.isTypeSupported(t); }catch(e){ return false; } }) || '';
 function clipStart(){
   if(CLIP.rec){ clipStop(); return; } const type = clipType(); if(!type){ say('This browser cannot record video. Save a snapshot instead.', 'note'); return; } if(!L3.on) set3D(true);
-  const src = l3Canvas(), k = Math.min(1, 1280/Math.max(src.width, src.height)), o = document.createElement('canvas'); o.width = Math.round(src.width*k/2)*2; o.height = Math.round(src.height*k/2)*2; const g = o.getContext('2d'), fs = Math.max(12, Math.round(o.height*0.026));
+  const src = l3Canvas(), at = benchPart(src), k = Math.min(1, 1280/Math.max(at.w, at.h)), o = document.createElement('canvas'); o.width = Math.round(at.w*k/2)*2; o.height = Math.round(at.h*k/2)*2; const g = o.getContext('2d'), fs = Math.max(12, Math.round(o.height*0.026));
   const back = document.createElement('canvas'); back.width = o.width; back.height = o.height; benchBackdrop(back.getContext('2d'), o.width, o.height);
-  const paint = () => { g.drawImage(back, 0, 0); g.drawImage(src, 0, 0, o.width, o.height); g.font = '600 '+fs+'px Archivo, sans-serif'; g.textAlign = 'right'; g.textBaseline = 'bottom'; g.fillStyle = 'rgba(20,22,26,.45)'; g.fillText('bondingsandbox.com', o.width - fs*0.8, o.height - fs*0.6); };
+  const paint = () => { g.drawImage(back, 0, 0);
+    { const p = benchPart(src), t = performance.now(), e = 1 - Math.exp(-(t - (at.t||t))/120); at.t = t; at.x += (p.x + p.w/2 - at.w/2 - at.x)*e; at.y += (p.y + p.h/2 - at.h/2 - at.y)*e; }   /* a panel opened or closed while recording: the frame keeps its size and follows the bench */
+    g.drawImage(src, -at.x*k, -at.y*k, src.width*k, src.height*k); g.font = '600 '+fs+'px Archivo, sans-serif'; g.textAlign = 'right'; g.textBaseline = 'bottom'; g.fillStyle = 'rgba(20,22,26,.45)'; g.fillText('bondingsandbox.com', o.width - fs*0.8, o.height - fs*0.6); };
   paint(); let mr; try{ mr = new MediaRecorder(o.captureStream(30), {mimeType:type, videoBitsPerSecond:12e6}); }catch(e){ say('This browser cannot record video. Save a snapshot instead.', 'note'); return; }
   const C = CLIP.rec = {mr, parts:[], t0:performance.now(), type}; mr.ondataavailable = ev=>{ if(ev.data && ev.data.size) C.parts.push(ev.data); }; mr.onstop = ()=>{ C.off = true; clearInterval(C.tm); CLIP.rec = null; clipBar(); const b = new Blob(C.parts, {type:type.split(';')[0]}); if(b.size) clipShow(b); else say('Nothing was recorded.', 'note'); };
   const loop = () => { if(C.off) return; paint(); requestAnimationFrame(loop); }; requestAnimationFrame(loop); mr.start(500); C.tm = setInterval(()=>{ if((performance.now() - C.t0)/1000 >= CLIP.max) clipStop(); else clipBar(); }, 250); sfx('start'); clipBar();
@@ -32691,8 +32698,8 @@ function l3Build(){
     else if(b.dataset.l3 === 'keys'){ L3.menu = null; l3Build(); toggleKeys(true); }
     else if(b.dataset.l3 === 'snap'){ L3.menu = null; l3Build();
       /* the view as a picture, on a white ground, saved where your browser saves downloads */
-      const src = l3Canvas(), out = document.createElement('canvas'); out.width = src.width; out.height = src.height;
-      const og = out.getContext('2d'); benchBackdrop(og, out.width, out.height); og.drawImage(src, 0, 0);
+      const src = l3Canvas(), at = benchPart(src), out = document.createElement('canvas'); out.width = at.w; out.height = at.h;
+      const og = out.getContext('2d'); benchBackdrop(og, out.width, out.height); og.drawImage(src, -at.x, -at.y);
       out.toBlob(async blob=>{
         if(!blob) return;
         /* inside the claude.ai viewer a file is offered through the downloads capability,
@@ -33417,8 +33424,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 347;
+const VERSION = 348;
 const CHANGELOG = [
+  [348, 'Clips and snapshots now have the bench in the middle, without the empty space where a panel was open.'],
   [347, 'The drain and the fume hood no longer flicker as you tilt the view, and the stirrer bar shows on top of the drain.'],
   [346, 'The stirrer pulls down more gently.'],
   [345, 'The stirrer now sucks. Whatever is at the top is drawn in to the middle, pulled down to the bar and thrown back up round the sides. Hydrogen peroxide and potassium iodide no longer leave IO⁻ behind: all the iodide comes back, as a catalyst should.'],
