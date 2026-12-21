@@ -33347,8 +33347,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 327;
+const VERSION = 328;
 const CHANGELOG = [
+  [328, 'The power supply and its leads are back to how they were before.'],
   [327, 'Power supply leads now cross above the rim and drop down outside the glass, so they never pass through the beaker or box from any angle.'],
   [326, 'Power supply leads no longer pass through the glass: they go over the rim, down the outside and round along the bench. Its shadow is smaller.'],
   [325, 'The drain empties into a beaker again, and its valve is a slim straight body instead of a round ball.'],
@@ -34215,7 +34216,7 @@ function eqGhosts(g, P3, B, how, o){
 }
 /* an electrode is a metal gauze in a frame, hung over the rim: flat against the side of the box, curved to the glass in the round beaker */
 function eqPlate3(k, B, half, G){ const g = G || eqOf(k); if(!g) return; const sd = k === 'anode' ? -1 : 1, far = M3.P({x:sd*B, y:0, z:0}).z > M3.P({x:0, y:0, z:0}).z; if(half && (half === 'back') !== far) return;
-  const rd = !G && eqRound(), R = B*(eqR() - 0.045), sw = 0.66, w = B*0.72, h = B*0.8, f = B*0.02, m = k === 'anode' ? {c:[224, 138, 92], k:'metal'} : {c:[176, 188, 206], k:'metal'}, lead = !g.on ? 'dark' : k === 'anode' ? 'red' : 'black';
+  const rd = !G && eqRound(), R = B*(eqR() - 0.045), sw = 0.66, w = B*0.72, h = B*0.8, f = B*0.02, m = k === 'anode' ? {c:[224, 138, 92], k:'metal'} : {c:[176, 188, 206], k:'metal'}, lead = !g.on ? 'dark' : k === 'anode' ? 'red' : 'blue';
   /* a point on it: u across from -1 to 1, y up and down */
   const at = (u, y) => rd ? [sd*Math.cos(u*sw)*R, y, Math.sin(u*sw)*R] : [sd*(B + 8), y, u*w], N = rd ? 10 : 1, c = M3.g, pt = (u, y) => { const q = at(u, y); return M3.P({x:q[0], y:q[1], z:q[2]}); }, X = at(0, 0)[0], col = a => 'rgba('+m.c.map(v=>Math.round(v*0.86)).join(',')+','+a+')';
   c.save(); if(M3.al != null) c.globalAlpha = M3.al; c.lineCap = 'round'; c.beginPath(); for(let i=0;i<=N;i++){ const q = pt(-1 + 2*i/N, -h); i ? c.lineTo(q.x, q.y) : c.moveTo(q.x, q.y); } for(let i=N;i>=0;i--){ const q = pt(-1 + 2*i/N, h); c.lineTo(q.x, q.y); } c.closePath(); c.fillStyle = col(far ? 0.2 : 0.09); c.fill();
@@ -34229,50 +34230,16 @@ function eqPlate3(k, B, half, G){ const g = G || eqOf(k); if(!g) return; const s
   if(G){ let p = [X, L - B*0.18, 0]; for(let i=1;i<=9;i++){ const u = i/9, q = [X + sd*B*0.34*u*u, L - B*0.18 - B*0.2*Math.sin(u*Math.PI*0.62), 0]; m3Rod(p, q, B*0.016, lead, {seg:8}); p = q; } }
 }
 /* the two leads, and the low-voltage supply they come from */
-const eqOut = () => Math.max(0, eqR() - 1.128), EQ_PK = {w:0.3, d:0.2, h:0.34};
-/* the power supply stands on your left as you look at the box (the thermometer is on your right), turned to face you */
-function eqPkAt(B, P3){ const cy = Math.cos(L3.yaw), sy = Math.sin(L3.yaw), d = (eqRound() ? B*eqR()*1.08 : B*(Math.abs(cy) + Math.abs(sy))) + B*0.62, cx = -cy*d, cz = sy*d;
-  let n = [sy, cy]; if(P3 && P3({x:cx + n[0]*50, y:B, z:cz + n[1]*50}).z > P3({x:cx, y:B, z:cz}).z) n = [-sy, -cy];
-  const sn = n[0], cs = -n[1], th = Math.atan2(sn, cs); return {cx, cz, th, cs, sn, at:(x, y, z) => [cx + x*cs - z*sn, y, cz + x*sn + z*cs]}; }
+const eqOut = () => Math.max(0, eqR() - 1.128), EQ_PK = {x:0.45, get z(){ return 1.62 + eqOut(); }, w:0.36, d:0.17, h:0.4};
 function eqPack(g, P3, B, far){
-  if(!eqHas('plates')) return; const K = EQ_PK, Q = eqPkAt(B, P3), cx = Q.cx, cz = Q.cz, A = Q.at, T = {turn:Q.th}, W = K.w*B, D = K.d*B, H = K.h*B, on = L3.gear.some(q=>(q.kind === 'anode' || q.kind === 'cathode') && q.on), back = eqIsFar(P3, cx, cz), rd = eqRound(), y = B - H/2 - B*0.03;
-  const post = {'+':[W*0.42, y + H*0.22], '-':[W*0.74, y + H*0.22]};   /* across the front from its middle, and height */   /* where the leads plug in, on the front */
-  if(back === far){ M3.al = eqSeen(P3, cx, cz); m3Shadow(g, P3, cx, B, cz, W*0.8, W*0.6); m3Begin(g, P3);
-    [-1, 1].forEach(a=>[-1, 1].forEach(b=>m3Lathe(A(a*W*0.82, B - B*0.03, b*D*0.72), [[B*0.028, 0], [B*0.024, B*0.03]], 'black', {seg:12})));
-    const shell = {c:[52, 58, 70], k:'paint'};
-    m3Block([cx, y, cz], W, D, W, D, H, shell, T); m3Block([cx, y - H/2 - B*0.008, cz], W*0.96, D*0.94, W, D, B*0.016, {c:[70, 78, 92], k:'paint'}, T);
-    /* a carry handle over the top */
-    const ht = y - H/2 - B*0.016, hy = ht - B*0.09; [-1, 1].forEach(a=>{ m3Block(A(a*W*0.7, ht - B*0.012, 0), B*0.03, B*0.035, B*0.03, B*0.035, B*0.024, 'dark', T); m3Rod(A(a*W*0.7, ht - B*0.02, 0), A(a*W*0.62, hy, 0), B*0.016, 'steel', {seg:10}); m3Ball(A(a*W*0.62, hy, 0), B*0.017, 'steel', {seg:10}); }); m3Rod(A(-W*0.62, hy, 0), A(W*0.62, hy, 0), B*0.018, 'black', {seg:12});
-    m3End();
-    { const fr = A(0, y, -D - 1); g.save(); g.globalAlpha = M3.al;
-      m3Plane(g, P3, fr, [Q.cs, 0, Q.sn], [0, 1, 0], ()=>{ const u = B*0.01, X0 = -K.w*100*u, Y0 = -K.h*50*u, w = K.w*200*u, h = K.h*100*u;
-        g.fillStyle = '#E6E9EF'; g.beginPath(); g.roundRect(X0 + 2.2*u, Y0 + 2.2*u, w - 4.4*u, h - 4.4*u, 2.6*u); g.fill();
-        g.fillStyle = '#0072CE'; g.fillRect(X0 + 2.2*u, Y0 + 2.2*u + 2.6*u, 1.6*u, h - 9.6*u);
-        g.fillStyle = '#5A616C'; g.font = '600 '+(3.2*u)+'px Spectral, Georgia, serif'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText('DC POWER SUPPLY', X0 + 6*u, Y0 + 6.4*u);
-        /* the display */
-        const lx = X0 + 6*u, ly = Y0 + 10*u; g.fillStyle = '#1A1C20'; g.beginPath(); g.roundRect(lx, ly, 25*u, 11*u, 1.6*u); g.fill();
-        g.fillStyle = on ? '#FFD100' : '#3A4250'; g.font = '600 '+(7*u)+'px ui-monospace,Menlo,monospace'; g.textAlign = 'right'; g.fillText((on ? (+L3.volts).toFixed(1) : '0.0'), lx + 20*u, ly + 5.8*u); g.font = '600 '+(3.6*u)+'px ui-monospace,Menlo,monospace'; g.fillText('V', lx + 24*u, ly + 7*u);
-        /* the power switch */
-        const sx = X0 + 6*u, sy = Y0 + h - 9.5*u; g.fillStyle = '#1A1C20'; g.beginPath(); g.roundRect(sx, sy, 8*u, 5*u, 1*u); g.fill(); g.fillStyle = on ? '#35C56B' : '#8A919C'; g.beginPath(); g.roundRect(sx + (on ? 4.2 : 0.8)*u, sy + 0.8*u, 3*u, 3.4*u, 0.7*u); g.fill();
-        g.fillStyle = '#5A616C'; g.font = '600 '+(2.6*u)+'px Spectral, Georgia, serif'; g.textAlign = 'left'; g.fillText(on ? 'ON' : 'OFF', sx + 9.5*u, sy + 2.6*u);
-        /* the voltage knob, with its scale */
-        const kx = X0 + w*0.72, ky = Y0 + h*0.36, kr = 6.4*u, a = -2.36 + 4.72*clamp((+L3.volts||0)/200, 0, 1) - Math.PI/2;
-        g.strokeStyle = '#8A919C'; g.lineWidth = 0.6*u; g.lineCap = 'round'; for(let i=0;i<=10;i++){ const t = -2.36 + 4.72*i/10 - Math.PI/2, r0 = kr + 1.4*u, r1 = kr + (i % 5 ? 2.4 : 3.2)*u; g.beginPath(); g.moveTo(kx + Math.cos(t)*r0, ky + Math.sin(t)*r0); g.lineTo(kx + Math.cos(t)*r1, ky + Math.sin(t)*r1); g.stroke(); }
-        g.fillStyle = '#1A1C20'; g.beginPath(); g.arc(kx, ky + 0.6*u, kr, 0, TAU); g.fill(); g.fillStyle = '#3A4250'; g.beginPath(); g.arc(kx, ky, kr*0.92, 0, TAU); g.fill(); g.fillStyle = '#4A5262'; g.beginPath(); g.arc(kx, ky, kr*0.62, 0, TAU); g.fill();
-        g.strokeStyle = '#FFD100'; g.lineWidth = 1.1*u; g.beginPath(); g.moveTo(kx + Math.cos(a)*kr*0.25, ky + Math.sin(a)*kr*0.25); g.lineTo(kx + Math.cos(a)*kr*0.85, ky + Math.sin(a)*kr*0.85); g.stroke();
-        /* labels under the terminals */
-        g.font = '700 '+(4*u)+'px ui-sans-serif,system-ui'; g.textAlign = 'center'; [['+', '#C40025'], ['-', '#1A1C20']].forEach(([k, c])=>{ g.fillStyle = c; g.fillText(k === '+' ? '+' : '\u2212', post[k][0], (post[k][1] - y) + 7*u); });
-      });
-      g.restore();
-      /* the terminals stand out from the panel */
-      m3Begin(g, P3); [['+', 'red'], ['-', 'black']].forEach(([k, c])=>{ const [px, py] = post[k]; m3Lathe(A(px, py, -D - 1), [[B*0.03, 0], [B*0.03, -B*0.018], [B*0.022, -B*0.024], [B*0.022, -B*0.05], [B*0.012, -B*0.056], [0, -B*0.058]], c, {ax:[Q.sn, 0, -Q.cs], seg:16}); }); m3End(); }
-    M3.al = null; }
-  /* the leads: from each clip they fall away from the box and lie along the floor to the supply */
-  [['anode', -1, '+', 'red'], ['cathode', 1, '-', 'black']].forEach(([k, sd, t, c])=>{ const q = eqOf(k); if(!q) return; const X = sd*(rd ? B*(eqR() - 0.045) : B + 8), L = rd ? -B*1.17 : -B*1.0, e = sd*(rd ? B*eqR() : B), [px, py] = post[t], end = A(px, py, -D - B*0.06), col = q.on ? (c === 'black' ? 'dark' : c) : 'dark';
-    /* never through the glass: rise from the clip and cross above the rim to the supply's side, then drop outside the glass to the supply */
-    const Rb = rd ? B*eqR() : B*1.42, ul = Math.hypot(cx, cz) || 1, u = [cx/ul, cz/ul], top = -B*1.3, pa = [u[0]*(Rb + B*0.18), top, u[1]*(Rb + B*0.18)];
-    m3Wire(g, P3, [[X, L - B*0.18, 0], [X, top - B*0.35, 0], [pa[0], top - B*0.25, pa[1]], pa], col, B*0.013, far);
-    m3Wire(g, P3, [pa, [u[0]*(Rb + B*0.45), top + B*0.3, u[1]*(Rb + B*0.45)], [end[0], B*0.6, end[2]], end], col, B*0.013, far); });
+  if(!eqHas('plates')) return; const K = EQ_PK, cx = K.x*B, cz = K.z*B, f = cz - K.d*B, on = L3.gear.some(q=>(q.kind === 'anode' || q.kind === 'cathode') && q.on), back = eqIsFar(P3, cx, cz), rd = eqRound();
+  if(back === far){ M3.al = eqSeen(P3, cx, cz); const y = B - K.h*B/2 - B*0.03; m3Shadow(g, P3, cx, B, cz, K.w*B, K.d*B*1.2); m3Begin(g, P3); [-1, 1].forEach(a=>[-1, 1].forEach(b=>m3Lathe([cx + a*K.w*B*0.8, B - B*0.03, cz + b*K.d*B*0.7], [[B*0.025, 0], [B*0.02, B*0.03]], 'black', {seg:10})));
+    m3Block([cx, y, cz], K.w*B, K.d*B, K.w*B, K.d*B, K.h*B, {c:[232, 236, 242], k:'paint'}); m3Block([cx, y - K.h*B/2 - B*0.012, cz], K.w*B*0.97, K.d*B*0.95, K.w*B, K.d*B, B*0.024, {c:[0, 114, 206], k:'paint'}); m3End();
+    if(P3({x:cx, y, z:f}).z < P3({x:cx, y, z:cz}).z){ g.save(); g.globalAlpha = M3.al; m3Plane(g, P3, [cx, y, f - 1], [1, 0, 0], [0, 1, 0], ()=>{ const u = B*0.01; g.fillStyle = '#1A1C20'; g.beginPath(); g.roundRect(-31*u, -16*u, 38*u, 17*u, 2.5*u); g.fill(); g.fillStyle = on ? '#FFD100' : '#5A616C'; g.font = '600 '+(12*u)+'px ui-monospace,Menlo,monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(on ? L3.volts+' V' : 'off', -12*u, -7.2*u);
+        g.fillStyle = '#C4CCD8'; g.beginPath(); g.arc(20*u, -7*u, 8*u, 0, TAU); g.fill(); g.fillStyle = '#2B323E'; g.beginPath(); g.arc(20*u, -7*u, 6.2*u, 0, TAU); g.fill(); const a = -2.3 + 4.6*clamp(L3.volts/200, 0, 1) - Math.PI/2; g.strokeStyle = '#fff'; g.lineWidth = 1.5*u; g.lineCap = 'round'; g.beginPath(); g.moveTo(20*u + Math.cos(a)*2.5*u, -7*u + Math.sin(a)*2.5*u); g.lineTo(20*u + Math.cos(a)*5.2*u, -7*u + Math.sin(a)*5.2*u); g.stroke();
+        g.fillStyle = '#3A4250'; g.font = '700 '+(8*u)+'px ui-sans-serif,system-ui'; g.fillText('+', -27*u, 11*u); g.fillText('\u2212', 27*u, 11*u); }); g.restore();
+      m3Begin(g, P3); [['red', -0.16], ['blue', 0.16]].forEach(([c, k])=>m3Lathe([cx + k*B, y + B*0.11, f], [[0, -B*0.08], [B*0.026, -B*0.078], [B*0.036, -B*0.04], [B*0.044, 0]], c, {ax:[0, 0, 1], seg:16})); m3End(); } M3.al = null; }
+  [['anode', -1, -0.16, 'red'], ['cathode', 1, 0.16, 'blue']].forEach(([k, sd, t, c])=>{ const q = eqOf(k); if(!q) return; const X = sd*(rd ? B*(eqR() - 0.045) : B + 8), L = rd ? -B*1.17 : -B*1.0; m3Wire(g, P3, [[X, L - B*0.18, 0], [X + sd*B*0.3, L - B*0.62, B*0.12], [sd*B*(1.75 + eqOut()), B*0.75, B*(1.15 + eqOut())], [cx + t*B, B - K.h*B/2 + B*0.08, f - B*0.07]], q.on ? c : 'dark', B*0.014, far); });
 }
 /* a retort stand behind the box holds the pipette */
 function eqStand(g, P3, B, far){
@@ -34374,7 +34341,7 @@ function eqHit(sx, sy, touch){
   const Pp = eqOf('pipette'); if(Pp){ const x = eqTipX(Pp); if(near([x, -B*1.9, 0], [x, -B*2.08, 0], B*0.11)) return {k:'pipette', part:'bulb'}; if(near([x, -B*1.0, 0], [x, -B*1.82, 0], B*0.08) && !atom()) return {k:'pipette', part:'glass'}; }
   if(eqOf('lamp') && near([0, -B*1.42, 0], [0, -B*1.72, 0], B*0.26) && !atom()) return {k:'lamp'};
   if(eqOf('hood') && (inside(slab(-B*1.31, B*0.74, -B*1.45, B*0.72)) || inside(slab(-B*1.42, B*0.68, -B*1.68, B*0.23))) && !atom()) return {k:'hood'};
-  if(eqHas('plates')){ const K = EQ_PK, Q = eqPkAt(B), pts = []; for(const i of [-1, 1]) for(const j of [0.03, 0.03 + K.h]) for(const l of [-1, 1]) pts.push(Q.at(i*K.w*B, B - j*B, l*K.d*B)); if(inside(pts) && !atom()) return {k:'plates'}; }
+  if(eqHas('plates')){ const K = EQ_PK, x = K.x*B, z = K.z*B, pts = []; for(const i of [-1, 1]) for(const j of [0.03, 0.03 + K.h]) for(const l of [-1, 1]) pts.push([x + i*K.w*B, B - j*B, z + l*K.d*B]); if(inside(pts) && !atom()) return {k:'plates'}; }
   if(V && ([-1, 1].some(d=>near([q.x, q.y - B, d*q.z], [q.x, q.y + B, d*q.z], B*0.02)) || near([q.x, q.y + B, -q.z], [q.x, q.y + B, q.z], B*0.02)) && !atom()) return {k:'divider', part:'edge', s:P(q.x, q.y).s};
   if(V && q.up < 0.97 && inside([[q.x, q.y - B, -q.z], [q.x, q.y - B, q.z], [q.x, q.y + B, q.z], [q.x, q.y + B, -q.z]]) && !atom()) return {k:'divider', part:'pane', s:P(q.x, q.y).s};
   return null;
