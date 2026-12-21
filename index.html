@@ -32256,7 +32256,7 @@ function l3BuildTools(){
   const tiles = ks => ks.map(k=>btn(k, L3_TOOLS.indexOf(k))).join('');
   if(L3.toolsHid == null){ try{ L3.toolsHid = localStorage.getItem('bondingbench.toolshid') === '1'; }catch(e){ L3.toolsHid = false; } }
   wrap.classList.toggle('tools-hid', !!L3.toolsHid);
-  if(L3.toolsHid){ wrap.innerHTML = '<button type="button" class="tg-show" data-l3hide="0" aria-label="Show the tools"><svg width="14" height="14" viewBox="0 0 15 15" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M3 2.5 12.4 7 8.6 8.6 7 12.4z" fill="currentColor" stroke="none"/></svg>Tools</button>'; return; }
+  if(L3.toolsHid){ wrap.innerHTML = '<button type="button" class="tg-show" data-l3hide="0" aria-label="Show the tools"><svg width="14" height="14" viewBox="0 0 15 15" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M3 2.5 12.4 7 8.6 8.6 7 12.4z" fill="currentColor" stroke="none"/></svg>Tools</button>'; wrap.onclick = ev=>{ if(ev.target.closest('[data-l3hide]')){ L3.toolsHid = false; try{ localStorage.setItem('bondingbench.toolshid', '0'); }catch(e){} l3BuildTools(); } }; return; }
   wrap.innerHTML = tiles(L3_TOOL_GROUPS[0][1])+tiles(L3_TOOL_GROUPS[1][1])+'<button type="button" class="tool tool-pause'+(paused?' on':'')+'" data-l3tool="pause" aria-label="Pause">'+pauseIcon()+'<small>'+(paused?'Resume':'Pause')+'</small>'+
     '<span class="tip">'+(paused?'Resume':'Pause')+'<kbd>space</kbd></span></button>'+
     (more ? tiles(L3_TOOLS_MORE) : '')+'<button type="button" class="tg-more" data-l3more="1" aria-expanded="'+more+'">'+(more ? 'Fewer tools \u25b4' : 'More tools \u25be')+'</button><button type="button" class="tg-more" data-l3hide="1">Hide tools</button>';
@@ -33285,8 +33285,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 312;
+const VERSION = 313;
 const CHANGELOG = [
+  [313, 'Fixed: the Tools button did not bring the tools back after a reload.'],
   [312, 'Clear on an empty bench becomes Reset, which brings back the starting water, sodium chloride and ethene. The tools panel can be hidden down to one small button.'],
   [311, 'The bench now starts with water, sodium chloride and ethene. The tutorial water step waits for a new water. Full screen is in More.'],
   [310, 'A new hands-on tutorial: drop an atom, make water, turn up the heat and make something react. Each step ticks itself off when you do it, with Show me if you get stuck.'],
