@@ -764,7 +764,7 @@ body.exp-lock #left3d [data-l3="exit"]{display:none}
 body.exp-lock #l3tools .exp-off,body.exp-lock #l3tools .tg-more{display:none}
 body.exp-lock:not(.exp-labels) #l3bar [data-l3="menu-disp"]{display:none}
 body.exp-lock #l3bar [data-l3="menu-more"]{display:none}
-body.exp-lock:not(.exp-temp) #left3d .slider:has(#l3Temp){opacity:.5}
+body.exp-lock:not(.exp-temp) .l3-tempc{opacity:.5}
 .l3-sub{display:block;font-family:var(--font-mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px}
 .l3-sub:first-child{margin-top:2px}
 .exp-els{margin-bottom:6px}
@@ -2675,6 +2675,10 @@ body.hello .hud{display:none!important}body.hello .panel,body.hello .l3-bar,body
 .ex-chip.on{background:#0072CE;border-color:#0072CE;color:#fff}
 .ex-chip.on small{color:#fff}
 .ex-chip:disabled{opacity:.4;cursor:default}
+
+.l3-tempc input{width:90px}
+.l3-tempc b{min-width:46px}
+.l3-bar .l3-tempc input{width:70px}
 
 /* Bonding Sandbox v2: three ways in. Loaded after everything in the main page. */
 #makeBtn,#labBtn,#showBtn,#anaBtn,#learnBtn,#playBtn,#recBtn,#teachBtn,#hello,#phBar{display:none!important}
@@ -21056,7 +21060,7 @@ const FINDER = [
   ]],
   ['Make things happen', [
     ['Run a ready-made reaction', 'Acid + base, metals in water or acid, precipitation, organic reactions.', 'reaction react acid base neutralisation metal precipitate combustion redox', 'Left panel → Reactions', ()=>{ if(find3D()) findFlash('#left3d details[data-sec="rx"] summary'); }],
-    ['Heat or cool the bench', 'Slide the temperature: liquids boil, reactions speed up.', 'heat cool temperature hot cold boil freeze melt kelvin', 'Left panel → Temperature', ()=>{ if(find3D()) findFlash(el('l3Temp').closest('.slider')); }],
+    ['Heat or cool the bench', 'Slide the temperature: liquids boil, reactions speed up.', 'heat cool temperature hot cold boil freeze melt kelvin', 'Bench toolbar → Temp', ()=>{ if(find3D()) findFlash(el('l3Temp').closest('.slider')); }],
     ['Stir the mixture', 'Stir moves whole molecules around so they meet new partners.', 'stir mix shake circulate', 'Top of the bench → Stir (M)', ()=>{ if(find3D()){ l3MixToggle(true); findFlash('#l3bar [data-l3="mix"]'); } }],
     ['Slow down or speed up time', 'Drag the Speed slider.', 'speed slow fast time motion pause', 'Top of the bench → Speed', ()=>{ if(find3D()) findFlash('#l3bar input[type=range]'); }],
     ['Pause', 'Freeze everything where it is.', 'pause stop freeze hold', 'Tool rail → pause, or Space', ()=>{ if(!paused) togglePause(); try{ l3BuildTools(); }catch(e){} }],
@@ -32143,8 +32147,6 @@ function renderLeft3D(){
                         : '<div class="l3-table l3-full" style="margin-top:8px">'+table+'</div>')+
     '<div class="l3-fam">'+[['#0072CE','Metal'],['#FFD100','Metalloid'],['#E4002B','Nonmetal'],['#8089A0','Noble gas']].map(([c, n])=>'<span><i style="background:'+c+'"></i>'+n+'</span>').join('')+'</div>'+
     '<div class="l3-build" style="margin-top:10px"><input id="l3Formula" type="text" placeholder="Build: caffeine, H2SO4, H+, SO4 2-…" spellcheck="false" autocomplete="off"><button type="button" data-l3build="1">Build</button><button type="button" class="ghost-sm" data-l3undo="1" title="Undo (Ctrl/Cmd + Z)">Undo</button></div>'+
-    '<div class="slider" style="margin-top:14px"><label>Temperature</label><span class="val" id="l3TempVal">'+kelvin()+' K \u00b7 '+(kelvin()-273)+' \u00b0C</span>'+
-      '<input type="range" class="temp-range" id="l3Temp" min="'+T_MIN+'" max="'+T_MAX+'" value="'+P.temp+'"></div>'+
     sec('mol', 'Molecules', '<div class="l3-pres">'+Object.keys(L3_PRESETS).map(k=>'<button type="button" data-l3pre="'+k+'">'+k+'</button>').join('')+'</div>'+
       '<div class="btn-row" style="margin-top:8px"><button class="ghost-btn" type="button" data-l3lib="1">Molecule library</button><button class="ghost-btn" type="button" data-l3poly="1">Polymerise the alkenes</button></div>', Object.keys(L3_PRESETS).length)+
     sec('gear', 'Equipment', '<div id="eqSide">'+eqInner()+'</div>', new Set(L3.gear.map(g=>g.kind === 'cathode' ? 'anode' : g.kind)).size || '')+
@@ -32217,11 +32219,6 @@ function renderLeft3D(){
     const pct = ()=>bIn.style.setProperty('--pct', ((bIn.value-bIn.min)/(bIn.max-bIn.min)*100)+'%'); pct();
     bIn.oninput = ()=>{ L3.boxTo = +bIn.value; if(L3.boxTo > L3.box) L3.box = L3.boxTo; pct(); el('l3BoxVal').textContent = Math.round(L3.boxTo*2)+' pm across'; };
     bIn.onchange = ()=>{ L3.dist = Math.max(L3.boxTo, 540)*3.8; renderLeft3D(); };
-  }
-  const tIn = el('l3Temp');
-  if(tIn){
-    const tp = ()=>tIn.style.setProperty('--pct', ((tIn.value-T_MIN)/(T_MAX-T_MIN)*100)+'%'); tp();
-    tIn.oninput = ()=>{ setSlider('temp', +tIn.value); tp(); el('l3TempVal').textContent = kelvin()+' K \u00b7 '+(kelvin()-273)+' \u00b0C'; };
   }
   host.querySelectorAll('[data-l3v]').forEach(inp=>{
     inp.style.setProperty('--pct', ((inp.value-inp.min)/(inp.max-inp.min)*100)+'%');
@@ -32547,11 +32544,14 @@ function l3Build(){
     (goalNow() ? '' : '<button type="button" class="l3-water" data-l3="water5" title="Add five water molecules">+ 5 waters</button>')+
     '<label class="l3-speed" title="How fast time runs on the 3D bench: 0.1x (slow motion) to 3x. Double-click for 1x.">Speed'+
       '<input type="range" id="l3Speed" min="-1" max="0.477" step="0.01" value="'+Math.log10(L3.speed||1).toFixed(2)+'">'+
-      '<b id="l3SpeedVal">'+l3SpeedText()+'</b></label>';
+      '<b id="l3SpeedVal">'+l3SpeedText()+'</b></label>'+
+    '<label class="l3-speed l3-tempc" title="Temperature of the bench. Drag to heat or cool.">Temp<input type="range" class="temp-range" id="l3Temp" min="'+T_MIN+'" max="'+T_MAX+'" value="'+P.temp+'" aria-label="Temperature"'+(typeof EXP !== 'undefined' && EXP.on && EXP.allow && !EXP.allow.temp ? ' disabled' : '')+'><b id="l3TempVal">'+kelvin()+' K</b></label>';
   l3ClearBtn(); sideRight();
   { const pop = bar.querySelector('.l3-pop'); if(pop && pop.getBoundingClientRect && window.innerWidth <= 1000){ const r = bar.getBoundingClientRect(); pop.style.position = 'fixed'; pop.style.left = Math.max(12, Math.round(r.left))+'px'; pop.style.top = Math.round(r.top + 44)+'px'; pop.style.animation = 'none'; pop.style.overflow = 'auto'; const want = r.top + 46, off = pop.getBoundingClientRect().top - want; pop.style.top = Math.round(r.top + 44 - off)+'px'; pop.style.maxHeight = Math.max(200, Math.round(Math.min(window.innerHeight, el('lab3d').getBoundingClientRect().bottom) - want - 10))+'px'; } }
   if(!l3Build._outside){ l3Build._outside = true;
     document.addEventListener('pointerdown', ev=>{ if(L3.menu && !ev.target.closest('.l3-dd')){ L3.menu = null; l3Build(); } }); }
+  { const tIn = el('l3Temp'); if(tIn){ const tp = ()=>tIn.style.setProperty('--pct', ((tIn.value-T_MIN)/(T_MAX-T_MIN)*100)+'%'); tp();
+    tIn.oninput = ()=>{ setSlider('temp', +tIn.value); tp(); const v = el('l3TempVal'); if(v) v.textContent = kelvin()+' K'; }; } }
   const spIn = el('l3Speed');
   const spSet = v => { L3.speed = Math.pow(10, v); if(Math.abs(L3.speed-1) < 0.04) L3.speed = 1; spIn.style.setProperty('--pct', ((v+1)/1.477*100)+'%'); el('l3SpeedVal').textContent = l3SpeedText(); try{ localStorage.setItem('bondingbench.3dspeed', String(L3.speed)); }catch(e){} };
   spIn.oninput = ()=>spSet(+spIn.value); spIn.style.setProperty('--pct', ((+spIn.value+1)/1.477*100)+'%');
@@ -33313,8 +33313,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 307;
+const VERSION = 308;
 const CHANGELOG = [
+  [308, 'The temperature slider now sits in the bench toolbar next to Speed.'],
   [307, 'Fixed: Try it in the lesson builder did nothing (and earlier crashed) when the page had just opened and nothing had been on the bench yet.'],
   [306, 'A button in the lesson builder that fails no longer stops the page: it says what went wrong and your lesson is kept. The crash screen now names where it broke.'],
   [305, 'Lessons are now about playing: each one opens with free play and discoveries to collect, ends with an open challenge, and every experiment has a wide shelf of substances to choose from, red herrings included. Hints open one at a time, from gentle to direct.'],
