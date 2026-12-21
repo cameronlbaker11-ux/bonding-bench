@@ -17274,7 +17274,7 @@ function mixTallyHTML(){
   const kind = r => r.a && !r.b ? 0 : r.b < r.a ? 1 : !r.a ? 2 : r.b > r.a ? 3 : 4;
   rows.sort((p, q)=>kind(p) - kind(q) || q.a - p.a || q.b - p.b);
   const per = MIX.per || 0, amt = v => !v ? '–' : per ? +(v*per).toPrecision(3)+'' : v;
-  const fm = L => L.f.replace(/^HO(?=[^a-z0-9]|$)/, 'OH').replace(/(\d+)/g, '<sub>$1</sub>').replace(/<sub>(\d+)<\/sub>([+−-])/, '<sup>$1$2</sup>');
+  const fm = L => L.f.replace(/^HO(?=[^a-z0-9]|$)/, 'OH').replace(/^CHO3/, 'HCO3').replace(/(\d+)/g, '<sub>$1</sub>').replace(/<sub>(\d+)<\/sub>([+−-])/, '<sup>$1$2</sup>');
   const nm = L => /^HO[⁻−-]/.test(L.f) ? 'hydroxide ion' : (L.n || '');
   const sec = Math.round((performance.now() - MIX.t0)/1000);
   /* the amounts over time, sampled a couple of times a simulated second */
@@ -17517,10 +17517,10 @@ function mixEqSide(Ls, Rs, rows){
    Hess's law: the enthalpies of formation of the products less those of the reactants, for the moles the equation
    shows, everything in its usual state at 25 degrees C. kJ/mol, from data-book tables (NBS, CRC); hydroxide is
    set so that a strong acid and alkali give the 57.1 the calorimetry lab uses. */
-const HF_IONS = 'H3O 1 -285.8;HO -1 -228.7;Li 1 -278.5;Na 1 -240.1;K 1 -252.4;Rb 1 -251.2;Cs 1 -258.3;NH4 1 -132.5;Ag 1 105.6;Cu 1 71.7;Mg 2 -466.9;Ca 2 -542.8;Sr 2 -545.8;Ba 2 -537.6;Zn 2 -153.9;Cu 2 64.8;Fe 2 -89.1;Fe 3 -48.5;Al 3 -531;Pb 2 -1.7;Ni 2 -54;Co 2 -58.2;Mn 2 -220.8;Cd 2 -75.9;Sn 2 -8.8;'+
+const HF_IONS = 'C6H7O7 -1 -1520.9;C6H6O7 -2 -1518.6;C6H5O7 -3 -1522;H3O 1 -285.8;HO -1 -228.7;Li 1 -278.5;Na 1 -240.1;K 1 -252.4;Rb 1 -251.2;Cs 1 -258.3;NH4 1 -132.5;Ag 1 105.6;Cu 1 71.7;Mg 2 -466.9;Ca 2 -542.8;Sr 2 -545.8;Ba 2 -537.6;Zn 2 -153.9;Cu 2 64.8;Fe 2 -89.1;Fe 3 -48.5;Al 3 -531;Pb 2 -1.7;Ni 2 -54;Co 2 -58.2;Mn 2 -220.8;Cd 2 -75.9;Sn 2 -8.8;'+
   'F -1 -332.6;Cl -1 -167.2;Br -1 -121.6;I -1 -55.2;NO3 -1 -207.4;NO2 -1 -104.6;SO4 -2 -909.3;HSO4 -1 -887.3;SO3 -2 -635.5;HSO3 -1 -626.2;CO3 -2 -677.1;HCO3 -1 -692;PO4 -3 -1277.4;HPO4 -2 -1292.1;H2PO4 -1 -1296.3;S -2 33.1;HS -1 -17.6;CrO4 -2 -881.2;Cr2O7 -2 -1490.3;MnO4 -1 -541.4;C2H3O2 -1 -486;CHO2 -1 -425.6;ClO -1 -107.1;S2O3 -2 -648.5';
 /* neutral: the value on its own, then dissolved in water where that differs; a name where the formula alone is not enough */
-const HF_MOLS = 'C 0 @carbon (charcoal);C12H22O11 -2226.1 @sucrose;H 218;CS2 116.7;O 249.2;Cl 121.3;Br 111.9;I 106.8;F 79.4;N 472.7;HO 39;H2O -285.8;H2O2 -187.8 -191.2;O3 142.7;HF -273.3 -320.1;HCl -92.3 -167.2;HBr -36.3 -121.6;HI 26.5 -55.2;HNO3 -174.1 -207.4;H2SO4 -814 -909.3;HNO2 -79.5 -119.2;HClO -78.7 -120.9;H3PO4 -1284.4 -1288.3;H2CO3 -699.7;H2SO3 -608.8;NH3 -45.9 -80.3;H2S -20.6 -39.7;PH3 5.4;SiH4 34.3;CO -110.5;CO2 -393.5;SO2 -296.8 -323;SO3 -395.7;NO 91.3;NO2 33.2;N2O 81.6;N2O4 11.1;N2O5 11.3;PCl3 -319.7;PCl5 -443.5;SiO2 -910.7;'+
+const HF_MOLS = 'C6H8O7 -1543.8 -1524.9 @citric acid;C 0 @carbon (charcoal);C12H22O11 -2226.1 @sucrose;H 218;CS2 116.7;O 249.2;Cl 121.3;Br 111.9;I 106.8;F 79.4;N 472.7;HO 39;H2O -285.8;H2O2 -187.8 -191.2;O3 142.7;HF -273.3 -320.1;HCl -92.3 -167.2;HBr -36.3 -121.6;HI 26.5 -55.2;HNO3 -174.1 -207.4;H2SO4 -814 -909.3;HNO2 -79.5 -119.2;HClO -78.7 -120.9;H3PO4 -1284.4 -1288.3;H2CO3 -699.7;H2SO3 -608.8;NH3 -45.9 -80.3;H2S -20.6 -39.7;PH3 5.4;SiH4 34.3;CO -110.5;CO2 -393.5;SO2 -296.8 -323;SO3 -395.7;NO 91.3;NO2 33.2;N2O 81.6;N2O4 11.1;N2O5 11.3;PCl3 -319.7;PCl5 -443.5;SiO2 -910.7;'+
   'CH4 -74.6;C2H6 -84;C3H8 -103.8;C2H4 52.4;C2H2 227.4;CH4O -239.2;C2H5Br -90.1;C2H5Cl -136.8;C2H5I -40;CH3Cl -81.9;CH3Br -36.4;CH2O -108.6;CH2O2 -425;C2H6O -277.6 @ethanol;C2H4O2 -484.3 -485.8 @acetic acid;C4H8O2 -479.3 @ethyl acetate;C3H6O2 -445.9 @methyl acetate;C2H4O -192.2 @acetaldehyde;C3H6 20 @propene;C3H6O -248.4 @acetone;C3H8O -302.6 @propan-1-ol;C3H8O -318.1 @propan-2-ol;C2H4Br2 -79.2 @1,2-dibromoethane;C2H4Cl2 -166.8 @1,2-dichloroethane;C4H10 -125.7 @butane;C5H12 -173.5 @pentane;C6H14 -198.7 @hexane;C8H18 -250.1 @octane;C6H6 49.1 @benzene;C6H12 -156.4 @cyclohexane;C6H12O6 -1273.3 @glucose;CH4N2O -333.1 @urea;'+
   'AgCl -127;AgBr -100.4;AgI -61.8;Ag2CO3 -505.8;Ag2CrO4 -731.7;PbI2 -175.5;PbCl2 -359.4;PbBr2 -278.7;PbSO4 -920;PbCO3 -699.1;PbCrO4 -930.9;PbS -100.4;Pb(OH)2 -515.9;BaSO4 -1473.2;BaCO3 -1213;BaCrO4 -1446;BaF2 -1207.1;SrSO4 -1453.1;SrCO3 -1220.1;CaF2 -1219.6;CaCO3 -1207.6;CaSO4 -1434.5;Ca(OH)2 -985.2;Mg(OH)2 -924.5;MgCO3 -1095.8;MgF2 -1124.2;Cu(OH)2 -449.8;CuCO3 -595;CuS -53.1;CuO -157.3;Fe(OH)2 -574;Fe(OH)3 -823;FeS -100;FeCO3 -740.6;Zn(OH)2 -641.9;ZnCO3 -812.8;ZnS -206;ZnO -350.5;Al(OH)3 -1277;Ni(OH)2 -529.7;Co(OH)2 -539.7;Mn(OH)2 -695.4;CdS -161.9;MgO -601.6;CaO -634.9;BaO -548;Li2O -597.9;Na2O -414.2;Na2O2 -510.9;K2O -363.2;Al2O3 -1675.7;Fe2O3 -824.2;MgS -346;Na2S -364.8;AlCl3 -704.2;FeCl3 -399.5;FeCl2 -341.8;LiF -616;NH4Cl -314.4;NH4Br -270.8;NH4NO3 -365.6;NH4C2H3O2 -616.1';
 let HF_T = null;
@@ -17687,6 +17687,10 @@ function spTemplates(keys, solids, v){
     for(const Q of all){ const p = spQ(Q); if(p < 1 || Q === A) continue; } }
   /* an acid handing its proton straight to a base (acetic acid and ammonia, vinegar and bicarbonate) */
   const pairs = []; for(const A of all) for(const B of all){ if(spQ(A) - spQ(B) !== 1) continue; const a = str(A), b = str(B); if((a.H||0) - (b.H||0) === 1 && [...new Set([...Object.keys(a), ...Object.keys(b)])].every(e=>e === 'H' || a[e] === b[e])) pairs.push([A, B]); }
+  /* an acid with two or three protons to give (citric, oxalic, tartaric) hands on as many as it finds takers for: one reaction, not an H3O+ nobody poured in */
+  for(const A of all) for(const B of all){ const n = spQ(A) - spQ(B); if(n < 2 || n > 3 || !used(A) || !made(B)) continue; const a = str(A), b = str(B); if((a.H||0) - (b.H||0) !== n || ![...new Set([...Object.keys(a), ...Object.keys(b)])].every(e=>e === 'H' || a[e] === b[e])) continue;
+    if(used(HC)) t(2, 'g', [A, -1], [HC, -n], [B, 1], [CO2, n], [W, n]); if(used(C3)) t(2, 'g', [A, -2], [C3, -n], [B, 2], [CO2, n], [W, n]);
+    for(const [P, Q] of pairs) if(P !== A && P !== HC && used(Q) && made(P)) t(2, 'b', [A, -1], [Q, -n], [B, 1], [P, n]); }
   for(const [A, B] of pairs) if(used(A) && made(B)){ for(const [P, Q] of pairs) if(P !== A && used(Q) && made(P)) t(2, 'b', [A, -1], [Q, -1], [B, 1], [P, 1]); if(used(HC)) t(2, 'g', [A, -1], [HC, -1], [B, 1], [CO2, 1], [W, 1]); if(used(C3)) t(2, 'g', [A, -2], [C3, -1], [B, 2], [CO2, 1], [W, 1]); }
   return out;
 }
@@ -17712,19 +17716,29 @@ function mixSplit1(rows, hyd){
     for(let m=1;m<=(T.length > 26 ? 3 : 4) && !best;m++) go(0, [], m); }
   const out = best ? {R:best.S.sort((p, q)=>p.rank - q.rank || q.n - p.n), start, end} : null; return out;
 }
+/* a finished answer stays up through a blip: an H+ hopping off a water and back within two seconds is not a new reaction */
 function mixStoichHTML(){
+  const h = mixStoichNow(), T = L3.simT||0, ok = MIX.okHTML;
+  if(MIX.okNow){ MIX.okHTML = {h, T, S0:MIX.ustart}; return h; }
+  return ok && ok.S0 === MIX.ustart && T >= ok.T && T - ok.T < 2 ? ok.h : h;
+}
+function mixStoichNow(){
   const S0 = MIX.ustart, now = mixUnitTally(); if(!S0) return '';
   const rows = []; new Set([...S0.keys(), ...now.keys()]).forEach(k=>{ const a = S0.get(k), b = now.get(k); MIX.seen = MIX.seen || new Map(); if(!MIX.seen.has(k)) MIX.seen.set(k, (a || b).L); rows.push({k, a:a ? a.c : 0, b:b ? b.c : 0, L:MIX.seen.get(k), mass:(a || b).mass}); });
   /* pairs that swap back and forth for ever count as one thing here: N2O4 is two NO2, and nitric acid is H3O+ and nitrate */
-  const nSig = new Map(), sAdd = (f, n) => nSig.set(f, (nSig.get(f)||0) + n); const char0 = rows.some(r=>r.L.f === 'C (s)' && r.b); rows.forEach(r=>{ const f = r.L.f, n = r.b; if(char0 && /^(H2SO4|HSO4|SO4)/.test(f)) return; if(char0 && /^H3O/.test(f)) sAdd('H2O', n); else if(f === 'N2O4') sAdd('NO2', 2*n); else if(f === 'HNO3'){ sAdd('H3O\u207a', n); sAdd('NO3\u207b', n); sAdd('H2O', -n); } else sAdd(f, n); });
+  const nSig = new Map(), sAdd = (f, n) => nSig.set(f, (nSig.get(f)||0) + n); const char0 = rows.some(r=>r.L.f === 'C (s)' && r.b), so4 = rows.some(r=>/^SO4/.test(r.L.f) && r.b) && rows.some(r=>/^H3O/.test(r.L.f) && r.b);   /* spare acid and sulfate swap an H+ for ever */
+  rows.forEach(r=>{ const f = r.L.f, n = r.b; if(char0 && /^(H2SO4|HSO4|SO4)/.test(f)) return; if(char0 && /^H3O/.test(f)) sAdd('H2O', n); else if(f === 'N2O4') sAdd('NO2', 2*n); else if(f === 'HNO3'){ sAdd('H3O\u207a', n); sAdd('NO3\u207b', n); sAdd('H2O', -n); } else if(/^HSO4\u207b/.test(f) && so4){ sAdd('H3O\u207a', n); sAdd('SO4\u00b2\u207b', n); sAdd('H2O', -n); } else sAdd(f, n); });
   const sig = [...nSig].filter(x=>x[1]).map(x=>x.join('=')).sort().join(';'), tNow = performance.now();
   /* settled: no change for a while of simulated time (so a hidden, throttled tab does not call it early) */
   const simT = L3.simT || 0;
   if(sig !== MIX.sig){ MIX.sig = sig; MIX.sigT = tNow; MIX.sigS = simT; }
   /* H3O+ and OH- react on contact, so while both are about it is not finished, only slow to meet */
   const acidF = r => /^(H3O|HCl$|HBr$|HI$|HNO3$|H2SO4$|HSO4|H3PO4$|H2PO4)/.test(r.L.f) || / acid$/.test(r.L.n || '');
-  const both = rows.some(r=>r.b > 0 && acidF(r)) && rows.some(r=>r.b > 0 && /^(HO|OH)[^a-z0-9]/.test(r.L.f));
-  const settled = !both && !L3.atoms.some(a=>a._chg) && tNow - MIX.sigT > 2500 && simT - MIX.sigS > 6;
+  const both = rows.some(r=>r.b > 0 && acidF(r)) && rows.some(r=>r.b > 0 && (/^(HO|OH)[^a-z0-9]/.test(r.L.f) || /^[A-Z][a-z]?(HO|OH)\u207a/.test(r.L.f)));   /* CuOH+ is still waiting for its last H+ */
+  /* bicarbonate or carbonate with an acid that still has a proton for it: not finished, only slow to meet (citric acid gives its three one at a time) */
+  const fizz = rows.some(r=>r.b > 0 && /^(CHO3|HCO3|CO3)/.test(r.L.f)) && L3.atoms.some(h=>{ if(EL[h.e].z !== 1) return false; const b = l3Bonds(h).find(b=>b.type === 'covalent'), x = b && l3Find(l3Other(b, h.id)); return !!x && EL[x.e].sym === 'O' && (l3AcidPKa(h, x) ?? 99) < 6; });
+  const settled = !both && !fizz && !L3.atoms.some(a=>a._chg) && (sig === MIX.okSig && MIX.okS0 === S0 || tNow - MIX.sigT > 2500 && simT - MIX.sigS > 6);
+  if(settled){ MIX.okSig = sig; MIX.okS0 = S0; } MIX.okNow = settled;
   /* after a minute, show the result so far anyway, starred: some mixtures take a long time to finish */
   const late = !settled && MIX.t0 && tNow - MIX.t0 > 60000, shown = settled || late, star = late ? '<sup class="st-star">*</sup>' : '';
   const fm = L => L.f.replace(/^HO(?=[^a-z0-9]|$)/, 'OH').replace(/^CHO3/, 'HCO3').replace(/(\d+)/g, '<sub>$1</sub>').replace(/<sub>(\d+)<\/sub>([+\u2212-])/, '<sup>$1$2</sup>');
@@ -17733,6 +17747,8 @@ function mixStoichHTML(){
   /* a water split by heat into H and OH is a side reaction, not part of this one: for the
      equation the pieces are counted back as the water they came from */
   const er = rows.map(r=>Object.assign({}, r));
+  { const hs = er.find(r=>/^HSO4\u207b/.test(r.L.f) && !r.a && r.b), s4 = er.find(r=>/^SO4/.test(r.L.f) && r.b), h3 = er.find(r=>/^H3O/.test(r.L.f) && r.b), w = er.find(r=>r.L.f === 'H2O');
+    if(hs && s4 && h3 && w){ s4.b += hs.b; h3.b += hs.b; w.b -= hs.b; hs.b = 0; } }
   const fH = er.find(r=>!r.a && r.L.f === 'H'), fOH = er.find(r=>!r.a && /^(HO|OH)$/.test(r.L.f));
   let nSplit = 0;
   if(fH && fOH){ nSplit = Math.min(fH.b, fOH.b); fH.b -= nSplit; fOH.b -= nSplit;
@@ -17760,7 +17776,14 @@ function mixStoichHTML(){
   { const o = er.find(r=>r.L.f === 'O\u00b2\u207b' && r.a > r.b), n = o ? o.a - o.b : 0, ms2 = o ? er.filter(r=>r.a && spQ(r.k) > 0 && BY_SYM[r.k.split('|')[0]] && isMetal(BY_SYM[r.k.split('|')[0]])) : [], mi = ms2.length === 1 && ms2[0];
     if(mi){ const M = mi.k.split('|')[0], z = spQ(mi.k), x = z%2 ? 2 : 1, y = z%2 ? z : z/2, u = Math.floor(n/y), f = M+(x > 1 ? x : '')+'O'+(y > 1 ? y : ''); if(u && mi.a >= u*x){ let ox = er.find(r=>r.k === spK(f)); if(!ox) er.push(ox = {k:spK(f), a:0, b:0, L:{f:f+' (s)', n:elName(M).toLowerCase()+' oxide'}, mass:(mi.mass||0)*x + (o.mass||0)*y}); o.a -= u*y; mi.a -= u*x; ox.a += u; } } }
   /* several reactions at once are taken apart: the main one is what the equation, limiting reactant and yields are about, the others get a line each */
-  const also = []; let xsA = null, netI = ''; const sp = shown ? mixSplit(er) : null;
+  const also = []; let xsA = null, netI = '', shareA = null;
+  /* too much of an acid with two or three protons: what was not needed shares its protons with the rest, so the beaker holds part-used ions.
+     Counted as whole acid left over and fully used acid, when that comes to whole numbers */
+  if(shown) for(const A of er.filter(r=>r.a > 0 && /\|0$/.test(r.k))){ const nP = {[spK('C6H8O7')]:3, [spK('C2H2O4')]:2, [spK('C4H6O6')]:2, [spK('C4H6O5')]:2, [spK('C4H6O4')]:2}[A.k]; if(!nP) continue; const at = spAt(A.k), ion = k => { const c = Object.assign({}, at); c.H -= k; return spK(Object.keys(c).filter(e=>c[e]).map(e=>e+c[e]).join(''), -k); };
+    const part = []; for(let k=1;k<nP;k++){ const r = er.find(x=>x.k === ion(k)); if(r && r.b && !r.a) part.push([r, k]); } if(!part.length) continue; const q = part.reduce((t, [r, k])=>t + r.b*k, 0), n = part.reduce((t, x)=>t + x[0].b, 0); if(q%nP) continue;
+    const kF = ion(nP); let F = er.find(x=>x.k === kF); if(!F){ const [f, z] = kF.split('|'); F = {k:kF, L:{f:f+chargeSup(+z), n:''}, a:0, b:0}; try{ F.mass = anaMassOf(qAtoms(f)); }catch(e){} er.push(F); }
+    shareA = {A, n:n - q/nP, L:part.map(x=>x[0].L)}; F.b += q/nP; A.b += n - q/nP; part.forEach(([r])=>{ r.b = 0; }); }
+  const sp = shown ? mixSplit(er) : null;
   if(sp){ exAcid = 0; exAcidR = null;
     const by = new Map(er.map(r=>[r.k, r])), H = 'H|1', nameOf = k => { const r = by.get(k); if(r) return r.L; const [f, q] = k.split('|'); return {f:f+chargeSup(+q), n:''}; }, h3 = 'H3O|1';
     /* the acid as it was poured in: HCl or H2SO4 rather than the H3O+ it turns into, when there was enough of one of them */
@@ -17808,6 +17831,7 @@ function mixStoichHTML(){
         if(full && charred) return '<p class="st-eq"><span>Equation'+star+'</span>'+full+heat(1, g*mixEqSide.g)+'</p><p class="gm-hint">The sulfuric acid is there to take the water, so the counts above show H<sub>3</sub>O<sup>+</sup> and HSO<sub>4</sub><sup>\u2212</sup>.</p>';
         return (full ? '<p class="st-eq"><span>Equation'+star+'</span>'+full+heat(1, g*mixEqSide.g)+'</p><p class="st-eq st-net"><span>Net ionic'+star+'</span>' : '<p class="st-eq"><span>'+(lump ? 'Overall' : 'Equation')+star+'</span>')+(full && netI ? netI : side(used)+' → '+side(made))+(full ? '' : heat(1, g))+'</p>'+(lump ? '<p class="gm-hint">More than one reaction has happened here, added together.</p>' : ''); })();
   if(shown) h += also.join('');
+  if(shown && shareA) h += '<p class="gm-hint">'+ms(shareA.n)+' '+fm(shareA.A.L)+' was not needed. It shares its H<sup>+</sup> with the rest, so the counts above show '+shareA.L.map(fm).join(' and ')+'.</p>';
   if(shown && xsA) h += '<p class="gm-hint">'+ms(xsA.n)+' '+fm(xsA.r.L)+' had nothing left to react with. '+'In water a strong acid is there as its ions, so the counts above show H<sub>3</sub>O<sup>+</sup> and '+(xsA.r.L.f === 'H2SO4' ? 'SO<sub>4</sub><sup>2\u2212</sup>' : fm({f:xsA.r.L.f.slice(1)+'\u207b'}))+' instead.'+'</p>';
   if(shown && nH2) h += '<p class="gm-hint">'+(2*nH2)+' hydrogen atoms had not yet paired up; the equation counts them as '+nH2+' H\u2082, which is what they become.</p>';
   if(shown && nSplit) h += '<p class="gm-hint">'+nSplit+' water molecule'+(nSplit > 1 ? 's were' : ' was')+' split by heat (into H and OH, or O and H\u2082: the energy the reaction gives out arrives in one spot). That is a side reaction, so '+(nSplit > 1 ? 'they are' : 'it is')+' counted back as water in the equation.</p>';
@@ -17827,7 +17851,7 @@ function mixStoichHTML(){
        is "NaOH (its OH-)", so it is clear the sodium hydroxide is what ran out */
     const nm = (e, short) => { const f = e.r.L.f;
       if(/[\u207b\u2212-]$/.test(f)){ const sp = same.find(r=>/[\u207a+]$/.test(r.L.f) && !/^H3O/.test(r.L.f) && r.a === e.a);
-        if(sp){ const cat = sp.L.f.replace(/[\u207a+]$/, ''), an = f.replace(/[\u207b\u2212-]$/, '').replace(/^HO$/, 'OH');
+        if(sp){ const cat = sp.L.f.replace(/[\u207a+]$/, ''), an = f.replace(/[\u207b\u2212-]$/, '').replace(/^HO$/, 'OH').replace(/^CHO3$/, 'HCO3');
           return subF(cat+an)+(short ? '' : ' <i class="st-part">(its '+fm(e.r.L)+')</i>'); } }
       return fm(e.r.L); };
     h += '<p class="st-row"><b>Limiting'+star+'</b> '+(ties.length > 1 ? ties.map(nm).join(' and ')+' ran out together: they were in exactly the right ratio. ' : nm(lim)+' ran out first: ')+
@@ -23431,7 +23455,8 @@ const POLY_LIST = [
   ['OCN',-1,'cyanate','cyanic acid'], ['N3',-1,'azide','hydrazoic acid'], ['SiO3',-2,'silicate','silicic acid'],
   ['BO3',-3,'borate','boric acid'], ['BF4',-1,'tetrafluoroborate'], ['AsO4',-3,'arsenate','arsenic acid'],
   ['SeO4',-2,'selenate','selenic acid'], ['HS',-1,'hydrogen sulfide'], ['NH2',-1,'amide'], ['C2',-2,'acetylide'],
-  ['HCO2',-1,'formate','formic acid'], ['O3',-1,'ozonide']
+  ['HCO2',-1,'formate','formic acid'], ['O3',-1,'ozonide'],
+  ['C6H5O7',-3,'citrate'], ['C6H6O7',-2,'hydrogen citrate'], ['C6H7O7',-1,'dihydrogen citrate'], ['C2HO4',-1,'hydrogen oxalate']
 ];
 const POLY = {};
 POLY_LIST.forEach(([f,q,ion,acid])=>{ POLY[canonF(parseFormula(f))+'|'+q] = {ion, acid}; });
@@ -27271,9 +27296,11 @@ const L3_PA = {'H\u2082O':691, 'NH\u2083':854, 'OH\u207b':1633, 'Cl\u207b':1395,
 function l3SolidPiece(a0){
   const seen = new Set([a0.id]), L = [a0]; let q = 0;
   for(let i=0;i<L.length;i++){ const a = L[i], z = (a.ion||0) + (a.fq||0); if(!z || z < 0 && EL[a.e].sym !== 'O' || z > 0 && !l3Metal({e:a.e, ion:0})) return null; q += z;
-    for(const b of l3Bonds(a)){ if(b.type !== 'ionic') continue; const o = l3Find(l3Other(b, a.id)); if(o && !seen.has(o.id) && (o.ion||0) + (o.fq||0)){ seen.add(o.id); L.push(o); } } }
+    for(const b of l3Bonds(a)){ if(b.type !== 'ionic' || b._go != null) continue; const o = l3Find(l3Other(b, a.id)); if(o && !seen.has(o.id) && (o.ion||0) + (o.fq||0)){ seen.add(o.id); L.push(o); } } }
   return {L, q};
 }
+/* metal ions leave a solid one after another, a tenth of a second apart: each takes the next free moment, and its bonds go then (see _go in the bond loop) */
+function l3GoAt(c){ const T = L3.simT||0; if(!(c._goT >= T)){ if(!(L3.goT <= T + 5)) L3.goT = 0; c._goT = L3.goT = Math.max(T, (L3.goT||0) + 0.1); } return c._goT; }
 /* acid has turned an oxide or hydroxide of a solid into water: the metal ion it was holding goes into solution with it, one for one.
    (The oxides left kept hold of every metal ion, so the last one to go let all three Cu2+ off at the same instant) */
 function l3Shed(o){
@@ -27282,8 +27309,7 @@ function l3Shed(o){
     for(let k=0;k<4;k++){ const P = l3SolidPiece(c0); if(!P) break; P.L.forEach(a=>done.add(a.id));
       const cs = P.L.filter(a=>a.ion > 0); if(cs.length < 2) break;
       const n = c => l3Bonds(c).filter(b=>b.type === 'ionic').length - (near.includes(c) ? 0.5 : 0), c = cs.reduce((m, x)=>n(x) < n(m) ? x : m); if(P.q < c.ion) break;
-      if(!L3.ionCD) L3.ionCD = new Map();
-      for(const b of l3Bonds(c).filter(b=>b.type === 'ionic')){ L3.ionCD.set(Math.min(b.a, b.b)+'|'+Math.max(b.a, b.b), L3.simT||0); L3.bonds.splice(L3.bonds.indexOf(b), 1); } L3.bv = (L3.bv||0) + 1; L3.idx = null; L3.dirty = true;
+      { const t = l3GoAt(c); for(const b of l3Bonds(c)) if(b.type === 'ionic' && b._go == null) b._go = t; }
       if(c === c0) break; } }
 }
 /* a metal ion has no place on a piece of oxide that is already neutral */
@@ -27342,6 +27368,8 @@ function l3AcidBase(dt){
     return out; };
   /* where the hydronium and hydroxide oxygens are, for the proton relay below */
   const hydO = [], ohO = [];
+  /* the oxygens of carbonate, bicarbonate and carbonic acid: a carbon with three oxygens and nothing else */
+  const fizzO = new Set(); for(const c of A){ if(EL[c.e].sym !== 'C') continue; const o = l3Bonds(c).filter(b=>b.type === 'covalent').map(b=>l3Find(l3Other(b, c.id))); if(o.length === 3 && o.every(x=>x && EL[x.e].sym === 'O' && !l3Bonds(x).some(b=>b.type === 'covalent' && l3Other(b, x.id) !== c.id && EL[l3Find(l3Other(b, x.id)).e].sym !== 'H'))) o.forEach(x=>fizzO.add(x)); }
   for(const o of A){ if(EL[o.e].sym !== 'O') continue; const q = (o.fq||0) + (o.ion||0); if(!q) continue;
     const nH = l3Bonds(o).filter(b=>b.type === 'covalent' && EL[(l3Find(l3Other(b, o.id))||{e:0}).e].sym === 'H').length, nC = l3Bonds(o).filter(b=>b.type === 'covalent').length;
     if(q > 0 && nH === 3 && nC === 3) hydO.push(o); else if(q < 0 && nH === 1 && nC === 1) ohO.push(o); }
@@ -27364,7 +27392,9 @@ function l3AcidBase(dt){
       /* a proton moves at hydrogen-bond distance; a strongly favoured transfer
          (H3O+ meeting OH-) reaches a little further, as protons hop along
          chains of hydrogen bonds in water */
-      if(d > (gap > 10 ? 520 : gap > 4 ? 340 : 245)) continue;   /* (past 4 pKa units it relays through a water in between, as HSO4- does to Cu-OH+;
+      /* a weak acid and bicarbonate or carbonate: the proton passes along the water between them as well, and does not wait to touch */
+      const fz = fizzO.has(b) || fizzO.has(a);
+      if(d > (gap > 10 ? 520 : gap > 4 || (fz && gap > 0) ? 340 : 245)) continue;   /* (past 4 pKa units it relays through a water in between, as HSO4- does to Cu-OH+;
          past 10, strong acid meeting hydroxide, through two: an OH- left by nitric acid's reduction sat beside HNO3 for seconds) */
       if((own = own || near3(a)).has(b.id)) continue;
       /* fast when downhill (proton transfers go at the diffusion limit), slowed
@@ -27393,7 +27423,7 @@ function l3AcidBase(dt){
       /* near equilibrium (H2SO4 and water, 1.3 pKa apart) the proton goes back
          and forth; both ways are slowed alike, so where the balance sits is
          unchanged, but it does not flicker to and fro several times a second */
-      else if(Math.abs(gap) < 3) rate *= 0.1;
+      else if(Math.abs(gap) < 3 && !fz) rate *= 0.1;
       if(Math.random() > rate*span) continue;
       /* move it: A keeps the electrons, B takes the proton */
       const sA0 = Math.abs(gap) >= 0.5 ? species3D(a) : null, sB0 = sA0 ? species3D(b) : null;
@@ -28869,6 +28899,8 @@ function l3Step(dt){
     /* an ionic bond holds a + to a \u2212: when one end loses its charge (an OH\u207b on Na\u207a takes a
        proton and becomes water) the bond has nothing left to hold, and goes quietly. Kept, it
        kept the full ionic pull on a neutral water and dragged the Na\u207a into it, overheating it. */
+    if(b.type === 'ionic' && b._go == null && ((p.ion >= 2 && EL[q.e].sym === 'O' && !(q.ion||0) && !(q.fq||0)) || (q.ion >= 2 && EL[p.e].sym === 'O' && !(p.ion||0) && !(p.fq||0)))) b._go = l3GoAt(p.ion >= 2 ? p : q);
+    if(b.type === 'ionic' && b._go != null){ if(b._go > (L3.simT||0)) continue; if(!L3.ionCD) L3.ionCD = new Map(); L3.ionCD.set(Math.min(b.a, b.b)+'|'+Math.max(b.a, b.b), L3.simT||0); L3.bonds.splice(i, 1); L3.bv = (L3.bv||0) + 1; L3.idx = null; L3.dirty = true; continue; }
     if(b.type === 'ionic' && ((p.ion||0) + (p.fq||0))*((q.ion||0) + (q.fq||0)) >= 0){ L3.bonds.splice(i, 1); L3.bv = (L3.bv||0) + 1; L3.dirty = true; continue; }
     if(b.type === 'dative' && (p.ion > 0 && l3CarbO(q) || q.ion > 0 && l3CarbO(p)) && l3BenchWet()){ L3.bonds.splice(i, 1); L3.bv = (L3.bv||0) + 1; L3.dirty = true; continue; }
     if(d > L*1.9 && b.age > 1.5){
@@ -28940,7 +28972,8 @@ function l3Step(dt){
     if((L3.bark || L3.sGather) && b.type === 'covalent') continue;   /* the flash has its own route: its gases do not come apart any other way */
     if(Math.random() < 20*Math.exp(-(Eeff/3.4)/(0.008314*Tl))*kie*dt){
       if(b.order > 1){ const e0 = b.energy; b.order--; L3.bv = (L3.bv||0) + 1; b.energy = bondEnthalpy(EL[p.e].sym, EL[q.e].sym, b.order); l3Note(e0-b.energy, 'lost a pi bond', p, q); }
-      else l3Break(b, b.type==='ionic' && Eeff < b.energy ? 'dissolved' : 'shaken apart');
+      else { if(b.type === 'ionic' && (p.ion >= 2 && EL[q.e].sym === 'O' || q.ion >= 2 && EL[p.e].sym === 'O')){ const T = L3.simT||0; if(L3.goT <= T + 5 && T < L3.goT + 0.1) continue; L3.goT = T; }   /* one at a time (see l3GoAt) */
+        l3Break(b, b.type==='ionic' && Eeff < b.energy ? 'dissolved' : 'shaken apart'); }
     }
   }
   l3MetalReact(dt);
@@ -32139,7 +32172,7 @@ function l3Census(dt){
   keys.forEach(k=>{ const d = (cur[k]||0) - (prev.c[k]||0); if(d < 0) left.push([k,-d]); else if(d > 0) right.push([k,d]); });
   if(!left.length || !right.length) return;
   const g = left.concat(right).map(x=>x[1]).reduce((m,n)=>gcd(m,n));
-  const side = list => list.map(([f,n])=>(n/g>1 ? n/g : '')+f.replace(/^HO(?=[^a-zA-Z0-9]|$)/, 'OH'));
+  const side = list => list.map(([f,n])=>(n/g>1 ? n/g : '')+f.replace(/^HO(?=[^a-zA-Z0-9]|$)/, 'OH').replace(/^CHO(?=[3\u2083][^0-9\u2080-\u2089]|[3\u2083]$)/, 'HCO'));
   /* the heat for the equation as written: when several of the same reaction happened at once
      (six H3O+ meeting six OH-, written once as H3O+ + OH- -> 2H2O), it is shared out between them */
   let dh = L3.ledger.filter(e=>e.t > prev.t && e.t <= performance.now()).reduce((t,e)=>t+e.dE, 0)/g;
@@ -33737,8 +33770,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 358;
+const VERSION = 359;
 const CHANGELOG = [
+  [359, 'Baking soda with citric acid (and other acids that give two or three H\u207a) now shows the real balanced equation, the right limiting reactant and what is left over. The answer waits until the acid has no H\u207a left to give. The reaction also finishes sooner. A finished answer no longer blinks back to \u201cstill reacting\u201d when there is acid left over. Coppers in CuO now leave the solid one at a time every time, which v356 only mostly fixed.'],
   [358, 'Sugar in concentrated sulfuric acid: the carbon is no longer moved into a pattern. Each carbon stays where it is, drifts, and bonds to another only when they touch, and the water forms where its atoms were. Large molecules also stir more gently, and a stretched bond draws back in smoothly instead of snapping.'],
   [357, 'Sugar and concentrated sulfuric acid now react: the acid takes the water out of the sugar and leaves black carbon. It works with sucrose, glucose and fructose, and there is a ready-made mix for it.'],
   [356, 'Copper oxide in acid now dissolves one copper at a time instead of all at once. Sulfuric acid gives up both its protons in water, so only sulfate is left at the end. The product table lists the products in the equation above it, and net ionic equations show a strong acid as H\u207a.'],
