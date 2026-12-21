@@ -3545,7 +3545,7 @@ const NAMES = {
   'CO':'carbon monoxide', 'CO2':'carbon dioxide', 'CS2':'carbon disulfide',
   'CHN':'hydrogen cyanide', 'CNH':'hydrogen cyanide', 'CCl4':'carbon tetrachloride',
   'CHCl3':'chloroform', 'CH2O':'formaldehyde', 'NO':'nitric oxide', 'NO2':'nitrogen dioxide',
-  'N2O':'dinitrogen monoxide', 'SO2':'sulfur dioxide', 'SO3':'sulfur trioxide',
+  'N2O':'nitrous oxide', 'SO2':'sulfur dioxide', 'SO3':'sulfur trioxide',
   'SiO2':'silicon dioxide', 'BF3':'boron trifluoride', 'BeCl2':'beryllium chloride',
   'NaCl':'sodium chloride', 'KCl':'potassium chloride', 'LiF':'lithium fluoride',
   'NaF':'sodium fluoride', 'LiCl':'lithium chloride', 'KF':'potassium fluoride',
@@ -16959,10 +16959,10 @@ const MIX_ROUTES = [
    end:'H⁺ + OH⁻ made water, then Ag⁺ + Cl⁻ came out as silver chloride, and sodium nitrate went down the drain in solution.'},
   {name:'The copper cycle', intro:'The classic lab: copper metal goes round five reactions and comes back as copper. Cu \u2192 Cu(NO\u2083)\u2082 \u2192 Cu(OH)\u2082 \u2192 CuO \u2192 CuSO\u2084 \u2192 Cu. How much do you get back?',
    steps:[{say:'(1) copper in nitric acid: Cu + 4HNO\u2083 \u2192 Cu(NO\u2083)\u2082 + 2NO\u2082 + 2H\u2082O. The copper dissolves, the liquid turns blue and brown NO\u2082 comes off. It is poisonous, so the fume hood draws it away. The acid is in excess, so every copper ends up as Cu\u00b2\u207a', rows:[['copper', 3], ['nitric acid', 16], ['water', 36]], eq:'hood:1'},
-     {say:'(2) the last of the NO\u2082 goes up the hood, then it is switched off. Add sodium hydroxide: Cu(NO\u2083)\u2082 + 2NaOH \u2192 Cu(OH)\u2082 + 2NaNO\u2083, a pale blue solid. Two for every Cu\u00b2\u207a are needed; three are added, plus four for the nitric acid left over, so the copper all comes out. Give it a minute', take:'gas', eq:'hood:0', add:[['sodium hydroxide', 3, 'Cu atoms', 'now'], ['sodium hydroxide', 4]]},
+     {say:'(2) the last of the NO\u2082 goes up the hood, then it is switched off. Add sodium hydroxide: Cu(NO\u2083)\u2082 + 2NaOH \u2192 Cu(OH)\u2082 + 2NaNO\u2083, a pale blue solid. Two for every Cu\u00b2\u207a are needed; three are added, plus six for the nitric acid left over, so the copper all comes out. Give it a minute', take:'gas', eq:'hood:0', add:[['sodium hydroxide', 3, 'Cu atoms', 'now'], ['sodium hydroxide', 6]]},
      {say:'(3) heat it: Cu(OH)\u2082 \u2192 CuO + H\u2082O. The blue solid turns black', K:360},
-     {say:'(4) let the CuO settle, then open the drain and run off the liquid (it takes the nitrate with it: left in, nitrate and acid would make nitric acid again and attack the copper at the end), add sulfuric acid and warm it gently: CuO + H\u2082SO\u2084 \u2192 CuSO\u2084 + H\u2082O. The black solid dissolves from the outside in and the solution goes blue. Any copper still dissolved when you drained it is lost', take:'keepsolid', K:330, add:[['water', 30], ['sulfuric acid', 1, 'Cu atoms', 'now'], ['sulfuric acid', 1]]},
-     {say:'(5) cool it and add zinc: Zn + CuSO\u2084 \u2192 ZnSO\u2084 + Cu. Red-brown copper comes back and the blue fades. A little more zinc than copper, so none is left in solution', K:298, add:[['zinc', 1.5, 'Cu atoms', 'now']]},
+     {say:'(4) let the CuO settle, then open the drain and run off the liquid (it takes the nitrate with it: left in, nitrate and acid would make nitric acid again and attack the copper at the end), add sulfuric acid and warm it gently: CuO + H\u2082SO\u2084 \u2192 CuSO\u2084 + H\u2082O. Keep it stirring: the black solid dissolves from the outside in and the solution goes blue. Any copper still dissolved when you drained it is lost', take:'keepsolid', K:330, add:[['water', 30], ['sulfuric acid', 1, 'Cu atoms', 'now'], ['sulfuric acid', 1]]},
+     {say:'(5) cool it and add zinc: Zn + CuSO\u2084 \u2192 ZnSO\u2084 + Cu. Red-brown copper comes back and the blue fades. A little more zinc than copper, so none is left in solution. Some of the zinc fizzes with the acid left over', K:298, add:[['zinc', 1.5, 'Cu atoms', 'now']]},
      {say:'(6) the zinc left over: add more sulfuric acid, Zn + H\u2082SO\u2084 \u2192 ZnSO\u2084 + H\u2082. It fizzes away as hydrogen, up the fume hood', add:[['sulfuric acid', 3]], eq:'hood:1'},
      {say:'(7) open the drain: the zinc sulfate solution runs away, the last of the hydrogen goes up the hood, and what is left is the copper you got back', take:'keepsolid', eq:'hood:0'}],
    end:()=>{ let cu = 0; mixUnits().forEach(u=>{ if(u.length && u.every(a=>EL[a.e].sym === 'Cu' && !a.ion)) cu += u.length; });
@@ -17519,8 +17519,8 @@ function mixEqSide(Ls, Rs, rows){
   mixEqSide.g = g;   /* what the coefficients were divided by: the heat goes with them */
   const metal = f => !!(BY_SYM[f] && isMetal(BY_SYM[f]));
   /* without water the states depend on the temperature: left off */
-  const st = f => !water ? '' : f === 'H2O' ? '(l)' : /^(H2|O2|N2|Cl2|CO2)$/.test(f) ? '(g)' : metal(f) ? '(s)' : '(aq)';
-  const sub = f => f.replace(/(\d+)/g, '<sub>$1</sub>');
+  const st = f => / \(s\)$/.test(f) ? '(s)' : !water ? '' : f === 'H2O' ? '(l)' : /^(H2|O2|N2|Cl2|CO2|CO|NO|NO2)$/.test(f) ? '(g)' : metal(f) ? '(s)' : '(aq)';
+  const sub = f => f.replace(/ \(s\)$/, '').replace(/(\d+)/g, '<sub>$1</sub>');   /* a precipitate's name already ends in (s) */
   /* the usual textbook order: water and gases last on each side */
   const rank = f => f === 'H2O' ? 2 : /^(H2|O2|N2|Cl2|CO2)$/.test(f) ? 1 : 0, ord = list => list.slice().sort((p, q)=>rank(p[0]) - rank(q[0]));
   const sideF = list => ord(list).map(([f, n])=>(n/g > 1 ? n/g+' ' : '')+sub(f)+'<small class="st-st">'+st(f)+'</small>').join(' + ');
@@ -17580,7 +17580,8 @@ function mixHeatHTML(H, star){
    however many waters or counter-ions crowd round it */
 function mixUnits(){
   const seen = new Set(), out = [];
-  const join = (b, x, o) => b.type === 'covalent' || (b.type === 'dative' && !l3Metal(x) && !l3Metal(o));
+  const nitrous = a => EL[a.e].sym === 'N' && l3Bonds(a).filter(b=>b.type === 'covalent' && EL[l3Find(l3Other(b, a.id)).e].sym === 'O').length === 2;   /* HNO2 resting on a metal ion is still HNO2 */
+  const join = (b, x, o) => b.type === 'covalent' || (b.type === 'dative' && !l3Metal(x) && !l3Metal(o) && !(o.ion > 0 && nitrous(x) || x.ion > 0 && nitrous(o)));
   for(const a of L3.atoms){ if(seen.has(a.id)) continue; const list = [a], q = [a]; seen.add(a.id);
     while(q.length){ const x = q.pop(); l3Bonds(x).forEach(b=>{ const o = l3Find(l3Other(b, x.id)); if(o && !seen.has(o.id) && join(b, x, o)){ seen.add(o.id); list.push(o); q.push(o); } }); }
     /* atoms held on a catalyst's surface are mid-reaction: counted apart (mixOnSurface), not as substances */
@@ -17636,7 +17637,9 @@ function mixUnitTally(){ const t = new Map(); for(const m of mixUnits()){ const 
 function mixStoichHTML(){
   const S0 = MIX.ustart, now = mixUnitTally(); if(!S0) return '';
   const rows = []; new Set([...S0.keys(), ...now.keys()]).forEach(k=>{ const a = S0.get(k), b = now.get(k); MIX.seen = MIX.seen || new Map(); if(!MIX.seen.has(k)) MIX.seen.set(k, (a || b).L); rows.push({k, a:a ? a.c : 0, b:b ? b.c : 0, L:MIX.seen.get(k), mass:(a || b).mass}); });
-  const sig = rows.map(r=>r.k+'='+r.b).join(';'), tNow = performance.now();
+  /* pairs that swap back and forth for ever count as one thing here: N2O4 is two NO2, and nitric acid is H3O+ and nitrate */
+  const nSig = new Map(), sAdd = (f, n) => nSig.set(f, (nSig.get(f)||0) + n); rows.forEach(r=>{ const f = r.L.f, n = r.b; if(f === 'N2O4') sAdd('NO2', 2*n); else if(f === 'HNO3'){ sAdd('H3O\u207a', n); sAdd('NO3\u207b', n); sAdd('H2O', -n); } else sAdd(f, n); });
+  const sig = [...nSig].filter(x=>x[1]).map(x=>x.join('=')).sort().join(';'), tNow = performance.now();
   /* settled: no change for a while of simulated time (so a hidden, throttled tab does not call it early) */
   const simT = L3.simT || 0;
   if(sig !== MIX.sig){ MIX.sig = sig; MIX.sigT = tNow; MIX.sigS = simT; }
@@ -17660,6 +17663,8 @@ function mixStoichHTML(){
   { const fO = er.find(r=>!r.a && r.L.f === 'O'), fH2 = er.find(r=>!r.a && r.L.f === 'H2');
     if(fO && fH2){ const n = Math.min(fO.b, fH2.b); fO.b -= n; fH2.b -= n; nSplit += n;
       let w = er.find(r=>r.L.f === 'H2O'); if(!w){ w = {k:'H2O|0', a:0, b:0, L:{f:'H2O', n:'water'}, mass:18.02}; er.push(w); } w.b += n; } }
+  /* NO2 pairs up as N2O4 and comes apart again all the time: made in a reaction, it is counted as the NO2 it is */
+  { const d = er.find(r=>r.L.f === 'N2O4' && !r.a && r.b); if(d){ let m = er.find(r=>r.L.f === 'NO2'); if(!m){ m = {k:'NO2|0', a:0, b:0, L:{f:'NO2', n:'nitrogen dioxide'}, mass:46.01}; er.push(m); } m.b += 2*d.b; d.b = 0; } }
   /* lone H atoms are hydrogen on its way to H2: in pairs they are counted as H2 */
   let nH2 = 0; { const fh = er.find(r=>!r.a && r.L.f === 'H'); if(fh && fh.b >= 2){ nH2 = Math.floor(fh.b/2); fh.b -= 2*nH2;
     let h2 = er.find(r=>r.L.f === 'H2'); if(!h2){ h2 = {k:'H2|0', a:0, b:0, L:{f:'H2', n:'hydrogen'}, mass:2.016}; er.push(h2); } h2.b += nH2; } }
@@ -27553,7 +27558,10 @@ function l3Lanes(bodies, hop, cen, U, gas){
     if(G.length < 2 || G.length > 160) return out;
     const open = [];
     for(let i=0;i<G.length;i++) for(let j=i+1;j<G.length;j++){ const p = G[i], q = G[j]; if(p.q*q.q > 0 || (p.g[0]._lump && q.g[0]._lump)) continue;
-      const k = p.key < q.key ? p.key+'|'+q.key : q.key+'|'+p.key; if(M.met.has(k)) continue; const d = Math.hypot(p.c.x - q.c.x, p.c.y - q.c.y, p.c.z - q.c.z);
+      const k = p.key < q.key ? p.key+'|'+q.key : q.key+'|'+p.key;
+      /* a solid still short of an ion keeps drawing it in, however often they have passed: the last Cu2+ finds its last OH- */
+      const short = p.q*q.q < 0 && !p.g[0]._lump !== !q.g[0]._lump && (()=>{ const P = p.q > 0 ? p : q, N = P === p ? q : p, m = P.g.find(a=>a.ion > 0), x = N.g.find(a=>a.ion < 0 || a.fq < 0); return !!(m && x && l3Ppt(m, x)); })();
+      if(M.met.has(k) && !short) continue; const d = Math.hypot(p.c.x - q.c.x, p.c.y - q.c.y, p.c.z - q.c.z);
       if(d < p.r + q.r + 330 && p.g.some(x=>q.g.some(y=>Math.abs(x.x - y.x) < 330 && Math.hypot(x.x - y.x, x.y - y.y, x.z - y.z) < 330))){ M.met.add(k); M.now.delete(k); continue; }
       open.push([d - (M.now.has(k) ? 400 : 0), p, q, k]); }
     M.left = open.length; if(!open.length){ M.laps++; M.last = T - M.from; M.from = T; M.met.clear(); M.now.clear(); return out; }
@@ -28241,7 +28249,9 @@ function l3Step(dt){
         /* nothing adds onto O2's pi bond here: H + O2 -> HO2 and O + O2 -> O3 need a cold third body and come apart
            again in a flame; a radical that meets O2 takes an oxygen instead (the chain-branching step below) */
         const o2pi = pi && EL[tgt.e].sym === 'O' && (()=>{ const o = l3Find(l3Other(pi, tgt.id)); return o && EL[o.e].sym === 'O' && l3Bonds(o).length === 1 && l3Bonds(tgt).length === 1; })();
-        if(pi && EL[tgt.e].sym !== 'H' && !o2pi && l3NO2Pair(rad, tgt) == null){
+        /* nitrate, nitric acid and nitro groups share their double bond out over the oxygens: the N is full, and nothing in solution adds to it */
+        const nitro = pi && kelvin() < 600 && [l3Find(pi.a), l3Find(pi.b)].some(n=>n && EL[n.e].sym === 'N' && n.fq > 0 && l3Bonds(n).length > 2);
+        if(pi && EL[tgt.e].sym !== 'H' && !o2pi && !nitro && l3NO2Pair(rad, tgt) == null){
           const piE = pi.energy - bondEnthalpy(EL[l3Find(pi.a).e].sym, EL[l3Find(pi.b).e].sym, pi.order-1);
           /* radical additions have small barriers: about 10 kJ/mol for H + ethylene */
           /* adding across an aromatic ring gives up its resonance energy: far harder */
@@ -30145,7 +30155,9 @@ function l3BuildGraph(syms, bl, iso, chg, label, sm){
    there, which is fine for a handful and hopeless for thousands. A bulk build
    works out each species' shape once, then deals out copies on a jittered grid
    through the box, each turned a random way: linear in the number made. */
-function l3Template(name){
+/* oxides of nitrogen typed as symbols. Read as SMILES, NO and NNO would be filled up with hydrogens: hydroxylamine, not nitric oxide */
+const NOX_TYPED = {NO:'nitric oxide', N2O:'nitrous oxide', NNO:'nitrous oxide', NON:'nitrous oxide'};
+function l3Template(name){ name = NOX_TYPED[String(name||'').trim()] || name;
   const key = String(name).toLowerCase().replace(/[\s_-]+/g, ' ').trim();
   let syms, bl, iso = [], chg = [], label = name;
   const nm = libLookup(key);
@@ -30436,7 +30448,7 @@ function saltRead(str){
   return saltMake(e ? e.sym : 'NH4', an, 0, 0, m[2] ? SALT_ROM[m[2]] : null);
 }
 function l3BuildAny(str){
-  str = str.trim(); const key = str.toLowerCase().replace(/[\s_-]+/g, ' ').trim();
+  str = str.trim(); str = NOX_TYPED[str] || str; const key = str.toLowerCase().replace(/[\s_-]+/g, ' ').trim();
   /* mixtures by name: aqua regia is one part nitric acid to three of hydrochloric */
   if(key === 'aqua regia'){ l3Bulk([['nitric acid', 3], ['hydrogen chloride', 9]]); say('Aqua regia: three nitric acid and nine hydrogen chloride molecules, the classic 1:3 mixture. Neither acid dissolves gold alone; together they do.', 'bench'); return L3.atoms.slice(-1); }
   if(GIANT[key]){ say(giantSays(str), 'bench'); return null; }
@@ -33424,8 +33436,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 349;
+const VERSION = 350;
 const CHANGELOG = [
+  [350, 'An audit of the copper cycle. Moving on early from step 1 no longer costs you copper, NO\u2082 no longer sticks to nitrate, the equation appears sooner, and solids and gases carry the right state symbols. Also: N2O, NNO and NO typed as formulas now build nitrous oxide and nitric oxide.'],
   [349, 'Clips can be up to 2 minutes long.'],
   [348, 'Clips and snapshots now have the bench in the middle, without the empty space where a panel was open.'],
   [347, 'The drain and the fume hood no longer flicker as you tilt the view, and the stirrer bar shows on top of the drain.'],
