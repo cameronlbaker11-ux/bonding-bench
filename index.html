@@ -2680,6 +2680,11 @@ body.hello .hud{display:none!important}body.hello .panel,body.hello .l3-bar,body
 .l3-tempc b{min-width:46px}
 .l3-bar .l3-tempc input{width:70px}
 
+#walk.wk-do{pointer-events:none}
+#walk.wk-do .wk-card{pointer-events:auto}
+#walk.wk-do .wk-hole{box-shadow:0 0 0 3px var(--accent);animation:wkPulse 1.6s ease-in-out infinite}
+@keyframes wkPulse{50%{box-shadow:0 0 0 6px rgba(0,114,206,.35)}}
+
 </style>
 
 <div class="app">
@@ -21101,20 +21106,19 @@ function finderInit(){
 /* ---------- the first-visit walkthrough ----------
    A dozen short stops that point at the real controls. It can be left for now, or
    switched off for good; finishing it counts as switching it off. */
+/* hands-on: each stop is something to do, and it ticks itself off when it happens on the bench */
+const walkHas = f => { try{ return l3Molecules().some(g=>{ const c = {}; g.forEach(a=>{ const y = EL[a.e].sym; c[y] = (c[y]||0) + 1; }); const k = Object.keys(f); return k.length === Object.keys(c).length && k.every(y=>c[y] === f[y]); }); }catch(e){ return false; } };
 const WALK = { on:false, i:0, steps:[
-  {t:'Welcome to Bonding Sandbox', d:'A chemistry lab where you can see the atoms. Molecules here have their measured shapes, attract each other the way real ones do, and react. This tour takes about a minute and shows where everything is.'},
-  {q:()=>el('c3d'), t:'The bench', d:'Drag the background to turn the view, scroll or pinch to zoom, and drag an atom to pull it around.', pad:-14, big:true},
-  {q:()=>document.querySelector('#left3d .l3-table'), t:'Every element', d:'Click an element, then click the bench to drop an atom. Put atoms near each other and they bond according to their valence: no rules to type in.'},
-  {q:()=>document.querySelector('#left3d .l3-build'), t:'Build by name', d:'Type a name or formula, such as caffeine, aspirin or H2SO4, and press Build. More than 32,000 molecules are in the library behind this box.'},
-  {q:()=>document.querySelector('#l3bar [data-l3="menu-disp"]'), t:'View & labels', d:'Switch on dipole arrows, charges, shapes and angles, lone pairs and names.'},
-  {q:()=>el('l3tools'), t:'Tools', d:'Move, delete, add hydrogens, heat and cool. More tools opens the rest, such as measuring a bond. Hover over any tool to see what it does.'},
-  {q:()=>document.querySelector('.panel.right'), t:'What you are looking at', d:'Click any atom and this panel names the molecule and gives its shape, bond angles, polarity and the forces holding it to its neighbours.'},
-  {q:()=>isPhone() ? document.querySelector('#phBar [data-ph=mix]') : el('makeBtn'), t:'Mix and react', d:'Pick any substances, say how much of each, and press React.'},
-  {q:()=>isPhone() ? [...document.querySelectorAll('#phBar [data-ph=lab],#phBar [data-ph=see]')] : [el('labBtn'), el('showBtn')], t:'Labs and Quick labs', d:'Labs are ready-made experiments where you measure something. Quick labs play in one tap, with why each one happens.'},
-  {q:()=>isPhone() ? document.querySelector('#phBar [data-ph=build]') : null, t:'Build', d:'Tap this for the elements, building a molecule by name, and all the tools.'},
-  {q:()=>isPhone() ? document.querySelector('#phBar [data-ph=cls]') : [el('teachBtn'), el('recBtn')], t:'Class and Record', d:'Class is for students and teachers, and it is where you share a bench. Record saves what is happening as a video.'},
-  {q:()=>el('moreBtn'), t:'Forgotten something?', d:'Open More and press \u201cRedo the tutorial\u201d to see this again.'},
-  {t:'That is the tutorial', d:'Pick somewhere to start. You can redo this tutorial any time from More.', last:true}
+  {t:'Welcome to Bonding Sandbox', d:'A chemistry lab where you can see the atoms. Four quick things to try, about a minute. Each one ticks itself off when you do it.'},
+  {q:()=>isPhone() ? document.querySelector('#phBar [data-ph=build]') : document.querySelector('#left3d .l3-table'), t:'Drop an atom', d:isPhone() ? 'Tap Build, pick any element, then tap the bench.' : 'Click any element here, then click the bench to drop it.',
+    go:()=>{ WALK.n0 = L3.atoms.length; }, chk:()=>L3.atoms.length > (WALK.n0||0), show:()=>l3Add('O', 0, 0, 0)},
+  {q:()=>isPhone() ? document.querySelector('#phBar [data-ph=build]') : document.querySelector('#left3d .l3-build'), t:'Make water', d:'Type water in the Build box and press Build. Or drop two hydrogens next to an oxygen and watch them bond.',
+    chk:()=>walkHas({H:2, O:1}), show:()=>l3Bulk([['water', 6]], true)},
+  {q:()=>el('l3Temp') && el('l3Temp').closest('label'), t:'Turn up the heat', d:isPhone() ? 'Slide the toolbar along to Temp and drag it past 400 K. Watch the molecules speed up.' : 'Drag Temp in the toolbar past 400 K. Watch the molecules speed up.',
+    chk:()=>kelvin() >= 400, show:()=>showK(420)},
+  {q:()=>isPhone() ? document.querySelector('#phBar [data-ph=mix]') : el('makeBtn'), t:'Make something react', d:'Open Mix and react, add calcium carbonate and hydrochloric acid, and press React. Look for carbon dioxide fizzing off.',
+    go:()=>{ try{ if(kelvin() > 330) showK(298); }catch(e){} }, chk:()=>walkHas({C:1, O:2}), show:()=>{ l3Bulk([['water', 10], ['calcium carbonate', 2], ['hydrochloric acid', 5]], true); try{ l3MixToggle(true, 'gentle'); }catch(e){} }},
+  {q:()=>isPhone() ? [...document.querySelectorAll('#phBar [data-ph=lab],#phBar [data-ph=cls]')] : [el('labBtn'), el('showBtn'), el('teachBtn')], t:'Where next', d:'Labs are experiments where you measure things. Quick labs play in one tap. Class has lessons from your teacher, or ones to try. You can redo this from More.', last:true}
 ]};
 function walkRect(st){
   let t = null; try{ t = st.q ? st.q() : null; }catch(e){}
@@ -21136,16 +21140,25 @@ function walkShow(i, dir){
   const S = WALK.steps; dir = dir || 1;
   /* a stop whose control is not on screen (a narrow window, say) is passed over */
   let r = null;
-  for(; i >= 0 && i < S.length; i += dir){ r = walkRect(S[i]); if(r || !S[i].q) break; }
+  for(; i >= 0 && i < S.length; i += dir){ r = walkRect(S[i]); if(r || !S[i].q || S[i].chk) break; }
   if(i < 0) i = 0; if(i >= S.length) i = S.length - 1;
   WALK.i = i; const st = S[i], hole = el('walkHole'), card = el('walkCard'), mid = !r;
   hole.classList.toggle('none', mid);
   if(r){ hole.style.left = r.x+'px'; hole.style.top = r.y+'px'; hole.style.width = r.w+'px'; hole.style.height = r.h+'px'; }
   card.classList.toggle('mid', mid);
+  const doing = !!st.chk; el('walk').classList.toggle('wk-do', doing); if(doing && st.go && WALK.gone !== i){ WALK.gone = i; try{ st.go(); }catch(e){} }
+  if(doing){ const ok = WALK.ok === i;
+    card.innerHTML = '<span class="wk-step">Try it \u00b7 '+i+' of '+(S.length - 2)+'</span><h3>'+(ok ? '\u2713 ' : '')+st.t+'</h3><p>'+(ok ? 'Nice.' : st.d)+'</p>'+
+      '<div class="wk-row"><span class="wk-dots">'+S.map((_, k)=>'<i'+(k === i ? ' class="on"' : '')+'></i>').join('')+'</span>'+
+      (ok ? '' : '<button type="button" class="wk-back" data-wk="show">Show me</button>')+'<button type="button" class="wk-go" data-wk="next">'+(ok ? 'Next' : 'Skip')+'</button></div>'+
+      '<div class="wk-skip"><button type="button" data-wk="later">Stop the tutorial</button></div>';
+    const b = el('c3d').getBoundingClientRect(), cw = card.offsetWidth, ch = card.offsetHeight;
+    card.style.left = Math.round(Math.max(10, Math.min(innerWidth - cw - 10, b.left + 16)))+'px'; card.style.top = Math.round(Math.max(10, Math.min(innerHeight - ch - 10, b.bottom - ch - 16)))+'px';
+    return; }
   card.innerHTML = '<span class="wk-step">'+(i === 0 ? 'A quick tour' : st.last ? 'Done' : 'Stop '+i+' of '+(S.length - 2))+'</span><h3>'+st.t+'</h3><p>'+st.d+'</p>'+
     '<div class="wk-row"><span class="wk-dots">'+S.map((_, k)=>'<i'+(k === i ? ' class="on"' : '')+'></i>').join('')+'</span>'+
     (i > 0 ? '<button type="button" class="wk-back" data-wk="back">Back</button>' : '')+
-    '<button type="button" class="wk-go" data-wk="'+(st.last ? 'done' : 'next')+'">'+(i === 0 ? 'Start the tour' : st.last ? 'Choose where to start' : 'Next')+'</button></div>'+
+    '<button type="button" class="wk-go" data-wk="'+(st.last ? 'done' : 'next')+'">'+(i === 0 ? 'Start' : st.last ? 'Choose where to start' : 'Next')+'</button></div>'+
     (st.last ? '' : '<div class="wk-skip"><button type="button" data-wk="later">Skip for now</button><button type="button" data-wk="never">Skip and don’t show again</button></div>');
   const cw = card.offsetWidth, ch = card.offsetHeight, vw = innerWidth, vh = innerHeight, g = 14;
   let x, y;
@@ -21164,7 +21177,7 @@ function walkOpen(){
   try{ closeWelcome(true); closeShowcase(); }catch(e){}
   try{ if(typeof CRS !== 'undefined' && CRS.on) return; if(typeof LEARN !== 'undefined' && LEARN.on) return; if(typeof ANA !== 'undefined' && ANA.on) return; }catch(e){}
   try{ if(!L3.on) set3D(true); }catch(e){}
-  WALK.on = true; el('walk').hidden = false; walkShow(0, 1);
+  WALK.on = true; WALK.ok = -1; WALK.gone = -1; el('walk').hidden = false; walkShow(0, 1);
 }
 function walkClose(how){
   WALK.on = false; el('walk').hidden = true;
@@ -21175,8 +21188,12 @@ function walkClose(how){
 function walkInit(){
   const gd = el('walk'); if(!gd) return;
   gd.addEventListener('click', ev=>{ const b = ev.target.closest('[data-wk]'); if(!b) return; const k = b.dataset.wk;
+    if(k === 'show'){ const st = WALK.steps[WALK.i]; try{ st.show(); }catch(e){ console.error(e); } return; }
     if(k === 'next') walkShow(WALK.i + 1, 1); else if(k === 'back') walkShow(WALK.i - 1, -1); else walkClose(k); });
-  document.addEventListener('keydown', ev=>{ if(!WALK.on) return;
+  /* a done step ticks, then moves on by itself */
+  setInterval(()=>{ if(!WALK.on) return; const st = WALK.steps[WALK.i]; if(!st || !st.chk || WALK.ok === WALK.i) return; let d = false; try{ d = st.chk(); }catch(e){} if(!d) return;
+    WALK.ok = WALK.i; try{ sfx && sfx('ok'); }catch(e){} walkShow(WALK.i, 1); const at = WALK.i; setTimeout(()=>{ if(WALK.on && WALK.i === at) walkShow(at + 1, 1); }, 1400); }, 350);
+  document.addEventListener('keydown', ev=>{ if(!WALK.on) return; if(WALK.steps[WALK.i].chk && ev.key !== 'Escape') return;
     if(ev.key === 'Escape'){ walkClose('later'); }
     else if(ev.key === 'ArrowRight' || ev.key === 'Enter'){ if(WALK.steps[WALK.i].last) walkClose('done'); else walkShow(WALK.i + 1, 1); }
     else if(ev.key === 'ArrowLeft'){ walkShow(WALK.i - 1, -1); }
@@ -33257,8 +33274,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 309;
+const VERSION = 310;
 const CHANGELOG = [
+  [310, 'A new hands-on tutorial: drop an atom, make water, turn up the heat and make something react. Each step ticks itself off when you do it, with Show me if you get stuck.'],
   [309, 'Adding something to the box no longer makes the temperature spike: the heat from new molecules being pushed apart is taken away straight after.'],
   [308, 'The temperature slider now sits in the bench toolbar next to Speed.'],
   [307, 'Fixed: Try it in the lesson builder did nothing (and earlier crashed) when the page had just opened and nothing had been on the bench yet.'],
