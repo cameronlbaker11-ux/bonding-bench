@@ -32878,12 +32878,12 @@ const L3_SVG = {
   focus:'<circle cx="7.5" cy="7.5" r="2.4"/><path d="M2 5V2h3M10 2h3v3M13 10v3h-3M5 13H2v-3"/>',
   cool:'<path d="M7.5 1.8v11.4M2.6 4.6l9.8 5.8M12.4 4.6 2.6 10.4"/><path d="M5.9 2.9l1.6 1.4 1.6-1.4M5.9 12.1l1.6-1.4 1.6 1.4"/>'
 };
-const L3_TOOL_NAMES = {focus:'Focus', addh:'Add H', eplus:'Add e\u207b', eminus:'Take e\u207b', copy:'Copy', pin:'Pin', cool:'Cool', move:'Move', bond:'Bond', break:'Break', remove:'Delete', spark:'Heat', measure:'Measure', photon:'Light', field:'Electric field', neutron:'Neutron', catalyst:'Catalyst'};
+const L3_TOOL_NAMES = {focus:'Focus', addh:'Add H', eplus:'Add e\u207b', eminus:'Take e\u207b', copy:'Copy', pin:'Pin', cool:'Cool', move:'Move', bond:'Bond', break:'Break', remove:'Delete', spark:'Spark', measure:'Measure', photon:'Light', field:'Electric field', neutron:'Neutron', catalyst:'Catalyst'};
 const L3_TIPS = {focus:'Fade everything but one molecule: click it; click empty space to see everything again',
   addh:'Fill an atom\u2019s empty bonds with hydrogens: click an atom, double-click to fill the whole molecule', eplus:'Give an atom an electron: click it', eminus:'Take an electron off an atom: click it',
   copy:'Copy a whole molecule: click any atom in it', pin:'Pin an atom in place: click it, click again to free it', cool:'Take energy away where you click (click empty space to cool everything)',
   move:'Move atoms, turn the view', bond:'Force a bond: click two atoms', break:'Break a bond: click it',
-  remove:'Remove an atom: click it; double-click to remove its whole molecule', spark:'Add energy where you click', measure:'Measure: two atoms for a distance, three for an angle',
+  remove:'Remove an atom: click it; double-click to remove its whole molecule', spark:'Click where you want a reaction to start. It heats that spot and splits a few molecules into radicals, enough to light a fuel in oxygen', measure:'Measure: two atoms for a distance, three for an angle',
   photon:'Shine light at an atom, at the lamp\u2019s wavelength: it acts only if that molecule absorbs that colour', field:'Electric field: drag its direction; choose the tool again to switch it off',
   neutron:'Fire a neutron at an atom', catalyst:'Catalyst patch: click to place, click it again to lift'};
 /* the rail in groups; the specialist tools fold away under More tools */
@@ -33118,7 +33118,10 @@ function l3ToolClick(hit, sx, sy){
     if(centre) L3.flashes.push({x:centre.x, y:centre.y, z:centre.z, t:0, hot:false});
     say('Energy taken from '+near.length+' atom'+(near.length===1?'':'s')+(centre ? '' : ': the whole bench')+'. The thermostat warms them back to the set temperature.', 'energy');
   } else if(k === 'spark'){
-    const centre = a || null;
+    /* a click on empty space sparks the atoms nearest that spot on screen, not the whole bench */
+    let centre = a || null;
+    if(!centre && L3.atoms.length && sx != null){ const cv = l3Canvas(), W3 = cv ? cv.clientWidth : 0, H3 = cv ? cv.clientHeight : 0; let best = 1e9;
+      if(W3) for(const x of L3.atoms){ const q = l3Project(x, W3, H3), d = Math.hypot(q.x - sx, q.y - sy); if(d < best){ best = d; centre = x; } } }
     const near = centre ? L3.atoms.filter(x=>Math.hypot(x.x-centre.x, x.y-centre.y, x.z-centre.z) < 260) : L3.atoms;
     if(centre){ const ig = l3Ignite(centre, 260);
       say('Spark: '+ig.heated+' atom'+(ig.heated===1?'':'s')+' heated'+(ig.split ? ', and '+ig.split+' small molecule'+(ig.split===1?'':'s')+' split into radicals: enough to light a fuel in oxygen' : '')+'.','energy'); }
@@ -33955,8 +33958,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 362;
+const VERSION = 363;
 const CHANGELOG = [
+  [363, 'A Spark tool (the lightning bolt in the tools): click where you want a reaction to start. It heats that spot and splits a few molecules into radicals, so a fuel in oxygen lights from there. Clicking empty space sparks the nearest atoms.'],
   [362, 'Fixed: the bench could crash (\u201cThe provided value is non-finite\u201d) while heating a burning mix. An atom that loses its position now goes back to where it was instead of taking the bench down, and a bench saved in that state is no longer reopened.'],
   [361, 'Oil and water behave like oil and water. In water, the oily parts of molecules are squeezed together and charged ends stay outside, so soap gathers round grease with its heads facing the water, soap on its own makes a ball (a micelle), and oils clump into drops. You can type grease and detergent too.'],
   [360, 'New under View & labels: Colour by molecule. Every substance on the 3D bench gets its own colour, with a key in the corner (or beside the names in the Mix table), so you can watch one turn into another.'],
