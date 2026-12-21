@@ -79,6 +79,16 @@ add('redox', 'acidified permanganate + oxalic acid', [['potassium permanganate',
 add('redox', 'acidified permanganate + hydrogen peroxide', [['potassium permanganate', 2], ['hydrogen peroxide', 5], ['sulfuric acid', 4]], {want:['Mn|2', 'O2|0']});
 add('redox', 'acidified dichromate + iron(II) sulfate', [['potassium dichromate', 1], ['iron(II) sulfate', 6], ['sulfuric acid', 8]], {want:['Cr|3', 'Fe|3']});
 add('redox', 'hydrogen peroxide + acidified iodide', [['hydrogen peroxide', 2], ['potassium iodide', 5], ['sulfuric acid', 4]], {want:['I2|0']});
+/* too little of the giver: the oxidant takes what electrons there are and stops part way */
+add('redox', 'permanganate + too little iodide', [['potassium permanganate', 1], ['potassium iodide', 2], ['sulfuric acid', 4]], {want:['I2|0'], gone:['I|-1', 'MnO4|-1']});
+add('redox', 'permanganate + too little iron(II)', [['potassium permanganate', 1], ['iron(II) sulfate', 2], ['sulfuric acid', 6]], {want:['Fe|3'], gone:['Fe|2']});
+add('redox', 'permanganate + three iron(II)', [['potassium permanganate', 1], ['iron(II) sulfate', 3], ['sulfuric acid', 6]], {want:['Fe|3', 'MnO2|0'], gone:['Fe|2']});
+add('redox', 'permanganate + too little peroxide', [['potassium permanganate', 1], ['hydrogen peroxide', 1], ['sulfuric acid', 5]], {want:['O2|0'], gone:['H2O2|0']});
+add('redox', 'permanganate + too little sulfur dioxide', [['potassium permanganate', 1], ['sulfur dioxide', 1], ['sulfuric acid', 4]], {want:['SO4|-2'], gone:['SO2|0', 'H2SO3|0', 'MnO4|-1']});
+add('redox', 'one permanganate + plenty of iodide', [['potassium permanganate', 1], ['potassium iodide', 10], ['sulfuric acid', 8]], {want:['I2|0'], gone:['MnO4|-1']});
+add('redox', 'two permanganate + too little iodide', [['potassium permanganate', 2], ['potassium iodide', 4], ['sulfuric acid', 6]], {want:['I2|0', 'Mn|3'], gone:['I|-1']});
+add('redox', 'dichromate + too little iron(II)', [['potassium dichromate', 1], ['iron(II) sulfate', 3], ['sulfuric acid', 8]], {want:['Fe|3', 'Cr|3'], gone:['Fe|2']});
+add('redox', 'dichromate + too little iodide', [['potassium dichromate', 1], ['potassium iodide', 4], ['sulfuric acid', 8]], {want:['I2|0'], gone:['I|-1']});
 add('redox', 'sulfur dioxide + bromine', [['sulfur dioxide', 2], ['bromine', 2]], {want:['Br|-1'], gone:['Br2|0']});
 add('redox', 'sulfur dioxide + hydrogen sulfide', [['sulfur dioxide', 2], ['hydrogen sulfide', 4]], {gone:['H2S|0']});
 add('redox', 'sodium hypochlorite + hydrochloric acid', [['sodium hypochlorite', 3], ['hydrochloric acid', 7]], {want:['Cl2|0']});
@@ -142,6 +152,10 @@ add('organic', 'cyclohexene + bromine', [['cyclohexene', 3], ['bromine', 3]], {w
 add('organic', 'propene + hydrogen bromide', [['propene', 3], ['hydrogen bromide', 3]], {wet:0, K:330, want:['C3H7Br|0']});
 add('organic', 'ethane + bromine, dark', [['ethane', 4], ['bromine', 4]], {wet:0, K:298, none:1});
 add('organic', 'benzene + bromine, no catalyst', [['benzene', 3], ['bromine', 3]], {wet:0, K:298, none:1});
+add('organic', 'sucrose + warm dilute acid', [['sucrose', 2], ['hydrochloric acid', 3]], {wet:40, K:355, want:['C6H12O6|0'], gone:['C12H22O11|0']});
+add('organic', 'maltose + warm dilute acid', [['maltose', 1], ['hydrochloric acid', 3]], {wet:40, K:355, want:['C6H12O6|0'], gone:['C12H22O11|0']});
+add('organic', 'sucrose + hot water alone', [['sucrose', 2]], {wet:40, K:355, none:1});
+add('organic', 'sucrose + cold dilute acid', [['sucrose', 1], ['hydrochloric acid', 3]], {wet:40, K:293, none:1});
 add('organic', 'ethanol + acetic acid + acid', [['ethanol', 4], ['acetic acid', 4], ['sulfuric acid', 1]], {s:150, wet:0, K:350, want:['C4H8O2|0']});
 add('organic', 'ethyl ethanoate + sodium hydroxide', [['ethyl ethanoate', 3], ['sodium hydroxide', 3]], {K:350, want:['C2H3O2|-1', 'C2H6O|0']});
 add('organic', 'bromoethane + sodium hydroxide', [['bromoethane', 3], ['sodium hydroxide', 4]], {K:340, want:['C2H6O|0', 'Br|-1']});
@@ -161,7 +175,7 @@ add('organic', 'ethylamine + iodomethane', [['iodomethane', 3], ['ethylamine', 4
 add('organic', 'methyl ethanoate + sodium hydroxide', [['methyl ethanoate', 3], ['sodium hydroxide', 4]], {K:350, want:['C2H3O2|-1', 'CH4O|0']});
 add('organic', 'methyl benzoate + sodium hydroxide', [['methyl benzoate', 2], ['sodium hydroxide', 4]], {K:350, want:['C7H5O2|-1', 'CH4O|0']});
 add('organic', 'ethanamide + sodium hydroxide, hot', [['ethanamide', 3], ['sodium hydroxide', 5]], {K:370, want:['C2H3O2|-1', 'NH3|0']});
-add('organic', 'propanone + cyanide', [['propanone', 3], ['hydrogen cyanide', 3], ['sodium cyanide', 1]], {want:['C4H7NO|0']});
+add('organic', 'propanone + cyanide', [['propanone', 3], ['hydrogen cyanide', 3], ['sodium cyanide', 1]], {s:120, want:['C4H7NO|0']});
 add('organic', 'ethanol + sodium hydroxide', [['ethanol', 3], ['sodium hydroxide', 4]], {none:1, K:330});
 add('acid+base', 'sodium cyanide + hydrochloric acid', [['sodium cyanide', 3], ['hydrochloric acid', 3]], {want:['CHN|0'], gone:['CN|-1']});
 module.exports = C;
