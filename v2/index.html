@@ -33313,8 +33313,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 305;
+const VERSION = 306;
 const CHANGELOG = [
+  [306, 'A button in the lesson builder that fails no longer stops the page: it says what went wrong and your lesson is kept. The crash screen now names where it broke.'],
   [305, 'Lessons are now about playing: each one opens with free play and discoveries to collect, ends with an open challenge, and every experiment has a wide shelf of substances to choose from, red herrings included. Hints open one at a time, from gentle to direct.'],
   [304, 'Fair-test steps: run it twice changing one thing, see both runs on one graph, and the bench checks your conclusion against your own runs. Water now turns to steam one molecule at a time by its own energy, so a little evaporates below 100 C and it boils faster the hotter it is. The example lessons are now five lessons built round experimenting.'],
   [303, 'Find-out steps: a question only an experiment can answer. The bench measures it on each student bench, and their answer is checked against their own run. Heat and cool buttons now move in small steps, and holding keeps going. New example lesson: Find out for yourself.'],
@@ -33635,10 +33636,12 @@ function fatal(msg){
   }catch(e){}
 }
 window.addEventListener('error', ev=>{
-  fatal((ev.message||'Unknown error') + (ev.lineno?'  (line '+ev.lineno+':'+ev.colno+')':''));
+  const at = ((String(ev.error && ev.error.stack || '')).match(/at ([\w$.]+) /g)||[]).slice(0, 3).map(x=>x.slice(3, -1)).join(' \u2190 ');
+  fatal((ev.message||'Unknown error') + (ev.lineno?'  (line '+ev.lineno+':'+ev.colno+')':'') + (at ? '  (in '+at+')' : ''));
 });
 window.addEventListener('unhandledrejection', ev=>{
-  fatal('Unhandled rejection: '+((ev.reason&&ev.reason.message)||ev.reason||'unknown'));
+  const st = String(ev.reason && ev.reason.stack || ''), at = (st.match(/at ([\w$.]+) /g)||[]).slice(0, 3).map(x=>x.slice(3, -1)).join(' \u2190 ');
+  fatal('Unhandled rejection: '+((ev.reason&&ev.reason.message)||ev.reason||'unknown')+(at ? '  (in '+at+')' : ''));
 });
 function openRollback(){
   const f = el('rollbackFrame');
@@ -38502,6 +38505,9 @@ if(window.claude&&window.claude.hot&&window.claude.hot.ready) window.claude.hot.
 else safeStart((window.claude&&window.claude.hot&&window.claude.hot.data)||{});
 setInterval(rescueSave, 20000);
 
+
+/* a button in the lesson builder that fails must not take the page down: say so, keep the lesson */
+teachClick = (f => async function(ev){ try{ return await f.apply(this, arguments); }catch(e){ console.error(e); const at = ((String(e && e.stack || '')).match(/at ([\w$.]+) /g)||[]).slice(0, 2).map(x=>x.slice(3, -1)).join(' \u2190 '); try{ say('That did not work ('+String(e && e.message || e).slice(0, 80)+(at ? ', in '+at : '')+'). Your lesson is safe.', 'note'); }catch(e2){} } })(teachClick);
 </script>
 <script>
 /* Bonding Sandbox v2: the 3D pictures on the cards, made with the main page's own mesh kit. +y is down. */
