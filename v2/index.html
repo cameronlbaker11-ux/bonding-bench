@@ -33409,8 +33409,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 339;
+const VERSION = 340;
 const CHANGELOG = [
+  [340, 'Fixed: the beaker rim highlight no longer draws across the electrode clips and other parts in front of the glass.'],
   [339, 'Thermometer switch in Equipment, and a clear glass tube so its column shows. Fixed: gaps in the drain body and hose bends.'],
   [338, 'Fixed: the power supply display no longer shows through the drain, and a rare crash when a bond was seen end-on.'],
   [337, 'The drain now runs through a long ribbed hose into a closed tank on the bench. No clear parts under the floor.'],
@@ -34470,8 +34471,9 @@ const h3Min = D => 0.35*l3Project({x:0, y:0, z:0}, l3Canvas().clientWidth, l3Can
 function eqFront(g, P3, B){
   if(eqLab()) return;
   /* pieces with flat painted details (the supply's display) go first: everything after them is depth-tested, so it covers those details only where it is really in front */
+  if(eqRound()){ m3Begin(g, P3); eqGlass(B, B*eqR(), 'front'); m3End(); }   /* its painted highlights first, so parts in front of the glass cover them */
   eqPack(g, P3, B, false); eqStand(g, P3, B, false);
-  { const D = eqOf('drain'); if(D && eqDrainUp(P3, B)) eqDrain3(g, P3, B, D); } eqThermo(g, P3, B); m3Begin(g, P3); eqPlate3('anode', B, 'front'); eqPlate3('cathode', B, 'front'); m3End(); if(eqRound()){ m3Begin(g, P3); eqGlass(B, B*eqR(), 'front'); m3End(); }
+  { const D = eqOf('drain'); if(D && eqDrainUp(P3, B)) eqDrain3(g, P3, B, D); } eqThermo(g, P3, B); m3Begin(g, P3); eqPlate3('anode', B, 'front'); eqPlate3('cathode', B, 'front'); m3End();
   const H = eqOf('hood'), Lm = eqOf('lamp'), Pp = eqOf('pipette');
   if(Lm) eqLamp3(g, P3, B, Lm); if(H) eqHood3(g, P3, B, H); if(Pp) eqPip3(g, P3, B, Pp);
 }
