@@ -14484,6 +14484,12 @@ function sfx(kind){
     if(kind === 'win'){ [523, 659, 784, 1047].forEach((f, k)=>note(f, k*0.09, 0.28, 'triangle', 0.13)); }
     else if(kind === 'start'){ note(392, 0, 0.12, 'triangle', 0.1); note(523, 0.1, 0.18, 'triangle', 0.1); }
     else if(kind === 'drop'){ note(880, 0, 0.07, 'sine', 0.09); note(660, 0.05, 0.1, 'sine', 0.07); }
+    /* a woof: a low note that jumps up and drops, with a breath of noise in it */
+    else if(kind === 'bark'){ const o = c.createOscillator(), g = c.createGain(), f = c.createBiquadFilter(), nb = c.createBufferSource(), ng = c.createGain(), D = 0.42, bf = c.createBuffer(1, Math.ceil(c.sampleRate*D), c.sampleRate), d = bf.getChannelData(0);
+      for(let i=0;i<d.length;i++) d[i] = Math.random()*2 - 1; nb.buffer = bf; o.type = 'sawtooth'; o.frequency.setValueAtTime(130, t0); o.frequency.exponentialRampToValueAtTime(330, t0 + 0.07); o.frequency.exponentialRampToValueAtTime(75, t0 + D);
+      f.type = 'lowpass'; f.frequency.setValueAtTime(400, t0); f.frequency.exponentialRampToValueAtTime(1500, t0 + 0.08); f.frequency.exponentialRampToValueAtTime(180, t0 + D);
+      g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.3, t0 + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t0 + D); ng.gain.value = 0.5;
+      o.connect(f); nb.connect(ng); ng.connect(f); f.connect(g); g.connect(c.destination); o.start(t0); nb.start(t0); o.stop(t0 + D); nb.stop(t0 + D); }
     else if(kind === 'record'){ note(740, 0, 0.06, 'square', 0.05); }
     else if(kind === 'skip'){ note(300, 0, 0.14, 'sine', 0.08); note(220, 0.1, 0.18, 'sine', 0.07); }
     else if(kind === 'end'){ [523, 659, 784, 659, 784, 1047].forEach((f, k)=>note(f, k*0.11, 0.3, 'triangle', 0.12)); }
@@ -16395,6 +16401,7 @@ function nmRGB(nm){
 }
 /* the metals colouring the flame on the bench just now, and the colour they make together */
 function l3FlameTint(){
+  if(L3.bark) return {col:[70, 130, 255], syms:[], bark:true};
   const n = {}; let tot = 0;
   for(const a of L3.atoms){ const sy = EL[a.e].sym, F = FLAME_EMIT[sy]; if(!F || a.site || (!L3.flameK && (a.nW||0) >= 0.5)) continue; const w = F.w || 1; n[sy] = (n[sy]||0) + w; tot += w; }
   if(!tot) return null;
@@ -16551,6 +16558,7 @@ const MIX_PRESETS = [
   ['Ethene + bromine', [['ethene', 5], ['bromine', 5]], 330, 'The bromine test: Br₂ adds across C=C.'],
   ['Hydrogen + oxygen', [['hydrogen', 16], ['oxygen', 8]], 298, 'Nothing happens until you press Spark. Then a radical chain runs through it: 2 H₂ + O₂ → 2 H₂O.'],
   ['Methane burns', [['methane', 5], ['oxygen', 10]], 298, 'Natural gas in air, without the nitrogen. Press React, then Spark: CH₄ + 2 O₂ → CO₂ + 2 H₂O. The fume hood takes the CO₂ away.', 'hood:1:CO2|0'],
+  ['Barking dog', [['nitrous oxide', 16], ['carbon disulfide', 8]], 298, 'Two gases in a long tube. Press React, then Spark: a blue flame runs through them with a woof. 8 N₂O + 4 CS₂ → S₈ + 4 CO₂ + 8 N₂.'],
   ['Döbereiner’s lamp', [['hydrogen', 40], ['oxygen', 20], ['platinum', 1]], 298, 'A lighter with no flint, from 1823: plenty of hydrogen on platinum. The reactions on the metal heat it faster than it can cool, it glows red, and it sets the gas alight.'],
   ['Platinum catalyst', [['hydrogen', 16], ['oxygen', 8], ['platinum', 1]], 298, 'The same hydrogen and oxygen, with a speck of platinum and no spark. The gases split on the metal and join as water there; watch the platinum warm up. With enough gas it grows red-hot and lights the rest, as in Döbereiner’s lamp of 1823.']
 ];
@@ -17275,11 +17283,11 @@ function mixFlameUI(){
       : st === 'out' ? '<p class="mx-out"><b>Put out.</b> A fire needs fuel, oxygen, heat and a chain of radicals (the fire tetrahedron): this took away the heat and broke the chain. Press <b>Spark</b> to light what is left.</p>' : '';
   }
   const tv = el('mxFlameT'); if(tv) tv.textContent = (Math.round(L3.Tkin/50)*50).toLocaleString();
-  const cv = el('mxFlameC'); if(cv){ const t = l3FlameTint(), txt = t ? ' The flame is '+FLAME_EMIT[t.syms[0]].word+': '+EL.find(e=>e.sym === t.syms[0]).name.toLowerCase()+' in it.' : ''; if(cv.textContent !== txt) cv.textContent = txt; }
+  const cv = el('mxFlameC'); if(cv){ const t = l3FlameTint(), txt = t && t.bark ? ' The flame is blue: hot S\u2082 molecules giving out light.' : t ? ' The flame is '+FLAME_EMIT[t.syms[0]].word+': '+EL.find(e=>e.sym === t.syms[0]).name.toLowerCase()+' in it.' : ''; if(cv.textContent !== txt) cv.textContent = txt; }
 }
 function mixExtinguish(){
   const K = kelvin();
-  L3.flameQ = 0; L3.flameK = 0; L3.flameLast = -99; L3.quenchT = (L3.simT||0) + 10;
+  L3.bark = null; L3.flameQ = 0; L3.flameK = 0; L3.flameLast = -99; L3.quenchT = (L3.simT||0) + 10;
   let T = 0, n = 0; for(const a of L3.atoms){ if((a.nW||0) >= 0.5) continue; T += l3Temp(a); n++; }
   T = n ? T/n : K;
   const lam = T > K ? Math.sqrt(K/T) : 1;
@@ -17300,8 +17308,8 @@ function mixSpark(){
   if(!L3.atoms.length) return;
   const c = L3.atoms.reduce((m, a)=>Math.hypot(a.x, a.y, a.z) < Math.hypot(m.x, m.y, m.z) ? a : m);
   const ig = l3Ignite({x:c.x, y:c.y, z:c.z}, 300);
-  const m = el('mxMsg'); if(m) m.textContent = 'Spark: '+ig.heated+' atoms heated'+(ig.split ? ' and '+ig.split+' molecule'+(ig.split === 1 ? '' : 's')+' split into radicals.' : '.');
-  sfx('turn');
+  const m = el('mxMsg'); if(m) m.textContent = ig.bark ? 'Woof! The flame runs through the gas from one end to the other.' : 'Spark: '+ig.heated+' atoms heated'+(ig.split ? ' and '+ig.split+' molecule'+(ig.split === 1 ? '' : 's')+' split into radicals.' : '.');
+  if(!ig.bark) sfx('turn');
 }
 function mixTallyHTML(){
   if(!MIX.started || !MIX.ustart) return '';
@@ -17595,7 +17603,7 @@ function mixEqSide(Ls, Rs, rows){
 const HF_IONS = 'H3O 1 -285.8;HO -1 -228.7;Li 1 -278.5;Na 1 -240.1;K 1 -252.4;Rb 1 -251.2;Cs 1 -258.3;NH4 1 -132.5;Ag 1 105.6;Cu 1 71.7;Mg 2 -466.9;Ca 2 -542.8;Sr 2 -545.8;Ba 2 -537.6;Zn 2 -153.9;Cu 2 64.8;Fe 2 -89.1;Fe 3 -48.5;Al 3 -531;Pb 2 -1.7;Ni 2 -54;Co 2 -58.2;Mn 2 -220.8;Cd 2 -75.9;Sn 2 -8.8;'+
   'F -1 -332.6;Cl -1 -167.2;Br -1 -121.6;I -1 -55.2;NO3 -1 -207.4;NO2 -1 -104.6;SO4 -2 -909.3;HSO4 -1 -887.3;SO3 -2 -635.5;HSO3 -1 -626.2;CO3 -2 -677.1;HCO3 -1 -692;PO4 -3 -1277.4;HPO4 -2 -1292.1;H2PO4 -1 -1296.3;S -2 33.1;HS -1 -17.6;CrO4 -2 -881.2;Cr2O7 -2 -1490.3;MnO4 -1 -541.4;C2H3O2 -1 -486;CHO2 -1 -425.6;ClO -1 -107.1;S2O3 -2 -648.5';
 /* neutral: the value on its own, then dissolved in water where that differs; a name where the formula alone is not enough */
-const HF_MOLS = 'H 218;O 249.2;Cl 121.3;Br 111.9;I 106.8;F 79.4;N 472.7;HO 39;H2O -285.8;H2O2 -187.8 -191.2;O3 142.7;HF -273.3 -320.1;HCl -92.3 -167.2;HBr -36.3 -121.6;HI 26.5 -55.2;HNO3 -174.1 -207.4;H2SO4 -814 -909.3;HNO2 -79.5 -119.2;HClO -78.7 -120.9;H3PO4 -1284.4 -1288.3;H2CO3 -699.7;H2SO3 -608.8;NH3 -45.9 -80.3;H2S -20.6 -39.7;PH3 5.4;SiH4 34.3;CO -110.5;CO2 -393.5;SO2 -296.8 -323;SO3 -395.7;NO 91.3;NO2 33.2;N2O 81.6;N2O4 11.1;N2O5 11.3;PCl3 -319.7;PCl5 -443.5;SiO2 -910.7;'+
+const HF_MOLS = 'H 218;CS2 116.7;O 249.2;Cl 121.3;Br 111.9;I 106.8;F 79.4;N 472.7;HO 39;H2O -285.8;H2O2 -187.8 -191.2;O3 142.7;HF -273.3 -320.1;HCl -92.3 -167.2;HBr -36.3 -121.6;HI 26.5 -55.2;HNO3 -174.1 -207.4;H2SO4 -814 -909.3;HNO2 -79.5 -119.2;HClO -78.7 -120.9;H3PO4 -1284.4 -1288.3;H2CO3 -699.7;H2SO3 -608.8;NH3 -45.9 -80.3;H2S -20.6 -39.7;PH3 5.4;SiH4 34.3;CO -110.5;CO2 -393.5;SO2 -296.8 -323;SO3 -395.7;NO 91.3;NO2 33.2;N2O 81.6;N2O4 11.1;N2O5 11.3;PCl3 -319.7;PCl5 -443.5;SiO2 -910.7;'+
   'CH4 -74.6;C2H6 -84;C3H8 -103.8;C2H4 52.4;C2H2 227.4;CH4O -239.2;C2H5Br -90.1;C2H5Cl -136.8;C2H5I -40;CH3Cl -81.9;CH3Br -36.4;CH2O -108.6;CH2O2 -425;C2H6O -277.6 @ethanol;C2H4O2 -484.3 -485.8 @acetic acid;C4H8O2 -479.3 @ethyl acetate;C3H6O2 -445.9 @methyl acetate;C2H4O -192.2 @acetaldehyde;C3H6 20 @propene;C3H6O -248.4 @acetone;C3H8O -302.6 @propan-1-ol;C3H8O -318.1 @propan-2-ol;C2H4Br2 -79.2 @1,2-dibromoethane;C2H4Cl2 -166.8 @1,2-dichloroethane;C4H10 -125.7 @butane;C5H12 -173.5 @pentane;C6H14 -198.7 @hexane;C8H18 -250.1 @octane;C6H6 49.1 @benzene;C6H12 -156.4 @cyclohexane;C6H12O6 -1273.3 @glucose;CH4N2O -333.1 @urea;'+
   'AgCl -127;AgBr -100.4;AgI -61.8;Ag2CO3 -505.8;Ag2CrO4 -731.7;PbI2 -175.5;PbCl2 -359.4;PbBr2 -278.7;PbSO4 -920;PbCO3 -699.1;PbCrO4 -930.9;PbS -100.4;Pb(OH)2 -515.9;BaSO4 -1473.2;BaCO3 -1213;BaCrO4 -1446;BaF2 -1207.1;SrSO4 -1453.1;SrCO3 -1220.1;CaF2 -1219.6;CaCO3 -1207.6;CaSO4 -1434.5;Ca(OH)2 -985.2;Mg(OH)2 -924.5;MgCO3 -1095.8;MgF2 -1124.2;Cu(OH)2 -449.8;CuCO3 -595;CuS -53.1;CuO -157.3;Fe(OH)2 -574;Fe(OH)3 -823;FeS -100;FeCO3 -740.6;Zn(OH)2 -641.9;ZnCO3 -812.8;ZnS -206;ZnO -350.5;Al(OH)3 -1277;Ni(OH)2 -529.7;Co(OH)2 -539.7;Mn(OH)2 -695.4;CdS -161.9;MgO -601.6;CaO -634.9;BaO -548;Li2O -597.9;Na2O -414.2;Na2O2 -510.9;K2O -363.2;Al2O3 -1675.7;Fe2O3 -824.2;MgS -346;Na2S -364.8;AlCl3 -704.2;FeCl3 -399.5;FeCl2 -341.8;LiF -616;NH4Cl -314.4;NH4Br -270.8;NH4NO3 -365.6;NH4C2H3O2 -616.1';
 let HF_T = null;
@@ -17739,6 +17747,12 @@ function mixStoichHTML(){
       let w = er.find(r=>r.L.f === 'H2O'); if(!w){ w = {k:'H2O|0', a:0, b:0, L:{f:'H2O', n:'water'}, mass:18.02}; er.push(w); }
       const x = anR ? Math.min(h3o.b - h3o.a, sa.a - sa.b, anR.b - anR.a) : 0;
       if(x > 0){ h3o.b -= x; sa.b += x; anR.b -= x; w.b += x; exAcid = x; exAcidR = sa; } } }
+  /* leftover acid and OH- neutralise each other beside the main reaction (Cu2+ + 2 OH- -> Cu(OH)2 with acid still about): that is a
+     reaction of its own, so it is taken out of this equation and given its own line. Only when nothing but OH- used the acid up */
+  let nNeut = 0; { const g0 = f => er.find(r=>f.test(r.L.f)), oh = g0(/^(HO|OH)[\u207b\u2212-]$/), w = g0(/^H2O$/), h3 = g0(/^H3O/), mol = er.filter(r=>/^(HCl|HBr|HI|HNO3|HNO2)$/.test(r.L.f) && r.a > r.b).map(r=>[r, er.find(q=>/[\u207b\u2212-]$/.test(q.L.f) && q.L.f.slice(0, -1) === r.L.f.slice(1))]);
+    const nh = h3 ? Math.max(0, h3.a - h3.b) : 0, nm = mol.reduce((t, [r])=>t + r.a - r.b, 0), n = nh + nm;
+    if(oh && w && n && oh.a - oh.b > n && w.b - w.a >= 2*nh + nm && mol.every(([r, q])=>q && q.b - q.a >= r.a - r.b) && er.some(r=>r.a > r.b && r !== oh && r !== h3 && !mol.some(x=>x[0] === r))){
+      if(h3) h3.a -= nh; oh.a -= n; w.b -= 2*nh + nm; mol.forEach(([r, q])=>{ const x = r.a - r.b; r.a -= x; q.b -= x; }); nNeut = n; } }
   const used = er.filter(r=>r.a > r.b), made = er.filter(r=>r.b > r.a), same = er.filter(r=>r.a && r.a === r.b);
   const massOf = r => r.mass || 0;
   const starters = rows.filter(r=>r.a > 0);
@@ -17761,6 +17775,7 @@ function mixStoichHTML(){
   } else h += big ? '<p class="st-eq"><span>Overall'+star+'</span>'+used.map(r=>ms(r.a - r.b)+' '+fm(r.L)).join(' + ')+' → '+made.map(r=>ms(r.b - r.a)+' '+fm(r.L)).join(' + ')+heat(per || 1, 1)+'</p><p class="gm-hint">No small whole-number ratio: more than one reaction has happened here, added together.</p>'
     : (()=>{ const full = shown ? mixFullEq(used.map(r=>[r, co(r)]), made.map(r=>[r, co(r)]), same, rows) : '';
         return (full ? '<p class="st-eq"><span>Equation'+star+'</span>'+full+heat(1, g*mixEqSide.g)+'</p><p class="st-eq st-net"><span>Net ionic'+star+'</span>' : '<p class="st-eq"><span>Equation'+star+'</span>')+side(used)+' → '+side(made)+(full ? '' : heat(1, g))+'</p>'; })();
+  if(shown && nNeut) h += '<p class="st-eq st-net"><span>Also</span>'+fm({f:'H3O\u207a'})+' + '+fm({f:'HO\u207b'})+' \u2192 2 H<sub>2</sub>O'+mixHeatHTML(-57.1, '')+'</p><p class="gm-hint">The mix still had acid in it. OH\u207b neutralised '+ms(nNeut)+' of it, a separate reaction, so it has its own line and is left out of the counts below.</p>';
   if(shown && nH2) h += '<p class="gm-hint">'+(2*nH2)+' hydrogen atoms had not yet paired up; the equation counts them as '+nH2+' H\u2082, which is what they become.</p>';
   if(shown && nSplit) h += '<p class="gm-hint">'+nSplit+' water molecule'+(nSplit > 1 ? 's were' : ' was')+' split by heat (into H and OH, or O and H\u2082: the energy the reaction gives out arrives in one spot). That is a side reaction, so '+(nSplit > 1 ? 'they are' : 'it is')+' counted back as water in the equation.</p>';
   if(shown && sideP.length) h += '<p class="gm-hint">'+sideP.map(r=>fm(r.L)).join(' and ')+(sideP.length > 1 ? ' are' : ' is a')+' fragment'+(sideP.length > 1 ? 's' : '')+' of a molecule broken apart by heat or a spark: a side reaction, mixed into the equation. Cooler, it would not happen.</p>';
@@ -25653,7 +25668,7 @@ function l3Preset(name){
   made.forEach(a=>{ a.cool = 1.2; });              /* folds without the strain turning into heat */
   say(name+' dropped in flat and loose — watch it fold into its real shape.','bench');
 }
-function l3Clear(){ L3.wide = 1; L3._snap = true; L3.lid = null; L3.glass = null; L3.no2Hold = false; L3.no2ev = []; L3.brine = false; L3.heldW = 0; L3.tInt = 0; L3.gasAv = null; L3.atNoted = null; L3.co3Noted = null; L3.mrNoted = null; L3._mr = null; L3.burnt = false; L3.oxNoted = null; L3.pptNoted = null; L3.settleNoted = null; L3.solNoted = null; L3.nearMem = null; L3.gen = (L3.gen||0) + 1; L3.rxQuiet = performance.now() + 1200; L3.flameQ = 0; L3.flameK = 0; L3.quenchT = 0; L3.cat = null; L3.glowI = 0; L3.tintNow = null; try{ conc.length = 0; rateK = 0; }catch(e){} L3.hist = []; L3.P = 0; L3.Z = 1; L3.fissions = 0; L3.fusions = 0; L3.decays = 0; L3.neutrons = []; L3.cats = []; L3.field = null; L3.electrons = 0; L3.rx = null; L3.stable = null; L3.lastSig = null; L3.atoms.length = 0; L3.bonds.length = 0; L3.sel = null; L3.flashes.length = 0; L3.ledger.length = 0; L3.solNoted = false; L3.solH = 0; L3.datCD = null; L3.flyRecent = null; L3.dirty = true; }
+function l3Clear(){ L3.wide = 1; L3._snap = true; L3.lid = null; L3.glass = null; L3.bark = null; L3.sGather = 0; L3.no2Hold = false; L3.no2ev = []; L3.brine = false; L3.heldW = 0; L3.tInt = 0; L3.gasAv = null; L3.atNoted = null; L3.co3Noted = null; L3.mrNoted = null; L3._mr = null; L3.burnt = false; L3.oxNoted = null; L3.pptNoted = null; L3.settleNoted = null; L3.solNoted = null; L3.nearMem = null; L3.gen = (L3.gen||0) + 1; L3.rxQuiet = performance.now() + 1200; L3.flameQ = 0; L3.flameK = 0; L3.quenchT = 0; L3.cat = null; L3.glowI = 0; L3.tintNow = null; try{ conc.length = 0; rateK = 0; }catch(e){} L3.hist = []; L3.P = 0; L3.Z = 1; L3.fissions = 0; L3.fusions = 0; L3.decays = 0; L3.neutrons = []; L3.cats = []; L3.field = null; L3.electrons = 0; L3.rx = null; L3.stable = null; L3.lastSig = null; L3.atoms.length = 0; L3.bonds.length = 0; L3.sel = null; L3.flashes.length = 0; L3.ledger.length = 0; L3.solNoted = false; L3.solH = 0; L3.datCD = null; L3.flyRecent = null; L3.dirty = true; }
 /* ---------- energy ----------
    Forming a bond gives out its bond enthalpy and breaking one takes it in. The
    energy given out does not vanish: it goes into the two atoms as motion, so a
@@ -26367,8 +26382,52 @@ function l3CanBurn(){
     if(o2 && fuel) return true; }
   return false;
 }
+/* ---------- The barking dog ----------
+   Nitrous oxide and carbon disulfide vapour. A spark at one end sends a flame front across the
+   gas, glowing blue: S2 made hot falls back to its ground state and gives out light. Each CS2 takes the oxygen of
+   two N2O. The flash is short, and as it cools the S2 joins up into S8 (rows of the MR table). */
+const BARK_S = 1.1;   /* seconds for the front to cross */
+function l3BarkMix(){
+  const A = [], D = []; if(L3.solvent || l3BenchWet()) return {A, D};
+  for(const m of l3Molecules()){ if(m.length !== 3 || m.some(a=>a.ion)) continue; const f = m.map(a=>EL[a.e].sym).sort().join(''); if(f === 'NNO') A.push(m); else if(f === 'CSS') D.push(m); }
+  return {A, D};
+}
+function l3BarkStart(){
+  const {A, D} = l3BarkMix(); if(A.length < 2 || !D.length) return null;
+  L3.bark = {t:0, end:0, x:-L3.box}; L3.quenchT = 0; L3.flameQ = 6; L3.flameLast = L3.simT||0;
+  if(!L3.quiet) sfx('bark');
+  return {heated:3*(A.length + D.length), split:0, bark:true};
+}
+/* as the flash cools the sulfur condenses: S2 and S4 drift together until they are S8 */
+function l3SGather(dt){
+  if((L3.simT||0) > L3.sGather){ L3.sGather = 0; return; } L3.sgT = (L3.sgT||0) + dt; if(L3.sgT < 0.15) return; L3.sgT = 0;
+  if((L3.simT||0) < L3.sGather - 11.5) return;
+  const S = l3Molecules().filter(m=>[2, 4, 6].includes(m.length) && m.every(a=>EL[a.e].sym === 'S')), used = new Set();
+  for(const m of S){ if(used.has(m)) continue; let b = null, bd = 1e9; for(const n of S){ if(n === m || used.has(n) || n.length !== m.length && n.length + m.length !== 8) continue; const d = mrNear(m, n); if(d < bd){ bd = d; b = n; } }
+    if(!b) continue; used.add(m); used.add(b); if(bd < 480){ mrRemake([m, b], [m.length + b.length === 4 ? 'S1SSS1' : 'S1SSSSSSS1']); continue; } const x = b[0].x - m[0].x, y = b[0].y - m[0].y, z = b[0].z - m[0].z, r = Math.hypot(x, y, z) || 1, v = Math.min(900, bd/0.5);
+    m.forEach(a=>{ a.vx = x/r*v; a.vy = y/r*v; a.vz = z/r*v; }); b.forEach(a=>{ a.vx = -x/r*v; a.vy = -y/r*v; a.vz = -z/r*v; }); }
+}
+function l3Bark(dt){
+  if(L3.sGather && !L3.bark) l3SGather(dt);
+  const K = L3.bark; if(!K) return; K.t += dt; K.x = -L3.box + 2*L3.box*K.t/BARK_S;
+  if((L3.quenchT||0) > (L3.simT||0)){ L3.bark = null; return; }
+  const {A, D} = l3BarkMix();
+  if(A.length < 2 || !D.length || K.t > 25){ if(!K.end){ K.end = K.t; L3.flameQ = Math.min(L3.flameQ||0, 2.2); } if(K.t - K.end > 1.5){ L3.flameQ = 0; L3.bark = null; L3.sGather = (L3.simT||0) + 12; } return; }
+  L3.flameQ = Math.max(L3.flameQ||0, 5); L3.flameLast = L3.simT||0;
+  K.w = (K.w||0) + dt; if(K.w < 0.08) return; K.w = 0;
+  const used = new Set();
+  for(const m of D){ if(m[0].x > K.x) continue;
+    const near = A.filter(n=>!used.has(n)).map(n=>[mrNear(m, n), n]).sort((p, q)=>p[0] - q[0]).slice(0, 2); if(near.length < 2) return;
+    near.forEach(n=>used.add(n[1])); const far = near.filter(n=>n[0] > 620);
+    if(far.length){ const c = m[0], pull = (n, d) => { const o = n[0], x = c.x - o.x, y = c.y - o.y, z = c.z - o.z, r = Math.hypot(x, y, z) || 1, v = Math.min(3500, d/0.25); n.forEach(a=>{ a.vx = x/r*v; a.vy = y/r*v; a.vz = z/r*v; }); }; m.forEach(a=>{ a.vx *= 0.3; a.vy *= 0.3; a.vz *= 0.3; }); far.forEach(n=>pull(n[1], n[0])); continue; }
+    const P = mrRemake([m, near[0][1], near[1][1]], ['O=C=O', 'N#N', 'N#N', 'S=S']); if(!P) continue;
+    const p = P[0][0], q = P[3][0]; l3KickSpread(p, q, 40); L3.flashes.push({x:p.x, y:p.y, z:p.z, t:0, hot:false});
+    L3.mrNoted = L3.mrNoted || {}; l3Note(-2694/4, 'the barking dog', p, q, L3.mrNoted.bark ? null : (L3.mrNoted.bark = true, {c:'redox', title:'The barking dog', eq:'8 N\u2082O + 4 CS\u2082 \u2192 S\u2088 + 4 CO\u2082 + 8 N\u2082   \u0394H '+fmtDH(-2694),
+      why:'Nitrous oxide gives its oxygen to the carbon and leaves as N\u2082. The flame runs down a long tube, pushing the gas ahead of it, and that is the bark. The blue light comes from hot S\u2082 molecules, and the sulfur settles as a yellow solid. A real tube also makes some CO and SO\u2082.'})); }
+}
 function l3Ignite(c, r){
   r = r || 260;
+  if(!L3.atoms.some(a=>EL[a.e].sym === 'O' && l3Bonds(a).some(b=>b.order === 2 && EL[(l3Find(l3Other(b, a.id))||a).e].sym === 'O' && l3Bonds(a).length === 1))){ const k = l3BarkStart(); if(k) return k; }
   const A = L3.atoms, near = A.filter(x=>Math.hypot(x.x-c.x, x.y-c.y, x.z-c.z) < r);
   const hot = near.length ? near : A.slice().sort((a, b)=>Math.hypot(a.x-c.x, a.y-c.y, a.z-c.z) - Math.hypot(b.x-c.x, b.y-c.y, b.z-c.z)).slice(0, 8);
   /* only something that can burn gets more than a jolt of heat: fuel and oxygen, in a gas */
@@ -28304,7 +28363,7 @@ function l3Step(dt){
       /* A radical meeting a double or triple bond can open one of its pi bonds
          and add on: addition, the first step of most combustion. It has an
          activation barrier, so it needs a hard enough collision or a hot bench. */
-      if(s===0 && d < L*1.25 && !canB && (l3Free(p) > 0) !== (l3Free(q) > 0)){
+      if(s===0 && !L3.bark && !L3.sGather && d < L*1.25 && !canB && (l3Free(p) > 0) !== (l3Free(q) > 0)){
         const rad = l3Free(p) > 0 ? p : q, tgt = rad === p ? q : p;
         const pi = (l3Metal(rad) || rad.ion) ? null : l3Bonds(tgt).find(b=>b.order > 1 && b.type === 'covalent');
         /* nothing adds onto O2's pi bond here: H + O2 -> HO2 and O + O2 -> O3 need a cold third body and come apart
@@ -28706,6 +28765,7 @@ function l3Step(dt){
     /* an ion held by two of its oxygens does not let go of one: in a solid this insoluble it leaves whole or not at all (the contact blinked) */
     if(b.type === 'ionic' && !L3.solvent && (l3Ppt(p, q)||{pK:0}).pK >= 8){ const c = p.ion > 0 ? p : q, an = c === p ? q : p, cb = l3Bonds(an).find(x=>x.type === 'covalent');
       if(cb){ const ctr = l3Other(cb, an.id); if(l3Bonds(c).some(x=>x !== b && x.type === 'ionic' && l3Bonds(l3Find(l3Other(x, c.id))).some(y=>y.type === 'covalent' && l3Other(y, l3Other(x, c.id)) === ctr))) continue; } }
+    if((L3.bark || L3.sGather) && b.type === 'covalent') continue;   /* the flash has its own route: its gases do not come apart any other way */
     if(Math.random() < 20*Math.exp(-(Eeff/3.4)/(0.008314*Tl))*kie*dt){
       if(b.order > 1){ const e0 = b.energy; b.order--; L3.bv = (L3.bv||0) + 1; b.energy = bondEnthalpy(EL[p.e].sym, EL[q.e].sym, b.order); l3Note(e0-b.energy, 'lost a pi bond', p, q); }
       else l3Break(b, b.type==='ionic' && Eeff < b.energy ? 'dissolved' : 'shaken apart');
@@ -28759,7 +28819,8 @@ function l3Step(dt){
   }
   A.forEach(a=>{ const t = l3Temp(a); a.Ts = a.Ts == null ? t : a.Ts + (t - a.Ts)*Math.min(1, dt*1.2); });
   if(A.length){ let T = 0; A.forEach(a=>T += l3Temp(a)); L3.Tkin += (T/A.length - L3.Tkin)*Math.min(1, dt*2); }
-  if(L3.flameK) l3FlameFinish(dt);
+  if(L3.flameK && !L3.bark) l3FlameFinish(dt);
+  l3Bark(dt);
   l3Carbonic(dt);
   if(L3.sparkAt != null && (L3.simT||0) >= L3.sparkAt){ L3.sparkAt = null; if(typeof LAB !== 'undefined' && LAB.kind === 'mix' && typeof mixSpark === 'function') mixSpark(); }
   if(L3.cat) l3Catalyse(dt);
@@ -31248,6 +31309,8 @@ function l3Draw(){
       wash.addColorStop(1, 'rgba('+(r3|0)+','+(g3|0)+','+(b3|0)+',0)');
       g.fillStyle = wash; g.beginPath(); g.arc(c0.x, c0.y, R, 0, TAU); g.fill();
     }
+    if(L3.bark && L3.bark.x < B){ const f = P3({x:L3.bark.x, y:0, z:0}), o = P3({x:L3.bark.x, y:B, z:0}), r = Math.max(50, Math.hypot(o.x - f.x, o.y - f.y)*1.1), w = g.createRadialGradient(f.x, f.y, 0, f.x, f.y, r);
+      w.addColorStop(0, 'rgba(150,195,255,0.85)'); w.addColorStop(0.45, 'rgba(70,130,255,0.45)'); w.addColorStop(1, 'rgba(70,130,255,0)'); g.fillStyle = w; g.beginPath(); g.arc(f.x, f.y, r, 0, TAU); g.fill(); }
     if(L3.glowI > 0.02 || L3.atoms.some(a=>l3ShineT(a) > 1200 || (a.cat && (a.Ts||0) > 800))){
       for(const a of L3.atoms){
         const own = tc && FLAME_EMIT[EL[a.e].sym] && !a.site;
@@ -33497,8 +33560,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 350;
+const VERSION = 351;
 const CHANGELOG = [
+  [351, 'The barking dog works: nitrous oxide and carbon disulfide, then Spark, and a blue flash runs through the gas with a woof (Mix and react, Start from an example). When leftover acid is neutralised beside another reaction, it now has its own equation.'],
   [350, 'An audit of the copper cycle. Moving on early from step 1 no longer costs you copper, NO\u2082 no longer sticks to nitrate, the equation appears sooner, and solids and gases carry the right state symbols. Also: N2O, NNO and NO typed as formulas now build nitrous oxide and nitric oxide.'],
   [349, 'Clips can be up to 2 minutes long.'],
   [348, 'Clips and snapshots now have the bench in the middle, without the empty space where a panel was open.'],
