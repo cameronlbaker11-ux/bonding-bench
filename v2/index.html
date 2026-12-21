@@ -32346,14 +32346,15 @@ function l3ClearBtn(){
   b.onclick = ()=>{ L3.menu = null; if(!L3.atoms.length){ l3Preset('H\u2082O'); l3Preset('NaCl'); l3Preset('C\u2082H\u2084'); l3Build(); try{ showFit(); }catch(e){} b.lastChild.textContent = 'Clear'; say('Back to the starting bench: water, sodium chloride and ethene.', 'bench'); return; } l3Push(); l3Clear(); l3Build(); b.lastChild.textContent = 'Reset'; say('Bench cleared. Press Reset for the starting molecules, or Undo (\u2318Z / Ctrl+Z) to bring it all back.', 'bench'); };
   /* the toolbar stops short of this button, however wide the button is */
   const fitBar = () => { const bar = host.querySelector('.l3-bar'); if(!bar || b.offsetParent === null) return; const hr = host.getBoundingClientRect(), br = b.getBoundingClientRect(); if(!br.width) return;
-    const want = Math.round(hr.right - br.left + 8); if(parseInt(bar.style.right) !== want || bar.style.paddingRight !== '0px'){ bar.style.setProperty('right', want+'px', 'important'); bar.style.setProperty('padding-right', '0px', 'important'); try{ barFit(); }catch(e){} }
+    const want = Math.round(hr.right - br.left + 8); if(fitBar.r0 == null){ bar.style.removeProperty('right'); bar.style.removeProperty('padding-right'); fitBar.r0 = parseFloat(getComputedStyle(bar).right) || 0; }   /* the white strip runs to its usual edge; the room for Clear is padding inside it */
+    const pad = Math.max(0, want - fitBar.r0)+'px'; if(bar.style.paddingRight !== pad){ bar.style.setProperty('right', fitBar.r0+'px', 'important'); bar.style.setProperty('padding-right', pad, 'important'); try{ barFit(); }catch(e){} }
     if(bar.clientWidth !== fitBar.w){ fitBar.w = bar.clientWidth; try{ barFit(); }catch(e){} }
     /* the tools panel starts below the toolbar, one row or two */
     const tl = el('l3tools'); if(tl && tl.offsetParent){ if(fitBar.t0 == null){ tl.style.top = ''; fitBar.t0 = parseFloat(getComputedStyle(tl).top) || 0; }
       const need = Math.round(bar.getBoundingClientRect().bottom - tl.offsetParent.getBoundingClientRect().top + 10), top = Math.max(fitBar.t0, need);
       if(parseFloat(tl.style.top || 'NaN') !== top) tl.style.top = top+'px'; } };   /* a side panel sliding away changes the width after the last check */
   setInterval(()=>{ const t = L3.atoms.length ? 'Clear' : 'Reset'; if(b.lastChild.textContent !== t) b.lastChild.textContent = t; fitBar(); }, 500);
-  addEventListener('resize', fitBar); host.appendChild(b);
+  addEventListener('resize', ()=>{ fitBar.r0 = null; fitBar(); }); host.appendChild(b);
 }
 function l3BuildTools(){
   const wrap = el('l3tools'); if(!wrap) return;
@@ -33397,8 +33398,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 320;
+const VERSION = 321;
 const CHANGELOG = [
+  [321, 'The bench toolbar strip runs the full width again, behind the Clear button.'],
   [320, 'Fixed the bench toolbar again: it fits on one row, and Speed and Temp labels are normal size in every browser.'],
   [319, 'Fixed the bench toolbar: nothing is hidden or overlapped any more. When it runs out of room it goes onto two rows, and the tools panel moves down to match.'],
   [318, 'Fixed: the bench toolbar ran under the Clear button. Temp always stays in the toolbar, even when space is tight.'],
