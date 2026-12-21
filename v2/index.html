@@ -33409,8 +33409,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 338;
+const VERSION = 339;
 const CHANGELOG = [
+  [339, 'Thermometer switch in Equipment, and a clear glass tube so its column shows. Fixed: gaps in the drain body and hose bends.'],
   [338, 'Fixed: the power supply display no longer shows through the drain, and a rare crash when a bond was seen end-on.'],
   [337, 'The drain now runs through a long ribbed hose into a closed tank on the bench. No clear parts under the floor.'],
   [336, 'Fixed draw order: molecules now sort properly against the equipment, the electrode mesh is real 3D, and the drain is right from below.'],
@@ -34107,8 +34108,11 @@ function eqResize(f, v, done){
   else { L3.shape = Math.abs(v) < 0.04 ? 1 : Math.pow(2, v); if(paused || !L3.atoms.length) eqMould(L3.shape); try{ localStorage.setItem('bondingbench.shape', L3.shape); }catch(e){} }
   document.querySelectorAll('.eq-dims').forEach(p=>{ p.textContent = eqDims(); }); EQ.drag = !done; L3.dirty = true; if(done && !l3Zoomed()) l3FitView(true);
 }
+const EQ_THERMO_PIC = 'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44"><ellipse cx="22" cy="38" rx="9" ry="3" fill="#3A4252"/><rect x="19" y="5" width="6" height="30" rx="3" fill="#F4F6FA" stroke="#B8C0CC"/><rect x="20.5" y="18" width="3" height="15" fill="#E4002B"/><circle cx="22" cy="34" r="4" fill="#E4002B"/></svg>');
+try{ L3.noTherm = localStorage.getItem('bondingbench.notherm') === '1'; }catch(e){}
 function eqInner(){
   return '<div class="eq-f eq-shape"><span>Container</span><span class="eq-seg"><button type="button" data-eq="round:0"'+(L3.round ? '' : ' class="on"')+'>Box</button><button type="button" data-eq="round:1"'+(L3.round ? ' class="on"' : '')+'>Round beaker</button></span></div>'+eqSizer()+
+    '<div class="eq-i'+(L3.noTherm ? '' : ' has')+'"><button type="button" class="eq-t" role="switch" aria-checked="'+!L3.noTherm+'" data-eq="thermo"><img src="'+EQ_THERMO_PIC+'" alt="" width="44" height="44"><span><b>Thermometer</b><small>Shows the temperature beside the box</small></span><i></i></button></div>'+
     EQ_KIT.map(([k, n, d])=>{ const hd = k === 'hood' ? '<h5 class="eq-hd">On top, one at a time</h5>' : k === 'divider' ? '<h5 class="eq-hd">In the box</h5>' : '', has = eqHas(k), g = has && (k === 'plates' ? eqOf('anode') || eqOf('cathode') : eqOf(k)), go = g && (EQ_GO[k] || EQ_GO.anode); return hd+'<div class="eq-i'+(has ? ' has' : '')+'"><button type="button" class="eq-t" role="switch" aria-checked="'+has+'" data-eq="add:'+k+'"><img src="'+eqPic(k)+'" alt="" width="44" height="44"><span><b>'+n+'</b><small>'+d+'</small></span><i></i></button>'+(has ? '<div class="eq-c"><button type="button" class="eq-go'+(g.on ? ' on' : '')+'" data-eq="go:'+k+'">'+go[g.on ? 1 : 0]+'</button>'+eqCtl(k === 'plates' ? Object.assign({}, g, {kind:'anode'}) : g)+'</div>' : '')+'</div>'; }).join('');
 }
 function eqPanel(open){
@@ -34125,7 +34129,8 @@ function eqGo(a){ const G = a === 'plates' ? L3.gear.filter(g=>g.kind === 'anode
 function eqClick(ev){
   const b = ev.target.closest('[data-eq]'); if(!b) return; const [k, a] = b.dataset.eq.split(':');
   if(k === 'close'){ eqPanel(false); return; }
-  if(k === 'round'){ L3.round = a === '1'; if(L3.round) eqSquash(); try{ localStorage.setItem('bondingbench.round', L3.round ? '1' : ''); }catch(e){} }
+  if(k === 'thermo'){ L3.noTherm = !L3.noTherm; try{ localStorage.setItem('bondingbench.notherm', L3.noTherm ? '1' : ''); }catch(e){} }
+  else if(k === 'round'){ L3.round = a === '1'; if(L3.round) eqSquash(); try{ localStorage.setItem('bondingbench.round', L3.round ? '1' : ''); }catch(e){} }
   else if(k === 'add'){ if(eqHas(a)) eqDrop(a); else eqAdd(a); if(a === 'pipette') EQ.err = ''; if(LAB.on && LAB.kind === 'mix' && a === 'divider') labRender(); }
   else if(k === 'go') eqGo(a);
   else if(k === 'put') EQ.put = a;
@@ -34240,19 +34245,18 @@ function eqDrain3(g, P3, B, D){
   const up = P3({x:0, y:y + B*0.5, z:0}).z < P3({x:0, y:y - B*0.5, z:0}).z; if(up) grate();
   /* under the floor, like a sink waste: a grey body with an eight-sided nut, a threaded ring and a trap cup, and a long ribbed hose out of the side down into a tank */
   m3Begin(g, P3); const Pl = {c:[150, 157, 168], k:'paint'}, Pl2 = {c:[178, 184, 193], k:'paint'};
-  m3Lathe([0, y, 0], [[r*1.2, -6], [r*1.3, -3], [r*1.3, 6], [r*1.16, 12], ...m3Soft([[r*1.06, 13], [r*0.9, r*0.14], [r*0.68, r*0.2]], 3)], Pl2, {seg:40});
+  /* one closed outline, flange to the bottom of the cup, so there are no gaps between the parts */
+  { const th = []; for(let i=0;i<4;i++){ const k = r*(0.9 + i*0.055); th.push([r*0.7, k], [r*0.75, k + r*0.02], [r*0.7, k + r*0.04]); }
+    m3Lathe([0, y, 0], [[r*1.2, -6], [r*1.3, -3], [r*1.3, 6], [r*1.16, 12], ...m3Soft([[r*1.06, 13], [r*0.9, r*0.14], [r*0.68, r*0.2]], 3), [r*0.68, r*0.4], [r*0.72, r*0.42], [r*0.72, r*0.86], [r*0.7, r*0.88], ...th, [r*0.7, r*1.14], [r*0.66, r*1.16], ...m3Soft([[r*0.66, r*1.18], [r*0.64, r*1.36], [r*0.52, r*1.46], [0, r*1.48]], 3)], Pl2, {seg:40}); }
   m3Lathe([0, y, 0], [[r*1.04, 12], [r*1.25, 12], [r*1.27, 16], [r*1.25, 21], [r*1.02, 21]], {c:[40, 45, 54], k:'paint'}, {seg:36});
-  m3Lathe([0, y, 0], [[r*0.62, r*0.2], [r*0.66, r*0.23], [r*0.66, r*0.38], [r*0.7, r*0.4]], Pl2, {seg:32});
-  m3Lathe([0, y, 0], [[r*0.7, r*0.4], [r*0.76, r*0.44], [r*0.76, r*0.84], [r*0.7, r*0.88]], Pl, {seg:8});
-  for(let i=0;i<4;i++){ const k = r*(0.9 + i*0.055); m3Lathe([0, y, 0], [[r*0.68, k], [r*0.73, k + r*0.02], [r*0.68, k + r*0.04]], Pl2, {seg:28}); }
-  m3Lathe([0, y, 0], [[r*0.66, r*1.12], ...m3Soft([[r*0.66, r*1.16], [r*0.64, r*1.36], [r*0.52, r*1.46], [0, r*1.48]], 3)], Pl, {seg:28});
+  m3Lathe([0, y, 0], [[r*0.66, r*0.4], [r*0.76, r*0.42], [r*0.76, r*0.86], [r*0.66, r*0.88]], Pl, {seg:8});
   { const hy = y + r*0.62, x0 = r*0.76, yb = y + B*0.92, Rb = B*0.09, xA = B*0.62, yC = yb - B*0.16, TR = B*0.24, tx = B*1.12, pts = [];
     m3Rod([r*0.6, hy, 0], [x0 + r*0.06, hy, 0], r*0.27, Pl2, {seg:18}); for(let i=0;i<4;i++) m3Rod([x0 - r*0.1 + i*r*0.045, hy, 0], [x0 - r*0.08 + i*r*0.045, hy, 0], r*0.3, Pl, {seg:18});
     /* the hose: out, a bend down, a long drop, a bend out again and into the side of the tank */
     const st = r*0.08, line = (a, b) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), k = Math.max(1, Math.round(L/st)); for(let i=1;i<=k;i++) pts.push([a[0] + (b[0] - a[0])*i/k, a[1] + (b[1] - a[1])*i/k, 0]); },
       arc = (cx, cy, a0, a1) => { const k = Math.max(3, Math.round(Math.abs(a1 - a0)*Rb/st)); for(let i=1;i<=k;i++){ const a = a0 + (a1 - a0)*i/k; pts.push([cx + Math.cos(a)*Rb, cy + Math.sin(a)*Rb, 0]); } };
     pts.push([x0 + r*0.06, hy, 0]); line([x0 + r*0.06, hy], [xA - Rb, hy]); arc(xA - Rb, hy + Rb, -Math.PI/2, 0); line([xA, hy + Rb], [xA, yC - Rb]); arc(xA + Rb, yC - Rb, Math.PI, Math.PI/2); line([xA + Rb, yC], [tx - TR - r*0.05, yC]);
-    for(let i=0;i<pts.length - 1;i++) m3Rod(pts[i], pts[i + 1], r*(i % 2 ? 0.2 : 0.245), i % 2 ? Pl : Pl2, {seg:16});
+    for(let i=0;i<pts.length - 1;i++){ m3Rod(pts[i], pts[i + 1], r*(i % 2 ? 0.2 : 0.245), i % 2 ? Pl : Pl2, {seg:16}); if(i) m3Ball(pts[i], r*0.2, Pl, {seg:14}); }
     /* the tank: blue plastic with steel bands, a screw cap, and a collar where the hose goes in */
     if(!pic) m3Shadow(g, P3, tx, yb + 4, 0, TR*1.1, TR*1.1);
     const tank = {c:[0, 96, 172], k:'paint'}, top = yb - B*0.52;
@@ -34336,8 +34340,8 @@ const eqHue = T => { const u = Math.log(Math.max(20, T)/298); return u < 0 ? [[0
 function eqHeatFloor(g, P3, B){ if(L3.hideT) return; const [c, a] = eqHue(eqTemp()); if(a < 0.015) return; g.fillStyle = 'rgba('+c.join(',')+','+a.toFixed(3)+')'; g.beginPath();
   (eqRound() ? m3Ring(P3, B*eqR()*0.97, B, 48) : [[-B,-B],[B,-B],[B,B],[-B,B]].map(([x, z])=>P3({x, y:B, z}))).forEach((p, i)=>i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.closePath(); g.fill(); }
 function eqThermo(g, P3, B){
-  if(L3.hideT) return; const T = THERM.v == null ? kelvin() : THERM.v, cy = Math.cos(L3.yaw), sy = Math.sin(L3.yaw), d = (eqRound() ? B*eqR()*1.08 : B*(Math.abs(cy) + Math.abs(sy))) + B*0.24, X = cy*d, Z = -sy*d, s = P3({x:X, y:0, z:Z}).s, R = Math.max(B*0.05, 5/s), yb = B*0.86, ya = -B*0.5, y0 = yb - R*2.2, y1 = ya + R*2, f = v => clamp(Math.log(Math.max(1, v)/100)/Math.log(15), 0, 1), Y = v => y0 + (y1 - y0)*f(v), hot = T >= 273.5 ? 'red' : 'blue';
-  m3Shadow(g, P3, X, B, Z, B*0.16, B*0.16); m3Begin(g, P3); m3Lathe([X, 0, Z], m3Soft([[0, B*0.92], [R*2.3, B*0.925], [R*2.6, B*0.95], [R*2.6, B], [0, B]], 3), {c:[58, 66, 82], k:'paint'}, {seg:24}); m3Lathe([X, 0, Z], [[0, ya + R*0.6], [R*0.7, ya + R*0.75], [R*0.92, ya + R*1.3], [R*0.92, yb - R]], {c:[250, 252, 255], k:'paint', a:0.94}, {seg:18}); m3End();
+  if(L3.hideT || L3.noTherm) return; const T = THERM.v == null ? kelvin() : THERM.v, cy = Math.cos(L3.yaw), sy = Math.sin(L3.yaw), d = (eqRound() ? B*eqR()*1.08 : B*(Math.abs(cy) + Math.abs(sy))) + B*0.24, X = cy*d, Z = -sy*d, s = P3({x:X, y:0, z:Z}).s, R = Math.max(B*0.05, 5/s), yb = B*0.86, ya = -B*0.5, y0 = yb - R*2.2, y1 = ya + R*2, f = v => clamp(Math.log(Math.max(1, v)/100)/Math.log(15), 0, 1), Y = v => y0 + (y1 - y0)*f(v), hot = T >= 273.5 ? 'red' : 'blue';
+  m3Shadow(g, P3, X, B, Z, B*0.16, B*0.16); m3Begin(g, P3); m3Lathe([X, 0, Z], m3Soft([[0, B*0.92], [R*2.3, B*0.925], [R*2.6, B*0.95], [R*2.6, B], [0, B]], 3), {c:[58, 66, 82], k:'paint'}, {seg:24}); m3Lathe([X, 0, Z], [[0, ya + R*0.6], [R*0.7, ya + R*0.75], [R*0.92, ya + R*1.3], [R*0.92, yb - R]], {c:[236, 242, 250], k:'glass', a:1, b:0.12}, {seg:18}); m3End();
   m3Begin(g, P3); m3Lathe([X, 0, Z], [[0, Y(T)], [R*0.4, Y(T)], [R*0.4, yb]], hot, {seg:12}); m3Ball([X, yb, Z], R*1.2, hot); m3End();
   m3Begin(g, P3); m3Lathe([X, 0, Z], [[0, ya], [R*0.6, ya + R*0.1], [R, ya + R], [R, yb - R], [R*1.45, yb - R*0.2], [R*1.4, yb + R*0.6], [0, yb + R*1.45]], {c:[170, 196, 226], k:'glass', a:1, sh:0.7}, {seg:20, half:'front'}); m3End();
   const r = R*s, at = v => P3({x:X, y:Y(v), z:Z}); g.save(); g.textBaseline = 'middle'; g.lineCap = 'round'; g.strokeStyle = '#4A5268'; g.lineWidth = 1;
