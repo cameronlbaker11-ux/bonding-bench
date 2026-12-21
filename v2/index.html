@@ -2800,7 +2800,7 @@ body.v2-learn #acct,body.v2-learn #teach{--so:#FFD100;--on:#1A1C20}
     <button class="ghost-btn" id="shareBtn" type="button" title="Share this bench as a link">Share</button>
     <button class="ghost-btn" id="clearBtn" type="button" title="Clear everything off the bench (Undo brings it back)">Clear</button>
     <button class="ghost-btn acct-btn" id="acctBtn" type="button" hidden>Sign in</button>
-    <button class="ghost-btn rec-btn" id="recBtn" type="button" title="Record the bench as a short video"><i></i><span>Record</span></button>
+    <button class="ghost-btn rec-btn" id="recBtn" type="button" title="Record the bench as a video, up to 2 minutes"><i></i><span>Record</span></button>
     <span class="more-wrap"><button class="ghost-btn" id="moreBtn" type="button" aria-haspopup="true" aria-expanded="false">More ▾</button><div id="moreMenu" hidden role="menu"></div></span>
   </header>
 
@@ -20626,7 +20626,7 @@ CUR_MAP.push(['l','oops',{ib:['R2.1'],gcse:['4.3','4.4'],al:['3.1.2'],ngss:['HS-
 
 /* ---------- a short clip of the bench ----------
    Recorded and kept on the device. Saved as whatever video this browser can make. */
-const CLIP = {rec:null, max:15};
+const CLIP = {rec:null, max:120}, clipT = s => Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2, '0');
 /* the bench's backdrop, for anything that leaves the page as a picture or a clip: the same washes as #lab3d has */
 function benchBackdrop(g, w, h){
   g.save(); g.fillStyle = '#F8F9FC'; g.fillRect(0, 0, w, h);
@@ -20651,7 +20651,7 @@ function clipStart(){
   const loop = () => { if(C.off) return; paint(); requestAnimationFrame(loop); }; requestAnimationFrame(loop); mr.start(500); C.tm = setInterval(()=>{ if((performance.now() - C.t0)/1000 >= CLIP.max) clipStop(); else clipBar(); }, 250); sfx('start'); clipBar();
 }
 function clipStop(){ const C = CLIP.rec; if(C && C.mr.state !== 'inactive') C.mr.stop(); }
-function clipBar(){ const rb = el('recBtn'); if(rb){ rb.classList.toggle('on', !!CLIP.rec); rb.querySelector('span').textContent = CLIP.rec ? 'Stop '+Math.floor((performance.now() - CLIP.rec.t0)/1000)+' s' : 'Record'; } let b = el('clipBar'); if(!CLIP.rec){ if(b) b.remove(); return; } if(!b){ b = document.createElement('button'); b.type = 'button'; b.id = 'clipBar'; b.onclick = clipStop; (el('lab3d') || document.body).appendChild(b); } const s = Math.floor((performance.now() - CLIP.rec.t0)/1000); b.innerHTML = '<i></i>'+s+' s <span>Stop</span>'; b.setAttribute('aria-label', 'Recording, '+s+' seconds. Stop'); }
+function clipBar(){ const rb = el('recBtn'); if(rb){ rb.classList.toggle('on', !!CLIP.rec); rb.querySelector('span').textContent = CLIP.rec ? 'Stop '+clipT((performance.now() - CLIP.rec.t0)/1000) : 'Record'; } let b = el('clipBar'); if(!CLIP.rec){ if(b) b.remove(); return; } if(!b){ b = document.createElement('button'); b.type = 'button'; b.id = 'clipBar'; b.onclick = clipStop; (el('lab3d') || document.body).appendChild(b); } const s = Math.floor((performance.now() - CLIP.rec.t0)/1000); b.innerHTML = '<i></i>'+clipT(s)+' <span>Stop</span>'; b.setAttribute('aria-label', 'Recording, '+s+' seconds. Stop'); }
 function clipShow(blob){
   const ext = /mp4/.test(blob.type) ? 'mp4' : 'webm', url = URL.createObjectURL(blob), name = 'bonding-sandbox.'+ext, d = document.createElement('div'); let file = null; try{ file = new File([blob], name, {type:blob.type}); }catch(e){} const can = !!(file && navigator.canShare && navigator.canShare({files:[file]}));
   d.id = 'clipSheet'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Your clip'); d.innerHTML = '<div class="clip-in"><video controls loop muted playsinline autoplay></video><p class="gm-hint">'+(blob.size/1e6).toFixed(1)+' MB, kept on this device until you save it.</p><div class="vt-acts"><button type="button" class="vt-go" data-cl="save">Save</button>'+(can ? '<button type="button" data-cl="share">Share</button>' : '')+'<button type="button" data-cl="again">Record again</button><button type="button" data-cl="x">Close</button></div></div>';
@@ -21177,7 +21177,7 @@ const FINDER = [
     ['Measure a distance or an angle', 'Click two atoms for a distance, three for an angle.', 'measure distance length angle ruler pm degrees', 'Tool rail → ruler', ()=>findTool('measure')],
     ['Fit everything in view', 'Bring the whole bench back into the picture.', 'fit zoom view lost centre reset camera', '⋯ menu, or press F', ()=>{ if(find3D()) l3FitView(true); }],
     ['Present full screen', 'Hide the panels and fill the screen, for a projector.', 'present fullscreen full screen projector class big', '⋯ menu → Present full screen', ()=>{ if(find3D()) presentToggle(true); }],
-    ['Record a video clip', 'Up to 15 seconds of the bench, saved on your device.', 'record video clip movie film gif share screen', 'More → Record a clip', ()=>clipStart()],
+    ['Record a video clip', 'Up to 2 minutes of the bench, saved on your device.', 'record video clip movie film gif share screen', 'More → Record a clip', ()=>clipStart()],
     ['Play the escape room', 'Five locks opened by chemistry, alone or racing a class.', 'escape room game puzzle lock race timer fun', 'More → Games', ()=>labStart('esc')],
     ['Work out what went wrong in an experiment', 'Eight wrong results to investigate.', 'lab disasters error mistake anomaly evaluate what went wrong', 'Top bar → Labs', ()=>labStart('oops')],
     ['See chemistry in everyday life', 'Soap, cakes, airbags, kettles, cold packs and indigestion tablets.', 'real life everyday soap airbag cake baking soda limescale antacid cold pack', 'Top bar → Labs', ()=>labStart('life')],
@@ -33485,8 +33485,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 348;
+const VERSION = 349;
 const CHANGELOG = [
+  [349, 'Clips can be up to 2 minutes long.'],
   [348, 'Clips and snapshots now have the bench in the middle, without the empty space where a panel was open.'],
   [347, 'The drain and the fume hood no longer flicker as you tilt the view, and the stirrer bar shows on top of the drain.'],
   [346, 'The stirrer pulls down more gently.'],
