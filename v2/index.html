@@ -17785,7 +17785,7 @@ function mixStoichHTML(){
   /* H3O+ and OH- react on contact, so while both are about it is not finished, only slow to meet */
   const acidF = r => /^(H3O|HCl$|HBr$|HI$|HNO3$|H2SO4$|HSO4|H3PO4$|H2PO4)/.test(r.L.f) || / acid$/.test(r.L.n || '');
   const both = rows.some(r=>r.b > 0 && acidF(r)) && rows.some(r=>r.b > 0 && /^(HO|OH)[^a-z0-9]/.test(r.L.f));
-  const settled = !both && tNow - MIX.sigT > 2500 && simT - MIX.sigS > 6;
+  const settled = !both && !L3.atoms.some(a=>a._chg) && tNow - MIX.sigT > 2500 && simT - MIX.sigS > 6;
   /* after a minute, show the result so far anyway, starred: some mixtures take a long time to finish */
   const late = !settled && MIX.t0 && tNow - MIX.t0 > 60000, shown = settled || late, star = late ? '<sup class="st-star">*</sup>' : '';
   const fm = L => L.f.replace(/^HO(?=[^a-z0-9]|$)/, 'OH').replace(/^CHO3/, 'HCO3').replace(/(\d+)/g, '<sub>$1</sub>').replace(/<sub>(\d+)<\/sub>([+\u2212-])/, '<sup>$1$2</sup>');
@@ -25443,7 +25443,7 @@ const l3Free = (a, p) => {
 const PYY = {H:[32,32,32], B:[85,78,73], C:[75,67,60], N:[71,60,54], O:[63,57,53], F:[64,59,53], Si:[116,107,102], P:[111,102,94],
   S:[103,94,95], Cl:[99,95,93], Br:[114,109,110], I:[133,129,125], Se:[116,107,107], As:[121,114,106], Xe:[131,135,122], Kr:[117,121,108], Te:[135,123,121]};
 /* lone pairs: what the valence electrons leave after bonds and charge, less any pair already lent to a metal ion */
-const l3Lone = a => a._char || a._chg && EL[a.e].z === 6 ? 0 : Math.max(0, Math.floor((l3Valence(EL[a.e]) - l3UsedLP(a) - (a.ion||0) - (a.fq||0))/2) - l3Bonds(a).filter(b=>b.type === 'dative' && b.dat === a.id).length);
+const l3Lone = a => a._char ? (l3Bonds(a).length < 3 ? 1 : 0) : a._chg && EL[a.e].z === 6 ? 0 : Math.max(0, Math.floor((l3Valence(EL[a.e]) - l3UsedLP(a) - (a.ion||0) - (a.fq||0))/2) - l3Bonds(a).filter(b=>b.type === 'dative' && b.dat === a.id).length);
 const l3UsedLP = a => l3Bonds(a).filter(b=>b.type !== 'dative').reduce((t,b)=>t+b.order, 0);
 function l3SetIon(a, z){ if(a._seen && (a.ion||0) !== z && EL[a.e].z > 1 && !a._ct) a._ct = {t:performance.now(), ion:a.ion||0}; a.ion = z; a.charge = z + (a.fq||0); L3.bv = (L3.bv||0) + 1; }
 /* a formal charge on an atom that stays bonded, as in NH4+, H3O+, OH-, BF4- */
@@ -27069,31 +27069,15 @@ function l3Permang(C, span, T){
 }
 /* ---------- sugar and concentrated sulfuric acid ----------
    C12H22O11 -> 12 C + 11 H2O. The acid holds water so tightly that it pulls it out of the sugar, an OH from one carbon with an H from another, one
-   water at a time. What is left is black carbon: the bare carbons close up into one sheet of hexagons, as in charcoal. */
-let CHAR_SITES = null;
-function charSites(){
-  if(CHAR_SITES) return CHAR_SITES; const a = 142, out = [], ix = new Map(), key = (x, y) => Math.round(x)+','+Math.round(y), rings = [];
-  for(let i=-7;i<=7;i++) for(let j=-7;j<=7;j++) rings.push([a*Math.sqrt(3)*(i + j/2), a*1.5*j]); rings.sort((p, q)=>Math.hypot(...p) - Math.hypot(...q) || Math.atan2(p[1], p[0]) - Math.atan2(q[1], q[0]));
-  const near = (p, q) => Math.abs(Math.hypot(p[0] - q[0], p[1] - q[1]) - a) < 8, done = [];
-  while(rings.length && out.length < 320){ const i = done.length ? rings.findIndex(r=>done.some(d=>Math.hypot(r[0] - d[0], r[1] - d[1]) < a*1.8)) : 0, r = rings.splice(i, 1)[0]; done.push(r);
-    const v = [0, 1, 2, 3, 4, 5].map(k=>[r[0] + a*Math.sin(k*Math.PI/3), r[1] + a*Math.cos(k*Math.PI/3)]).filter(p=>!ix.has(key(...p))); while(v.length){ let j = v.findIndex(p=>out.some(q=>near(p, q))); if(j < 0) j = 0; const p = v.splice(j, 1)[0]; ix.set(key(...p), out.length); out.push(p); } }
-  return (CHAR_SITES = out.map(p=>({p, nb:out.map((q, j)=>near(p, q) ? j : -1).filter(j=>j >= 0)})));
-}
-/* where the sheet lies now: its middle and its two directions, from the atoms already in it */
-function charFrame(A){
-  const V = charSites(), m = [0, 1, 2].map(()=>0), u0 = [0, 0]; A.forEach(a=>{ const p = V[a._char - 1].p; m[0] += a.x/A.length; m[1] += a.y/A.length; m[2] += a.z/A.length; u0[0] += p[0]/A.length; u0[1] += p[1]/A.length; });
-  const E = [0, 1].map(k=>{ const e = [0, 0, 0]; A.forEach(a=>{ const w = V[a._char - 1].p[k] - u0[k]; e[0] += w*(a.x - m[0]); e[1] += w*(a.y - m[1]); e[2] += w*(a.z - m[2]); }); return e; }), len = v => Math.hypot(...v) || 1;
-  const e1 = E[0].map(v=>v/len(E[0])), d = e1.reduce((t, v, i)=>t + v*E[1][i], 0), e2r = E[1].map((v, i)=>v - d*e1[i]), l2 = len(e2r), e2 = e2r.map(v=>v/l2);
-  return i => { const p = V[i].p; return [0, 1, 2].map(k=>m[k] + (p[0] - u0[0])*e1[k] + (p[1] - u0[1])*e2[k]); };
-}
+   water at a time. What is left is black carbon: the bare carbons have spare bonds, so where they
+   touch they join, mostly into hexagons, as in charcoal. Nothing is put in place: the forces move the atoms and a bond forms on contact. */
+const CHAR_K = 170;   /* how far out two bare carbons begin to feel each other, pm */
+/* two bare carbons that could still bond: each has room, and the ring they would close has six carbons or more */
+const l3CharOpen = (p, q) => p._char && q._char && p._cn < 3 && q._cn < 3 && !(p._cx && p._cx.has(q.id));
 function l3Char(dt){
   const sy = a => EL[a.e].sym, D = (p, q) => Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z), cov = a => l3Bonds(a).filter(b=>b.type === 'covalent').map(b=>l3Find(l3Other(b, a.id)));
-  /* bare carbons on their way into the sheet */
-  if(L3.charMv && L3.charMv.length){ const M = L3.charMv = L3.charMv.filter(m=>l3Find(m.id)); L3.charT = (L3.charT||0) + dt; const seated = L3.atoms.filter(a=>a._char && !a._mv), at = seated.length > 2 ? charFrame(seated) : L3.charAt; let far = 0;
-    for(const m of M){ const a = l3Find(m.id), t = at(m.s), k = Math.min(1, dt*6); a.x += (t[0] - a.x)*k; a.y += (t[1] - a.y)*k; a.z += (t[2] - a.z)*k; a.vx = a.vy = a.vz = 0; far = Math.max(far, Math.hypot(t[0] - a.x, t[1] - a.y, t[2] - a.z)); }
-    if(far < 20 || L3.charT > 1.5){ const V = charSites(), by = new Map(L3.atoms.filter(a=>a._char).map(a=>[a._char - 1, a])); for(const m of M){ const a = l3Find(m.id), t = at(m.s); [a.x, a.y, a.z] = t; a._mv = 0; }
-      L3.quiet = (L3.quiet||0) + 1; try{ const did = new Set(); for(const m of M) for(const j of V[m.s].nb){ const a = by.get(m.s), b = by.get(j), k = Math.min(m.s, j)+'|'+Math.max(m.s, j); if(!a || !b || b._mv || did.has(k)) continue; did.add(k); l3Bond(a, b, 1, 'covalent').arom = true; } } finally { L3.quiet--; }
-      M.forEach(m=>{ l3Find(m.id).cool = 0.8; }); L3.charMv = null; L3.idx = null; L3.bv = (L3.bv||0) + 1; L3.dirty = true; } }
+  /* who is within four bonds of whom, among the bare carbons */
+  if(L3._cbS !== L3.bv+'|'+L3.atoms.length){ L3._cbS = L3.bv+'|'+L3.atoms.length; for(const a of L3.atoms) if(a._char){ const X = new Set([a.id]); let e = [a]; for(let k=0;k<4;k++){ const nx = []; for(const x of e) for(const o of cov(x)) if(o && !X.has(o.id)){ X.add(o.id); nx.push(o); } e = nx; } a._cx = X; a._cn = cov(a).length; } }
   L3.charC = (L3.charC||0) + dt; if(L3.charC < 0.1) return; const span = L3.charC; L3.charC = 0; if((L3.flameK||0) > 900) return;
   /* which molecules are sugars: C, H and O with two H for every O, five carbons or more, and no acid group */
   const sig = L3.atoms.length+'|'+(L3.bv||0); if(L3._chS !== sig){ L3._chS = sig; const seen = new Set(), sug = []; for(const a0 of L3.atoms){ if(sy(a0) !== 'C' || seen.has(a0.id) || a0._chg || a0._char) continue; const m = [a0]; seen.add(a0.id); for(let i=0;i<m.length;i++) for(const o of cov(m[i])) if(o && !seen.has(o.id)){ seen.add(o.id); m.push(o); }
@@ -27103,22 +27087,29 @@ function l3Char(dt){
     const acid = L3.atoms.filter(a=>sy(a) === 'S' && l3OxoCentre(a) && l3Bonds(a).length === 4); let best = null; for(const m of L3._sugs) if(!m.some(a=>a.fq)) for(const c of m) if(sy(c) === 'C') for(const s of acid){ const d = D(c, s); if(!best || d < best.d) best = {d, m, s}; }
     if(best && best.d < 520){ if(Math.random() < 1.2*span){ L3.charN = (L3.charN||0) + 1; best.m.forEach(a=>{ a._chg = L3.charN; }); } } else if(best){ const u = [best.s, ...cov(best.s)]; mrTurn(u, best.m, 0.5); } }
   if(!G.length) return; const g0 = G[0]._chg; G = G.filter(a=>a._chg === g0); const O = G.filter(a=>sy(a) === 'O');
-  if(O.length){ if(Math.random() > 3.5*span) return;
-    const o = O.slice().sort((p, q)=>cov(q).some(x=>sy(x) === 'H') - cov(p).some(x=>sy(x) === 'H') || Math.random() - 0.5)[0], hs = cov(o).filter(x=>sy(x) === 'H'), cs = cov(o).filter(x=>sy(x) === 'C'), CH = G.filter(a=>sy(a) === 'H' && sy(cov(a)[0]) === 'C').sort((p, q)=>D(p, o) - D(q, o)); while(hs.length < 2 && CH.length) hs.push(CH.shift()); if(hs.length < 2) return;
+  if(O.length){ if(Math.random() > 5*span) return;
+    /* the oxygen and the hydrogen that are nearest each other; if none are near, the acid carries them: it gives an H+ to the oxygen while a water or an HSO4- beside the carbon takes one off it */
+    const CH = G.filter(a=>sy(a) === 'H' && sy(cov(a)[0]) === 'C'); let o = null, hs = null, bd = 1e9; for(const x of O){ const own = cov(x).filter(h=>sy(h) === 'H'), more = CH.slice().sort((p, q)=>D(p, x) - D(q, x)).slice(0, 2 - own.length); if(own.length + more.length < 2) continue; const d = (more.length ? D(more[more.length - 1], x) : 0); if(d < bd){ bd = d; o = x; hs = own.concat(more); } }
+    if(!o) return;
+    if(bd > 290){ const oh = a => { const x = cov(a)[0]; return x && !x._chg && sy(x) === 'O' ? x : null; }, near = L3.atoms.filter(a=>!a._chg && !a._char && (sy(a) === 'H' || sy(a) === 'O')), give = near.filter(a=>sy(a) === 'H' && oh(a) && (l3AcidPKa(a, oh(a)) ?? 99) < 1), take = near.filter(a=>sy(a) === 'O' && !(a.fq > 0) && (l3BasePKa(a) ?? -99) > -4);
+      L3.charW = L3.charWg === g0 ? L3.charW + 1 : 0; L3.charWg = g0; const reach = Math.min(520, 340 + 12*L3.charW);   /* (further with time: along the hydrogen bonds of a molecule between, as in the acid-base rule) */
+      const pick = (P, Q) => { let b = null; for(const p of P) for(const q of Q){ const d = D(p, q); if(d < reach && (!b || d < b.d)) b = {d, p, q}; } return b; }, A = pick(O, give); if(!A){ let n = null; for(const a of give){ const d = D(a, O[0]); if(!n || d < n.d) n = {d, a}; } if(n){ const m = [n.a]; for(let i=0;i<m.length;i++) for(const x of cov(m[i])) if(x && !m.includes(x)) m.push(x); mrTurn(m, O, 0.5); } return; } const from = oh(A.q), B = pick(CH, take.filter(x=>x !== from && !cov(x).some(c=>cov(from).includes(c)))); if(!B) return;
+      const hop = (h, x) => { const b = l3Bonds(h).find(b=>b.type === 'covalent'), d = D(h, x) || 1, L0 = l3Len(h, x, 1); L3.bonds.splice(L3.bonds.indexOf(b), 1); h.x = x.x + (h.x - x.x)/d*L0; h.y = x.y + (h.y - x.y)/d*L0; h.z = x.z + (h.z - x.z)/d*L0; h.vx = x.vx; h.vy = x.vy; h.vz = x.vz; L3.quiet = (L3.quiet||0) + 1; try{ l3Bond(h, x, 1, 'covalent'); } finally { L3.quiet--; } h.cool = x.cool = Math.max(x.cool||0, 0.6); };
+      /* the oxygen lets go of a carbon for each hydrogen it gets */
+      const cb = l3Bonds(A.p).find(b=>b.type === 'covalent' && sy(l3Find(l3Other(b, A.p.id))) === 'C'); if(cb) L3.bonds.splice(L3.bonds.indexOf(cb), 1);
+      hop(A.q, A.p); l3SetFq(from, (from.fq||0) - 1); hop(B.p, B.q); l3SetFq(B.q, (B.q.fq||0) + 1); L3.charW = 0; A.q._chg = g0; B.p._chg = 0; B.p._sug = 0; L3.bv = (L3.bv||0) + 1; L3.idx = null;
+      if(cov(A.p).filter(x=>sy(x) === 'H').length === 2) [A.p, ...cov(A.p)].forEach(a=>{ a._chg = 0; a._sug = 0; }); L3.dirty = true; return; }
+    const cs = cov(o).filter(x=>sy(x) === 'C');
     const w = new Set([o, ...hs].map(a=>a.id)); L3.bonds = L3.bonds.filter(b=>!w.has(b.a) && !w.has(b.b)); L3.bv = (L3.bv||0) + 1; L3.idx = null;
-    /* the water sets off into the clearest space beside the carbon it came from */
-    const L0 = l3Len(hs[0], o, 1), B = L3.box - 90, rest = L3.atoms.filter(a=>!w.has(a.id) && D(a, o) < 900); let P = null, bd = -1; for(let k=0;k<60;k++){ const v = l3RandRot()([1, 0, 0]), r = 120 + 260*Math.random(), p = {x:o.x + v[0]*r, y:o.y + v[1]*r, z:o.z + v[2]*r}; if(Math.max(Math.abs(p.x), Math.abs(p.y), Math.abs(p.z)) > B) continue; let m = 330; for(const a of rest) m = Math.min(m, D(a, p)); m -= r*0.15; if(m > bd){ bd = m; P = p; } }
-    if(P){ o.x = P.x; o.y = P.y; o.z = P.z; } const R = l3RandRot(), h = 52.2*Math.PI/180; hs.forEach((a, i)=>{ const v = R([Math.cos(h), (i ? -1 : 1)*Math.sin(h), 0]); a.x = o.x + v[0]*L0; a.y = o.y + v[1]*L0; a.z = o.z + v[2]*L0; a.vx = o.vx; a.vy = o.vy; a.vz = o.vz; });
+    /* the oxygen stays where it is and the hydrogen comes over to it, as in any proton transfer here */
+    const L0 = l3Len(hs[0], o, 1); hs.forEach(a=>{ const d = D(a, o) || 1; if(d > L0*1.15){ a.x = o.x + (a.x - o.x)/d*L0; a.y = o.y + (a.y - o.y)/d*L0; a.z = o.z + (a.z - o.z)/d*L0; a.vx = o.vx; a.vy = o.vy; a.vz = o.vz; } });
     [o, ...hs].forEach(a=>{ a._chg = 0; a._sug = 0; a.cool = 0.8; }); L3.quiet = (L3.quiet||0) + 1; try{ hs.forEach(a=>l3Bond(a, o, 1, 'covalent')); } finally { L3.quiet--; }
     const c = cs[0] || G.find(a=>sy(a) === 'C'); l3KickSpread(c, o, 20);
     l3Note(-83, 'acid took water out of the sugar', c, o, L3.charSaid === g0 ? null : (L3.charSaid = g0, {c:'condensation', title:'Concentrated sulfuric acid takes the water out of the sugar.', eq:'C\u2099(H\u2082O)\u2098 \u2192 n C + m H\u2082O',
       why:'A sugar has two H for every O, the same as water. Concentrated sulfuric acid holds water so tightly that it pulls those atoms out as H\u2082O and leaves black carbon behind. A lot of heat comes out, and in a real beaker it turns part of the water to steam, which puffs the carbon up into a tall black column.'}));
     L3.dirty = true; return; }
-  /* only carbon is left of it: into the sheet, each to the free place nearest it */
-  if(L3.charMv) return; const C = G.filter(a=>sy(a) === 'C'), ids = new Set(C.map(a=>a.id)), S = L3.atoms.filter(a=>a._char), used = new Set(S.map(a=>a._char - 1)), V = charSites(); L3.bonds = L3.bonds.filter(b=>!ids.has(b.a) && !ids.has(b.b)); L3.bv = (L3.bv||0) + 1; L3.idx = null;
-  const free = V.map((_, i)=>i).filter(i=>!used.has(i)).slice(0, C.length); if(free.length < C.length){ C.forEach(a=>{ a._chg = 0; a._char = 1e6; }); return; }
-  let at; if(S.length > 2) at = charFrame(S); else { const m = ['x', 'y', 'z'].map(k=>C.reduce((t, a)=>t + a[k], 0)/C.length), u = [0, 1].map(k=>free.reduce((t, i)=>t + V[i].p[k], 0)/free.length), lim = L3.box - 420; m.forEach((v, k)=>{ m[k] = clamp(v, -Math.max(0, lim), Math.max(0, lim)); }); const r = l3RandRot(); at = i => r([V[i].p[0] - u[0], V[i].p[1] - u[1], 0]).map((v, k)=>v + m[k]); }
-  L3.charAt = at; L3.charT = 0; const left = C.slice(); L3.charMv = free.map(i=>{ const t = at(i); let j = 0, b = 1e9; left.forEach((a, k)=>{ const d = Math.hypot(a.x - t[0], a.y - t[1], a.z - t[2]); if(d < b){ b = d; j = k; } }); const a = left.splice(j, 1)[0]; a._chg = 0; a._sug = 0; a._char = i + 1; a._mv = 1; return {id:a.id, s:i}; });
+  /* only carbon is left of it: each keeps the carbons it has and shares its spare electrons round them */
+  G.forEach(a=>{ a._chg = 0; a._sug = 0; a._char = 1; }); for(const b of L3.bonds) if(b.type === 'covalent' && l3Find(b.a)._char && l3Find(b.b)._char) b.arom = true; L3.bv = (L3.bv||0) + 1; L3.idx = null; L3.dirty = true;
 }
 function l3MolReact(dt){
   L3.mrT = (L3.mrT||0) + dt; if(L3.mrT < 0.2) return; const span = L3.mrT; L3.mrT = 0; if((L3.flameK||0) > 900 || L3.rateHit) return;
@@ -27216,6 +27207,7 @@ function l3AcidPKa(h, a){
     /* H3O+ is 0 here, not the -1.74 of the tables: that figure treats the water as a 55 mol/L solute. For a proton handed to
        the water around it the reference is 0, and with -1.7 nitric acid (-1.4) came out weaker than hydronium: its proton
        shuttled from HNO3 to water and back for ever, where real nitric acid is fully ionised */
+    if(fq > 0 && a._sug) return -9.5;   /* a sugar's OH that picked up an H+ gives it straight back (as l3BasePKa) */
     if(fq > 0) return ns.every(x=>EL[x.e].sym === 'H') ? 0 : l3Bonds(a).some(b=>b.order === 2) || ns.some(x=>l3OxoCentre(x) || /^(Cl|Br|I|P|S|Si)$/.test(EL[x.e].sym)) ? -9.5 : ns.some(x=>EL[x.e].sym === 'O') ? -4.7 : -2;   /* H3O+, a protonated oxoacid, a protonated alcohol (as l3BasePKa) */
     const heavy = ns.filter(x=>EL[x.e].sym !== 'H');
     if(!heavy.length) return fq + (a.ion||0) < 0 ? 36 : 15.7;                  /* hydroxide (a far weaker acid: OH- + OH- did not make O2- and water), water */
@@ -27935,6 +27927,7 @@ function l3Lanes(bodies, hop, cen, U, gas){
     const to = v.x*ux + v.y*uy + v.z*uz; if(m < 330 && to > 0){ const k = to*Math.min(1, (330 - m)/80); v.x -= ux*k; v.y -= uy*k; v.z -= uz*k; } }
   return out;
 }
+let DRAG_M = 100;
 function l3MixFlow(dt){
   const A = L3.atoms, flow = new Map(); if(!A.length) return flow;
   L3.mixT = (L3.mixT || 0) + dt;
@@ -27947,6 +27940,9 @@ function l3MixFlow(dt){
     const par = new Map(A.map(a=>[a.id, a.id])), find = x => { while(par.get(x) !== x){ par.set(x, par.get(par.get(x))); x = par.get(x); } return x; };
     for(const b of L3.bonds){ if(b.type !== 'covalent' && b.type !== 'dative') continue; if(!par.has(b.a) || !par.has(b.b)) continue; const ra = find(b.a), rb = find(b.b); if(ra !== rb) par.set(ra, rb); }
     const gs = new Map(); for(const a of A){ const r = find(a.id); if(!gs.has(r)) gs.set(r, []); gs.get(r).push(a); }
+    /* the liquid's grip on a molecule goes by its size, not its weight: gripped atom by atom, a sugar was pushed ten times harder than its
+       neighbours could push back, went through them, and its bonds were torn open */
+    for(const g of gs.values()){ const M = g.length > 9 ? g.reduce((t, a)=>t + l3Mass(a), 0) : 0, k = M > DRAG_M ? DRAG_M/M : 1; for(const a of g) a._grip = k; }
     GC = L3._mfGC = {key:gKey, A, groups:gs, par, find, kA:new Map(), kB:new Map()}; }
   const groups = GC.groups, par = GC.par, find = GC.find;
   /* a gas has no liquid round each molecule to carry it smoothly: stirred at liquid speed, the
@@ -28392,7 +28388,7 @@ function l3Step(dt){
   /* which atoms could still form a bond this frame: worked out once, so the pair loop
      can skip the bonding tests for the great majority of pairs (two saturated molecules).
      Bonds only form inside the substeps, so an atom marked full stays full till next frame. */
-  for(const a of A) a._may = !!(a.ion || L3_HYPER[EL[a.e].sym] || l3Free(a) > 0);
+  for(const a of A) a._may = !!(a.ion || L3_HYPER[EL[a.e].sym] || a._char && a._cn < 3 || l3Free(a) > 0);
   /* and which feel anything past 450 pm: a charge (whole or partial), a metal, or a free
      valence (radicals draw together from 520). Between two atoms with none of these the
      only force is dispersion, which has died away by then, so those pairs stop at 450. */
@@ -28497,6 +28493,10 @@ function l3Step(dt){
       if(d2 > 360000 || (d2 > farCut && !p._far && !q._far)) continue;
       if(close(p, q)) continue;
       const d = Math.sqrt(d2)||1;
+      /* bare carbons with bonds to spare pull on each other, and join where they touch */
+      if(p._char && q._char && l3CharOpen(p, q)){
+        if(d < 195){ if(s === 0){ L3.quiet = (L3.quiet||0) + 1; try{ l3Bond(p, q, 1, 'covalent').arom = true; } finally { L3.quiet--; } nbLink(p, q); p._cn++; q._cn++; p._cx.add(q.id); q._cx.add(p.id); p.cool = Math.max(p.cool||0, 0.5); q.cool = Math.max(q.cool||0, 0.5); } continue; }
+        const ex = Math.exp(-(d - 142)/CHAR_K), f = 2*60*L3_KJ/CHAR_K*ex*(1 - ex); p.fx += f*dx/d; p.fy += f*dy/d; p.fz += f*dz/d; q.fx -= f*dx/d; q.fy -= f*dy/d; q.fz -= f*dz/d; continue; }
       /* two opposite ions that meet pair up again as an ionic bond */
       const sitePair = ionSite(p, q) && !l3Bare(p) && !l3Bare(q);
       const pairIons = ((p.ion||0)*(q.ion||0) < 0 || sitePair) && !nb.get(p.id).includes(q) && !l3Bare(p) && !l3Bare(q) && !(L3.ionCD && L3.ionCD.size && (L3.simT||0) - (L3.ionCD.get(Math.min(p.id, q.id)+'|'+Math.max(p.id, q.id)) ?? -9) < 1.5);   /* H+ makes a real bond instead (l3AcidBase) */
@@ -28885,7 +28885,7 @@ function l3Step(dt){
       /* a freshly built molecule is held tight to the bath for a moment while
          it folds, so the strain of its rough starting shape is not heat */
       /* while mixing, the bath flows (see l3MixFlow) and grips a little harder so the molecules follow it */
-      const fl = mixFlow && mixFlow.get(a.id), gm = (a.cool > 0 ? gamma*10 : fl && a.ion ? Math.max(gamma, 30) : fl ? Math.max(gamma, 8) : gamma)*(mts ? 1.6 : 1);
+      const fl = mixFlow && mixFlow.get(a.id), gm = (a.cool > 0 ? gamma*10 : fl && a.ion ? Math.max(gamma, 30) : fl ? Math.max(gamma, 8*(a._grip||1)) : gamma)*(mts ? 1.6 : 1);
       /* by the burner or the condenser the bath is at that temperature instead, and grips harder */
       let kTa = kT, gma = gm;
       /* a burning gas keeps its heat: the flame outruns the walls, so while it burns the bath barely grips the gas */
@@ -28946,7 +28946,7 @@ function l3Step(dt){
            spike as ions crowded together on the floor of the beaker) */
         const Tl = wetB ? kelvin() : Math.max(kelvin(), ((p.Ts||0) + (q.Ts||0))/2);
         if(!held && (b.energy > 0.25*Tl || L3.bark || L3.sGather || !L3.flameK && (l3NO2N(p) || l3NO2N(q)))){
-          const [lt, hv] = l3Mass(p) <= l3Mass(q) ? [p, q] : [q, p], ux = (lt.x - hv.x)/d, uy = (lt.y - hv.y)/d, uz = (lt.z - hv.z)/d, Lb = l3Len(p, q, b.order||1);
+          const [lt, hv] = l3Mass(p) <= l3Mass(q) ? [p, q] : [q, p], ux = (lt.x - hv.x)/d, uy = (lt.y - hv.y)/d, uz = (lt.z - hv.z)/d, Lb = Math.max(l3Len(p, q, b.order||1), d - 14);   /* drawn back in over a few frames, not in one jump */
           lt.x = hv.x + ux*Lb; lt.y = hv.y + uy*Lb; lt.z = hv.z + uz*Lb; lt.vx = hv.vx; lt.vy = hv.vy; lt.vz = hv.vz; continue; } }
       l3Break(b, 'pulled apart'); continue; }
     /* a coordinate bond (water or ammonia on a metal ion) is judged at the bath's
@@ -33213,7 +33213,7 @@ function l3Restore(s){
   if(!s || !s.atoms) return;
   L3.atoms.length = 0; L3.bonds.length = 0; L3.neutrons = []; L3.nBorn = []; L3.sel = null; L3.pend = null; L3.measure = [];
   const map = {};
-  s.atoms.forEach(o=>{ const a = l3Add(EL[o.e].sym, o.x, o.y, o.z, o.A); if(o.ion) l3SetIon(a, o.ion); if(o.fq) l3SetFq(a, o.fq); if(o.ch) a._char = o.ch; if(o.cg) a._chg = o.cg; map[o.id] = a.id; }); L3.charMv = null;
+  s.atoms.forEach(o=>{ const a = l3Add(EL[o.e].sym, o.x, o.y, o.z, o.A); if(o.ion) l3SetIon(a, o.ion); if(o.fq) l3SetFq(a, o.fq); if(o.ch) a._char = o.ch; if(o.cg) a._chg = o.cg; map[o.id] = a.id; });
   s.bonds.forEach(o=>{ if(map[o.a] && map[o.b]) L3.bonds.push({id:L3.seq++, a:map[o.a], b:map[o.b], order:o.order, type:o.type, energy:o.energy, age:5, dat:o.dat ? map[o.dat] : 0}); if(o.ar) L3.bonds[L3.bonds.length - 1].arom = true; });
   L3.gear = (s.gear||[]).map(g=>Object.assign({}, g)); if(s.round != null) L3.round = !!s.round; L3.wide = s.wide || 1; if(s.shape) L3.shape = s.shape; L3._snap = false; EQ.held = null; EQ.dx = null; EQ.lv = null; EQ.lift = null; EQ.gh = []; EQ.gone.clear();
   if(s.box){ L3.box = s.box; L3.boxTo = s.box; L3.dist = Math.max(s.box, 540)*3.8; }
@@ -33798,8 +33798,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 357;
+const VERSION = 358;
 const CHANGELOG = [
+  [358, 'Sugar in concentrated sulfuric acid: the carbon is no longer moved into a pattern. Each carbon stays where it is, drifts, and bonds to another only when they touch, and the water forms where its atoms were. Large molecules also stir more gently, and a stretched bond draws back in smoothly instead of snapping.'],
   [357, 'Sugar and concentrated sulfuric acid now react: the acid takes the water out of the sugar and leaves black carbon. It works with sucrose, glucose and fructose, and there is a ready-made mix for it.'],
   [356, 'Copper oxide in acid now dissolves one copper at a time instead of all at once. Sulfuric acid gives up both its protons in water, so only sulfate is left at the end. The product table lists the products in the equation above it, and net ionic equations show a strong acid as H\u207a.'],
   [355, 'Copper oxide and other solids that do not dissolve now go in as solids. Copper oxide in water stays black copper oxide instead of turning into copper hydroxide by itself, and if the acid runs out, what is left over is copper oxide.'],
