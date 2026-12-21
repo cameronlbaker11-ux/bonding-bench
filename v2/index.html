@@ -31108,7 +31108,7 @@ function l3Draw(){
     g.strokeStyle = 'rgba(84,96,158,'+(0.34 - depth*0.22).toFixed(3)+')';
     g.beginPath(); g.moveTo(corners[i].x, corners[i].y); g.lineTo(corners[j].x, corners[j].y); g.stroke();
   }
-  scn('mid'); eqBack(g, P3, B);
+  scn('mid'); m3GlFrame(); M3.gl = 1; try{ eqBack(g, P3, B); }finally{ M3.gl = 0; }
   /* a glossy floor: each atom mirrored faintly below it, fading with height */
   if(!LOWP.on){ g.save();
   g.beginPath(); floor.forEach((p,i)=>i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y)); g.closePath(); g.clip();
@@ -31209,7 +31209,7 @@ function l3Draw(){
     p._ppt = x.col; q._ppt = x.col;
     [p, q].forEach(s0=>{ if(!s0.asite) return; const st = [s0], seen = new Set([s0.id]); while(st.length){ const y = st.pop(); y._ppt = x.col; for(const bb of l3Bonds(y)){ if(bb.type !== 'covalent') continue; const o = l3Find(l3Other(bb, y.id)); if(o && !seen.has(o.id)){ seen.add(o.id); st.push(o); } } } }); }
   for(const it of items){
-    if(it.wall){ g.globalAlpha = 1; eqWall(g, P3); continue; }
+    if(it.wall){ g.globalAlpha = 1; M3.gl = 1; try{ eqWall(g, P3); }finally{ M3.gl = 0; } continue; }
     if(it.bond && it.bond.type === 'metallic') continue;   /* drawn above, all at once */
     let na = it.bond || it.hbond ? Math.min(nearA(it.p.z), nearA(it.q.z)) : nearA(it.p.z);
     /* Focus: everything outside the chosen molecule is faded right back */
@@ -31692,7 +31692,7 @@ function l3Draw(){
     else { g.fillText('Click an element in the table,', cx, cy+54); g.fillText('type a name like caffeine into Build,', cx, cy+74); g.fillText('or pick a reaction on the left.', cx, cy+94); }
     g.restore();
   }
-  if(tank){ g.save(); g.globalAlpha = 1; labTank(g, P3, B, 1, tank); g.restore(); } scn('front'); eqFront(g, P3, B);
+  if(tank){ g.save(); g.globalAlpha = 1; labTank(g, P3, B, 1, tank); g.restore(); } scn('front'); M3.gl = 1; try{ eqFront(g, P3, B); }finally{ M3.gl = 0; }
   if(L3.hitFx && L3.hitFx.length){ const tn = performance.now(); L3.hitFx = L3.hitFx.filter(f=>tn - f.t < (f.go ? 900 : 380));
     for(const f of L3.hitFx){ const k = (tn - f.t)/(f.go ? 900 : 380), pp = l3Project(f, W3, H3); g.save(); g.globalAlpha = (1 - k)*(f.go ? 0.95 : 0.55); g.strokeStyle = f.go ? '#E8742A' : '#7F8A97'; g.lineWidth = f.go ? 4*(1 - k) + 1 : 1.6; g.beginPath(); g.arc(pp.x, pp.y, (f.go ? 14 + 46*k : 7 + 9*k)*Math.max(0.5, Math.min(1.6, pp.s*3)), 0, 6.3); g.stroke(); g.restore(); } }
   if(STEP.on && STEP.focus.length && STEP.bench === '3D'){ const tn = performance.now();
@@ -33408,8 +33408,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 332;
+const VERSION = 333;
 const CHANGELOG = [
+  [333, 'Equipment is now drawn in real 3D with a depth buffer, so its parts no longer draw through each other from any angle. Molecules and everything else are unchanged.'],
   [332, 'The underside of the drain now looks like a real sink waste: grey body, eight-sided nut, threaded ring, clear trap cup and a ribbed hose into the beaker.'],
   [331, 'Fixed: looking up from under the floor, the drain grate no longer covers the tap and fittings below it.'],
   [330, 'Fixed: the beaker under the drain no longer draws over the tap and spout when you look down into it.'],
@@ -33847,7 +33848,7 @@ function m3Face(pts, n, mat, o){
   if(o && o.n2 && m.k !== 'glass' && m.k !== 'glow'){ const q = o.n2.map(e=>{ const k = Math.hypot(...e) || 1, t = m3Turn(e.map(z=>z/k)); return m3Shade(m, see ? t : t.map(z=>-z), see)[0]; }); if(Math.abs(q[0][0] - q[1][0]) + Math.abs(q[0][1] - q[1][1]) > 7){ cl = q[0]; c2 = q[1]; } }
   M3.F.push({z:p.reduce((t, q)=>t + q.z, 0)/p.length + ((o && o.dz) || 0), p, col:cl, c2, a:R[1], solid:m.k !== 'glass' && R[1] >= 0.99, big, met:m.k === 'metal'});
 }
-function m3End(){
+function m3End(){ if(M3.gl && M3.F.length && m3Gl(M3.g, M3.F)){ M3.F = []; return; }
   const g = M3.g; g.save(); if(M3.al != null) g.globalAlpha = M3.al; g.lineJoin = 'round'; M3.F.sort((a, b)=>b.z - a.z);
   for(const f of M3.F){ g.beginPath(); f.p.forEach((q, i)=>i ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y)); g.closePath(); const C = (k, c) => 'rgba('+(c || f.col).map(x=>Math.round(Math.max(0, Math.min(255, x*k)))).join(',')+','+f.a.toFixed(3)+')'; if(f.c2){ const n = f.p.length, a = f.p[0], d = f.p[n - 1], b = f.p[1], c = f.p[2], q = n === 4 ? g.createLinearGradient((a.x + d.x)/2, (a.y + d.y)/2, (b.x + c.x)/2, (b.y + c.y)/2) : g.createLinearGradient(f.p[0].x, f.p[0].y, f.p[1].x, f.p[1].y); q.addColorStop(0, C(1)); q.addColorStop(1, C(1, f.c2)); g.fillStyle = q; } else if(f.big && f.met){ const q = g.createLinearGradient(f.p[0].x, f.p[0].y, f.p[2].x, f.p[2].y); q.addColorStop(0, C(1.05)); q.addColorStop(0.38, C(0.98)); q.addColorStop(0.5, C(1.13)); q.addColorStop(0.62, C(0.97)); q.addColorStop(1, C(0.85)); g.fillStyle = q; } else if(f.big){ const q = g.createLinearGradient(f.p[0].x, f.p[0].y, f.p[2].x, f.p[2].y); q.addColorStop(0, C(1.08)); q.addColorStop(0.5, C(1)); q.addColorStop(1, C(0.86)); g.fillStyle = q; } else g.fillStyle = C(1); g.fill(); if(f.solid){ g.strokeStyle = g.fillStyle; g.lineWidth = 0.8; g.stroke(); } }
   g.restore(); M3.F = [];
@@ -38695,6 +38696,62 @@ const l3Pan = {on:false, goal:0, last:0, step(ts){ const P = l3Pan, t = L3.targe
   const dt = Math.min(0.05, P.last ? (ts - P.last)/1000 : 0.016); P.last = ts; const y = t.y + (P.goal - t.y)*(1 - Math.exp(-dt*14));
   L3.target = {x:t.x, y:Math.abs(P.goal - y) < 0.5 ? P.goal : y, z:t.z}; L3.dirty = true;
   if(L3.target.y === P.goal){ P.on = false; P.last = 0; return; } requestAnimationFrame(P.step); }};
+
+/* the equipment in real 3D: its faces drawn by WebGL with a depth buffer, so parts that cross or sit inside one another
+   are hidden properly from every angle; the picture is then laid into the scene where the batch would have been painted.
+   One depth buffer is shared by all the equipment in a frame. Molecules, the beaker and everything else are untouched. */
+const M3G = {cv:null, gl:null, ok:null, depthFrame:-1, frame:0};
+function m3GlFrame(){ M3G.frame++; }
+function m3GlInit(){
+  if(M3G.ok !== null) return M3G.ok;
+  try{
+    const cv = document.createElement('canvas'), gl = cv.getContext('webgl', {antialias:true, premultipliedAlpha:true, preserveDrawingBuffer:true, depth:true, alpha:true});
+    if(!gl) return M3G.ok = false;
+    const sh = (t, src) => { const o = gl.createShader(t); gl.shaderSource(o, src); gl.compileShader(o); if(!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
+    const pr = gl.createProgram();
+    gl.attachShader(pr, sh(gl.VERTEX_SHADER, 'attribute vec3 p; attribute vec4 c; varying vec4 v; void main(){ v = c; gl_Position = vec4(p, 1.0); }'));
+    gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, 'precision mediump float; varying vec4 v; void main(){ gl_FragColor = vec4(v.rgb*v.a, v.a); }'));
+    gl.linkProgram(pr); if(!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error('link');
+    gl.useProgram(pr); M3G.ap = gl.getAttribLocation(pr, 'p'); M3G.ac = gl.getAttribLocation(pr, 'c'); M3G.buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, M3G.buf); gl.enableVertexAttribArray(M3G.ap); gl.enableVertexAttribArray(M3G.ac);
+    gl.vertexAttribPointer(M3G.ap, 3, gl.FLOAT, false, 28, 0); gl.vertexAttribPointer(M3G.ac, 4, gl.FLOAT, false, 28, 12);
+    gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    M3G.cv = cv; M3G.gl = gl; return M3G.ok = true;
+  }catch(e){ return M3G.ok = false; }
+}
+function m3Gl(g, F){
+  if(!m3GlInit()) return false;
+  const gl = M3G.gl, cv = M3G.cv, W = g.canvas.width, H = g.canvas.height; if(!W || !H) return false;
+  if(cv.width !== W || cv.height !== H){ cv.width = W; cv.height = H; M3G.depthFrame = -1; }
+  gl.viewport(0, 0, W, H);
+  if(M3G.depthFrame !== M3G.frame){ gl.disable(gl.SCISSOR_TEST); gl.depthMask(true); gl.clearColor(0, 0, 0, 0); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); M3G.depthFrame = M3G.frame; }
+  const T = g.getTransform(), D = (M3.D || L3.dist), near = Math.max(1, D*0.02);
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  const op = [], tr = [];
+  const put = (out, q, c, a) => { const X = T.a*q.x + T.c*q.y + T.e, Y = T.b*q.x + T.d*q.y + T.f, w = Math.max(near*1.01, D + q.z);
+    if(X < x0) x0 = X; if(X > x1) x1 = X; if(Y < y0) y0 = Y; if(Y > y1) y1 = Y;
+    out.push(X/W*2 - 1, 1 - Y/H*2, 1 - 2*near/w, Math.min(255, Math.max(0, c[0]))/255, Math.min(255, Math.max(0, c[1]))/255, Math.min(255, Math.max(0, c[2]))/255, a); };
+  const sc = (c, k) => c.map(x=>x*k);
+  for(const f of F){
+    const out = f.a >= 0.99 ? op : tr, n = f.p.length; let cols;
+    if(f.c2) cols = n === 4 ? [f.col, f.c2, f.c2, f.col] : f.p.map((_, i)=>i === 1 ? f.c2 : f.col);
+    else if(f.big && f.met) cols = [sc(f.col, 1.05), sc(f.col, 1.1), sc(f.col, 0.85), sc(f.col, 0.98)];
+    else if(f.big) cols = [sc(f.col, 1.08), f.col, sc(f.col, 0.86), f.col];
+    else cols = f.p.map(()=>f.col);
+    for(let i=1;i<n - 1;i++){ put(out, f.p[0], cols[0], f.a); put(out, f.p[i], cols[i], f.a); put(out, f.p[i + 1], cols[i + 1], f.a); }
+  }
+  /* only the part of the screen this batch covers is cleared and copied */
+  const bx = Math.max(0, Math.floor(x0) - 2), by = Math.max(0, Math.floor(y0) - 2), bw = Math.min(W, Math.ceil(x1) + 2) - bx, bh = Math.min(H, Math.ceil(y1) + 2) - by;
+  if(bw <= 0 || bh <= 0) return true;
+  gl.enable(gl.SCISSOR_TEST); gl.scissor(bx, H - by - bh, bw, bh); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+  const draw = (arr, write) => { if(!arr.length) return; gl.depthMask(write); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STREAM_DRAW); gl.drawArrays(gl.TRIANGLES, 0, arr.length/7); };
+  draw(op, true);
+  /* see-through faces last, far to near, tested against the solid ones but not hiding each other */
+  if(tr.length){ const tris = []; for(let i=0;i<tr.length;i += 21) tris.push([tr[i + 2] + tr[i + 9] + tr[i + 16], tr.slice(i, i + 21)]); tris.sort((a, b)=>b[0] - a[0]); const o = []; tris.forEach(t=>{ for(const v of t[1]) o.push(v); }); draw(o, false); }
+  gl.depthMask(true);
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); if(M3.al != null) g.globalAlpha = M3.al; g.drawImage(cv, bx, by, bw, bh, bx, by, bw, bh); g.restore();
+  return true;
+}
 </script>
 <script>
 /* Bonding Sandbox v2: the 3D pictures on the cards, made with the main page's own mesh kit. +y is down. */
