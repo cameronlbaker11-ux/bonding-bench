@@ -33364,8 +33364,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 342;
+const VERSION = 343;
 const CHANGELOG = [
+  [343, 'The visitor counter is now shown only to the site owner.'],
   [342, 'The calorimetry cup is redrawn: smooth white foam with a full rim. Fixed: labs with round glass could fail to draw after the last update.'],
   [341, 'The beaker no longer has volume markings on the glass.'],
   [340, 'Fixed: the beaker rim highlight no longer draws across the electrode clips and other parts in front of the glass.'],
@@ -38620,11 +38621,14 @@ setInterval(rescueSave, 20000);
 teachClick = (f => async function(ev){ try{ return await f.apply(this, arguments); }catch(e){ console.error(e); const at = ((String(e && e.stack || '')).match(/at ([\w$.]+) /g)||[]).slice(0, 2).map(x=>x.slice(3, -1)).join(' \u2190 '); try{ say('That did not work ('+String(e && e.message || e).slice(0, 80)+(at ? ', in '+at : '')+'). Your lesson is safe.', 'note'); }catch(e2){} } })(teachClick);
 
 /* the user counter: people here now, and visits in all (supabase/counter.sql). A random id per open tab,
-   nothing else; if the server is not set up, the counter just stays hidden */
+   nothing else. Every tab is counted, but only the site owner's account sees the numbers (OWNER: a SHA-256 of its email) */
 (()=>{ const tab = (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, ()=>(Math.random()*16|0).toString(16)));
-  const show = j => { const b = el('siteCount'); if(!b || !j) return; const nf = n => Number(n).toLocaleString();
+  const OWNER = 'a2c1db32d2c176218e45db00ecd65795d8efffb95a2f94416b7a7c044c0f900d'; let last = null, asked = null, owner = false;
+  const mine = async () => { const m = String(ACC.s && ACC.s.user && ACC.s.user.email || '').trim().toLowerCase(); if(m !== asked){ asked = m; owner = false; if(m) try{ const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(m)); if(asked === m) owner = [...new Uint8Array(d)].map(x=>x.toString(16).padStart(2, '0')).join('') === OWNER; }catch(e){} } return owner; };
+  const show = async j => { last = j || last; const b = el('siteCount'); if(!b) return; if(!await mine()){ b.hidden = true; b.innerHTML = ''; b.title = ''; return; } j = last; if(!j) return; const nf = n => Number(n).toLocaleString();
     b.innerHTML = '<i></i>'+nf(j.now)+' here now<span class="sc-tot"> \u00b7 '+nf(j.total)+' visits</span>'; b.title = nf(j.now)+' people have Bonding Sandbox open right now, and it has had '+nf(j.total)+' visits'; b.hidden = false; };
   const rpc = (f, body) => accRaw('/rest/v1/rpc/'+f, {method:'POST', body:body||{}});
+  accRenderBtn = (f => function(){ const r = f.apply(this, arguments); show(); return r; })(accRenderBtn);   /* signing in or out */
   const ping = async () => { if(document.hidden) return; try{ show(await rpc('site_ping', {p_tab:tab})); }catch(e){} };
   setTimeout(async ()=>{ let first = false; try{ first = !sessionStorage.getItem('bondingbench.visited'); sessionStorage.setItem('bondingbench.visited', '1'); }catch(e){}
     if(first){ try{ await rpc('site_visit'); }catch(e){} } ping(); setInterval(ping, 30000); }, 2500);
