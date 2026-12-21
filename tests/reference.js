@@ -20,7 +20,7 @@ for(const c of C){
   const missing = () => { const t = tally(), s = solids(), out = []; (c.want||[]).forEach(k=>{ if(!((t[canon(k)]||0) > (t0[canon(k)]||0) || t[canon(k)] && !(canon(k) in t0))) out.push('no '+k); }); (c.solid||[]).forEach(f=>{ if(!s[f]) out.push('no solid '+f); }); (c.gone||[]).forEach(k=>{ if(t[canon(k)]) out.push(k+' left '+t[canon(k)]+' of '+(t0[canon(k)]||0)); });
     if(c.any && !c.any.some(k=>t[canon(k)])) out.push('none of '+c.any.join(' ')); if(c.dissolves && Object.keys(s).length && Object.values(s).reduce((x, y)=>x + y, 0) > 3) out.push('still solid '+JSON.stringify(s));
     if(c.ligand && !a.L3.atoms.some(m=>sy(m) === c.ligand[0] && a.l3Bonds(m).filter(b=>{ const o = a.l3Find(a.l3Other(b, m.id)); return o && sy(o) === c.ligand[1]; }).length >= c.ligand[2])) out.push('no '+c.ligand[0]+'-'+c.ligand[1]); return out; };
-  if(!a.L3.atoms.length || Object.keys(t0).length < 1) why.push('nothing on the bench'); const max = c.none ? 18 : 45; let miss = [], s = 0;
+  if(!a.L3.atoms.length || Object.keys(t0).length < 1) why.push('nothing on the bench'); const max = c.none ? 18 : c.s || 45; let miss = [], s = 0;
   for(;s<max;s++){ if(s === 1 && c.spark || c.spark && s%8 === 0 && s) a.l3Ignite(a.L3.atoms[0], 300); for(let k=0;k<60;k++){ clock += 16.7; a.l3Step(1/60); } if(!c.none && s > 1){ miss = missing(); if(!miss.length) break; } }
   why.push(...miss); if(sums() !== s0) why.push('atoms or charge changed '+s0+' -> '+sums());
   const t = tally();

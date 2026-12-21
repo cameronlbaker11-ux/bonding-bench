@@ -26989,7 +26989,8 @@ function l3Organic(dt){
         if(ester && hs.length !== 2) continue;                               /* H2O */
         if(cs.length && l3Bonds(cs[0]).some(b=>b.order === 2)) continue;     /* not another acid's OH */
         if(Math.hypot(o2.x-c.x, o2.y-c.y, o2.z-c.z) > 330) continue;
-        if(Math.random() > rate(acid ? 58 : 62)*span) continue;
+        /* the way back is the way there over K, about 4 at 25 C for any simple ester and hardly moved by heat (dH about -3) */
+        if(Math.random() > rate(58)/(acid ? 1 : 4*Math.exp(3000/8.314*(1/T - 1/298)))*span) continue;
         /* swap: O2 joins the carbon, O1 leaves with O2's hydrogen */
         const h = hs[0], ob = l3Bonds(o2).find(b=>l3Other(b, o2.id) === h.id), sC0 = species3D(c), sO0 = species3D(o2);
         L3.bonds.splice(L3.bonds.indexOf(sb), 1); L3.bonds.splice(L3.bonds.indexOf(ob), 1); L3.bv = (L3.bv||0) + 1;
@@ -27034,7 +27035,7 @@ const MR = [
   [['OI', '[I-]', 'OS(=O)(=O)[O-]'], ['II', 'H2O', '[O-]S(=O)(=O)[O-]'], 0.8, {t:'Iodine set free', eq:'HOI + I\u207b + HSO\u2084\u207b \u2192 I\u2082 + H\u2082O + SO\u2084\u00b2\u207b', dH:-50, why:'In acid the oxidised iodine and another iodide join as I\u2082, which is brown in water and blue-black with starch.'}],
   [['[O-]I', '[I-]', '[OH3+]', '[OH3+]'], ['II', 'H2O', 'H2O', 'H2O'], 1, {t:'Iodine set free', eq:'IO\u207b + I\u207b + 2 H\u207a \u2192 I\u2082 + H\u2082O', dH:-100, why:'In acid the oxidised iodine and another iodide join as I\u2082, which is brown in water and blue-black with starch.'}],
   [['OO', 'OO'], ['O=O', 'H2O', 'H2O'], 0.00005, {Ea:75, t:'Peroxide falls apart', eq:'2 H\u2082O\u2082 \u2192 2 H\u2082O + O\u2082', dH:-196, why:'On its own this is very slow at room temperature, which is why peroxide keeps for months in a dark bottle. Heat or a catalyst speeds it up.'}],
-  [['OO', 'OO'], ['O=O', 'H2O', 'H2O'], 0.6, {cat:['Mn', 'Ag', 'Pt', 'Pd', 'Fe+'], t:'Peroxide falls apart on a catalyst', eq:'2 H\u2082O\u2082 \u2192 2 H\u2082O + O\u2082', dH:-196, why:'The catalyst gives the peroxide an easier way down and is there unchanged at the end.'}],
+  [['OO', 'OO'], ['O=O', 'H2O', 'H2O'], 0.6, {cat:['Mn', 'Ag', 'Pt', 'Pd', 'Fe3+'], t:'Peroxide falls apart on a catalyst', eq:'2 H\u2082O\u2082 \u2192 2 H\u2082O + O\u2082', dH:-196, why:'The catalyst gives the peroxide an easier way down and is there unchanged at the end.'}],
   /* oxides of sulfur and nitrogen */
   [['O=S=O', 'H2O'], ['OS(=O)O'], 0.12, {max:370, t:'Sulfur dioxide in water', eq:'SO\u2082 + H\u2082O \u21cc H\u2082SO\u2083', dH:-20, why:'An acid oxide: it takes up water and makes a weak acid, sulfurous acid.'}],
   [['OS(=O)O'], ['O=S=O', 'H2O'], 0.02, {back:1, t:'Sulfurous acid gives back sulfur dioxide', eq:'H\u2082SO\u2083 \u21cc SO\u2082 + H\u2082O', dH:20, why:'Sulfurous acid does not last. It is always in balance with SO\u2082 and water, which is why the solution smells.'}],
@@ -27071,16 +27072,16 @@ const MR = [
   [['ClP(Cl)(Cl)(Cl)Cl'], ['ClP(Cl)Cl', 'ClCl'], 0.00001, {Ea:100, back:1, t:'Phosphorus pentachloride comes apart', eq:'PCl\u2085 \u21cc PCl\u2083 + Cl\u2082', dH:88, why:'Above about 450 K it splits, and the gas turns faintly green with chlorine.'}],
   /* hydrides, carbon */
   [['SiH4', 'O=O', 'O=O'], ['O=[Si]=O', 'H2O', 'H2O'], 1, {t:'Silane catches fire by itself', eq:'SiH\u2084 + 2 O\u2082 \u2192 SiO\u2082 + 2 H\u2082O', dH:-1430, why:'Silane lights in air with no spark. Its carbon cousin, methane, does not: oxygen gets at silicon much more easily.'}],
-  [['O=C=O', 'NH3', 'NH3'], ['NC(=O)[O-]', '[NH4+]'], 0.15, {t:'Ammonium carbamate', eq:'CO\u2082 + 2 NH\u2083 \u2192 NH\u2082COO\u207b + NH\u2084\u207a', dH:-160, why:'One ammonia bonds to the carbon and the other takes its proton: a white solid. It is the first half of making urea.'}],
+  [['O=C=O', 'NH3', 'NH3'], ['NC(=O)[O-]', '[NH4+]'], 0.15, {th:[-159, -464], t:'Ammonium carbamate', eq:'CO\u2082 + 2 NH\u2083 \u2192 NH\u2082COO\u207b + NH\u2084\u207a', dH:-160, why:'One ammonia bonds to the carbon and the other takes its proton: a white solid. It is the first half of making urea.'}],
   [['NC(=O)[O-]', '[NH4+]'], ['NC(=O)N', 'H2O'], 0.1, {min:400, t:'Urea', eq:'NH\u2082COONH\u2084 \u2192 CO(NH\u2082)\u2082 + H\u2082O', dH:15, why:'Heated, the carbamate loses water and becomes urea, the most used nitrogen fertiliser.'}],
   [['C1CO1', 'H2O'], ['OCCO'], 0.004, {Ea:80, t:'Opening an epoxide', eq:'C\u2082H\u2084O + H\u2082O \u2192 HOCH\u2082CH\u2082OH', dH:-90, why:'The three-membered ring is badly strained, so water can open it. The product is antifreeze. Acid or heat makes it quick.'}],
   [['C1CO1', 'H2O'], ['OCCO'], 0.3, {cat:['H+'], t:'Opening an epoxide', eq:'C\u2082H\u2084O + H\u2082O \u2192 HOCH\u2082CH\u2082OH', dH:-90, why:'Acid puts a proton on the ring oxygen, the strained ring opens, and water takes the free carbon. The product is antifreeze.'}],
   [['C=C', '[H][H]'], ['CC'], 0.4, {cat:['Ni', 'Pt', 'Pd'], t:'Hydrogenation', eq:'C\u2082H\u2084 + H\u2082 \u2192 C\u2082H\u2086', dH:-137, why:'The metal\u2019s surface splits the H\u2082 and hands the two hydrogens to the double bond. It is how oils are hardened into margarine.'}],
-  [['C=C', 'H2O'], ['CCO'], 0.15, {cat:['H+', 'H2SO4'], min:400, t:'Ethene and steam', eq:'C\u2082H\u2084 + H\u2082O \u21cc C\u2082H\u2085OH', dH:-45, why:'With an acid catalyst and heat, water adds across the double bond: ethanol for industry.'}],
+  [['C=C', 'H2O'], ['CCO'], 0.15, {oneway:1, cat:['H+', 'H2SO4'], min:400, t:'Ethene and steam', eq:'C\u2082H\u2084 + H\u2082O \u21cc C\u2082H\u2085OH', dH:-45, why:'With an acid catalyst and heat, water adds across the double bond: ethanol for industry.'}],
   [['CCO'], ['C=C', 'H2O'], 0.2, {cat:['H2SO4'], min:430, back:1, t:'Ethanol loses water', eq:'C\u2082H\u2085OH \u2192 C\u2082H\u2084 + H\u2082O', dH:45, why:'Hot concentrated sulfuric acid takes water out of the alcohol and leaves ethene.'}],
   [['c1ccccc1', 'O[N+](=O)[O-]'], ['O=[N+]([O-])c1ccccc1', 'H2O'], 0.2, {cat:['H2SO4'], Ea:50, t:'Nitration of benzene', eq:'C\u2086H\u2086 + HNO\u2083 \u2192 C\u2086H\u2085NO\u2082 + H\u2082O', dH:-117, why:'The sulfuric acid makes NO\u2082\u207a from the nitric acid. It takes the place of one hydrogen on the ring, and the ring keeps its six shared electrons.'}],
   [['NH3', 'NH3'], ['N#N', '[H][H]', '[H][H]', '[H][H]'], 0.03, {cat:['Fe'], min:700, back:1, t:'Ammonia comes apart again', eq:'2 NH\u2083 \u21cc N\u2082 + 3 H\u2082', dH:92, why:'The hotter it is, the more the balance sits with the nitrogen and hydrogen. A plant runs at about 700 K: cool enough to keep some ammonia, hot enough to be quick, and at high pressure.'}],
-  [['N#N', '[H][H]', '[H][H]', '[H][H]'], ['NH3', 'NH3'], 0.15, {cat:['Fe'], min:600, t:'The Haber process', eq:'N\u2082 + 3 H\u2082 \u21cc 2 NH\u2083', dH:-92, why:'The N\u2261N bond is so strong that nothing happens without a catalyst. On hot iron the nitrogen comes apart and picks up hydrogen. Half the nitrogen in your body came through this reaction.'}]
+  [['N#N', '[H][H]', '[H][H]', '[H][H]'], ['NH3', 'NH3'], 0.15, {cat:['Fe'], min:600, bar:200, t:'The Haber process', eq:'N\u2082 + 3 H\u2082 \u21cc 2 NH\u2083', dH:-92, why:'The N\u2261N bond is so strong that nothing happens without a catalyst. On hot iron the nitrogen comes apart and picks up hydrogen. Half the nitrogen in your body came through this reaction.'}]
 ];
 /* a molecule's fingerprint: its atoms, who is bonded to whom, and its charge, whatever order they are in */
 function mrKey(n, sy, nb, q){ let v = sy.slice(); for(let k=0;k<4;k++) v = v.map((x, i)=>{ const s = nb[i].map(j=>v[j]).sort().join(','); let h = 2166136261; const t = x+'('+s+')'; for(let c=0;c<t.length;c++) h = Math.imul(h ^ t.charCodeAt(c), 16777619); return sy[i]+(h >>> 0).toString(36); }); return v.sort().join('.')+'|'+q; }
@@ -27295,15 +27296,51 @@ function l3Char(dt){
   /* only carbon is left of it: each keeps the carbons it has and shares its spare electrons round them */
   G.forEach(a=>{ a._chg = 0; a._sug = 0; a._char = 1; }); for(const b of L3.bonds) if(b.type === 'covalent' && l3Find(b.a)._char && l3Find(b.b)._char) b.arom = true; L3.bv = (L3.bv||0) + 1; L3.idx = null; L3.dirty = true;
 }
+/* ---------- how far a reaction goes ----------
+   Every reaction can run both ways, and where it settles is set by energy alone: K = exp(-(dH - T dS)/RT). So only the speed of
+   one direction is chosen by hand. The other follows from K, and heating moves the balance the way it really does (Le Chatelier).
+   Enthalpy of formation (kJ/mol) and entropy (J/mol K) of the gases at 25 C: OpenStax, Chemistry 2e, Appendix G
+   (but O=NN=O, two NO held by about 10 kJ/mol: an estimate). */
+const RX_TH = {'[N]=O':[90.25,210.8], NO2:[33.2,240.1], N2O4:[11.1,304.4], N2O5:[11.3,355.7], 'O=NN=O':[170.5,291.6], 'O=O':[0,205.2], O3:[142.7,238.9], 'N#N':[0,191.6], '[H][H]':[0,130.7], NH3:[-45.9,192.8], H2O:[-241.82,188.8],
+  'O=S=O':[-296.83,248.2], SO3:[-395.72,256.76], H2S:[-20.6,205.8], ClCl:[0,223.1], HCl:[-92.307,186.9], FF:[0,202.8], HF:[-273.3,173.8], 'ClP(Cl)Cl':[-287.0,311.78], 'ClP(Cl)(Cl)(Cl)Cl':[-374.9,364.4],
+  'C=C':[52.4,219.3], CC:[-84.0,229.2], CCO:[-234.8,281.6], SiH4:[34.3,204.6]};
+/* A gas in the box is crowded hundreds of times closer than in a flask, or nothing would meet. For the balance, a usual boxful
+   (16 molecules in a box 1080 pm across at 25 C) counts as gas at 1 bar, or at the pressure a works runs at; squeezing the box still raises it. */
+const RX_FULL = 16/(Math.pow(1.08, 3)*0.6022), RX_1BAR = 1/(0.083145*298);
+/* the space round a molecule in which a partner counts as beside it (mol/L, turned over), for the reach used in l3MolReact */
+const rxCage = lim => 4/3*Math.PI*Math.pow((lim + 150)/1000, 3)*0.6022;
+function rxTh(r, p){ let H = 0, S = 0; for(const [L, z] of [[r, -1], [p, 1]]) for(const x of L){ const t = RX_TH[x]; if(!t) return null; H += z*t[0]; S += z*t[1]; } return [H, S]; }
+const rxK = (th, T) => Math.exp(-(th[0]*1000 - T*th[1])/(8.314*T));
+/* how likely a molecule is to have all its partners beside it, with this many of each about (keys: the first is the molecule itself) */
+function rxMeet(keys, n, lim){ const V = Math.pow(2*L3.box/1000, 3)*0.6022, v = rxCage(lim)/V, took = {[keys[0]]:1}; let p = 1; for(const k of keys.slice(1)){ p *= 1 - Math.exp(-Math.max(0, (n[k]||0) - (took[k]||0))*v); took[k] = (took[k]||0) + 1; } return p; }
+/* The speed of the way back, from the speed of the way there. At balance each step happens as often as its reverse, so the two states'
+   odds (from K and the number of ways to choose the molecules) fix it, whatever the crowding. n: how many of each there are before going back */
+function rxBackK(f, kf, th, T, dn, count, ks){
+  const Kc = rxK(th, T)*Math.pow(1/(0.083145*T), dn), V = Math.pow(2*L3.box/1000, 3)*0.6022*RX_FULL/(RX_1BAR*(f.o.bar || 1)), n1 = {}, nu = {}, lim = k => k.length > 2 ? 620 : 430;
+  for(const k of f.keys) nu[k] = (nu[k]||0) - 1; for(const k of ks) nu[k] = (nu[k]||0) + 1; const n0 = {}; let w = 1;
+  for(const k in nu){ n1[k] = count(k); n0[k] = n1[k] - nu[k]; if(n0[k] < 0) return 0; for(let i=Math.min(n0[k], n1[k]) + 1;i<=Math.max(n0[k], n1[k]);i++) w *= n1[k] > n0[k] ? i : 1/i; }
+  return kf*n0[f.keys[0]]*rxMeet(f.keys, n0, lim(f.keys))*w/(Kc*Math.pow(V, dn))/Math.max(1e-9, n1[ks[0]]*rxMeet(ks, n1, lim(ks)));
+}
+/* the table with the way back filled in for every gas reaction whose energies are known */
+function mrBothWays(rows){
+  const same = (a, b) => a.length === b.length && a.slice().sort().join() === b.slice().sort().join(), out = rows.slice();
+  for(const f of rows){ const o = f.o; if(o.back || o.q || o.oneway) continue; const th = o.th || rxTh(f.n, f.p); if(!th) continue; const dn = f.p.length - f.n.length, had = out.find(x=>x.o.back && same(x.n, f.p) && same(x.p, f.n) && !x.o.oneway);
+    const at = {f, th, dn}; f.o.th2 = at; if(had){ had.of = at; had.o = Object.assign({}, had.o, {cat:o.cat, min:o.min}); continue; }
+    const r = f.p.map(mrTpl); if(!r.every(Boolean)) continue; const [l, q] = String(o.eq).split(/ [\u2192\u21cc] /);
+    out.push({n:f.p, r, p:f.n, k:0, of:at, keys:r.map(t=>t.key), o:{back:1, cat:o.cat, min:o.min, t:o.t+', the other way', eq:q+' \u21cc '+l, dH:-Math.round(th[0]), why:'Every reaction can run backwards. This one '+(th[0] < 0 ? 'gives out heat going forwards, so it takes heat in going back, and the hotter it is the more of it comes apart again.' : 'takes heat in going forwards, so the way back gives heat out and wins when it is cooler.')+' It settles where the two run equally fast.'}}); }
+  return out;
+}
+const mrRate = (x, T) => x.k*(x.o.min ? 1 : Math.exp(-(x.o.Ea||25)*1000/8.314*(1/T - 1/298)));
 function l3MolReact(dt){
   L3.mrT = (L3.mrT||0) + dt; if(L3.mrT < 0.2) return; const span = L3.mrT; L3.mrT = 0; if((L3.flameK||0) > 900 || L3.rateHit) return;
   const sym = a => EL[a.e].sym, T = Math.max(kelvin(), 50), sig = L3.atoms.length+'|'+(L3.bv||0)+'|'+L3.bonds.length; let C = L3._mr;
-  if(!MR_ROWS) MR_ROWS = MR.map(r=>({r:r[0].map(mrTpl), p:r[1], k:r[2], o:r[3]})).filter(x=>x.r.every(Boolean)).map(x=>Object.assign(x, {keys:x.r.map(t=>t.key)}));
+  if(!MR_ROWS) MR_ROWS = MR.map(r=>({n:r[0], r:r[0].map(mrTpl), p:r[1], k:r[2], o:r[3]})).filter(x=>x.r.every(Boolean)).map(x=>Object.assign(x, {keys:x.r.map(t=>t.key)})), MR_ROWS = mrBothWays(MR_ROWS);
   if(!C || C.sig !== sig){
     /* who is who: only worked out again when a bond has changed */
     const by = new Map(), ix = new Map(), has = new Set(), seen = new Set();
     for(const a0 of L3.atoms){ if(seen.has(a0.id)) continue; const m = [a0]; seen.add(a0.id); for(let k=0;k<m.length;k++) for(const b of l3Bonds(m[k])){ if(b.type !== 'covalent') continue; const o = l3Find(l3Other(b, m[k].id)); if(o && !seen.has(o.id)){ seen.add(o.id); m.push(o); } }
-      const s0 = sym(a0); if(l3Metal(a0) || a0.ion > 0 || a0.cat){ has.add(s0+(a0.ion > 0 ? '+' : '')); if(!a0.ion || s0 !== 'Fe' && !(s0 === 'Mn' && a0.ion < 4)) has.add(s0); continue; }
+      const s0 = sym(a0); if(l3Metal(a0) || a0.ion > 0 || a0.cat){ has.add(s0+(a0.ion > 0 ? '+' : '')); if(a0.ion === 3) has.add(s0+'3+');   /* iron(III) splits peroxide; iron(II) is oxidised by it first */
+        if(!a0.ion || s0 !== 'Fe' && !(s0 === 'Mn' && a0.ion < 4)) has.add(s0); continue; }
       if(m.length > 60 || m.some(a=>a.ads || a._chg || a._char || a.site || a.inTube || l3Bonds(a).some(b=>b.type === 'dative' || b.type === 'ionic' && !a.ion && m.length < 2))) continue; m.forEach((a, i)=>ix.set(a.id, i));
       const k = mrKey(m.length, m.map(sym), m.map(a=>l3Bonds(a).filter(b=>b.type === 'covalent').map(b=>ix.get(l3Other(b, a.id)))), m.reduce((t, a)=>t + (a.ion||0) + (a.fq||0), 0)); (by.get(k) || by.set(k, []).get(k)).push(m); }
     if(by.has((mrTpl('[OH3+]')||{}).key)) has.add('H+'); if(by.has((mrTpl('OS(=O)(=O)O')||{}).key) || by.has((mrTpl('OS(=O)(=O)[O-]')||{}).key)){ has.add('H2SO4'); if(by.has((mrTpl('OS(=O)(=O)O')||{}).key)) has.add('H+'); }
@@ -27319,17 +27356,22 @@ function l3MolReact(dt){
   if(l3Half(C, span, T)) return;
   L3.rowPair = null; if(!C.rows.length) return; const used = new Set(), made = new Set(), wet = l3BenchWet(), smoke = l3Smoke(), kW = mrTpl('H2O').key;
   for(const x of C.rows){ if(x.o.min && T < x.o.min || x.o.max && T > x.o.max || x.o.weak && C.strong || x.o.dry && wet || smoke && x.keys.includes(kW)) continue;   /* dry: only when there is little water about */
-    const chance = Math.min(0.9, span*x.k*(x.o.min ? 1 : Math.exp(-(x.o.Ea||25)*1000/8.314*(1/T - 1/298)))), first = C.by.get(x.keys[0]), lim = x.r.length > 2 ? 620 : 430;
-    for(const m of first){ if(used.has(m)) continue; const G = [m]; let far = null;
+    /* a way back is as fast as its way there and K together make it; where the two are close, neither is helped to find its partners */
+    const at = x.of || x.o.th2, lim = x.r.length > 2 ? 620 : 430, kf = Math.min(4.5, mrRate(at ? at.f : x, T)); let kb = 0;
+    if(at){ const cnt = k => (C.by.get(k)||[]).length, bk = at.bk || (at.bk = at.f.p.map(q=>mrTpl(q).key)); if(x.of) kb = rxBackK(at.f, kf, at.th, T, at.dn, cnt, bk);
+      else { const up = {}; at.f.keys.forEach(k=>{ up[k] = (up[k]||0) - 1; }); bk.forEach(k=>{ up[k] = (up[k]||0) + 1; }); kb = rxBackK(at.f, kf, at.th, T, at.dn, k=>cnt(k) + (up[k]||0), bk); } }
+    const even = at && kb > kf*1e-3, over = even ? Math.max(1, kb/0.5, kf/0.5) : 1;   /* both slowed alike: the balance is the same, and the short rest after each change stays small beside it */
+    const chance = Math.min(0.9, span*(x.of ? kb : kf)/over), first = C.by.get(x.keys[0]); if(chance < 1e-12) continue;
+    for(const m of first){ if(used.has(m) || even && (L3.simT||0) - (m[0]._mrT ?? -9) < 0.6) continue; const G = [m]; let far = null;
       for(let k=1;k<x.keys.length;k++){ let b = null, bd = 1e9; for(const n of C.by.get(x.keys[k])){ if(used.has(n) || G.includes(n)) continue; const d = mrNear(m, n); if(d < bd){ bd = d; b = n; } } if(!b){ G.length = 0; break; } G.push(b); if(bd > lim) far = far || b; }
       if(!G.length) continue;
-      if(far){ if(!wet && !x.o.back && x.k > 0.05){ mrTurn(far, m, 0.5); mrTurn(m, far, 0.3); }
+      if(far){ if(!wet && !x.o.back && x.k > 0.05 && !even){ mrTurn(far, m, 0.5); mrTurn(m, far, 0.3); }
         /* in water the last few of a kind could sit apart for a minute with nothing to bring them together (one H2O2 and one IO- left over): l3Seek draws them in */
         else if(wet && !x.o.back && x.k > 0.05 && first.length <= 2 && !x.keys.includes(kW) && (!x.o.ok || x.o.ok(t=>(C.by.get((mrTpl(t)||{}).key)||[]).length))) (L3.rowPair || (L3.rowPair = [])).push([far[0], m[0]]);
         continue; }
       if(Math.random() > chance) continue;
       if(x.o.ok){ if(made.has(x)) break; if(!x.o.ok(t=>(C.by.get((mrTpl(t)||{}).key)||[]).filter(u=>!used.has(u)).length)) break; made.add(x); }   /* one at a time, so the count is true */
-      const P = mrRemake(G, x.p); if(!P) continue; G.forEach(u=>used.add(u));
+      const P = mrRemake(G, x.p); if(!P) continue; G.forEach(u=>{ used.add(u); if(even) u.forEach(z=>{ z._mrT = L3.simT||0; }); });
       const o = x.o, p = P[0][0], q = P.length > 1 ? P[1][0] : P[0][Math.min(1, P[0].length - 1)]; if(o.dH < 0 && p !== q) l3KickSpread(p, q, Math.min(40, -o.dH*0.2));
       if(!o.q){ L3.mrNoted = L3.mrNoted || {}; const meta = L3.mrNoted[o.eq] ? null : (L3.mrNoted[o.eq] = true, {c:o.c || 'redox', title:o.t, eq:o.eq+'   \u0394H '+fmtDH(o.dH), why:o.why}); l3Note(o.dH, o.t.charAt(0).toLowerCase()+o.t.slice(1), p, q, meta); }
       if(used.size > 12) return; } }
@@ -28638,13 +28680,26 @@ function l3NO2N(a){
 }
 /* its odd electron sits on the nitrogen (that is where it pairs), so a plain O=N-O is written O=N+-O- */
 function l3NO2Fix(){ for(const a of L3.atoms){ if(EL[a.e].sym !== 'N' || a.fq || a.ion) continue; const B = l3Bonds(a); if(B.length !== 2 || B[0].order + B[1].order !== 3 || !l3NO2N(a)) continue; const o = l3Find(l3Other(B[0].order === 1 ? B[0] : B[1], a.id)); if(o.fq || o.ion) continue; l3SetFq(a, 1); l3SetFq(o, -1); L3.bv = (L3.bv||0) + 1; } }
+/* nitrogen monoxide's nitrogen, alone or in a pair: one end oxygen, and nothing else but another nitrogen */
+function l3NON(a){
+  if(EL[a.e].sym !== 'N' || a.ion || a.fq) return false; let n = 0;
+  for(const b of l3Bonds(a)){ if(b.type !== 'covalent') return false; const o = l3Find(l3Other(b, a.id)); if(!o) return false; if(EL[o.e].sym === 'O'){ if(b.order !== 2 || l3Bonds(o).length > 1) return false; n++; } else if(EL[o.e].sym !== 'N' || b.order !== 1) return false; }
+  return n === 1;
+}
+/* The three pairs of nitrogen oxides, held N to N by an odd electron from each: heat (kJ/mol) and entropy (J/mol K) of coming apart.
+   N2O4 and N2O3 from RX_TH's source; N2O2 is held by about 10 kJ/mol, so it hardly lasts at all */
+const NN_PAIR = {4:[55.3, 175.8, 1], 3:[39.73, 138.7, 2], 2:[10, 130, 1]};
+function l3NNPair(p, q){ const o = a => l3NO2N(a) ? 2 : l3NON(a) ? 1 : 0, x = o(p), y = x && o(q); return x && y ? x + y : 0; }
+/* how often a pair comes apart, per second: N2O4's rate times how much more its own K favours it (two unlike halves meet twice as often as two like ones) */
+const l3NNRate = (n, T) => { const g = t => (t[0]*1000 - T*t[1])/(8.314*T); return Math.min(20, l3N2O4Rate(T)*NN_PAIR[n][2]*Math.exp(g(NN_PAIR[4]) - g(NN_PAIR[n]))); };
 /* null: not a pair of these. true: nitrogen to nitrogen. false: they touch the wrong way round */
 function l3NO2Pair(p, q){
   const of = a => { const s = EL[a.e].sym; if(s === 'N') return l3NO2N(a) ? a : null; if(s !== 'O') return null; const B = l3Bonds(a); if(B.length !== 1) return null; const n = l3Find(l3Other(B[0], a.id)); return n && l3NO2N(n) ? n : null; };
   const a = of(p); if(!a) return null; const b = of(q); if(!b) return null; return a === p && b === q;
 }
 /* how often an N2O4 comes apart, per second: the real change with temperature (57 kJ/mol), slowed down to be watched */
-const l3N2O4Rate = T => NO2_KD*Math.exp(-6856*(1/T - 1/298)), NO2_KD = 0.6, l3NO2Ev = (k, n) => { const E = L3.no2ev || (L3.no2ev = []); E.push([k, n.id, L3.simT||0]); if(E.length > 400) E.splice(0, 200); };
+/* (K for the split, over how readily two meet and stick, which falls as they fly faster: measured on the bench) */
+const l3N2O4Rate = T => NO2_KD*Math.exp(-(55300/8.314 - 2900)*(1/T - 1/298)), NO2_KD = 0.6, l3NO2Ev = (k, n) => { const E = L3.no2ev || (L3.no2ev = []); E.push([k, n.id, L3.simT||0]); if(E.length > 400) E.splice(0, 200); };
 /* an atom whose position or speed is no longer a number (a force that divided by nothing) would take the whole bench down
    with it when drawn. It goes back to where it last was, at rest, and what happened is kept so the cause can be found */
 function l3Sane(){
@@ -28937,7 +28992,7 @@ function l3Step(dt){
       const reJoin = (p.noRe && p.noRe.id === q.id && (L3.simT||0) < p.noRe.until) || (q.noRe && q.noRe.id === p.id && (L3.simT||0) < q.noRe.until);
       /* a really insoluble pair (Cu2+ and OH-, Ag+ and Cl-) snaps together through the water each holds:
          precipitation is as fast as mixing, and at strict contact it took a minute */
-      const pReach = canB && pairIons && d >= L*1.35 && d < L*1.35 + l3PptReach(p, q) ? (l3Ppt(p, q) || {pK:0}).pK >= 8 : canB && !L3.no2Hold && d < 330 && p.e === q.e && EL[p.e].sym === 'N' && l3NO2Pair(p, q) === true;   /* two NO2 face to face: their oxygens hold the nitrogens further apart than most bonds form */
+      const pReach = canB && pairIons && d >= L*1.35 && d < L*1.35 + l3PptReach(p, q) ? (l3Ppt(p, q) || {pK:0}).pK >= 8 : canB && !L3.no2Hold && d < 330 && p.e === q.e && EL[p.e].sym === 'N' && l3NNPair(p, q) >= 3;   /* two NO2 face to face: their oxygens hold the nitrogens further apart than most bonds form */
       if(s===0 && (d < L*1.35 || pReach) && canB && !L3.noAuto && !reJoin){
         const nbd = l3Bond(p, q, 1, pairIons ? 'ionic' : undefined); nbLink(p, q); const no2 = !pairIons && l3NO2N(p) && l3NO2N(q); if(no2){ l3NO2Ev(1, p); nbd.energy = 57; nbd.ease = {t:L3.simT||0, d}; [p, q].forEach(n=>[n, ...l3Bonds(n).map(c=>l3Find(l3Other(c, n.id)))].forEach(x=>{ if(x) x.cool = Math.max(x.cool||0, 0.5); })); }
         /* an ion coming back out of water onto a crystal: the shell it sheds costs
@@ -29362,8 +29417,8 @@ function l3Step(dt){
       if(wetB) Tl = kelvin();
       break;
     }
-    /* N2O4 comes apart into two brown NO2, the faster the hotter: each half keeps its electron */
-    if(b.type === 'covalent' && b.order === 1 && EL[p.e].sym === 'N' && EL[q.e].sym === 'N' && l3NO2N(p) && l3NO2N(q)){ b.energy = 57; if(Math.random() < l3N2O4Rate(kelvin())*dt){ l3Break(b, 'came apart'); l3NO2Ev(0, p); const u = (L3.simT||0) + 0.7; p.noRe = {id:q.id, until:u}; q.noRe = {id:p.id, until:u}; const r = 60/(d||1); [[p, -1], [q, 1]].forEach(([n, s])=>[n, ...l3Bonds(n).map(c=>l3Find(l3Other(c, n.id)))].forEach(x=>{ if(!x) return; x.cool = Math.max(x.cool||0, 0.8); x.vx += s*(q.x - p.x)*r; x.vy += s*(q.y - p.y)*r; x.vz += s*(q.z - p.z)*r; })); } continue; }
+    /* N2O4 comes apart into two brown NO2, the faster the hotter: each half keeps its electron. N2O3 and N2O2 do the same, sooner */
+    if(b.type === 'covalent' && b.order === 1 && EL[p.e].sym === 'N' && EL[q.e].sym === 'N' && l3NNPair(p, q)){ const nn = l3NNPair(p, q); b.energy = nn === 4 ? 57 : NN_PAIR[nn][0]; if(Math.random() < l3NNRate(nn, kelvin())*dt){ l3Break(b, 'came apart'); if(nn === 4) l3NO2Ev(0, p); const u = (L3.simT||0) + 0.7; p.noRe = {id:q.id, until:u}; q.noRe = {id:p.id, until:u}; const r = 60/(d||1); [[p, -1], [q, 1]].forEach(([n, s])=>[n, ...l3Bonds(n).map(c=>l3Find(l3Other(c, n.id)))].forEach(x=>{ if(!x) return; x.cool = Math.max(x.cool||0, 0.8); x.vx += s*(q.x - p.x)*r; x.vy += s*(q.y - p.y)*r; x.vz += s*(q.z - p.z)*r; })); } continue; }
     if(l3InCat(p) || l3InCat(q)) Eeff *= 0.72;          /* a catalyst lowers the barrier */
     /* heavier isotopes sit lower in the well (less zero-point energy) and break slower */
     let kie = 1;
@@ -34220,8 +34275,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 364;
+const VERSION = 365;
 const CHANGELOG = [
+  [365, 'Reactions between gases now run both ways and settle where their real energies say. Ammonia, sulfur trioxide, phosphorus pentachloride and the nitrogen oxides come apart again as you heat them, and an ester mix settles at the same place whether you start from the acid and alcohol or from the ester. Iron(II) is now oxidised by peroxide instead of sometimes just splitting it.'],
   [364, 'Reactions checked against 414 textbook outcomes, and the faults fixed. Many more solids come out of solution (phosphates, oxalates, sulfites, more sulfides and carbonates). Acids free hydrogen sulfide from sulfides. Permanganate, dichromate, iron(III), halogens and hot sulfuric acid oxidise what they should. Aluminium and zinc hydroxides dissolve in extra alkali, silver chloride in ammonia. Esters, amides and halogenoalkanes react in water. Hydrogen peroxide no longer falls apart by itself.'],
   [363, 'A Spark tool (the lightning bolt in the tools): click where you want a reaction to start. It heats that spot and splits a few molecules into radicals, so a fuel in oxygen lights from there. Clicking empty space sparks the nearest atoms.'],
   [362, 'Fixed: the bench could crash (\u201cThe provided value is non-finite\u201d) while heating a burning mix. An atom that loses its position now goes back to where it was instead of taking the bench down, and a bench saved in that state is no longer reopened.'],

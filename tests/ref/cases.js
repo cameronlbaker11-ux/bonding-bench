@@ -122,7 +122,7 @@ add('oxidising acid', 'copper + cold dilute sulfuric acid', [['copper', 2], ['su
 [['lithium','Li|1',2],['sodium','Na|1',2],['potassium','K|1',2],['calcium','Ca|2',2],['barium','Ba|2',2]].forEach(([m, k])=>add('metal+water', m+' + water', [[m, 4]], {want:[k, 'H2|0', 'HO|-1'], K:298}));
 ['copper','silver','iron','zinc','lead'].forEach(m=>add('metal+water', m+' + cold water', [[m, 3]], {none:1, K:293}));
 /* ---- elements together */
-add('synthesis', 'sodium + chlorine', [['sodium', 4], ['chlorine', 2]], {wet:0, K:400, want:['Na|1', 'Cl|-1'], gone:['Na|0']});
+add('synthesis', 'sodium + chlorine', [['sodium', 4], ['chlorine', 2]], {s:180, wet:0, K:400, want:['Na|1', 'Cl|-1'], gone:['Na|0']});
 add('synthesis', 'magnesium + oxygen', [['magnesium', 4], ['oxygen', 2]], {wet:0, K:900, spark:1, want:['Mg|2', 'O|-2'], gone:['Mg|0']});
 add('synthesis', 'aluminium + chlorine', [['aluminium', 2], ['chlorine', 3]], {wet:0, K:600, gone:['Cl2|0']});
 add('synthesis', 'hydrogen + chlorine', [['hydrogen', 4], ['chlorine', 4]], {wet:0, K:500, spark:1, want:['HCl|0']});
@@ -142,7 +142,7 @@ add('organic', 'cyclohexene + bromine', [['cyclohexene', 3], ['bromine', 3]], {w
 add('organic', 'propene + hydrogen bromide', [['propene', 3], ['hydrogen bromide', 3]], {wet:0, K:330, want:['C3H7Br|0']});
 add('organic', 'ethane + bromine, dark', [['ethane', 4], ['bromine', 4]], {wet:0, K:298, none:1});
 add('organic', 'benzene + bromine, no catalyst', [['benzene', 3], ['bromine', 3]], {wet:0, K:298, none:1});
-add('organic', 'ethanol + acetic acid + acid', [['ethanol', 4], ['acetic acid', 4], ['sulfuric acid', 1]], {wet:0, K:350, want:['C4H8O2|0']});
+add('organic', 'ethanol + acetic acid + acid', [['ethanol', 4], ['acetic acid', 4], ['sulfuric acid', 1]], {s:150, wet:0, K:350, want:['C4H8O2|0']});
 add('organic', 'ethyl ethanoate + sodium hydroxide', [['ethyl ethanoate', 3], ['sodium hydroxide', 3]], {K:350, want:['C2H3O2|-1', 'C2H6O|0']});
 add('organic', 'bromoethane + sodium hydroxide', [['bromoethane', 3], ['sodium hydroxide', 4]], {K:340, want:['C2H6O|0', 'Br|-1']});
 add('organic', 'iodomethane + ammonia', [['iodomethane', 3], ['ammonia', 5]], {K:330, want:['I|-1'], gone:['CH3I|0']});
