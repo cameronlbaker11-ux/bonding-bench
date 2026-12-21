@@ -14829,9 +14829,9 @@ function tcSync(){
 }
 function tcClose(){ TEACH.cur = -1; TEACH.dock = false; const c = el('tcCard'); if(c) c.hidden = true; el('clsTabs').parentNode.appendChild(el('teachBody')); if(TEACH.shifted){ TEACH.shifted = false; L3.shiftX = 0; try{ l3FitView(true); }catch(e){} } }
 /* everything about the bench a step can start from: the molecules, box, temperature, beaker, equipment, stirring, labels and view */
-function tcSnapNow(){ const p = l3Pack(); p.x = {st:L3.mix ? L3.mixPow || 'gentle' : 0, cam:[+L3.yaw.toFixed(3), +L3.pitch.toFixed(3), Math.round(L3.dist), Math.round(L3.target.x), Math.round(L3.target.y), Math.round(L3.target.z)]}; return p; }
+function tcSnapNow(){ const p = l3Pack(), t = L3.target || {};   /* a fresh page has no camera target yet */ p.x = {st:L3.mix ? L3.mixPow || 'gentle' : 0, cam:[+(+L3.yaw||0).toFixed(3), +(+L3.pitch||0).toFixed(3), Math.round(+L3.dist||0), Math.round(t.x||0), Math.round(t.y||0), Math.round(t.z||0)]}; return p; }
 function tcSnapInto(st){ st.snap = tcSnapNow(); st.setup = 'snap'; st.T = ''; st.shows = EXP_SHOWS.map(x=>x[0]).filter(k=>{ const it = L3_SHOWS.find(y=>y[0] === k); return it && it[3]() && k !== 'hb'; }); if(!L3.hideHB) st.shows.push('hb'); st.eq = [...new Set(L3.gear.map(g=>g.kind === 'anode' || g.kind === 'cathode' ? 'plates' : g.kind))].filter(k=>EQ_KIT.some(x=>x[0] === k)); if(L3.round) st.eq.push('round'); }
-function tcSnapRest(p){ const x = p && p.x; if(!x) return; try{ if(x.st) l3MixToggle(true, x.st); else if(L3.mix) l3MixToggle(false); }catch(e){} const c = x.cam; if(c && c.length === 6 && c.every(isFinite)){ L3.yaw = c[0]; L3.pitch = c[1]; l3CamTo({x:c[3], y:c[4], z:c[5]}, c[2], false); } L3.dirty = true; }
+function tcSnapRest(p){ const x = p && p.x; if(!x) return; try{ if(x.st) l3MixToggle(true, x.st); else if(L3.mix) l3MixToggle(false); }catch(e){} const c = x.cam; if(c && c.length === 6 && c.every(isFinite) && c[2] > 0){ L3.yaw = c[0]; L3.pitch = c[1]; l3CamTo({x:c[3], y:c[4], z:c[5]}, c[2], false); } L3.dirty = true; }
 function tcSnapSay(p){ if(!p) return ''; const g = [...new Set((p.gear||[]).map(q=>{ const k = q[0] === 'anode' || q[0] === 'cathode' ? 'plates' : q[0], n = EQ_KIT.find(y=>y[0] === k); return n ? n[1].toLowerCase() : null; }).filter(Boolean))];
   return [p.a.length+' atoms', Math.round(p.T || 298)+' K'].concat(p.rd ? ['round beaker'] : [], g, p.x && p.x.st ? [p.x.st === 'light' ? 'stirring lightly' : p.x.st === 'vigorous' ? 'stirring vigorously' : 'stirring'] : []).join(' \u00b7 '); }
 function tcSetupHTML(st, i){
@@ -33313,8 +33313,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 306;
+const VERSION = 307;
 const CHANGELOG = [
+  [307, 'Fixed: Try it in the lesson builder did nothing (and earlier crashed) when the page had just opened and nothing had been on the bench yet.'],
   [306, 'A button in the lesson builder that fails no longer stops the page: it says what went wrong and your lesson is kept. The crash screen now names where it broke.'],
   [305, 'Lessons are now about playing: each one opens with free play and discoveries to collect, ends with an open challenge, and every experiment has a wide shelf of substances to choose from, red herrings included. Hints open one at a time, from gentle to direct.'],
   [304, 'Fair-test steps: run it twice changing one thing, see both runs on one graph, and the bench checks your conclusion against your own runs. Water now turns to steam one molecule at a time by its own energy, so a little evaporates below 100 C and it boils faster the hotter it is. The example lessons are now five lessons built round experimenting.'],
