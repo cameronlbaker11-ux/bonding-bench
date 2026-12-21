@@ -27696,7 +27696,7 @@ function l3MixFlow(dt){
      piles up) and none of it runs into a wall. */
   const cs = [...groups.values()].map(cen), ys = cs.map(c=>c.y).sort((p, q)=>p - q), yT = Math.max(-B, Math.min(B*0.4, ys[Math.floor(ys.length*0.06)] - 120));
   L3.swT = L3.swT == null ? yT : L3.swT + (yT - L3.swT)*Math.min(1, dt*0.7);   /* the top of what is being stirred: the liquid, or the whole box for a gas */
-  const top = L3.swT, H = B - top, W = 2*B, pi = Math.PI, ph = (L3.swP = (L3.swP||0) + dt*U/(W*2)), ea = 0.2*Math.sin(2*pi*ph), eb = 0.2*Math.sin(2*pi*ph*0.618 + 1), V = U*0.15*Math.min(1, H/W), pull = U*(thin ? 1.2 : 1.8)*Math.min(1, H/B);
+  const top = L3.swT, H = B - top, W = 2*B, pi = Math.PI, ph = (L3.swP = (L3.swP||0) + dt*U/(W*2)), ea = 0.2*Math.sin(2*pi*ph), eb = 0.2*Math.sin(2*pi*ph*0.618 + 1), V = U*0.15*Math.min(1, H/W), pull = U*(thin ? 0.7 : 1)*Math.min(1, H/B);
   const sq = eqS(), swirl = c => { const X = (clamp(c.x/sq, -B, B) + B)/W, Z = (clamp(c.z/sq, -B, B) + B)/W, Y = clamp((c.y - top)/H, 0, 1), f = pi*(X + ea*Math.sin(pi*X)), g = pi*(Z + eb*Math.sin(pi*Z)), k1 = U*(1 + 0.7*(2*Y - 1));
     /* the core, centred on the eye. p and q run from -1 to 1 across the box; the stretch gx, gz that moves the eye keeps the flow even */
     const p = 2*f/pi - 1, q = 2*g/pi - 1, m = Math.max(0, 1 - p*p - q*q), gx = 1 + ea*pi*Math.cos(pi*X), gz = 1 + eb*pi*Math.cos(pi*Z), n = pi*(Y + 0.25*Math.sin(pi*Y)), inw = -pull*(B/H)*m*m*m*Math.cos(n)*pi*(1 + 0.25*pi*Math.cos(pi*Y)), dn = 2*pull*m*m*(4*m - 3)*Math.sin(n)*gx*gz;
@@ -33478,8 +33478,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 345;
+const VERSION = 346;
 const CHANGELOG = [
+  [346, 'The stirrer pulls down more gently.'],
   [345, 'The stirrer now sucks. Whatever is at the top is drawn in to the middle, pulled down to the bar and thrown back up round the sides. Hydrogen peroxide and potassium iodide no longer leave IO⁻ behind: all the iodide comes back, as a catalyst should.'],
   [344, 'Mix and react now shows the heat given out or taken in next to the balanced equation.'],
   [343, 'The visitor counter is now shown only to the site owner.'],
