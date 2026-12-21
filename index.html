@@ -33348,8 +33348,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 340;
+const VERSION = 341;
 const CHANGELOG = [
+  [341, 'The beaker no longer has volume markings on the glass.'],
   [340, 'Fixed: the beaker rim highlight no longer draws across the electrode clips and other parts in front of the glass.'],
   [339, 'Thermometer switch in Equipment, and a clear glass tube so its column shows. Fixed: gaps in the drain body and hose bends.'],
   [338, 'Fixed: the power supply display no longer shows through the drain, and a rare crash when a bond was seen end-on.'],
@@ -34295,7 +34296,7 @@ function eqBack(g, P3, B){
   if(!eqLab()){ eqPack(g, P3, B, true); eqStand(g, P3, B, true); }
   if(eqLab()){ const s = NLAB[LAB.kind].scene; if(!s.dark){ m3Begin(g, P3); eqStir(B); m3End(); } return; }
   m3Begin(g, P3);
-  if(eqRound()){ const R = B*eqR(); eqGlass(B, R, 'back'); m3End(); eqTicks(g, P3, B, R); m3Begin(g, P3); }
+  if(eqRound()){ const R = B*eqR(); eqGlass(B, R, 'back'); m3End(); eqBase(g, P3, B, R); m3Begin(g, P3); }
   /* the drain sits under the floor: from above it is behind the molecules, from below in front of them (then it is drawn with the front) */
   const D = eqOf('drain'); if(D && !eqDrainUp(P3, B)){ m3End(); eqDrain3(g, P3, B, D); m3Begin(g, P3); }
   eqStir(B); eqPlate3('anode', B, 'back'); eqPlate3('cathode', B, 'back'); m3End();
@@ -34320,7 +34321,7 @@ function eqGlass(B, R, half){
   path(O.concat(N.reverse())); g.fillStyle = 'rgba(168,196,234,'+(back ? 0.35 : 0.42)+')'; g.fill(); path(O.concat(I.slice().reverse())); g.fillStyle = 'rgba(226,236,250,.9)'; g.fill(); const ln = (Q, c, w) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); Q.forEach((q, i)=>i ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y)); g.stroke(); }; ln(O, 'rgba(96,134,190,.6)', 1.2); ln(I, 'rgba(110,146,198,.45)', 1); ln(rim(lip*0.5, -2), 'rgba(255,255,255,.95)', 1.6);
   g.restore();
 }
-function eqTicks(g, P3, B, R){ const a0 = -L3.yaw + Math.PI*0.68; g.save(); g.lineCap = 'round'; for(let i=1;i<=8;i++){ const y = B - i*B*0.21, w = i % 2 ? 0.09 : 0.17; g.strokeStyle = 'rgba(64,86,126,'+(i % 2 ? 0.4 : 0.6)+')'; g.lineWidth = i % 2 ? 1.2 : 1.8; g.beginPath(); for(let j=0;j<=6;j++){ const t = a0 - w*j/6, p = P3({x:Math.cos(t)*R, y, z:Math.sin(t)*R}); j ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y); } g.stroke(); if(!(i % 2) && y > -B*0.75){ const a = a0 - w - 0.035, q = [Math.cos(a)*R, y, Math.sin(a)*R]; m3Plane(g, P3, q, [Math.sin(a), 0, -Math.cos(a)], [0, 1, 0], ()=>{ g.fillStyle = 'rgba(64,86,126,.62)'; g.font = '500 '+(B*0.085)+'px ui-sans-serif,system-ui'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(i*50 + (i === 6 ? ' mL' : ''), 0, 0); }); } } const rim = k => { g.beginPath(); for(let j=0;j<=48;j++){ const t = j/48*TAU, p = P3({x:Math.cos(t)*R*k, y:B, z:Math.sin(t)*R*k}); j ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y); } }; rim(0.97); g.fillStyle = 'rgba(206,222,242,.42)'; g.fill(); g.restore(); }
+function eqBase(g, P3, B, R){ g.save(); const rim = k => { g.beginPath(); for(let j=0;j<=48;j++){ const t = j/48*TAU, p = P3({x:Math.cos(t)*R*k, y:B, z:Math.sin(t)*R*k}); j ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y); } }; rim(0.97); g.fillStyle = 'rgba(206,222,242,.42)'; g.fill(); g.restore(); }
 /* the divider is drawn between what is behind it and what is in front */
 /* a clear sheet in rubber seals, with a steel bar and a handle to lift it by */
 function eqSheet(g, P3, B, x, y, z){
