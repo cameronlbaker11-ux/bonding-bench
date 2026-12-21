@@ -26661,6 +26661,9 @@ function l3Organic(dt){
    temperature it goes at; dry means not in plenty of water; cat is what it needs about, and is not used up; back marks the second way of a balance.
    The table is checked by tests/molreact.js: every row must balance, atoms and charge. */
 const MR_NAME = {H2O:'water', HCl:'hydrogen chloride', HBr:'hydrogen bromide', HF:'hydrogen fluoride', NH3:'ammonia', H2S:'hydrogen sulfide', NO2:'nitrogen dioxide', N2O4:'dinitrogen tetroxide', O3:'ozone', SO3:'sulfur trioxide', N2O5:'dinitrogen pentoxide', CH4:'methane', SiH4:'silane', CO:'carbon monoxide'};
+/* iodide only takes an oxygen from a peroxide when something is there to turn the IO- back: a second peroxide for each one, or in acid
+   an iodide and two H+. In a real flask that second step is far the faster, so IO- never builds up and none is left at the end */
+const mrIodideOk = n => { const io = n('[O-]I') + n('OI') + 1; return n('OO') - 1 >= io || n('[I-]') - 1 >= io && n('[OH3+]') + n('OS(=O)(=O)[O-]') + 2*n('OS(=O)(=O)O') >= 2*io; };
 const MR = [
   /* peroxides */
   [['OS(=O)(=O)O', 'OO'], ['OOS(=O)(=O)O', 'H2O'], 0.5, {dry:1, t:'Caro\u2019s acid', eq:'H\u2082SO\u2084 + H\u2082O\u2082 \u21cc H\u2082SO\u2085 + H\u2082O', dH:-10, why:'Hydrogen peroxide swaps its \u2013OOH for one of the acid\u2019s \u2013OH groups, and water leaves. The product, peroxysulfuric acid, is a very strong oxidiser: the mixture is called piranha solution. Water pushes it back, so it is made with concentrated acid and concentrated peroxide.'}],
@@ -26675,7 +26678,7 @@ const MR = [
   [['OS(=O)O', 'OOS(=O)(=O)O'], ['OS(=O)(=O)O', 'OS(=O)(=O)O'], 0.8, {t:'Sulfurous acid oxidised', eq:'H\u2082SO\u2083 + H\u2082SO\u2085 \u2192 2 H\u2082SO\u2084', dH:-240, why:'The peroxy acid hands its extra oxygen over, and both end as sulfuric acid.'}],
   [['OS(=O)[O-]', 'OO'], ['OS(=O)(=O)[O-]', 'H2O'], 0.8, {t:'Sulfite oxidised', eq:'HSO\u2083\u207b + H\u2082O\u2082 \u2192 HSO\u2084\u207b + H\u2082O', dH:-220, why:'Peroxide hands one oxygen to the sulfur and is left as water.'}],
   [['H2S', 'H2S', 'OO', 'OO'], ['S=S', 'H2O', 'H2O', 'H2O', 'H2O'], 0.3, {t:'Hydrogen sulfide oxidised to sulfur', eq:'H\u2082S + H\u2082O\u2082 \u2192 S + 2 H\u2082O', dH:-250, why:'Peroxide takes the hydrogens and leaves sulfur, a pale yellow solid. It is used to take the smell out of waste water.'}],
-  [['OO', '[I-]'], ['[O-]I', 'H2O'], 0.5, {t:'Iodide starts peroxide falling apart', eq:'H\u2082O\u2082 + I\u207b \u2192 H\u2082O + IO\u207b', dH:-30, why:'Step one of two. Iodide takes an oxygen from the peroxide. In step two it gives it to another peroxide as O\u2082 and gets itself back, so it is a catalyst: this is the \u201celephant\u2019s toothpaste\u201d reaction.'}],
+  [['OO', '[I-]'], ['[O-]I', 'H2O'], 0.5, {ok:mrIodideOk, t:'Iodide starts peroxide falling apart', eq:'H\u2082O\u2082 + I\u207b \u2192 H\u2082O + IO\u207b', dH:-30, why:'Step one of two. Iodide takes an oxygen from the peroxide. In step two it gives it to another peroxide as O\u2082 and gets itself back, so it is a catalyst: this is the \u201celephant\u2019s toothpaste\u201d reaction.'}],
   [['OO', '[O-]I'], ['O=O', '[I-]', 'H2O'], 0.8, {t:'Oxygen comes off, iodide comes back', eq:'H\u2082O\u2082 + IO\u207b \u2192 H\u2082O + O\u2082 + I\u207b', dH:-165, why:'Step two: the iodide is back as it was, ready for another. Added up, 2 H\u2082O\u2082 \u2192 2 H\u2082O + O\u2082.'}],
   [['OO', 'OI'], ['O=O', '[I-]', '[OH3+]'], 0.8, {t:'Oxygen comes off, iodide comes back', eq:'H\u2082O\u2082 + HOI \u2192 O\u2082 + I\u207b + H\u2083O\u207a', dH:-165, why:'Step two: the iodide is back as it was, ready for another. Added up, 2 H\u2082O\u2082 \u2192 2 H\u2082O + O\u2082.'}],
   [['OI', '[I-]', '[OH3+]'], ['II', 'H2O', 'H2O'], 1, {t:'Iodine set free', eq:'HOI + I\u207b + H\u207a \u2192 I\u2082 + H\u2082O', dH:-60, why:'In acid the oxidised iodine and another iodide join as I\u2082, which is brown in water and blue-black with starch.'}],
@@ -26814,14 +26817,16 @@ function l3MolReact(dt){
     if(C.E.length || C.so3.length) C.nu = L3.atoms.filter(a=>/^[NO]$/.test(sym(a)) && !a.ion && !(a.fq||0) && l3Bonds(a).every(b=>b.type === 'covalent' && b.order === 1) && l3Bonds(a).some(b=>sym(l3Find(l3Other(b, a.id))) === 'H')); }
   if(C.E.length || C.so3.length) if(l3MrGeneral(C, span, T)) return;
   if(C.al && l3AlHalide(span)) return;
-  if(!C.rows.length) return; const used = new Set(), wet = l3BenchWet(), smoke = l3Smoke(), kW = mrTpl('H2O').key;
+  if(!C.rows.length) return; const used = new Set(), made = new Set(), wet = l3BenchWet(), smoke = l3Smoke(), kW = mrTpl('H2O').key;
   for(const x of C.rows){ if(x.o.min && T < x.o.min || x.o.weak && C.strong || x.o.dry && wet || smoke && x.keys.includes(kW)) continue;   /* dry: only when there is little water about */
     const chance = Math.min(0.9, span*x.k*(x.o.min ? 1 : Math.exp(-(x.o.Ea||25)*1000/8.314*(1/T - 1/298)))), first = C.by.get(x.keys[0]), lim = x.r.length > 2 ? 620 : 430;
     for(const m of first){ if(used.has(m)) continue; const G = [m]; let far = null;
       for(let k=1;k<x.keys.length;k++){ let b = null, bd = 1e9; for(const n of C.by.get(x.keys[k])){ if(used.has(n) || G.includes(n)) continue; const d = mrNear(m, n); if(d < bd){ bd = d; b = n; } } if(!b){ G.length = 0; break; } G.push(b); if(bd > lim) far = far || b; }
       if(!G.length) continue;
       if(far){ if(!wet && !x.o.back && x.k > 0.05){ mrTurn(far, m, 0.5); mrTurn(m, far, 0.3); } continue; }
-      if(Math.random() > chance) continue; const P = mrRemake(G, x.p); if(!P) continue; G.forEach(u=>used.add(u));
+      if(Math.random() > chance) continue;
+      if(x.o.ok){ if(made.has(x)) break; if(!x.o.ok(t=>(C.by.get((mrTpl(t)||{}).key)||[]).filter(u=>!used.has(u)).length)) break; made.add(x); }   /* one at a time, so the count is true */
+      const P = mrRemake(G, x.p); if(!P) continue; G.forEach(u=>used.add(u));
       const o = x.o, p = P[0][0], q = P.length > 1 ? P[1][0] : P[0][Math.min(1, P[0].length - 1)]; if(o.dH < 0 && p !== q) l3KickSpread(p, q, Math.min(40, -o.dH*0.2));
       if(!o.q){ L3.mrNoted = L3.mrNoted || {}; const meta = L3.mrNoted[o.eq] ? null : (L3.mrNoted[o.eq] = true, {c:o.c || 'redox', title:o.t, eq:o.eq+'   \u0394H '+fmtDH(o.dH), why:o.why}); l3Note(o.dH, o.t.charAt(0).toLowerCase()+o.t.slice(1), p, q, meta); }
       if(used.size > 12) return; } }
@@ -27625,15 +27630,17 @@ function l3MixFlow(dt){
     if(best && bd > 1){ const sp = Math.min(160, bd*0.6, vMax(p.g)); hop.set(p.g, {x:(best.c.x - p.c.x)/bd*sp, y:(best.c.y - p.c.y)/bd*sp, z:(best.c.z - p.c.z)/bd*sp}); } }
   /* One swirl, like a spoon going round in a cup. A fixed swirl never mixes: each molecule keeps to its own ring and passes the
      same few neighbours for ever. So the eye of the swirl wanders slowly about the middle, which moves everything from ring to
-     ring; the liquid turns faster low down than at the top, so its layers slide past one another; and it is drawn gently down
-     the middle and up the sides, as in a real beaker. Each part carries in as much as it carries out of any place (so nothing
+     ring; the liquid turns faster low down than at the top, so its layers slide past one another; and the bar sucks: the top is
+     drawn in to the eye, goes down it to the bar in a narrow fast core, and comes back up slowly all round (pull). Each part carries in as much as it carries out of any place (so nothing
      piles up) and none of it runs into a wall. */
   const cs = [...groups.values()].map(cen), ys = cs.map(c=>c.y).sort((p, q)=>p - q), yT = Math.max(-B, Math.min(B*0.4, ys[Math.floor(ys.length*0.06)] - 120));
   L3.swT = L3.swT == null ? yT : L3.swT + (yT - L3.swT)*Math.min(1, dt*0.7);   /* the top of what is being stirred: the liquid, or the whole box for a gas */
-  const top = L3.swT, H = B - top, W = 2*B, pi = Math.PI, ph = (L3.swP = (L3.swP||0) + dt*U/(W*2)), ea = 0.2*Math.sin(2*pi*ph), eb = 0.2*Math.sin(2*pi*ph*0.618 + 1), V = U*0.3*Math.min(1, H/W);
+  const top = L3.swT, H = B - top, W = 2*B, pi = Math.PI, ph = (L3.swP = (L3.swP||0) + dt*U/(W*2)), ea = 0.2*Math.sin(2*pi*ph), eb = 0.2*Math.sin(2*pi*ph*0.618 + 1), V = U*0.15*Math.min(1, H/W), pull = U*(thin ? 1.2 : 1.8)*Math.min(1, H/B);
   const sq = eqS(), swirl = c => { const X = (clamp(c.x/sq, -B, B) + B)/W, Z = (clamp(c.z/sq, -B, B) + B)/W, Y = clamp((c.y - top)/H, 0, 1), f = pi*(X + ea*Math.sin(pi*X)), g = pi*(Z + eb*Math.sin(pi*Z)), k1 = U*(1 + 0.7*(2*Y - 1));
-    return {x:k1*Math.sin(f)*Math.cos(g)*(1 + eb*pi*Math.cos(pi*Z)) + V*Math.sin(2*pi*X)*Math.cos(pi*Y)*W/(2*H), y:-V*(Math.cos(2*pi*X) + Math.cos(2*pi*Z))/2*Math.sin(pi*Y)*2,
-      z:-k1*Math.cos(f)*Math.sin(g)*(1 + ea*pi*Math.cos(pi*X)) + V*Math.sin(2*pi*Z)*Math.cos(pi*Y)*W/(2*H)}; };
+    /* the core, centred on the eye. p and q run from -1 to 1 across the box; the stretch gx, gz that moves the eye keeps the flow even */
+    const p = 2*f/pi - 1, q = 2*g/pi - 1, m = Math.max(0, 1 - p*p - q*q), gx = 1 + ea*pi*Math.cos(pi*X), gz = 1 + eb*pi*Math.cos(pi*Z), n = pi*(Y + 0.25*Math.sin(pi*Y)), inw = -pull*(B/H)*m*m*m*Math.cos(n)*pi*(1 + 0.25*pi*Math.cos(pi*Y)), dn = 2*pull*m*m*(4*m - 3)*Math.sin(n)*gx*gz;
+    return {x:inw*p*gz + k1*Math.sin(f)*Math.cos(g)*(1 + eb*pi*Math.cos(pi*Z)) + V*Math.sin(2*pi*X)*Math.cos(pi*Y)*W/(2*H), y:dn - V*(Math.cos(2*pi*X) + Math.cos(2*pi*Z))/2*Math.sin(pi*Y)*2,
+      z:inw*q*gx - k1*Math.cos(f)*Math.sin(g)*(1 + ea*pi*Math.cos(pi*X)) + V*Math.sin(2*pi*Z)*Math.cos(pi*Y)*W/(2*H)}; };
   /* A solid that has come out of the water is swept round in one piece. Carried ion by ion, its ions were dragged out of it towards
      whatever they had not met yet, and it fell apart and came together again for as long as it was stirred */
   const par2 = new Map(), f2 = x => { while(par2.get(x) !== x) x = par2.get(x); return x; }; let solid = false;
@@ -33410,8 +33417,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 344;
+const VERSION = 345;
 const CHANGELOG = [
+  [345, 'The stirrer now sucks. Whatever is at the top is drawn in to the middle, pulled down to the bar and thrown back up round the sides. Hydrogen peroxide and potassium iodide no longer leave IO⁻ behind: all the iodide comes back, as a catalyst should.'],
   [344, 'Mix and react now shows the heat given out or taken in next to the balanced equation.'],
   [343, 'The visitor counter is now shown only to the site owner.'],
   [342, 'The calorimetry cup is redrawn: smooth white foam with a full rim. Fixed: labs with round glass could fail to draw after the last update.'],
