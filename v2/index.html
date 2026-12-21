@@ -2689,6 +2689,10 @@ body.hello .hud{display:none!important}body.hello .panel,body.hello .l3-bar,body
 #l3tools .tg-show svg{flex:none}
 #l3tools .tg-show{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--hair);background:rgba(255,255,255,.96);box-shadow:var(--shadow-s);font:600 13px var(--font-ui);color:var(--ink);cursor:pointer}
 
+.site-count{display:inline-flex;align-items:center;gap:6px;margin-left:10px;padding:2px 9px;border-radius:999px;border:1px solid var(--hair);background:var(--surface);font:500 11.5px var(--font-ui);color:var(--muted);vertical-align:middle;white-space:nowrap}
+.site-count i{width:7px;height:7px;border-radius:50%;background:#1DA05B}
+@media (max-width:760px){.site-count .sc-tot{display:none}}
+
 /* Bonding Sandbox v2: three ways in. Loaded after everything in the main page. */
 #makeBtn,#labBtn,#showBtn,#anaBtn,#learnBtn,#playBtn,#recBtn,#teachBtn,#hello,#phBar{display:none!important}
 .bar .brand{cursor:pointer}
@@ -2757,7 +2761,7 @@ body.v2-learn #acct,body.v2-learn #teach{--so:#FFD100;--on:#1A1C20}
     <div class="brand">
       <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true" fill="none" stroke="#16181C" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round"><path d="M9.83 13.39V3.9"/><defs><linearGradient id="bsRainbow" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0072CE"/><stop offset=".34" stop-color="#0072CE"/><stop offset=".34" stop-color="#E4002B"/><stop offset=".67" stop-color="#E4002B"/><stop offset=".67" stop-color="#FFD100"/><stop offset="1" stop-color="#FFD100"/></linearGradient></defs><polygon points="9.83,18.85 9.83,13.39 14.56,10.66 19.29,13.39 19.29,18.85 14.56,21.58"/><circle cx="9.83" cy="3.9" r="1.95" fill="#0072CE" stroke="none"/></svg>
       <div>
-        <h1>Bonding Sandbox</h1>
+        <h1>Bonding Sandbox<span class="site-count" id="siteCount" hidden></span></h1>
         <span class="eyebrow tag">Chemistry lab &middot; all 118 elements &middot; <a class="about-link" href="/about.html">About &amp; privacy</a></span>
         <button class="vchip" id="verChip" type="button">v8 &middot; history</button>
       </div>
@@ -33348,8 +33352,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 314;
+const VERSION = 315;
 const CHANGELOG = [
+  [315, 'A user counter in the header: how many people have the site open right now, and visits in all. It is anonymous: a random number per open tab and nothing else.'],
   [314, 'More suggestions as you type: about 130 substances in Mix and react, and the Build box now suggests too.'],
   [313, 'Fixed: the Tools button did not bring the tools back after a reload.'],
   [312, 'Clear on an empty bench becomes Reset, which brings back the starting water, sodium chloride and ethene. The tools panel can be hidden down to one small button.'],
@@ -38551,6 +38556,19 @@ setInterval(rescueSave, 20000);
 
 /* a button in the lesson builder that fails must not take the page down: say so, keep the lesson */
 teachClick = (f => async function(ev){ try{ return await f.apply(this, arguments); }catch(e){ console.error(e); const at = ((String(e && e.stack || '')).match(/at ([\w$.]+) /g)||[]).slice(0, 2).map(x=>x.slice(3, -1)).join(' \u2190 '); try{ say('That did not work ('+String(e && e.message || e).slice(0, 80)+(at ? ', in '+at : '')+'). Your lesson is safe.', 'note'); }catch(e2){} } })(teachClick);
+
+/* the user counter: people here now, and visits in all (supabase/counter.sql). A random id per open tab,
+   nothing else; if the server is not set up, the counter just stays hidden */
+(()=>{ const tab = (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, ()=>(Math.random()*16|0).toString(16)));
+  const show = j => { const b = el('siteCount'); if(!b || !j) return; const nf = n => Number(n).toLocaleString();
+    b.innerHTML = '<i></i>'+nf(j.now)+' here now<span class="sc-tot"> \u00b7 '+nf(j.total)+' visits</span>'; b.title = nf(j.now)+' people have Bonding Sandbox open right now, and it has had '+nf(j.total)+' visits'; b.hidden = false; };
+  const rpc = (f, body) => accRaw('/rest/v1/rpc/'+f, {method:'POST', body:body||{}});
+  const ping = async () => { if(document.hidden) return; try{ show(await rpc('site_ping', {p_tab:tab})); }catch(e){} };
+  setTimeout(async ()=>{ let first = false; try{ first = !sessionStorage.getItem('bondingbench.visited'); sessionStorage.setItem('bondingbench.visited', '1'); }catch(e){}
+    if(first){ try{ await rpc('site_visit'); }catch(e){} } ping(); setInterval(ping, 30000); }, 2500);
+  document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) ping(); });
+  if(typeof window !== 'undefined' && window.addEventListener) window.addEventListener('pagehide', ()=>{ try{ fetch(accBase()+'/rest/v1/rpc/site_bye', {method:'POST', keepalive:true, headers:{apikey:CLASS_CFG.key, 'Content-Type':'application/json'}, body:JSON.stringify({p_tab:tab})}); }catch(e){} });
+})();
 </script>
 <script>
 /* Bonding Sandbox v2: the 3D pictures on the cards, made with the main page's own mesh kit. +y is down. */
