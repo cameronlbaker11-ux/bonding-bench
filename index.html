@@ -33347,8 +33347,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 330;
+const VERSION = 331;
 const CHANGELOG = [
+  [331, 'Fixed: looking up from under the floor, the drain grate no longer covers the tap and fittings below it.'],
   [330, 'Fixed: the beaker under the drain no longer draws over the tap and spout when you look down into it.'],
   [329, 'Removed the cables between the electrodes and the power supply, so nothing runs through the glass.'],
   [328, 'The power supply and its leads are back to how they were before.'],
@@ -34172,6 +34173,21 @@ function eqDrain3(g, P3, B, D){
     if(run) for(let i=0;i<2;i++){ const u = (now/700 + i/2) % 1; g.lineWidth = 1.4; disc(lv, F.r*(0.15 + 0.75*u), null, 'rgba(255,255,255,'+(0.8*(1 - u)).toFixed(2)+')'); } }
   /* the stream: thick at the spout, drawn thinner as it speeds up, never quite still */
   const str = pic ? 1 : EQ.str = (EQ.str||0) + ((run ? 1 : 0) - (EQ.str||0))*0.12; if(str > 0.03){ const to = fl > 0.02 ? lv : F.b - 4, L = [], Rr = []; for(let i=0;i<=12;i++){ const u = i/12, p = P3({x:Math.sin(now/90 + u*7)*B*0.004*u, y:end + (to - end)*u, z:0}), w = B*0.034*str*(1 - 0.45*u)*(1 + 0.12*Math.sin(now/60 - u*14))*p.s; L.push([p.x - w, p.y]); Rr.unshift([p.x + w, p.y]); } { const p = P3({x:0, y:end, z:0}), w = B*0.034*str*p.s, W = g.createLinearGradient(p.x - w, 0, p.x + w, 0); [[0, 'rgba(46,112,188,.9)'], [0.28, 'rgba(190,226,250,.95)'], [0.5, 'rgba(96,170,232,.82)'], [0.82, 'rgba(70,144,214,.9)'], [1, 'rgba(38,100,176,.92)']].forEach(q=>W.addColorStop(...q)); g.fillStyle = W; } g.beginPath(); L.concat(Rr).forEach((q, i)=>i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.fill(); g.strokeStyle = 'rgba(255,255,255,.65)'; g.lineWidth = B*0.01*str*P3({x:0, y:end, z:0}).s; g.beginPath(); L.forEach((q, i)=>i ? g.lineTo(q[0] + g.lineWidth*1.6, q[1]) : g.moveTo(q[0] + g.lineWidth*1.6, q[1])); g.stroke(); }
+  /* the grate in the floor: seen from below, it is behind the fitting under it, so it is drawn first */
+  const grate = () => { /* looking down into it: brushed steel, a dished strainer with rows of round holes, and the water turning over it while it runs */
+  m3Plane(g, P3, [0, y - 6, 0], [1, 0, 0], [0, 0, 1], ()=>{ const C = (k, f) => { g.fillStyle = f; g.beginPath(); g.arc(0, 0, r*k, 0, TAU); g.fill(); }, O = (k, c, w) => { g.strokeStyle = c; g.lineWidth = r*w; g.beginPath(); g.arc(0, 0, r*k, 0, TAU); g.stroke(); };
+    /* metal turned on a lathe: bright where its fine rings face the light, dark between */
+    const turned = (a, lo, hi) => { if(!g.createConicGradient) return '#BCC5D1'; const G = g.createConicGradient(a, 0, 0); for(let i=0;i<=24;i++){ const u = i/24, v = Math.pow(0.5 + 0.5*Math.cos(u*TAU*2), 1.6)*0.75 + 0.25*(0.5 + 0.5*Math.cos(u*TAU*5 + 1)), c = lo.map((x, q)=>Math.round(x + (hi[q] - x)*v)); G.addColorStop(u, 'rgb('+c.join(',')+')'); } return G; };
+    C(1.22, turned(0.7, [134, 145, 160], [247, 250, 253])); for(let i=0;i<7;i++) O(1.02 + i*0.029, i % 2 ? 'rgba(255,255,255,.22)' : 'rgba(48,58,76,.13)', 0.009); O(1.21, 'rgba(58,68,86,.5)', 0.018); O(0.985, 'rgba(34,42,56,.75)', 0.04); O(0.955, 'rgba(255,255,255,.5)', 0.014);
+    C(0.945, turned(1.3, [112, 123, 140], [222, 229, 237])); { const G = g.createRadialGradient(-r*0.16, -r*0.2, r*0.1, 0, 0, r*0.95); G.addColorStop(0, 'rgba(255,255,255,.3)'); G.addColorStop(0.55, 'rgba(90,102,122,.06)'); G.addColorStop(1, 'rgba(22,30,44,.5)'); C(0.945, G); }
+    for(let i=0;i<9;i++) O(0.1 + i*0.098, 'rgba(40,50,68,.09)', 0.01);
+    const hole = (x, z, q) => { g.fillStyle = 'rgba(255,255,255,.75)'; g.beginPath(); g.arc(x + q*0.16, z + q*0.2, q*1.06, 0, TAU); g.fill(); g.fillStyle = '#5B6678'; g.beginPath(); g.arc(x, z, q*1.06, 0, TAU); g.fill(); g.fillStyle = '#141A24'; g.beginPath(); g.arc(x + q*0.08, z + q*0.1, q*0.86, 0, TAU); g.fill(); };
+    hole(0, 0, r*0.06); [[6, 0.22, 0.058], [12, 0.43, 0.064], [18, 0.63, 0.066], [24, 0.82, 0.062]].forEach(([n, k, q], w)=>{ for(let i=0;i<n;i++){ const a = (i + (w % 2)/2)/n*TAU; hole(Math.cos(a)*r*k, Math.sin(a)*r*k, r*q); } });
+    for(let i=0;i<4;i++){ const a = (i + 0.5)/4*TAU, q = r*0.072; g.save(); g.translate(Math.cos(a)*r*1.095, Math.sin(a)*r*1.095); g.rotate(i*1.1 + 0.4); g.fillStyle = 'rgba(40,48,62,.55)'; g.beginPath(); g.arc(q*0.14, q*0.18, q*1.12, 0, TAU); g.fill(); g.fillStyle = turned(0.2, [150, 160, 174], [252, 253, 255]); g.beginPath(); g.arc(0, 0, q, 0, TAU); g.fill(); g.strokeStyle = '#3B4454'; g.lineWidth = q*0.26; g.beginPath(); g.moveTo(-q*0.55, 0); g.lineTo(q*0.55, 0); g.moveTo(0, -q*0.55); g.lineTo(0, q*0.55); g.stroke(); g.restore(); }
+    if(!pic && str > 0.03){ const G = g.createRadialGradient(0, 0, 0, 0, 0, r*1.9); G.addColorStop(0, 'rgba(18,70,130,'+(0.72*str).toFixed(3)+')'); G.addColorStop(0.2, 'rgba(48,122,196,'+(0.58*str).toFixed(3)+')'); G.addColorStop(0.6, 'rgba(96,170,232,'+(0.34*str).toFixed(3)+')'); G.addColorStop(1, 'rgba(140,200,246,0)'); C(1.9, G);
+      for(let i=0;i<7;i++){ const L = [], M = [], tn = now/(i % 2 ? 420 : 340) + i*TAU/7; for(let j=0;j<=18;j++){ const u = j/18, k = r*(1.7 - 1.58*u), a = tn + 2.9*u*u + 0.8*u, w = r*0.05*Math.sin(Math.PI*u)*(i % 2 ? 0.6 : 1); L.push([Math.cos(a)*(k + w), Math.sin(a)*(k + w)]); M.unshift([Math.cos(a)*(k - w), Math.sin(a)*(k - w)]); } g.fillStyle = i % 2 ? 'rgba(255,255,255,'+(0.55*str).toFixed(3)+')' : 'rgba(34,104,180,'+(0.34*str).toFixed(3)+')'; g.beginPath(); L.concat(M).forEach((q, n)=>n ? g.lineTo(...q) : g.moveTo(...q)); g.fill(); } } });
+  if(!pic) eqGhosts(g, P3, B, 'sink'); };
+  const up = P3({x:0, y:y + B*0.5, z:0}).z < P3({x:0, y:y - B*0.5, z:0}).z; if(up) grate();
   /* the fitting: a flange let into the floor, its bowl, two nuts, the ball valve and a glass spout */
   m3Begin(g, P3);
   m3Lathe([0, y, 0], [[r*1.2, -6], [r*1.3, -3], [r*1.3, 6], [r*1.16, 12], ...m3Soft([[r*1.06, 13], [r*0.92, r*0.22], [r*0.6, r*0.36], [r*0.36, r*0.42]], 3)], S, {seg:40});
@@ -34186,19 +34202,7 @@ function eqDrain3(g, P3, B, D){
   if(!pic) eqGhosts(g, P3, B, 'drain', {end, lv:fl > 0.02 ? lv : F.b - B*0.04});
   if(!down){ m3Begin(g, P3); m3Lathe([0, 0, 0], [[F.r*1.1, F.t - B*0.012], [F.r, F.t + B*0.02], [F.r, F.b - B*0.03], [F.r*0.92, F.b]], G, {seg:36, half:'front'}); m3End(); }
   g.save(); g.lineCap = 'round'; g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = Math.max(1, B*0.016*P3({x:0, y:F.t, z:0}).s); { const f = k => { const a = -(pic ? 0.55 : L3.yaw) - 2.3; return P3({x:Math.cos(a)*F.r, y:k, z:Math.sin(a)*F.r}); }, q = f(F.t + B*0.06), w = f(F.b - B*0.08); g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(w.x, w.y); g.stroke(); } g.restore();
-  /* looking down into it: brushed steel, a dished strainer with rows of round holes, and the water turning over it while it runs */
-  m3Plane(g, P3, [0, y - 6, 0], [1, 0, 0], [0, 0, 1], ()=>{ const C = (k, f) => { g.fillStyle = f; g.beginPath(); g.arc(0, 0, r*k, 0, TAU); g.fill(); }, O = (k, c, w) => { g.strokeStyle = c; g.lineWidth = r*w; g.beginPath(); g.arc(0, 0, r*k, 0, TAU); g.stroke(); };
-    /* metal turned on a lathe: bright where its fine rings face the light, dark between */
-    const turned = (a, lo, hi) => { if(!g.createConicGradient) return '#BCC5D1'; const G = g.createConicGradient(a, 0, 0); for(let i=0;i<=24;i++){ const u = i/24, v = Math.pow(0.5 + 0.5*Math.cos(u*TAU*2), 1.6)*0.75 + 0.25*(0.5 + 0.5*Math.cos(u*TAU*5 + 1)), c = lo.map((x, q)=>Math.round(x + (hi[q] - x)*v)); G.addColorStop(u, 'rgb('+c.join(',')+')'); } return G; };
-    C(1.22, turned(0.7, [134, 145, 160], [247, 250, 253])); for(let i=0;i<7;i++) O(1.02 + i*0.029, i % 2 ? 'rgba(255,255,255,.22)' : 'rgba(48,58,76,.13)', 0.009); O(1.21, 'rgba(58,68,86,.5)', 0.018); O(0.985, 'rgba(34,42,56,.75)', 0.04); O(0.955, 'rgba(255,255,255,.5)', 0.014);
-    C(0.945, turned(1.3, [112, 123, 140], [222, 229, 237])); { const G = g.createRadialGradient(-r*0.16, -r*0.2, r*0.1, 0, 0, r*0.95); G.addColorStop(0, 'rgba(255,255,255,.3)'); G.addColorStop(0.55, 'rgba(90,102,122,.06)'); G.addColorStop(1, 'rgba(22,30,44,.5)'); C(0.945, G); }
-    for(let i=0;i<9;i++) O(0.1 + i*0.098, 'rgba(40,50,68,.09)', 0.01);
-    const hole = (x, z, q) => { g.fillStyle = 'rgba(255,255,255,.75)'; g.beginPath(); g.arc(x + q*0.16, z + q*0.2, q*1.06, 0, TAU); g.fill(); g.fillStyle = '#5B6678'; g.beginPath(); g.arc(x, z, q*1.06, 0, TAU); g.fill(); g.fillStyle = '#141A24'; g.beginPath(); g.arc(x + q*0.08, z + q*0.1, q*0.86, 0, TAU); g.fill(); };
-    hole(0, 0, r*0.06); [[6, 0.22, 0.058], [12, 0.43, 0.064], [18, 0.63, 0.066], [24, 0.82, 0.062]].forEach(([n, k, q], w)=>{ for(let i=0;i<n;i++){ const a = (i + (w % 2)/2)/n*TAU; hole(Math.cos(a)*r*k, Math.sin(a)*r*k, r*q); } });
-    for(let i=0;i<4;i++){ const a = (i + 0.5)/4*TAU, q = r*0.072; g.save(); g.translate(Math.cos(a)*r*1.095, Math.sin(a)*r*1.095); g.rotate(i*1.1 + 0.4); g.fillStyle = 'rgba(40,48,62,.55)'; g.beginPath(); g.arc(q*0.14, q*0.18, q*1.12, 0, TAU); g.fill(); g.fillStyle = turned(0.2, [150, 160, 174], [252, 253, 255]); g.beginPath(); g.arc(0, 0, q, 0, TAU); g.fill(); g.strokeStyle = '#3B4454'; g.lineWidth = q*0.26; g.beginPath(); g.moveTo(-q*0.55, 0); g.lineTo(q*0.55, 0); g.moveTo(0, -q*0.55); g.lineTo(0, q*0.55); g.stroke(); g.restore(); }
-    if(!pic && str > 0.03){ const G = g.createRadialGradient(0, 0, 0, 0, 0, r*1.9); G.addColorStop(0, 'rgba(18,70,130,'+(0.72*str).toFixed(3)+')'); G.addColorStop(0.2, 'rgba(48,122,196,'+(0.58*str).toFixed(3)+')'); G.addColorStop(0.6, 'rgba(96,170,232,'+(0.34*str).toFixed(3)+')'); G.addColorStop(1, 'rgba(140,200,246,0)'); C(1.9, G);
-      for(let i=0;i<7;i++){ const L = [], M = [], tn = now/(i % 2 ? 420 : 340) + i*TAU/7; for(let j=0;j<=18;j++){ const u = j/18, k = r*(1.7 - 1.58*u), a = tn + 2.9*u*u + 0.8*u, w = r*0.05*Math.sin(Math.PI*u)*(i % 2 ? 0.6 : 1); L.push([Math.cos(a)*(k + w), Math.sin(a)*(k + w)]); M.unshift([Math.cos(a)*(k - w), Math.sin(a)*(k - w)]); } g.fillStyle = i % 2 ? 'rgba(255,255,255,'+(0.55*str).toFixed(3)+')' : 'rgba(34,104,180,'+(0.34*str).toFixed(3)+')'; g.beginPath(); L.concat(M).forEach((q, n)=>n ? g.lineTo(...q) : g.moveTo(...q)); g.fill(); } } });
-  if(!pic) eqGhosts(g, P3, B, 'sink');
+  if(!up) grate();
 }
 /* what has been drawn off is seen leaving: down the drain and into the flask, or up into the hood */
 function eqGhosts(g, P3, B, how, o){
