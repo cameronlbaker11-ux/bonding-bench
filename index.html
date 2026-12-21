@@ -2217,6 +2217,7 @@ body.exp-lock .l3-cleartop,body.learning .l3-cleartop,body.analysing .l3-clearto
 .l3-pop.vl{width:370px;padding:13px 14px;border-radius:14px;font-size:13px}
 .l3-pop.vl .l3-seg{grid-template-columns:repeat(auto-fit,minmax(74px,1fr));margin-bottom:8px}
 .l3-bar .l3-pop.vl .l3-seg button{font-size:12.5px;padding:7px 6px}
+.mx-tally td.mx-c{padding-left:24px;position:relative}.mx-dot{position:absolute;left:4px;top:50%;margin-top:-6px;width:12px;height:12px;border-radius:50%}
 .vl-g{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
 .l3-bar .l3-pop.vl .l3-tog{width:100%;font-size:13px;padding:7px 5px;white-space:normal}
 .cls-seg{display:flex;gap:4px;padding:4px;border-radius:11px;background:var(--sunk);max-width:320px;margin:0 auto 14px}
@@ -17284,7 +17285,7 @@ function mixTallyHTML(){
   return (per ? '<p class="mx-unitnote"><b>mol</b>Amounts in moles. Each molecule on the bench stands for '+perTxt+' mol, so a count of molecules becomes a decimal number of moles.</p>' : '')+
     '<table class="mx-tally"><tr><th>'+(per ? 'Substance <span class="mx-u">mol</span>' : 'Substance <span class="mx-u">molecules</span>')+'</th><th>Start</th><th>Now</th><th></th></tr>'+rows.slice(0, 14).map(r=>{
     const d = r.b - r.a, k = kind(r), tag = k === 0 ? 'used up' : k === 1 ? 'used' : k === 2 ? 'made' : k === 3 ? 'more' : 'unchanged';
-    return '<tr class="mx-k'+k+'"><td><b>'+fm(r.L)+'</b> <i>'+nm(r.L)+'</i></td><td>'+amt(r.a)+'</td><td>'+amt(r.b)+'</td><td><em>'+(d ? (d > 0 ? '+' : '−')+amt(Math.abs(d))+' ' : '')+tag+'</em></td></tr>';
+    const dot = l3MolOn() && L3.spCol && L3.spCol.get(r.k); return '<tr class="mx-k'+k+'"><td'+(l3MolOn() ? ' class="mx-c"' : '')+'>'+(l3MolOn() ? '<i class="mx-dot" style="background:'+(dot && r.b ? dot.c : 'transparent')+'"></i>' : '')+'<b>'+fm(r.L)+'</b> <i>'+nm(r.L)+'</i></td><td>'+amt(r.a)+'</td><td>'+amt(r.b)+'</td><td><em>'+(d ? (d > 0 ? '+' : '−')+amt(Math.abs(d))+' ' : '')+tag+'</em></td></tr>';
   }).join('')+'</table>'+mixOnSurface()+mixChartSVG(rows, kind, fm)+'<p class="gm-hint">'+sec+' s since you pressed React.'+(L3.heldW > 0.05 && L3.atoms.some(a=>a._org) ? ' The ions are holding '+Math.round(L3.heldW*100)+'% of the water'+(L3.brine ? ': too little is left to hold the acetone in.'.replace('acetone', rows.some(r=>r.k === 'C3H6O|0') ? 'acetone' : 'organic liquid') : '.') : rows.some(r=>!r.a) || MIX.route ? '' : eqShut() ? ' The divider is keeping the two sides apart: drag it up to let them meet.' : ' Nothing new yet: try warmer, or add a spark.')+'</p>'+mixStoichHTML();
 }
 /* ---------- your own mixes: start from empty rows, and save a mix as a preset (kept on this device) ---------- */
@@ -21213,6 +21214,7 @@ const FINDER = [
     ['Show shapes and bond angles', 'VSEPR names (bent, tetrahedral…) and the live angles.', 'shape vsepr geometry angle bent linear tetrahedral trigonal pyramidal', 'Left panel → Show on the molecules', ()=>findShow('shape'), 'shape'],
     ['Show lone pairs', 'The unshared electron pairs on each atom.', 'lone pair electrons unshared nonbonding lewis', 'Left panel → Show on the molecules', ()=>findShow('lp'), 'lp'],
     ['Show hydrogen bonds', 'Dashed lines where molecules hydrogen-bond.', 'hydrogen bond hbond intermolecular forces imf', 'Left panel → Show on the molecules', ()=>findShow('hb'), 'hb'],
+    ['Colour each kind of molecule differently', 'Every substance in its own colour, with a key.', 'colour color by molecule substance species different highlight', 'View & labels → Colour by molecule', ()=>findShow('molcol'), 'molcol'],
     ['Label the molecules with their names', 'A name tag on every molecule.', 'name label molecule tag', 'Left panel → Show on the molecules', ()=>findShow('molnames'), 'molnames'],
     ['Label the atoms', 'Element names on the atoms.', 'atom name label element symbol', 'Left panel → Show on the molecules', ()=>findShow('names'), 'names'],
     ['See the charge cloud', 'Each molecule wrapped in its electron cloud: red where electrons gather, blue where they are thin.', 'electrostatic potential esp electron cloud density map charge', 'View & labels → Charge cloud', ()=>findView('esp')],
@@ -31420,7 +31422,43 @@ function l3GlowSprite(col, R){
   g.fillStyle = gl; g.beginPath(); g.arc(rq, rq, rq, 0, TAU); g.fill();
   sp = {cv, half:rq}; L3_SPR.set(key, sp); return sp;
 }
+/* ---------- colour by molecule ----------
+   Every substance on the bench in one colour of its own, found the way the Mix table counts them. A substance keeps its colour for as long
+   as it is about; off in a mystery lab, where it would give the answer away */
+const SP_COLS = ['#E4572E', '#2E9E5B', '#8E44C9', '#E09A00', '#D6338A', '#0E9AA7', '#8A5A2B', '#3650D8', '#7BA800', '#A3123A', '#5C6B7A', '#F07F8F', '#4B2E83', '#00B894'];
+const SP_FIX = {'H2O|0':'#8DB3E6', 'C|0':'#2B2A2E'};
+const l3MolOn = () => !!L3.molCol && !L3.mask;
+function l3MolColors(){
+  const now = performance.now(), sig = (L3.bv||0)+'|'+L3.atoms.length;
+  if(L3.spOf && L3.spSig === sig && now - L3.spT < 250) return;
+  L3.spSig = sig; L3.spT = now; const M = L3.spCol || (L3.spCol = new Map()), of = new Map(), live = new Map();
+  const U = mixUnits().map(u=>[u, mixKey(u)]); for(const [u, k] of U) if(!live.has(k)) live.set(k, u);
+  for(const [k, u] of live){ if(M.has(k)) continue; let c = SP_FIX[k];
+    if(!c){ const used = new Set([...M].filter(x=>live.has(x[0])).map(x=>x[1].c)), kept = new Set([...M.values()].map(x=>x.c)); c = SP_COLS.find(x=>!kept.has(x)) || SP_COLS.find(x=>!used.has(x));
+      if(!c){ let h = 0; for(const ch of k) h = (h*31 + ch.charCodeAt(0))%360; c = hslHex(h, 0.55, 0.42); }
+      for(const [k2, v] of [...M]) if(v.c === c && !live.has(k2)) M.delete(k2); }
+    let L = {f:k.split('|')[0], n:''}; try{ L = mixName(u); }catch(e){}
+    M.set(k, {c, f:L.f.replace(/^HO(?=[^a-z0-9]|$)/, 'OH').replace(/^CHO3/, 'HCO3').replace(/\d/g, d=>String.fromCharCode(8320 + +d)), n:/^HO\u207b/.test(L.f) ? 'hydroxide ion' : L.n || ''}); }
+  for(const [u, k] of U){ const c = M.get(k).c; for(const a of u) of.set(a.id, c); }
+  L3.spOf = of; L3.spKey = [...M].filter(x=>live.has(x[0])).map(x=>x[1]);
+}
+const hslHex = (h, s, l) => { const f = n => { const k = (n + h/30)%12, v = l - s*Math.min(l, 1 - l)*Math.max(-1, Math.min(k - 3, 9 - k, 1)); return Math.round(255*v).toString(16).padStart(2, '0'); }; return '#'+f(0)+f(8)+f(4); };
+const l3Hue = a => l3MolOn() && L3.spOf && L3.spOf.get(a.id) || null;
+/* which colour is which, in the corner */
+function l3MolKey(g, H){
+  const K = L3.spKey || []; if(!K.length || L3.view === 'esp') return;
+  const rows = K.slice(0, K.length > 9 ? 8 : 9), more = K.length - rows.length, lh = 22, pad = 14, x = 14; g.save(); g.globalAlpha = 1; g.textAlign = 'left'; g.textBaseline = 'middle';
+  const F1 = '600 13px Archivo, system-ui, sans-serif', F2 = '14px Spectral, Georgia, serif', cut = t => t.length > 30 ? t.slice(0, 29)+'\u2026' : t; let w = 0;
+  const R = rows.map(r=>{ g.font = F1; const a = g.measureText(r.f).width; g.font = F2; const n = r.n && r.n !== r.f ? cut(r.n) : '', b = n ? g.measureText(n).width + 8 : 0; w = Math.max(w, a + b); return [r, a, n]; });
+  const h = (rows.length + (more ? 1 : 0))*lh + 2*pad - 6, y = H - h - (H > 560 ? 108 : 14); w += 2*pad + 22;   /* above where the messages pop up */
+  g.fillStyle = 'rgba(255,255,255,.92)'; g.strokeStyle = 'rgba(20,22,26,.1)'; g.lineWidth = 1; g.beginPath(); g.roundRect(x, y, w, h, 12); g.fill(); g.stroke();
+  R.forEach(([r, a, n], i)=>{ const cy = y + pad - 3 + lh*(i + 0.5); g.fillStyle = r.c; g.beginPath(); g.arc(x + pad + 6, cy, 6, 0, TAU); g.fill();
+    g.fillStyle = '#14161A'; g.font = F1; g.fillText(r.f, x + pad + 22, cy); if(n){ g.fillStyle = 'rgba(40,44,52,.75)'; g.font = F2; g.fillText(n, x + pad + 30 + a, cy); } });
+  if(more){ g.fillStyle = 'rgba(40,44,52,.75)'; g.font = F2; g.fillText('and '+more+' more', x + pad + 22, y + pad - 3 + lh*(rows.length + 0.5)); }
+  g.restore();
+}
 function l3Draw(){
+  if(l3MolOn()) try{ l3MolColors(); }catch(e){ L3.spOf = null; }
   if(L3.camAnim){
     const A = L3.camAnim, u = clamp((performance.now() - A.t0)/A.dur, 0, 1), e = u < 0.5 ? 4*u*u*u : 1 - Math.pow(-2*u + 2, 3)/2;
     L3.target = {x:A.f.x + (A.to.x - A.f.x)*e, y:A.f.y + (A.to.y - A.f.y)*e, z:A.f.z + (A.to.z - A.f.z)*e};
@@ -31468,7 +31506,7 @@ function l3Draw(){
   if(!LOWP.on){ g.save();
   g.beginPath(); (eqRound() ? m3Ring(P3, B*eqR()*0.97, B) : floor).forEach((p,i)=>i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y)); g.closePath(); g.clip();
   L3.atoms.map(a=>({a, p:P3({x:a.x, y:2*B - a.y, z:a.z})})).sort((u,v)=>v.p.z - u.p.z).forEach(({a, p})=>{
-    const h = (B - a.y)/(2*B), r = l3R(a, p.s), col = l3Metal(a) ? l3Look(a) : l3Vivid(EL[a.e]);
+    const h = (B - a.y)/(2*B), r = l3R(a, p.s), col = l3Hue(a) || (l3Metal(a) ? l3Look(a) : l3Vivid(EL[a.e]));
     g.globalAlpha = 0.13*(1 - h)*(1 - h); g.drawImage(l3Stamp(col), p.x - r, p.y - r, 2*r, 2*r);
   });
   g.globalAlpha = 1; g.restore(); }
@@ -31555,7 +31593,7 @@ function l3Draw(){
   if(L3.view !== 'space'){
     const mb = new Map();
     for(const it of items){ if(!it.bond || it.bond.type !== 'metallic') continue; const A1 = l3Find(it.bond.a); if(!A1) continue;
-      const k = l3Vivid(EL[A1.e]), m = mb.get(k) || {pts:[], s:0, n:0}; m.pts.push(it.p.x, it.p.y, it.q.x, it.q.y); m.s += (it.p.s + it.q.s)/2; m.n++; mb.set(k, m); }
+      const k = l3Hue(A1) || l3Vivid(EL[A1.e]), m = mb.get(k) || {pts:[], s:0, n:0}; m.pts.push(it.p.x, it.p.y, it.q.x, it.q.y); m.s += (it.p.s + it.q.s)/2; m.n++; mb.set(k, m); }
     mb.forEach((m, col)=>{ const lw = Math.max(2.2, 15*m.s/m.n)*0.4;
       g.save(); g.strokeStyle = shade3(col, -0.15); g.globalAlpha = 0.6; g.lineWidth = lw; g.lineCap = 'round'; g.setLineDash([lw*0.35, lw*1.2]);
       g.beginPath(); for(let i=0;i<m.pts.length;i+=4){ g.moveTo(m.pts[i], m.pts[i+1]); g.lineTo(m.pts[i+2], m.pts[i+3]); } g.stroke(); g.restore(); });
@@ -31565,6 +31603,7 @@ function l3Draw(){
   for(const b of L3.bonds){ if(b.type !== 'ionic') continue; const p = l3Find(b.a), q = l3Find(b.b), x = l3Ppt(p, q); if(!x) continue;
     p._ppt = x.col; q._ppt = x.col;
     [p, q].forEach(s0=>{ if(!s0.asite) return; const st = [s0], seen = new Set([s0.id]); while(st.length){ const y = st.pop(); y._ppt = x.col; for(const bb of l3Bonds(y)){ if(bb.type !== 'covalent') continue; const o = l3Find(l3Other(bb, y.id)); if(o && !seen.has(o.id)){ seen.add(o.id); st.push(o); } } } }); }
+  if(l3MolOn()) for(const a of L3.atoms) if(a._ppt) a._ppt = l3Hue(a) || a._ppt;
   for(const it of items){
     if(it.wall){ g.globalAlpha = 1; M3.gl = 1; try{ eqWall(g, P3); }finally{ M3.gl = 0; } continue; }
     if(it.bond && it.bond.type === 'metallic') continue;   /* drawn above, all at once */
@@ -31614,8 +31653,8 @@ function l3Draw(){
         [[x0,y0,mx,my,A1,p.z],[mx,my,x1,y1,A2,q.z]].forEach(([a0,b0,a1,b1,A,zz])=>{
           if(!isFinite(a0 + b0 + a1 + b1 + nx + ny + lw)) return;   /* ends on top of each other: nothing to draw */
           if(!dash){   /* a plain tube: one shared gradient, turned and stretched into place */
-            g.save(); g.transform(a1 - a0, b1 - b0, -nx*lw, -ny*lw, (a0 + a1)/2, (b0 + b1)/2); g.fillStyle = l3Tube(g, l3Vivid(EL[A.e]), fog(zz)); g.fillRect(-0.5, -0.5, 1, 1); g.restore(); return; }
-          const col = fogCol(l3Vivid(EL[A.e]), zz);
+            g.save(); g.transform(a1 - a0, b1 - b0, -nx*lw, -ny*lw, (a0 + a1)/2, (b0 + b1)/2); g.fillStyle = l3Tube(g, l3Hue(A) || l3Vivid(EL[A.e]), fog(zz)); g.fillRect(-0.5, -0.5, 1, 1); g.restore(); return; }
+          const col = fogCol(l3Hue(A) || l3Vivid(EL[A.e]), zz);
           /* a tube: dark at both edges, lit a little above the middle */
           const cx = (a0+a1)/2, cy = (b0+b1)/2;
           const tube = g.createLinearGradient(cx+nx*lw/2, cy+ny*lw/2, cx-nx*lw/2, cy-ny*lw/2);
@@ -31645,13 +31684,13 @@ function l3Draw(){
       const a = it.atom, p = it.p, e = EL[a.e], r = l3R(a, p.s), shiny = l3Metal(a);
       /* hot atoms glow: past about 800 K they start to shine, red, then orange, then near white */
       const mk = L3.mask && a.unk && '?', shT = scene && scene.calm ? 0 : l3ShineT(a), hotU = clamp((shT - 800)/2200, 0, 1), glowC = hotU > 0 ? l3Glow(shT) : null;
-      let col = fogCol(mk ? L3_MASK : shiny ? l3Look(a) : a.tint || l3Vivid(e), p.z);
+      const hue = l3Hue(a); let col = fogCol(mk ? L3_MASK : hue || (shiny ? l3Look(a) : a.tint || l3Vivid(e)), p.z);
       if(glowC) col = mix3(col, glowC, 0.25 + hotU*0.5);
       /* the sphere, shading and all, stamped from its sprite (see l3Sprite),
          then the far side's haze and a hot atom's glow laid over it */
-      { const sp = l3Sprite(mk ? L3_MASK : shiny ? l3Look(a) : a.tint || l3Vivid(e), r, mk ? false : shiny, r > 9 && L3.view !== 'stick' && !L3.hideLabels ? mk || e.sym : ''), k = r/Math.max(2, Math.round(r));
+      { const sp = l3Sprite(mk ? L3_MASK : hue || (shiny ? l3Look(a) : a.tint || l3Vivid(e)), r, mk ? false : shiny, r > 9 && L3.view !== 'stick' && !L3.hideLabels ? mk || e.sym : ''), k = r/Math.max(2, Math.round(r));
         g.drawImage(sp.cv, p.x - sp.half*k, p.y - sp.half*k, sp.half*2*k, sp.half*2*k); a._seen = true;
-        if(a._ct && !mk && !shiny && !a._ct.ion && isMetal(e)){ const u = l3IonU(a), m = l3Sprite(l3Look(a), r, true, ''), km = r/Math.max(2, Math.round(r)), ga = g.globalAlpha; g.globalAlpha = ga*(1 - u); g.drawImage(m.cv, p.x - m.half*km, p.y - m.half*km, m.half*2*km, m.half*2*km); g.globalAlpha = ga; }
+        if(a._ct && !hue && !mk && !shiny && !a._ct.ion && isMetal(e)){ const u = l3IonU(a), m = l3Sprite(l3Look(a), r, true, ''), km = r/Math.max(2, Math.round(r)), ga = g.globalAlpha; g.globalAlpha = ga*(1 - u); g.drawImage(m.cv, p.x - m.half*km, p.y - m.half*km, m.half*2*km, m.half*2*km); g.globalAlpha = ga; }
         const fz = fog(p.z);
         if(glowC){ const gc = rgb3(glowC); g.fillStyle = 'rgba('+gc[0]+','+gc[1]+','+gc[2]+','+(0.25 + hotU*0.5).toFixed(3)+')'; g.beginPath(); g.arc(p.x, p.y, r, 0, TAU); g.fill(); }
         if(fz > 0.01){ const ga = g.globalAlpha; g.globalAlpha = ga*fz; g.drawImage(l3Stamp('haze'), p.x - r, p.y - r, 2*r, 2*r); g.globalAlpha = ga; } }
@@ -32055,6 +32094,8 @@ function l3Draw(){
     for(const f of L3.hitFx){ const k = (tn - f.t)/(f.go ? 900 : 380), pp = l3Project(f, W3, H3); g.save(); g.globalAlpha = (1 - k)*(f.go ? 0.95 : 0.55); g.strokeStyle = f.go ? '#E8742A' : '#7F8A97'; g.lineWidth = f.go ? 4*(1 - k) + 1 : 1.6; g.beginPath(); g.arc(pp.x, pp.y, (f.go ? 14 + 46*k : 7 + 9*k)*Math.max(0.5, Math.min(1.6, pp.s*3)), 0, 6.3); g.stroke(); g.restore(); } }
   if(STEP.on && STEP.focus.length && STEP.bench === '3D'){ const tn = performance.now();
     STEP.focus.forEach(id=>{ const a = l3Find(id); if(!a) return; const pp = l3Project(a, W3, H3); stepRing(g, pp.x, pp.y, Math.max(10, EL[a.e].rc*0.62*pp.s + 6), tn); }); }
+  /* the Mix table carries the colours itself; the key is for when that panel is not up */
+  if(l3MolOn() && L3.atoms.length && !(LAB.on && LAB.kind === 'mix' && MIX.ustart && !(el('labCard')||{hidden:true}).hidden)) l3MolKey(g, H3);
   /* the readout, a few times a second */
   const now = performance.now();
   /* at most five times a second: in a big metal crystal a bond at the edge
@@ -32515,6 +32556,7 @@ const L3_SHOWS = [
   ['shape', 'Shapes & angles', 'bent, pyramidal, tetrahedral… with the angles', ()=>!!L3.showShape, v=>{ L3.showShape = v; }],
   ['lp', 'Lone pairs', 'the unshared electron pairs', ()=>!!L3.showLP, v=>{ L3.showLP = v; }],
   ['hb', 'Hydrogen bonds', 'dashed lines between molecules', ()=>!L3.hideHB, v=>{ L3.hideHB = !v; }],
+  ['molcol', 'Colour by molecule', 'each substance in its own colour, with a key in the corner', ()=>!!L3.molCol, v=>{ L3.molCol = v; L3.spCol = null; L3.spOf = null; L3.dirty = true; }],
   ['molnames', 'Molecule names', 'a name tag on each molecule', ()=>!!SHOW.molnames, v=>{ SHOW.molnames = v; }],
   ['groups', 'Functional groups', 'alcohol, acid, ester, amine\u2026 labelled', ()=>!!L3.showGroups, v=>{ L3.showGroups = v; }],
   ['ox', 'Oxidation numbers', 'the charge each atom would have if bonds were ionic', ()=>!!L3.showOx, v=>{ L3.showOx = v; }],
@@ -32985,7 +33027,7 @@ function l3Build(){
   const bar = el('l3bar');
   /* the elements, molecules and equipment live in the left panel; the bar keeps the view controls */
   /* one row: the display settings and the odd jobs each fold into a menu */
-  const VL = [['Charge and polarity', ['dip','q','ionq','ox']], ['Shape', ['shape','hyb','blen']], ['Electrons and attractions', ['lp','hb']], ['Names and readings', ['molnames','names','groups','scale','temp']]];
+  const VL = [['Charge and polarity', ['dip','q','ionq','ox']], ['Shape', ['shape','hyb','blen']], ['Electrons and attractions', ['lp','hb']], ['Names and readings', ['molcol','molnames','names','groups','scale','temp']]];
   const dispMenu = L3.menu === 'disp' ? '<div class="l3-pop vl" data-pop="disp"><span class="eyebrow">Style</span><div class="l3-seg">'+Object.keys(L3_VIEWS).map(k=>'<button type="button" data-l3view="'+k+'"'+((L3.view||'ball') === k ? ' class="on"' : '')+'>'+L3_VIEWS[k]+'</button>').join('')+'</div>'+
       '<div class="vl-g">'+VL.map(([h, ks])=>'<div><span class="eyebrow">'+h+'</span>'+ks.map(k=>{ const [, t, d, get] = L3_SHOWS.find(x=>x[0] === k), on = !!get(); return '<button type="button" class="l3-tog'+(on ? ' on' : '')+'" role="switch" aria-checked="'+on+'" data-l3="'+k+'" data-l3show="'+k+'" title="'+d+'"><i></i><span>'+t+'</span></button>'; }).join('')+'</div>').join('')+'</div></div>' : '';
   bar.innerHTML = sideBtn('l')+
@@ -33026,7 +33068,7 @@ function l3Build(){
     else if(b.dataset.l3 === 'menu-disp' || b.dataset.l3 === 'menu-more'){ const k = b.dataset.l3.slice(5); L3.menu = L3.menu === k ? null : k; l3Build(); }
     else if(b.dataset.l3 === 'lp'){ l3ShowSet('lp'); }
     else if(b.dataset.l3 === 'names'){ l3ShowSet('names'); }
-    else if(b.dataset.l3 === 'molnames'){ l3ShowSet('molnames'); }
+    else if(b.dataset.l3 === 'molnames' || b.dataset.l3 === 'molcol'){ l3ShowSet(b.dataset.l3); }
     else if(b.dataset.l3 === 'shape'){ l3ShowSet('shape'); }
     else if(b.dataset.l3 === 'dip'){ l3ShowSet('dip'); if(L3.showDip) say('Each arrow points from the positive end of a molecule to its negative end, with its dipole moment in debye. No arrow means the pulls cancel: nonpolar.', 'bench'); }
     else if(b.dataset.l3 === 'hb'){ l3ShowSet('hb'); }
@@ -33770,8 +33812,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 359;
+const VERSION = 360;
 const CHANGELOG = [
+  [360, 'New under View & labels: Colour by molecule. Every substance on the 3D bench gets its own colour, with a key in the corner (or beside the names in the Mix table), so you can watch one turn into another.'],
   [359, 'Baking soda with citric acid (and other acids that give two or three H\u207a) now shows the real balanced equation, the right limiting reactant and what is left over. The answer waits until the acid has no H\u207a left to give. The reaction also finishes sooner. A finished answer no longer blinks back to \u201cstill reacting\u201d when there is acid left over. Coppers in CuO now leave the solid one at a time every time, which v356 only mostly fixed.'],
   [358, 'Sugar in concentrated sulfuric acid: the carbon is no longer moved into a pattern. Each carbon stays where it is, drifts, and bonds to another only when they touch, and the water forms where its atoms were. Large molecules also stir more gently, and a stretched bond draws back in smoothly instead of snapping.'],
   [357, 'Sugar and concentrated sulfuric acid now react: the acid takes the water out of the sugar and leaves black carbon. It works with sucrose, glucose and fructose, and there is a ready-made mix for it.'],
@@ -34671,7 +34714,7 @@ function eqGhosts(g, P3, B, how, o){
     if(al > 0) L.push({h, c, k, al, z:P3({x:c[0], y:c[1], z:c[2]}).z}); }
   if(!L.length) return; L.sort((a, b)=>b.z - a.z); g.save();
   for(const {h, c, k, al} of L){ const Q = h.A.map(a=>({a, p:P3({x:c[0] + a.x*k, y:c[1] + a.y*k, z:c[2] + a.z*k})})); g.globalAlpha = al; g.strokeStyle = '#8B94A3'; h.L.forEach(([i, j])=>{ g.lineWidth = 9*k*Q[i].p.s; g.beginPath(); g.moveTo(Q[i].p.x, Q[i].p.y); g.lineTo(Q[j].p.x, Q[j].p.y); g.stroke(); });
-    Q.sort((m, n)=>n.p.z - m.p.z).forEach(({a, p})=>{ const R = l3R(a, p.s)*k; g.drawImage(l3Stamp(l3Metal(a) ? l3Look(a) : l3Vivid(EL[a.e])), p.x - R, p.y - R, 2*R, 2*R); }); }
+    Q.sort((m, n)=>n.p.z - m.p.z).forEach(({a, p})=>{ const R = l3R(a, p.s)*k; g.drawImage(l3Stamp(l3Hue(a) || (l3Metal(a) ? l3Look(a) : l3Vivid(EL[a.e]))), p.x - R, p.y - R, 2*R, 2*R); }); }
   g.restore();
 }
 /* an electrode is a metal gauze in a frame, hung over the rim: flat against the side of the box, curved to the glass in the round beaker */
