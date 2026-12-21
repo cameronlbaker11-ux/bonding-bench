@@ -25408,8 +25408,14 @@ function l3BondR0(b, p, q){
   }
   b._rv = L3.tv; b._r0 = r; return r;
 }
+const L3_LEN_C = new Map();   /* the answer below depends only on the two elements and the order: kept, not rebuilt from strings each time */
 const l3Len = (a, b, order) => {
   if(l3Metal(a) && l3Metal(b)) return l3LenM(a, b);
+  if(!(order > 0) || (order*2) % 1) return l3Len0(a, b, order);   /* no order given (or an odd one): work it out, never share a slot */
+  const ck = (a.e < b.e ? a.e*256 + b.e : b.e*256 + a.e)*8 + order*2; let cv = L3_LEN_C.get(ck); if(cv !== undefined) return cv;
+  cv = l3Len0(a, b, order); L3_LEN_C.set(ck, cv); return cv;
+};
+const l3Len0 = (a, b, order) => {
   const tb = L3_BL[order]; if(tb){ const v = tb[l3BLKey(a, b)]; if(v) return v; }
   const ra = PYY[EL[a.e].sym], rb = PYY[EL[b.e].sym];
   /* an aromatic bond (order 1.5) sits between single and double: 140 pm in benzene */
@@ -27022,6 +27028,13 @@ function l3AcidBase(dt){
   }
   /* proton transfer */
   const bases = A.filter(b=>L3_DONOR[EL[b.e].sym] && l3BasePKa(b) != null);
+  /* a proton only ever moves to a base within 520 pm: bin the bases in 520 pm cells, so each H looks at
+     its own cell and the 26 round it, not the whole box (with 300 waters that was 180 000 distances a tick) */
+  const bGrid = new Map(), bKey = (x, y, z) => x*1048576 + y*1024 + z, bC = v => Math.floor(v/520) + 512;
+  for(const b of bases){ const k = bKey(bC(b.x), bC(b.y), bC(b.z)); let c = bGrid.get(k); if(!c) bGrid.set(k, c = []); c.push(b); }
+  const basesNear = h => { const out = [], cx = bC(h.x), cy = bC(h.y), cz = bC(h.z);
+    for(let i=-1;i<=1;i++) for(let j=-1;j<=1;j++) for(let k=-1;k<=1;k++){ const c = bGrid.get(bKey(cx+i, cy+j, cz+k)); if(c) for(const b of c) out.push(b); }
+    return out; };
   /* where the hydronium and hydroxide oxygens are, for the proton relay below */
   const hydO = [], ohO = [];
   for(const o of A){ if(EL[o.e].sym !== 'O') continue; const q = (o.fq||0) + (o.ion||0); if(!q) continue;
@@ -27038,7 +27051,7 @@ function l3AcidBase(dt){
     if(pa < -6 && alDry) continue;   /* HCl fuming off aluminium chloride does not turn back on the hydroxide it left */
     const fume = pa < -6 && (L3._mr && L3._mr.E.length );
     let own = null;
-    for(const b of bases){
+    for(const b of basesNear(h)){
       if(b === a) continue;
       const d = Math.hypot(b.x-h.x, b.y-h.y, b.z-h.z); if(d > 520) continue;
       const pb = l3BasePKa(b); if(pb == null || fume && pb < 1) continue;
@@ -27545,9 +27558,14 @@ function l3MixFlow(dt){
   const S = l3StirS(), vig = S > 1.4, B = (L3.box || 540)*0.98, k = Math.PI/(2*B); let U = Math.min(B*0.3, 250)*S;   /* gentle: once round in a few seconds */
   /* whole molecules move together: atoms joined by covalent bonds only, so ion pairs and
      hydrogen-bonded neighbours are free to part instead of snowballing into one lump */
-  const par = new Map(A.map(a=>[a.id, a.id])), find = x => { while(par.get(x) !== x){ par.set(x, par.get(par.get(x))); x = par.get(x); } return x; };
-  for(const b of L3.bonds){ if(b.type !== 'covalent' && b.type !== 'dative') continue; if(!par.has(b.a) || !par.has(b.b)) continue; const ra = find(b.a), rb = find(b.b); if(ra !== rb) par.set(ra, rb); }
-  const groups = new Map(); for(const a of A){ const r = find(a.id); if(!groups.has(r)) groups.set(r, []); groups.get(r).push(a); }
+  /* which atoms make up each molecule only changes when a bond does (L3.bv): kept between calls */
+  const gKey = (L3.bv||0)+'|'+A.length+'|'+L3.bonds.length; let GC = L3._mfGC;
+  if(!GC || GC.key !== gKey || GC.A !== A){
+    const par = new Map(A.map(a=>[a.id, a.id])), find = x => { while(par.get(x) !== x){ par.set(x, par.get(par.get(x))); x = par.get(x); } return x; };
+    for(const b of L3.bonds){ if(b.type !== 'covalent' && b.type !== 'dative') continue; if(!par.has(b.a) || !par.has(b.b)) continue; const ra = find(b.a), rb = find(b.b); if(ra !== rb) par.set(ra, rb); }
+    const gs = new Map(); for(const a of A){ const r = find(a.id); if(!gs.has(r)) gs.set(r, []); gs.get(r).push(a); }
+    GC = L3._mfGC = {key:gKey, A, groups:gs, par, find, kA:new Map(), kB:new Map()}; }
+  const groups = GC.groups, par = GC.par, find = GC.find;
   /* a gas has no liquid round each molecule to carry it smoothly: stirred at liquid speed, the
      molecules hit each other hard and the box heats up (100 K or more in a few seconds). With
      little water the stir goes no faster than about 1.5 times a molecule's own thermal speed */
@@ -27572,8 +27590,8 @@ function l3MixFlow(dt){
       const x = l3Find(l3Other(hb[0], h.id)); if(!x) continue; const p = l3AcidPKa(h, x); if(p != null && p < m) m = p; } return m; };
   const baseK = g => { let m = -Infinity; if(g.length > 40) return m; for(const a of g){ const s2 = EL[a.e].sym; if(s2 !== 'N' && s2 !== 'O') continue; const p = l3BasePKa(a); if(p != null && p > m) m = p; } return m; };
   const hyd = [], oh = [];
-  for(const g of groups.values()){ const ap = acidK(g); if(ap < 10) hyd.push({g, c:cen(g), k:ap}); }
-  if(hyd.length) for(const g of groups.values()){ const bp = baseK(g); if(bp >= 6) oh.push({g, c:cen(g), k:bp}); }
+  for(const g of groups.values()){ let ap = GC.kA.get(g); if(ap === undefined) GC.kA.set(g, ap = acidK(g)); if(ap < 10) hyd.push({g, c:cen(g), k:ap}); }
+  if(hyd.length) for(const g of groups.values()){ let bp = GC.kB.get(g); if(bp === undefined) GC.kB.set(g, bp = baseK(g)); if(bp >= 6) oh.push({g, c:cen(g), k:bp}); }
   /* the same for an addition: each C=C and each H-X or X-X (HBr, Br2...) drifts toward its
      nearest partner while stirring, standing in for the many collisions a real stirred
      solution gives in the time the bench shows */
@@ -27726,11 +27744,15 @@ function l3GravPrep(dt){
      any other is a drop, and falls (a drop's own molecules are "in liquid", so judged one by one it hung in the air) */
   const B = L3.box, par = new Map(); wO.forEach(o=>par.set(o.id, o.id));
   const find = i => { while(par.get(i) !== i){ par.set(i, par.get(par.get(i))); i = par.get(i); } return i; };
-  for(let i=0;i<wO.length;i++) for(let j=i+1;j<wO.length;j++){ const p = wO[i], r = wO[j]; if(Math.abs(p.x - r.x) > 350) continue; if(Math.hypot(p.x - r.x, p.y - r.y, p.z - r.z) < 350) par.set(find(p.id), find(r.id)); }
+  /* waters in 350 pm cells: each looks only at its own cell and the 26 round it (all pairs was 45 000 distances with 300 waters) */
+  const wG = new Map(), wK = (x, y, z) => x*1048576 + y*1024 + z, wC = v => Math.floor(v/350) + 512;
+  for(const o of wO){ const k = wK(wC(o.x), wC(o.y), wC(o.z)); let c = wG.get(k); if(!c) wG.set(k, c = []); c.push(o); }
+  const wNear = (x, y, z, fn) => { const cx = wC(x), cy = wC(y), cz = wC(z); for(let i=-1;i<=1;i++) for(let j=-1;j<=1;j++) for(let k=-1;k<=1;k++){ const c = wG.get(wK(cx+i, cy+j, cz+k)); if(c) for(const o of c) fn(o); } };
+  for(const p of wO) wNear(p.x, p.y, p.z, r=>{ if(r.id <= p.id) return; if(Math.hypot(p.x - r.x, p.y - r.y, p.z - r.z) < 350) par.set(find(p.id), find(r.id)); });
   const pool = new Set(); wO.forEach(o=>{ if(o.y > B - 150) pool.add(find(o.id)); });
   /* how wet a piece is (water molecules within 350 pm, not its own: liquid water has four or five) and whether that water is the pool */
   const wetAt = (u) => { const own = new Set(u.map(x=>x.id)); let n = 0, k = 0, inP = false;
-    for(const x of u.length > 6 ? u.filter((_, i)=>i % Math.ceil(u.length/6) === 0) : u){ k++; for(const o of wO){ if(own.has(o.id)) continue; const dx = o.x - x.x; if(dx > 350 || dx < -350) continue; if(Math.hypot(dx, o.y - x.y, o.z - x.z) < 350){ n++; if(pool.has(find(o.id))) inP = true; } } }
+    for(const x of u.length > 6 ? u.filter((_, i)=>i % Math.ceil(u.length/6) === 0) : u){ k++; wNear(x.x, x.y, x.z, o=>{ if(own.has(o.id)) return; const dx = o.x - x.x; if(Math.hypot(dx, o.y - x.y, o.z - x.z) < 350){ n++; if(pool.has(find(o.id))) inP = true; } }); }
     for(const x of u) if(par.has(x.id) && pool.has(find(x.id))) inP = true;
     return [k ? n/k : 0, inP]; };
   const solvent = !!L3.solvent;
@@ -27976,7 +27998,12 @@ function l3Step(dt){
   /* each ion's first hydration shell: waters whose oxygen touches it (Na-O 240 pm, Cl-O 320 pm) */
   /* counted smoothly (full by 320 pm, none past 420), so the screening it sets
      never jumps as a water drifts across a line, which would feed in false heat */
-  for(const a of A) if(a.ion || a.asite){ let n = 0; for(const o of L3.waterO){ if(Math.abs(o.x-a.x) > 420) continue; const r = Math.hypot(o.x-a.x, o.y-a.y, o.z-a.z); if(r < 420) n += Math.min(1, (420 - r)/100); } a.nW = n; }
+  { /* waters in 420 pm cells: each ion looks at its own cell and the 26 round it */
+    const G = new Map(), K = (x, y, z) => x*1048576 + y*1024 + z, C = v => Math.floor(v/420) + 512;
+    for(const o of L3.waterO){ const k = K(C(o.x), C(o.y), C(o.z)); let c = G.get(k); if(!c) G.set(k, c = []); c.push(o); }
+    for(const a of A) if(a.ion || a.asite){ let n = 0; const cx = C(a.x), cy = C(a.y), cz = C(a.z);
+      for(let i=-1;i<=1;i++) for(let j=-1;j<=1;j++) for(let k=-1;k<=1;k++){ const c = G.get(K(cx+i, cy+j, cz+k)); if(c) for(const o of c){ const r = Math.hypot(o.x-a.x, o.y-a.y, o.z-a.z); if(r < 420) n += Math.min(1, (420 - r)/100); } }
+      a.nW = n; } }
   /* which atoms could still form a bond this frame: worked out once, so the pair loop
      can skip the bonding tests for the great majority of pairs (two saturated molecules).
      Bonds only form inside the substeps, so an atom marked full stays full till next frame. */
@@ -33357,8 +33384,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 316;
+const VERSION = 317;
 const CHANGELOG = [
+  [317, 'Faster with big benches: up to about a quarter less work per frame with salt water and other mixes, with exactly the same physics.'],
   [316, 'The Temp reading now always shows next to its slider, and the tools panel hides with a small cross in its corner.'],
   [315, 'A user counter in the header: how many people have the site open right now, and visits in all. It is anonymous: a random number per open tab and nothing else.'],
   [314, 'More suggestions as you type: about 130 substances in Mix and react, and the Build box now suggests too.'],
@@ -38575,6 +38603,10 @@ teachClick = (f => async function(ev){ try{ return await f.apply(this, arguments
   document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) ping(); });
   if(typeof window !== 'undefined' && window.addEventListener) window.addEventListener('pagehide', ()=>{ try{ fetch(accBase()+'/rest/v1/rpc/site_bye', {method:'POST', keepalive:true, headers:{apikey:CLASS_CFG.key, 'Content-Type':'application/json'}, body:JSON.stringify({p_tab:tab})}); }catch(e){} });
 })();
+
+/* an atom's base strength only changes when a bond or charge does (L3.bv counts every such change):
+   the proton check asked again and again for the same atoms, 3.7 ms a frame with 400 molecules */
+l3BasePKa = (f => function(b){ const c = b._pkb, v = L3.bv||0; if(c && c.v === v) return c.r; const r = f.apply(this, arguments); b._pkb = {v, r}; return r; })(l3BasePKa);
 </script>
 <script>
 /* Bonding Sandbox v2: the 3D pictures on the cards, made with the main page's own mesh kit. +y is down. */
