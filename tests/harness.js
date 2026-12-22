@@ -15,7 +15,7 @@ function elStub(tag){
     insertAdjacentHTML(pos, h){ node._html = pos === 'afterbegin' || pos === 'beforebegin' ? h + node._html : node._html + h; },
     addEventListener(k,f){ (node._listeners[k]=node._listeners[k]||[]).push(f); },
     dispatchEvent(e){ (node._listeners[e&&e.type]||[]).forEach(f=>f(e)); return true; },
-    removeEventListener(){}, appendChild(c){ node.children.push(c); c.parentNode=node; return c; },
+    removeEventListener(){}, appendChild(c){ node.children.push(c); c.parentNode=node; return c; }, insertBefore(c){ return node.appendChild(c); }, append(...c){ c.forEach(x=>node.appendChild(x)); }, before(){}, after(){}, contains(){ return false; },
     remove(){}, setAttribute(k,v){ node['attr_'+k]=v; }, getAttribute(k){ return node['attr_'+k]!==undefined?node['attr_'+k]:null; },
     querySelectorAll(){ return []; },
     /* an input written into innerHTML with an id is the same node getElementById finds,
@@ -40,7 +40,7 @@ const ACC=['vault','presets','frags','lessons','build','ref'].map(k=>{
 global.document={
   getElementById(id){ return els[id]||(els[id]=elStub()); },
   createElement(t){ return elStub(t); },
-  addEventListener(){}, removeEventListener(){}, dispatchEvent(){return true},
+  addEventListener(){}, removeEventListener(){}, dispatchEvent(){return true}, elementFromPoint(){ return null; },
   querySelectorAll(sel){ if(sel==='.acc-head') return ACC.map(a=>a.head); return []; },
   querySelector(sel){ if(sel==='.panel.left') return elStub('aside'); return null; },
   documentElement:elStub('html'), body:elStub('body'),
@@ -51,6 +51,7 @@ global.localStorage={getItem:k=>(k in STORE?STORE[k]:null),setItem(k,v){STORE[k]
 global.window={addEventListener(){},devicePixelRatio:1,location:{hash:''},innerWidth:1600,ResizeObserver:function(){this.observe=()=>{}}};
 global.ResizeObserver=global.window.ResizeObserver;
 global.location={hash:'',reload(){}}; global.navigator={}; global.performance={now:()=>Date.now()};
+global.getComputedStyle=()=>({position:'static',paddingRight:'0px',getPropertyValue(){ return ''; }});
 global.requestAnimationFrame=()=>0;
 global.Event=function(t){this.type=t};
 global.btoa=s=>Buffer.from(s,'binary').toString('base64'); global.atob=s=>Buffer.from(s,'base64').toString('binary');
