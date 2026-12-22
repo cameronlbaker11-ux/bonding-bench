@@ -2,7 +2,7 @@
    node tests/reference.js [part of parts, as 0/8] [text to pick cases by] */
 const src = require('./harness.js'); let clock = 0; global.performance = {now:()=>clock}; console.error = ()=>{};
 const a = new Function(src+`;return {EL, L3, l3Step, l3Find, l3Other, l3Bonds, l3Ppt, l3Ignite, MIX, mixReact, labStart, mixUnitTally};`)(); a.L3.on = true;
-const SET2 = process.env.REF2 ? /^(amounts|elements|reduction|heated|solid swap|weak base solid|metal|hydrolysis|redox 2|organic 2)$/ : null; const [i, n] = (process.argv[2] || '0/1').split('/').map(Number), pick = process.argv[3], C = require('./ref/cases.js').filter(c=>!SET2 || SET2.test(c.g)).filter(c=>!pick || (c.g+': '+c.id).includes(pick)).filter((_, k)=>k%n === i);
+const SET2 = process.env.REF2 ? /^(amounts|elements|reduction|heated|solid swap|weak base solid|metal|hydrolysis|redox 2|organic 2)$/ : null; const [i, n] = (process.argv[2] || '0/1').split('/').map(Number), pick = process.argv[3], C = (process.env.WIDE ? (()=>{ const L = []; require('./ref/wide.js')((g, id, r, o)=>L.push(Object.assign({g, id, r, K:310, wet:45}, o))); return L; })() : require('./ref/cases.js')).filter(c=>!SET2 || SET2.test(c.g)).filter(c=>!pick || (c.g+': '+c.id).includes(pick)).filter((_, k)=>k%n === i);
 const canon = k => { const [f, q] = k.split('|'), c = {}; f.replace(/([A-Z][a-z]?)(\d*)/g, (m, e, d)=>{ c[e] = (c[e]||0) + (+d || 1); }); return Object.keys(c).sort().map(e=>e+c[e]).join('')+'|'+(q||0); };
 const sy = x => a.EL[x.e].sym, /* counted by covalent bonds alone, so an ion is itself whatever holds it: a water shell, a chloride beside it, a solid */
   tally = () => { const m = {}, seen = new Set(); for(const x of a.L3.atoms){ if(seen.has(x.id)) continue; const L = [x], c = {}; let q = 0; seen.add(x.id);
