@@ -26963,7 +26963,7 @@ function l3Lattice(dt){
     const far = Math.sqrt(L.s/n), W = g.map((a, i)=>L.W[L.at[i]]), top = Math.max(...X.map((x, i)=>Math.hypot(x[0] - W[i][0], x[1] - W[i][1], x[2] - W[i][2])));
     /* ions grip each other too hard to trade places. So a clump of them is loose while it sorts itself out, as a melt is: they only push apart where they
        overlap. Once each is near its own place their full forces come back, with the pull still on until they have settled */
-    const loose = !K.sym && (old && old.set ? far > 110 : far > 25 || top > 70), t = (old && old.t||0) + 0.2; if(t > 25){ L3.lat.push({key, quit:1}); continue; }   /* no room, or in something else's way: left as it is */
+    const loose = !K.sym && (old && old.set ? far > 110 : far > 40 || top > 0.4*K.d), t = (old && old.t||0) + 0.2; if(t > 25){ L3.lat.push({key, quit:1}); continue; }   /* no room, or in something else's way: left as it is */
     if(loose) for(const a of g) a._ls = g[0].id;
     else if(!K.sym){ L3.quiet = (L3.quiet||0) + 1; try{ for(const a of g) if(a.ion > 0) for(const o of g) if(o.ion < 0 && l3Hyp(a.x - o.x, a.y - o.y, a.z - o.z) < K.d*1.18 && !l3Bonds(a).some(b=>l3Other(b, a.id) === o.id)) l3Bond(a, o, 1, 'ionic'); } finally { L3.quiet--; } }
     L3.lat.push({key, t, at:L.at, R:L.R, loose, d:K.d, set:!loose, done:!loose && far < 45 && off < 0.1 ? 1 : 0, f:K.sym ? Math.min(12000, K.mp*8) : L3_LAT.f, pull:g.map((a, i)=>[a, W[i], a.ion||0])}); }
@@ -28475,7 +28475,7 @@ function l3HalHeld(c, x){ const T = L3_HALK[EL[x.e].sym]; if(!T || !l3BenchWet()
    formed that far out were pulled apart again at once. 80 for all; a long reach for OH- also let Cu2+ grab back the OH-
    it had just lost in acid, so CuO hardly dissolved) */
 const l3PptReach = () => 80;
-let L3_SINK = 20;
+let L3_SINK = 20, L3_BEAR = 60000;
 /* what one contact between two ions in water is worth, net of the water given up
    or taken back: a solid has about three contacts per ion on its surface */
 const l3WetE = (p, q) => {
@@ -28836,8 +28836,9 @@ function l3MixFlow(dt){
       z:inw*q*gx - k1*Math.cos(f)*Math.sin(g)*(1 + ea*pi*Math.cos(pi*X)) + V*Math.sin(2*pi*Z)*Math.cos(pi*Y)*W/(2*H)}; };
   /* A solid that has come out of the water is swept round in one piece. Carried ion by ion, its ions were dragged out of it towards
      whatever they had not met yet, and it fell apart and came together again for as long as it was stirred */
-  const par2 = new Map(), f2 = x => { while(par2.get(x) !== x) x = par2.get(x); return x; }; let solid = false;
-  for(const b of L3.bonds){ if(!par.has(b.a) || !par.has(b.b) || !(b.type === 'metallic' || b.type === 'ionic' && (l3Find(b.a)._crys && l3Find(b.b)._crys || l3Ppt(l3Find(b.a), l3Find(b.b))))) continue; solid = true; const ra = find(b.a), rb = find(b.b); for(const r of [ra, rb]) if(!par2.has(r)) par2.set(r, r); const p = f2(ra), q = f2(rb); if(p !== q) par2.set(Math.max(p, q), Math.min(p, q)); }
+  const par2 = new Map(), f2 = x => { while(par2.get(x) !== x) x = par2.get(x); return x; }, dryS = !L3.solvent && !l3BenchWet(); let solid = false;   /* with no water to part them, a salt's ions are a solid too */
+  for(const b of L3.bonds){ if(!par.has(b.a) || !par.has(b.b) || !(b.type === 'metallic' || b.type === 'ionic' && (dryS || l3Find(b.a)._crys && l3Find(b.b)._crys || l3Ppt(l3Find(b.a), l3Find(b.b))))) continue; solid = true; const ra = find(b.a), rb = find(b.b); for(const r of [ra, rb]) if(!par2.has(r)) par2.set(r, r); const p = f2(ra), q = f2(rb); if(p !== q) par2.set(Math.max(p, q), Math.min(p, q)); }
+  if(dryS) for(const a of A) if(a._ls && a._ls !== a.id && par.has(a._ls)){ solid = true; const ra = find(a.id), rb = find(a._ls); for(const r of [ra, rb]) if(!par2.has(r)) par2.set(r, r); const p = f2(ra), q = f2(rb); if(p !== q) par2.set(Math.max(p, q), Math.min(p, q)); }   /* and one still sorting itself out is one piece */
   for(const a of A) a._lump = 0;
   let bodies = groups, bhop = hop;
   if(solid){ bodies = new Map(); bhop = new Map(); const hs = new Map(); for(const [r, g] of groups){ const k = par2.has(r) ? f2(r) : r; if(!bodies.has(k)) bodies.set(k, []); const B2 = bodies.get(k); for(const a of g){ B2.push(a); if(par2.has(r)) a._lump = k; } const h = hop.get(g); if(h){ const l = hs.get(k) || []; l.push(h); hs.set(k, l); } }
@@ -28947,10 +28948,10 @@ function l3GravPrep(dt){
   const wO = A.filter(isW);
   for(const a of A) a.vF = 0;
   /* pieces: joined by covalent bonds, a ligand, a metal's own bonds, or a contact inside a precipitate */
-  const seen = new Set(), units = [];
+  const seen = new Set(), units = [], dryB = !L3.solvent && !l3BenchWet();   /* (a dry salt is a solid too) */
   for(const a of A){ if(seen.has(a.id)) continue; const u = [a], q = [a]; seen.add(a.id);
     while(q.length){ const x = q.pop(); for(const b of l3Bonds(x)){ const o = l3Find(l3Other(b, x.id)); if(!o || seen.has(o.id)) continue;
-      const join = b.type === 'covalent' || b.type === 'metallic' || (b.type === 'dative' && !(l3Metal(x) || l3Metal(o)) ) || (b.type === 'ionic' && l3Ppt(x, o));
+      const join = b.type === 'covalent' || b.type === 'metallic' || (b.type === 'dative' && !(l3Metal(x) || l3Metal(o)) ) || (b.type === 'ionic' && (dryB || l3Ppt(x, o)));
       if(join){ seen.add(o.id); u.push(o); q.push(o); } } }
     units.push(u); }
   L3.gU = units;
@@ -29039,8 +29040,10 @@ function l3GravPrep(dt){
     /* a light liquid lying on the water floats there: it rests on the surface instead of falling in and being pushed out
        again over and over (each round trip put heat into the box) */
     else if(insol && kind === 'liquid' && !inL && rho < 1 && a > 0 && wyS){ const cy = u.reduce((t, x)=>t + x.y, 0)/u.length; if(cy > yTop - 350) a = 0; }
+    /* gravity here is made strong enough to watch things settle, and under all of it a crystal's own weight crushed its bottom layers: it never weighs more than its bonds can bear */
+    if(dryB && a > 0 && u.length > 1 && u.some(x=>x.ion)) a = Math.min(a, L3_BEAR/u.reduce((t, x)=>t + l3Mass(x), 0));
     a = Math.max(-2.5*g, Math.min(g, a));   /* a bubble rises fast, but not out of all proportion */
-    for(const x of u) x.gA = a;
+    for(const x of u) x.gA = x._ls ? 0 : a;   /* a clump still sorting itself into a crystal is loose, and its own weight pressed it flat on the floor before it could: it falls once it has set (l3Lattice) */
   }
 }
 /* Hydrogen atoms set free by a metal pair up on its surface. There is no surface here, so the loose atoms are
@@ -29885,13 +29888,14 @@ function l3Step(dt){
     L3.flameQ = (L3.flameQ||0)*Math.exp(-h/4);
     const flameK = kelvin() + 1500*(1 - Math.exp(-(L3.flameQ||0)/3)), flameOn = (L3.flameQ||0) > 0.08 && !L3.solvent;
     L3.flameK = flameOn ? flameK : 0;
+    const dryL = !L3.solvent && !l3BenchWet();   /* a dry lump has no liquid round each ion to grip it */
     const zHot = 0, zCold = 0, dvD = L3._dvD||0, rnd = eqRound(), Bx = rnd ? B*eqR() : B;
     const move = () => { let kin = 0, vir = 0; for(const a of A){
       if(L3.drag && L3.drag.atom === a) continue;
       /* a freshly built molecule is held tight to the bath for a moment while
          it folds, so the strain of its rough starting shape is not heat */
       /* while mixing, the bath flows (see l3MixFlow) and grips a little harder so the molecules follow it */
-      const fl = mixFlow && mixFlow.get(a.id), gm = (a.cool > 0 ? gamma*10 : fl && a.ion ? Math.max(gamma, 30) : fl ? Math.max(gamma, 8*(a._grip||1)) : gamma)*(mts ? 1.6 : 1);
+      const fl = mixFlow && mixFlow.get(a.id), gm = (a.cool > 0 ? gamma*10 : fl && a._lump && dryL && (a.ion || l3Metal(a)) ? gamma : fl && a.ion ? Math.max(gamma, 30) : fl ? Math.max(gamma, 8*(a._grip||1)) : gamma)*(mts ? 1.6 : 1);
       /* by the burner or the condenser the bath is at that temperature instead, and grips harder */
       let kTa = kT, gma = gm;
       /* a burning gas keeps its heat: the flame outruns the walls, so while it burns the bath barely grips the gas */
@@ -34961,8 +34965,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 380;
+const VERSION = 381;
 const CHANGELOG = [
+  [381, 'Dry salts really do settle into crystals now, stirred or not. They kept trying and never finished: their own weight pressed them flat, and the stirrer carried each ion its own way.'],
   [380, 'Magnesium in steam (and any metal part-way through losing its electrons) no longer picks up a stray charge: it was reacting twice with a hydroxide it already held.'],
   [379, 'Metal atoms and salts dropped in one at a time now grow into real crystals: copper face-centred, iron and sodium body-centred, table salt in its cube. (Below the melting point, and out of water.)'],
   [378, 'On a computer the tools card shows every tool, or is closed: no more short version. Acetic acid and ethanol (any acid and alcohol) now make their ester at room temperature with a strong acid, and slowly on their own when warm. Without a catalyst, one button adds it.'],
