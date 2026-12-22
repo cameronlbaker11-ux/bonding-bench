@@ -2407,6 +2407,11 @@ body.hello .hud{display:none!important}body.hello .panel,body.hello .l3-bar,body
 .hud::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:#73B0EF}
 .hud .kind{opacity:1;font-size:9.5px;font-weight:600;color:var(--r6d);border-right-color:var(--line)}.hud.learn .kind{color:var(--r7d)}.hud.learn::before{background:#EE8E86}
 .hud #hudLearn{background:#1089E9;color:#fff}
+.hud #hudReplay{pointer-events:auto;margin-left:6px;padding:7px 14px;border-radius:8px;background:#0072CE;color:#fff;font-weight:600;font-size:12.5px;white-space:nowrap;cursor:pointer}
+.rp-bar{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);z-index:9;width:min(480px,calc(100% - 32px));box-sizing:border-box;background:#fff;color:var(--ink);border-radius:14px;padding:18px 22px 20px;box-shadow:0 10px 30px -10px rgba(2,72,127,.34),0 0 0 1px rgba(58,124,189,.13)}
+.rp-bar[hidden]{display:none}.rp-bar p{margin:0 0 14px;font-size:15px;line-height:1.5;overflow-wrap:anywhere}.rp-bar input{display:block;width:100%;margin:0 0 16px;accent-color:#0072CE}
+.rp-bar div{display:flex;gap:10px;justify-content:flex-end}.rp-bar button{padding:9px 16px;border-radius:9px;background:#EEF0F4;color:var(--ink);font-weight:600;font-size:13.5px;cursor:pointer}.rp-bar button.go{background:#0072CE;color:#fff}
+body.replaying #labCard,body.replaying #demoCard,body.replaying #gameCard,body.replaying #expCard,body.replaying #beaker,body.replaying #l3tools{visibility:hidden!important}body.learning #rpBar,body.analysing #rpBar,body.replaying #hud{display:none!important}
 @media (min-width:761px){.hud{bottom:40px}}@media (max-width:760px){.hud{padding:8px 12px 8px 14px;font-size:12px;line-height:1.35}.hud .kind{display:none}.hud #hudText{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}}.mol-name{overflow-wrap:anywhere}.panel.right{overflow-x:hidden}
 /* main buttons: one gradient each, with a soft shadow of the same colour */
 .l3-build button:first-of-type,#build2dBtn{background:#1089E9;color:#fff;box-shadow:0 4px 10px -5px rgba(8,114,195,.8)}.l3-build button:first-of-type:hover{filter:brightness(1.07)}
@@ -2839,7 +2844,8 @@ body.hello .hud{display:none!important}body.hello .panel,body.hello .l3-bar,body
       <canvas id="bench"></canvas>
       <div class="tools" id="tools"></div>
       <p class="hint" id="hint">Drag an element onto the bench. Release it near another atom and watch what forms.</p>
-      <div class="hud" id="hud"><span class="kind" id="hudKind">Bench</span><span id="hudText"></span><button type="button" id="hudLearn" hidden>Learn more</button></div>
+      <div class="hud" id="hud"><span class="kind" id="hudKind">Bench</span><span id="hudText"></span><button type="button" id="hudLearn" hidden>Learn more</button><button type="button" id="hudReplay" hidden>Replay</button></div>
+      <div id="rpBar" class="rp-bar" role="group" aria-label="Replay of the last reaction" hidden></div>
       <div id="toolbar" hidden></div>
       <div id="tourCard" hidden></div>
       <div id="lessonCard" hidden></div>
@@ -5346,8 +5352,8 @@ function drawToolOverlay(now){
 function say(text, kind, nolog){
   el('hudText').textContent = text;
   el('hudKind').textContent = kind || 'bench';
-  const h = el('hud'), lb = el('hudLearn');
-  if(lb) lb.hidden = true;
+  const h = el('hud'), lb = el('hudLearn'), rb = el('hudReplay');
+  if(lb) lb.hidden = true; if(rb) rb.hidden = true;
   /* over the 3D bench too, which sits above the flat one */
   h.style.zIndex = L3.on ? 9 : '';
   h.classList.remove('learn'); hudDodge(h); h.classList.add('show');
@@ -7652,6 +7658,7 @@ function presentToggle(force){
   if(on) say('Presenting: the bench fills the screen. Press Esc, or Exit full screen, to bring the panels back.', 'bench');
 }
 document.addEventListener('fullscreenchange', ()=>{ if(!document.fullscreenElement && document.body.classList.contains('presenting')) presentToggle(false); });
+document.addEventListener('keydown', ev=>{ if(ev.key === 'Escape') rpClose(); });
 document.addEventListener('keydown', ev=>{ if(ev.key === 'Escape' && document.body.classList.contains('presenting') && !document.fullscreenElement) presentToggle(false); });
 function atomTip(a, cx, cy, bench){
   const t = el('atomTip'); if(!t) return;
@@ -16692,6 +16699,7 @@ function mixReact(){
   const names = list.map(x=>String(x[2].n).toLowerCase());
   if(L3.cat){ const cs = L3.cat.sym === 'Pt' ? 'platinum' : 'palladium'; setTimeout(()=>{ const m = el('mxMsg'); if(m) m.innerHTML = '<b>A '+cs+' catalyst:</b> 38 '+cs+' atoms, held in the middle. '+(names.includes('oxygen') && names.some(n=>/hydrogen$/.test(n)) ? 'Hydrogen and oxygen split on its surface and join as water there, with no spark. Each step warms the metal.' : 'It speeds up hydrogen and oxygen joining as water. Give it both.'); }, 60); }
   else if(names.includes('oxygen') && names.some(n=>/methane|ethane|propane|butane|hydrogen$|ethanol|glucose|carbon monoxide|octane/.test(n))) setTimeout(()=>{ const m = el('mxMsg'); if(m) m.innerHTML = '<b>Fuel and oxygen:</b> nothing happens until you light it. Press <b>Spark</b>: the radicals it makes start a chain that heats the gas, and it burns to water'+(names.some(n=>n !== 'hydrogen' && n !== 'oxygen' && !/hydrogen$/.test(n)) ? ' and carbon dioxide' : '')+'. If it fizzles, spark again.'; }, 50);
+  l3CensusStart();   /* what went in is the left side, however fast it goes */
   sfx('start'); say('In they go: '+list.map(x=>x[1]+' '+x[2].n).join(', ')+', at '+MIX.K+' K. Watch the tally.', 'bench');
   labRender();
   /* a count over 240 of one thing is built as 240: say so, rather than quietly use fewer */
@@ -25786,7 +25794,7 @@ function l3Preset(name){
   made.forEach(a=>{ a.cool = 1.2; });              /* folds without the strain turning into heat */
   say(name+' dropped in flat and loose — watch it fold into its real shape.','bench');
 }
-function l3Clear(){ L3.wide = 1; L3.redWait = null; L3.part = null; L3._snap = true; L3.lid = null; L3.glass = null; L3.bark = null; L3.sGather = 0; L3.no2Hold = false; L3.no2ev = []; L3.brine = false; L3.heldW = 0; L3.tInt = 0; L3.gasAv = null; L3.atNoted = null; L3.co3Noted = null; L3.mrNoted = null; L3._mr = null; L3.burnt = false; L3.oxNoted = null; L3.pptNoted = null; L3.settleNoted = null; L3.solNoted = null; L3.nearMem = null; L3.gen = (L3.gen||0) + 1; L3.rxQuiet = performance.now() + 1200; L3.flameQ = 0; L3.flameK = 0; L3.quenchT = 0; L3.cat = null; L3.glowI = 0; L3.tintNow = null; try{ conc.length = 0; rateK = 0; }catch(e){} L3.hist = []; L3.P = 0; L3.Z = 1; L3.fissions = 0; L3.fusions = 0; L3.decays = 0; L3.neutrons = []; L3.cats = []; L3.field = null; L3.electrons = 0; L3.rx = null; L3.stable = null; L3.lastSig = null; L3.atoms.length = 0; L3.bonds.length = 0; L3.sel = null; L3.flashes.length = 0; L3.ledger.length = 0; L3.solNoted = false; L3.solH = 0; L3.datCD = null; L3.flyRecent = null; L3.dirty = true; }
+function l3Clear(){ rpReset(); L3.wide = 1; L3.redWait = null; L3.part = null; L3._snap = true; L3.lid = null; L3.glass = null; L3.bark = null; L3.sGather = 0; L3.no2Hold = false; L3.no2ev = []; L3.brine = false; L3.heldW = 0; L3.tInt = 0; L3.gasAv = null; L3.atNoted = null; L3.co3Noted = null; L3.mrNoted = null; L3._mr = null; L3.burnt = false; L3.oxNoted = null; L3.pptNoted = null; L3.settleNoted = null; L3.solNoted = null; L3.nearMem = null; L3.gen = (L3.gen||0) + 1; L3.rxQuiet = performance.now() + 1200; L3.flameQ = 0; L3.flameK = 0; L3.quenchT = 0; L3.cat = null; L3.glowI = 0; L3.tintNow = null; try{ conc.length = 0; rateK = 0; }catch(e){} L3.hist = []; L3.P = 0; L3.Z = 1; L3.fissions = 0; L3.fusions = 0; L3.decays = 0; L3.neutrons = []; L3.cats = []; L3.field = null; L3.electrons = 0; L3.rx = null; L3.stable = null; L3.lastSig = null; L3.atoms.length = 0; L3.bonds.length = 0; L3.sel = null; L3.flashes.length = 0; L3.ledger.length = 0; L3.solNoted = false; L3.solH = 0; L3.datCD = null; L3.flyRecent = null; L3.dirty = true; }
 /* ---------- energy ----------
    Forming a bond gives out its bond enthalpy and breaking one takes it in. The
    energy given out does not vanish: it goes into the two atoms as motion, so a
@@ -32959,6 +32967,7 @@ function l3Census(dt){
   const cur = l3CensusNow(), sig = JSON.stringify(cur), els = JSON.stringify(l3Elements());
   if(sig !== L3.lastSig){ L3.lastSig = sig; L3.settle = 0; return; }
   if(++L3.settle !== 2) return;
+  if(cur['H3O\u207a'] && cur['HO\u207b']){ L3.settle = 1; return; }   /* these two react on meeting: not finished, only slow to meet */
   const prev = L3.stable;
   L3.stable = {c:cur, els, t:performance.now()};
   if(!prev || prev.els !== els) return;         /* atoms added or removed: a new start, not a reaction */
@@ -32979,9 +32988,76 @@ function l3Census(dt){
   L3.rx = {left:side(left), right:side(right), dh};
   say(L3.rx.left.map(subCoef).join(' + ')+' \u2192 '+L3.rx.right.map(subCoef).join(' + ')+
       (Math.abs(dh)>1 ? '  \u0394H '+(dh<0?'\u2212':'+')+Math.round(Math.abs(dh))+' kJ/mol' : ''), 'reaction');
+  rpMark();
   overallRx(L3.rx.left.map(subCoef).join(' + ')+' \u2192 '+L3.rx.right.map(subCoef).join(' + '), dh, rxSteps3D);
   L3.dirty = true;
 }
+/* ---------- watching a reaction again, slowly ----------
+   The last seconds of the bench are kept as they happened: where every atom was, frame by frame, and the bonds whenever they changed. When a
+   reaction is announced, the moment in it where most changed is cut out as a clip. Playing it draws those frames instead of the bench, which waits. */
+const RP = {on:false, clip:null, F:[], ev:[], topo:null, keys:null, sig:null, pend:null}, RP_KEEP = 9, RP_RATE = 0.25, RP_PRE = 0.9, RP_POST = 1.5;
+function rpReset(){ if(RP.on) rpClose(); const had = RP.clip; Object.assign(RP, {clip:null, F:[], ev:[], topo:null, keys:null, sig:null, pend:null}); if(had) try{ l3Build(); }catch(e){} }
+/* what one change of bonds is worth watching for: a bond between heavy atoms most, a proton handed from water to water hardly at all */
+function rpEvent(K, K0, Q, Q0, t){
+  const ids = new Set(), hop = new Set(); let w = 0;
+  const see = k => { const [a, b] = k.split(' ').map(Number), p = l3Find(a), q = l3Find(b); if(!p || !q) return; ids.add(a).add(b); if(EL[p.e].z === 1 || EL[q.e].z === 1){ w += 1; hop.add(EL[p.e].z === 1 ? q : p); } else { w += 3; hop.add(null); } };
+  K.forEach((o, k)=>{ if(K0.get(k) !== o) see(k); }); K0.forEach((o, k)=>{ if(!K.has(k)) see(k); });
+  Q.forEach((q, id)=>{ if(Q0.get(id) !== q){ w += 2; hop.add(null); ids.add(id); } });
+  if(!hop.has(null) && [...hop].every(o=>EL[o.e].sym === 'O' && l3Bonds(o).every(b=>EL[l3Find(l3Other(b, o.id)).e].z === 1)) && [...hop].some(o=>(o.fq||0) !== 0)) w = 0.2;
+  if(w) RP.ev.push({t, w, ids});
+}
+function rpRecord(){
+  if(LEARN.on || ANA.on || !L3.atoms.length){ RP.F.length = 0; RP.ev.length = 0; return; }
+  const A = L3.atoms, t = L3.simT||0, n = A.length; let T = RP.topo;
+  if(!T || RP.sig !== L3.tsig || T.A.length !== n || T.A[0] !== A[0] || T.A[n-1] !== A[n-1]){
+    const same = T && T.A.length === n && T.A[0] === A[0] && T.A[n-1] === A[n-1], K = new Map(), Q = new Map();
+    for(const b of L3.bonds) if(b.type === 'covalent') K.set(Math.min(b.a, b.b)+' '+Math.max(b.a, b.b), 1);
+    for(const a of A) if(l3Metal(a) || a.ion && a.ion !== 1) Q.set(a.id, a.ion||0);
+    if(same && RP.keys) rpEvent(K, RP.keys, Q, RP.ions, t); if(!same){ RP.F.length = 0; RP.ev.length = 0; }
+    RP.keys = K; RP.ions = Q; RP.sig = L3.tsig; T = RP.topo = {A:A.slice(), ion:A.map(a=>a.ion), fq:A.map(a=>a.fq), B:L3.bonds.map(b=>Object.assign({}, b))};
+  }
+  const P = new Float32Array(3*n); for(let i=0;i<n;i++){ P[3*i] = A[i].x; P[3*i+1] = A[i].y; P[3*i+2] = A[i].z; }
+  RP.F.push({t, P, T}); while(RP.F.length && (RP.F[0].t < t - RP_KEEP || RP.F[0].t > t)) RP.F.shift(); while(RP.ev.length && RP.ev[0].t < t - RP_KEEP + RP_PRE) RP.ev.shift();
+  if(RP.pend && t >= RP.pend.e.t + RP_POST) rpCut();
+}
+/* a reaction has just been announced: find its moment */
+function rpMark(){
+  if(LEARN.on || ANA.on || STEP.on) return; let e = null; for(const x of RP.ev) if(!e || x.w >= e.w) e = x; RP.ev.length = 0; if(!e) return;
+  RP.pend = {e, eq:L3.rx.left.map(subCoef).join(' + ')+' \u2192 '+L3.rx.right.map(subCoef).join(' + ')}; if((L3.simT||0) >= e.t + RP_POST) rpCut();
+  const b = el('hudReplay'); if(b){ b.hidden = false; hudRedodge(); clearTimeout(say._t); say._t = setTimeout(()=>el('hud').classList.remove('show'), 8000); }
+}
+function rpCut(){
+  const {e, eq} = RP.pend, F = RP.F.filter(f=>f.t >= e.t - RP_PRE && f.t <= e.t + RP_POST); RP.pend = null; if(F.length < 10) return;
+  /* everything in the molecules it touched, before and after */
+  const ids = new Set(e.ids), at = F.reduce((b, f)=>Math.abs(f.t - e.t) < Math.abs(b.t - e.t) ? f : b); for(const f of [F[0], at, F[F.length-1]]) for(let k=0;k<30;k++){ const n = ids.size; for(const b of f.T.B) if(b.type === 'covalent' && ids.has(b.a) !== ids.has(b.b) && ids.size < 60) ids.add(b.a).add(b.b); if(ids.size === n) break; }
+  let n = 0; const c = [0, 0, 0]; at.T.A.forEach((a, i)=>{ if(e.ids.has(a.id)){ n++; for(let k=0;k<3;k++) c[k] += at.P[3*i+k]; } }); if(!n) return;
+  const first = !RP.clip; RP.clip = {F, ids, eq, c:c.map(v=>v/n)}; if(first) l3Build();
+}
+function rpOpen(){
+  if(RP.pend) rpCut(); if(!RP.clip || RP.on || !L3.on) return; const T = L3.target || {x:0, y:0, z:0};
+  RP.cam = {x:T.x, y:T.y, z:T.z, d:L3.dist, k:L3.mag.k, mx:L3.mag.x, my:L3.mag.y, had:!!L3.target}; L3.camAnim = null; L3.drag = null; RP.on = true; RP.at = RP.clip.F[0].t; RP.u = 0; RP.play = true; document.body.classList.add('replaying');
+  const h = el('rpBar'); h.innerHTML = '<p></p><input type="range" min="0" max="1000" value="0" aria-label="Move through the replay"><div><button type="button" data-rp="again">Again</button><button type="button" class="go" data-rp="close">Back to the bench</button></div>'; h.querySelector('p').textContent = RP.clip.eq; h.hidden = false;
+  h.querySelector('input').oninput = ev=>{ const F = RP.clip.F; RP.play = false; ev.target.style.setProperty('--pct', ev.target.value/10+'%'); RP.at = F[0].t + (F[F.length-1].t - F[0].t)*ev.target.value/1000; };
+}
+function rpClose(){
+  if(!RP.on) return; RP.on = false; document.body.classList.remove('replaying'); el('rpBar').hidden = true; const C = RP.cam;
+  L3.target = C.had ? {x:C.x, y:C.y, z:C.z} : null; L3.dist = C.d; L3.mag.k = C.k; L3.mag.x = C.mx; L3.mag.y = C.my; l3ZoomBtn(); L3.dirty = true; last = performance.now();
+}
+function rpFrame(dt){
+  const {F, ids, c} = RP.clip, t1 = F[F.length-1].t, C = RP.cam; RP.u = Math.min(1, RP.u + dt/0.9); const e = RP.u*RP.u*(3 - 2*RP.u);
+  /* the camera goes in to where it happens */
+  if(RP.u < 1 || !RP.near){ L3.target = {x:C.x + (c[0] - C.x)*e, y:C.y + (c[1] - C.y)*e, z:C.z + (c[2] - C.z)*e}; L3.mag.k = C.k + (Math.max(C.k, 2) - C.k)*e; L3.mag.x = C.mx*(1 - e); L3.mag.y = C.my*(1 - e); }
+  RP.near = RP.u >= 1;
+  if(RP.play && RP.u > 0.6){ RP.at = Math.min(t1, RP.at + dt*RP_RATE); const r = el('rpBar').querySelector('input'); if(r){ r.value = Math.round((RP.at - F[0].t)/(t1 - F[0].t)*1000); r.style.setProperty('--pct', r.value/10+'%'); } if(RP.at >= t1) RP.play = false; }
+  let i = 0; while(i < F.length - 2 && F[i+1].t <= RP.at) i++; const f = F[i], g = F[i+1] || f, w = g === f ? 0 : clamp((RP.at - f.t)/((g.t - f.t) || 1), 0, 1), A = f.T.A;
+  /* the frame is drawn with the bench's own atoms, put back straight after */
+  const live = [L3.atoms, L3.bonds, L3.hb, L3.flashes, L3.fly, L3.focus, L3.shiftX, L3.shiftY, L3.dirty], S = A.map(a=>[a.x, a.y, a.z, a.ion, a.fq]), fresh = () => { L3.idx = null; L3.bv = (L3.bv||0) + 1; L3.tv = (L3.tv||0) + 1; };
+  try{ A.forEach((a, k)=>{ a.x = f.P[3*k] + (g.P[3*k] - f.P[3*k])*w; a.y = f.P[3*k+1] + (g.P[3*k+1] - f.P[3*k+1])*w; a.z = f.P[3*k+2] + (g.P[3*k+2] - f.P[3*k+2])*w; a.ion = f.T.ion[k]; a.fq = f.T.fq[k]; });
+    L3.atoms = A; L3.bonds = f.T.B; L3.hb = []; L3.flashes = []; L3.fly = []; L3.focus = ids; L3.shiftX = 0; L3.shiftY = 60; L3.dirty = false; L3.readT = performance.now(); fresh(); l3Draw(); }
+  finally{ A.forEach((a, k)=>{ [a.x, a.y, a.z, a.ion, a.fq] = S[k]; }); [L3.atoms, L3.bonds, L3.hb, L3.flashes, L3.fly, L3.focus, L3.shiftX, L3.shiftY, L3.dirty] = live; fresh(); }
+}
+document.addEventListener('click', ev=>{ const t = ev.target.closest && ev.target.closest('#hudReplay,[data-replay],[data-rp]'); if(!t) return; ev.preventDefault();
+  if(t.dataset.rp === 'close') rpClose(); else if(t.dataset.rp === 'again'){ RP.at = RP.clip.F[0].t; RP.play = true; } else if(RP.on) rpClose(); else rpOpen(); });
 /* ---------- the right panel, for the 3D bench ----------
    The same kind of cards the flat bench gets: one per kind of molecule, with
    its name, what holds it together, its shape and angles measured live, how
@@ -33792,6 +33868,7 @@ function l3Build(){
   bar.innerHTML = sideBtn('l')+
     '<span class="l3-dd"><button type="button" data-l3="menu-disp" class="'+(L3.menu === 'disp' ? 'open' : '')+'" aria-expanded="'+(L3.menu === 'disp')+'">View &amp; labels ▾</button>'+dispMenu+'</span>'+
     '<button type="button" class="l3-step'+(STEP.on ? ' on' : '')+'" data-steptoggle="1" title="Slow reactions down and stop after each step">'+(STEP.on ? 'Stepping ✓' : 'Step through')+'</button>'+
+    (RP.clip ? '<button type="button" class="l3-step" data-replay="1" title="Watch the last reaction again, slowly">Replay</button>' : '')+
     '<button type="button" class="l3-mix'+(L3.mix ? ' on' : '')+(L3.mix && l3StirS() > 1.4 ? ' vig' : L3.mix && l3StirS() < 0.7 ? ' lite' : '')+'" data-l3="mix" title="Stir the box so new partners meet. Click to go: lightly, stirring, vigorously, off. Adds no heat. (M)">'+(!L3.mix ? 'Stir' : L3.mixPow === 'custom' ? '<i class="l3-mix-spin">⟳</i> Stirring \u00d7'+(+l3StirS().toFixed(1)) : L3.mixPow === 'vigorous' ? '<i class="l3-mix-spin">⟳</i> Stirring vigorously' : L3.mixPow === 'light' ? '<i class="l3-mix-spin">⟳</i> Stirring lightly' : '<i class="l3-mix-spin">⟳</i> Stirring')+'</button>'+
     (SHELF.beaker ? '<button type="button" class="l3-bk'+(BKR.on ? ' on' : '')+'" data-bt="beaker" aria-pressed="'+BKR.on+'" title="See what this would look like in a real beaker">Beaker</button>' : '')+
     (!isPhone() ? '' : '<button type="button" class="l3-eq'+(EQ.open ? ' open' : '')+'" data-eq="panel" title="Fume hood, divider, drain, pipette, lamp, electrodes, round beaker">Equipment</button>')+
@@ -33873,7 +33950,7 @@ function l3Build(){
   try{ if(localStorage.getItem('bondingbench.3dtip')) el('l3Tip').classList.add('gone'); }catch(e){}
   eqGripWire(cv3);
   cv3.addEventListener('pointerdown', ()=>{ setTimeout(()=>{ el('l3Tip').classList.add('gone'); try{ localStorage.setItem('bondingbench.3dtip', '1'); }catch(e){} }, 2500); }, {once:true});
-  const pick = (sx, sy) => {
+  const pick = (sx, sy) => { if(RP.on) return null;   /* a replay is only to look at and turn */
     const W3 = cv3.clientWidth, H3 = cv3.clientHeight;
     let best = null, bz = Infinity;
     for(const a of L3.atoms){
@@ -33998,9 +34075,9 @@ function l3Restore(s){
   { const T = s.T || kelvin(), g = () => Math.sqrt(-2*Math.log(Math.random() + 1e-9))*Math.cos(TAU*Math.random()); for(const a of L3.atoms){ const sd = Math.sqrt(T*22000/298/l3Mass(a)); a.vx = g()*sd; a.vy = g()*sd; a.vz = g()*sd; } }
 }
 const L3_UNDO = [];
-function l3Push(){ benchTouched = true; L3_UNDO.push(JSON.stringify(l3Snap())); if(L3_UNDO.length > 40) L3_UNDO.shift(); }
+function l3Push(){ rpClose(); benchTouched = true; L3_UNDO.push(JSON.stringify(l3Snap())); if(L3_UNDO.length > 40) L3_UNDO.shift(); }
 function l3Undo(){
-  if(!L3_UNDO.length){ say('Nothing to undo on the 3D bench.','note'); return; }
+  rpClose(); if(!L3_UNDO.length){ say('Nothing to undo on the 3D bench.','note'); return; }
   l3Restore(JSON.parse(L3_UNDO.pop())); renderLeft3D(); say('Undone.','bench');
 }
 function l3Save(){ try{ localStorage.setItem('bondingbench.3d', JSON.stringify(l3Snap())); }catch(e){} }
@@ -34572,8 +34649,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 370;
+const VERSION = 371;
 const CHANGELOG = [
+  [371, 'Watch a reaction again, slowly. When a reaction is announced, press Replay on its card or at the top of the bench: the view moves in on the molecules that reacted and plays the moment at quarter speed. Drag the slider to go back and forth. Mix and react also announces reactions that finish within the first second.'],
   [370, 'Atoms no longer jump when they react. Every reaction now changes only the bonds, and the new bond pulls its atoms together. An H\u207a with far to go through water is passed from molecule to molecule, as in real acids, instead of flying across the beaker. New bonds fade in as the two atoms meet.'],
   [369, 'Ten new quick labs: the barking dog, elephant\u2019s toothpaste, sugar into charcoal, a baking soda volcano, a gas flame, purple to colourless, a blue solid that turns black, brown silver oxide, baked limestone, and how soap works. The reaction card now writes dry salts by their formula and gives the data-book heat: limestone to lime takes in 179 kJ/mol. Permanganate no longer pauses half way with iron(II), and Mix and react waits for it to finish before it writes the equation.'],
   [368, 'A little faster: each frame takes some 13 to 18% less work in a full beaker. A metal in dry hydrogen chloride or bromide gas now goes straight to its salt and hydrogen (2 HCl + Zn \u2192 ZnCl\u2082 + H\u2082): the metal ion no longer gathers HCl molecules round it, and no chlorine gas is left behind.'],
@@ -35712,10 +35790,10 @@ function frameBody(now){
     /* the 3D bench's own speed, 0.1x to 3x; at 3x a frame is cut into more steps so it stays steady */
     /* step through slows it further, and holds it still after each reaction step */
     stepTick(now);
-    if(!paused && !STEP.hold && !learnHeld() && !(ANA.on && ANA.held) && !expHeld()){ const sp = (L3.speed || 1)*stepRate(now), n = sp > 1.5 ? 2 : 1; for(let i=0;i<n;i++) l3Step(dt*sp/n); l3Pins(); l3Sane(); } l3FocusTidy();
+    if(!paused && !RP.on && !STEP.hold && !learnHeld() && !(ANA.on && ANA.held) && !expHeld()){ const sp = (L3.speed || 1)*stepRate(now), n = sp > 1.5 ? 2 : 1; for(let i=0;i<n;i++) l3Step(dt*sp/n); l3Pins(); l3Sane(); rpRecord(); } l3FocusTidy();
     if(L3.spin && !L3.drag){ L3.yaw += Math.min(dt, 0.05)*0.35; L3.dirty = true; }
     if(LEARN.on && now - (renderLearnDock._t||0) > 1000){ renderLearnDock._t = now; renderLearnDock(); }
-    l3Draw();
+    if(RP.on) rpFrame(dt); else l3Draw();
     if(dirty && now - lastPanel > 140){ dirty=false; lastPanel = now; renderPanel(); }
     /* the right panel's other tabs follow the 3D bench */
     if(now - lastChart > 160){
