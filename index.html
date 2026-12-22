@@ -26893,6 +26893,85 @@ function l3RadOK(r){
   return sy === 'O' && bs.length === 1 && /^(H|O)$/.test(EL[l3Find(l3Other(bs[0], r.id)).e].sym);
 }
 const l3Peroxyl = r => EL[r.e].sym === 'O' && l3Bonds(r).length === 1 && (()=>{ const o = l3Find(l3Other(l3Bonds(r)[0], r.id)); return o && EL[o.e].sym === 'O'; })();
+/* ---------- crystals ----------
+   The pulls between ions, and between metal atoms, hold a real lattice once it is there, but a heap of atoms dropped in one by one never found it. A minute
+   on this bench is a few trillionths of a second of real motion, and a crystal takes far longer than that to sort itself out. So a dry clump below its melting
+   point feels one more gentle pull: each atom towards the nearest free place in the lattice that metal or salt really has. The lattice is laid through the clump
+   as it lies, and the atoms push past each other to get there. Once they are in order the pull stops, and the ordinary forces hold the crystal. */
+const L3_LAT = {f:7000, k:120, soft:20};
+const l3LatLoose = (A, P) => { if(!L3.lat || !L3.lat.some(l=>l.loose)) return P; let w = 0; for(let k=0;k<P.length;k+=2){ const p = A[P[k]]; if(p._ls && p._ls === A[P[k+1]]._ls) continue; P[w++] = P[k]; P[w++] = P[k+1]; } return P.subarray(0, w); };
+function l3LatKind(g){
+  if(g.every(l3Metal)){ const n = {}; g.forEach(a=>{ const s = EL[a.e].sym; n[s] = (n[s]||0) + 1; }); const s = Object.keys(n).sort((x, y)=>n[y] - n[x])[0], st = METAL_STRUCT[s]; if(!st) return null;
+    return {t:st, sym:s, d:2*g.reduce((t, a)=>t + (METAL_R[EL[a.e].sym] || EL[a.e].rc), 0)/g.length, mp:g.reduce((t, a)=>t + l3MP(a), 0)/g.length, sp:()=>0, ang:st === 'bcc' ? [70.5, 109.5, 180] : st === 'hcp' ? [60, 90, 120, 146.4, 180] : [60, 90, 120, 180]}; }
+  const c = g.filter(a=>a.ion > 0), n = g.filter(a=>a.ion < 0); if(c.length + n.length !== g.length || !c.length || !n.length || c.some(a=>a.e !== c[0].e || a.ion !== c[0].ion) || n.some(a=>a.e !== n[0].e || a.ion !== n[0].ion)) return null;
+  const zc = c[0].ion, zn = -n[0].ion, rc = radPm({e:c[0].e, charge:zc}), rn = radPm({e:n[0].e, charge:-zn}), d = (rc + rn)*0.97, mp = 900*Math.min(3.2, zc*zn), sp = a=>a.ion > 0 ? 0 : 1;
+  if(Math.abs(c.length*zc - n.length*zn) > Math.max(zc, zn)) return null;
+  if(zc === zn) return EL[c[0].e].sym === 'Cs' && rn > 170 ? {t:'cscl', d, mp, sp, ang:[70.5, 109.5, 180]} : {t:'salt', d, mp, sp, ang:[90, 180]};
+  return null;   /* two to one (calcium fluoride and its like): the forces here do not hold those lattices, so they are left as they fall */
+}
+/* how much of a clump is out of order: the share of the angles between touching neighbours that its lattice does not have */
+function l3LatOff(g, K){
+  const R = K.d*(K.t === 'bcc' ? 1.1 : 1.22); let m = 0, off = 0, few = 0;
+  for(const a of g){ const L = []; for(const o of g){ if(o === a || a.ion && K.sp(a) === K.sp(o)) continue; const x = o.x - a.x, y = o.y - a.y, z = o.z - a.z, d = l3Hyp(x, y, z); if(d < R && d > 1) L.push([x/d, y/d, z/d]); }
+    if(L.length < 2) few++; for(let i=0;i<L.length;i++) for(let j=0;j<i;j++){ const t = Math.acos(clamp(L[i][0]*L[j][0] + L[i][1]*L[j][1] + L[i][2]*L[j][2], -1, 1))*57.2958; m++; if(!K.ang.some(x=>Math.abs(t - x) < 13)) off++; } }
+  return m ? Math.max(off/m, few/g.length*0.5) : 1;
+}
+/* the places for this many atoms: a compact piece of the lattice, as [x, y, z, kind of ion] */
+function l3LatSites(K, g){
+  const n0 = g.filter(a=>K.sp(a) === 0).length, n1 = g.length - n0, N = g.length, d = K.d, key = K.t+n0+'.'+n1+(K.sym||'')+(K.t === 'salt' ? Math.round(L3.box/100) : ''), C = l3LatSites.c || (l3LatSites.c = new Map()); if(C.has(key)) return C.get(key);
+  let P = null;
+  if(K.t === 'salt'){ let best = null; for(let a=1;a<=12;a++) for(let b=a;b<=12;b++){ const c = Math.ceil(N/(a*b)); if(c < b) continue; const s = a*b + b*c + a*c + (a*b*c - N)*0.4 + (c - a)*1.5 + Math.max(0, Math.hypot(a - 1, b - 1, c - 1)*d + 150 - 2.4*L3.box)*0.1;   /* compact, and small enough for the box */ if(!best || s < best[0]) best = [s, a, b, c]; } const [, a, b, c] = best, S = [];
+    for(let k=0;k<=c + 1;k++) for(let j=0;j<b;j++) for(let i=0;i<a;i++) S.push([i*d, j*d, k*d, (i + j + k)%2]); const left = [n0, n1]; P = S.filter(s=>left[s[3]]-- > 0); }
+  else { let all = []; if(K.sym) all = l3MetalPts(K.sym).all.map(p=>[p[0], p[1], p[2], 0]);
+    else { const a = 2*d/Math.sqrt(3); for(let i=-3;i<=3;i++) for(let j=-3;j<=3;j++) for(let k=-3;k<=3;k++) all.push([i*a, j*a, k*a, 0], [(i + 0.5)*a, (j + 0.5)*a, (k + 0.5)*a, 1]); }
+    /* the piece with most neighbours touching, of a few centres to grow it round */
+    const near = all.slice().sort((u, v)=>Math.hypot(u[0], u[1], u[2]) - Math.hypot(v[0], v[1], v[2])).slice(0, 9); let bs = -1; const O = near[0];
+    for(const q of near) for(const h of [0, 0.5]){ const c = [0, 1, 2].map(k=>O[k] + (q[k] - O[k])*(h || 1)), left = [n0, n1], S = all.map(p=>[p, Math.hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2])]).sort((u, v)=>u[1] - v[1]).map(x=>x[0]).filter(p=>left[p[3]]-- > 0); let s = 0; for(let i=0;i<S.length;i++) for(let j=0;j<i;j++) if((!!K.sym || S[i][3] !== S[j][3]) && Math.hypot(S[i][0] - S[j][0], S[i][1] - S[j][1], S[i][2] - S[j][2]) < d*1.1) s++; if(s > bs){ bs = s; P = S; } } }
+  const c = [0, 1, 2].map(k=>P.reduce((t, p)=>t + p[k], 0)/P.length); P = P.map(p=>[p[0] - c[0], p[1] - c[1], p[2] - c[2], p[3]]); if(C.size > 60) C.clear(); C.set(key, P); return P;
+}
+/* the turn that lays places P best on atoms X (both about their middles): Horn's quaternion, by power iteration */
+function l3LatTurn(P, X){
+  const S = [[0,0,0],[0,0,0],[0,0,0]]; let n = 1e-9; for(let i=0;i<P.length;i++) for(let a=0;a<3;a++) for(let b=0;b<3;b++) S[a][b] += P[i][a]*X[i][b]; for(const r of S) for(const v of r) n += Math.abs(v);
+  const [[a, b, c], [d, e, f], [g, h, i]] = S, M = [[a+e+i, f-h, g-c, b-d], [f-h, a-e-i, b+d, g+c], [g-c, b+d, e-a-i, f+h], [b-d, g+c, f+h, i-a-e]]; let q = [0.6, 0.5, 0.4, 0.48];
+  for(let k=0;k<60;k++){ const v = M.map((r, j)=>r[0]*q[0] + r[1]*q[1] + r[2]*q[2] + r[3]*q[3] + n*q[j]), l = Math.hypot(...v) || 1; q = v.map(x=>x/l); }
+  const [w, x, y, z] = q; return p=>[p[0]*(1-2*(y*y+z*z)) + p[1]*2*(x*y-z*w) + p[2]*2*(x*z+y*w), p[0]*2*(x*y+z*w) + p[1]*(1-2*(x*x+z*z)) + p[2]*2*(y*z-x*w), p[0]*2*(x*z-y*w) + p[1]*2*(y*z+x*w) + p[2]*(1-2*(x*x+y*y))];
+}
+/* who goes where: swap any two of a kind that would both travel less (at[i] is the place of atom i) */
+function l3LatSwap(at, W, X, sp, rounds){
+  const D = (i, s)=>{ const p = W[s], x = X[i], a = p[0] - x[0], b = p[1] - x[1], c = p[2] - x[2]; return a*a + b*b + c*c; };
+  for(let r=0;r<rounds;r++){ let n = 0; for(let i=1;i<at.length;i++) for(let j=0;j<i;j++) if(sp[i] === sp[j] && D(i, at[j]) + D(j, at[i]) < D(i, at[i]) + D(j, at[j]) - 1){ const t = at[i]; at[i] = at[j]; at[j] = t; n++; } if(!n) break; }
+  let s = 0; for(let i=0;i<at.length;i++) s += D(i, at[i]); return s;
+}
+function l3Lattice(dt){
+  const A = L3.atoms; L3.latT = (L3.latT||0) + dt; if(L3.latT < 0.2) return; L3.latT = 0; const was = L3.lat || []; L3.lat = []; for(const w of was) if(w.pull) for(const [a] of w.pull) a._ls = 0;
+  if(A.length < 6 || MD.thermostat === false || L3.flameK || L3.cat || L3.solvent || l3BenchWet()) return;
+  /* the clumps: atoms joined by metal or ionic bonds, with nothing else in them */
+  const id = new Map(); A.forEach((a, i)=>id.set(a.id, i)); const par = A.map((_, i)=>i), f = i=>{ while(par[i] !== i) i = par[i] = par[par[i]]; return i; }, no = A.map(a=>!(a.ion || l3Metal(a)) || !!a.site || !!(L3.drag && L3.drag.atom === a));
+  for(const b of L3.bonds){ const i = id.get(b.a), j = id.get(b.b); if(i == null || j == null) continue; if(b.type !== 'ionic' && b.type !== 'metallic'){ no[i] = no[j] = true; } par[f(i)] = f(j); }
+  for(const w of was) if(w.loose && w.pull){ const I = w.pull.map(([a])=>id.get(a.id)).filter(i=>i != null); for(const i of I) par[f(i)] = f(I[0]); }   /* a loose clump is one clump until it has set */
+  const G = new Map(); A.forEach((a, i)=>{ const r = f(i); if(!G.has(r)) G.set(r, []); G.get(r).push(i); });
+  for(const I of G.values()){ if(I.length < 6 || I.length > 160 || I.some(i=>no[i])) continue; const g = I.map(i=>A[i]).sort((a, b)=>a.id - b.id), K = l3LatKind(g); if(!K) continue;
+    const key = g.map(a=>a.id+'.'+(a.ion||0)).join(), old = was.find(w=>w.key === key), hot = g.reduce((t, a)=>t + l3Temp(a), 0)/g.length; if(kelvin() > K.mp*0.85 || !old && hot > K.mp*1.5 + 100) continue;
+    if(old && old.pull && hot > kelvin()*1.3){ const l = Math.max(0.6, Math.sqrt(kelvin()*1.1/hot)); for(const a of g){ a.vx *= l; a.vy *= l; a.vz *= l; } }   /* the bath takes the heat of sorting itself out */
+    const off = l3LatOff(g, K); if(old && old.quit || (old ? old.done > 0 && off < 0.3 : off < 0.12)){ if(old){ L3.lat.push(old); old.pull = null; } else L3.lat.push({key, done:1}); continue; }
+    const P = l3LatSites(K, g); if(P.length !== g.length) continue; const n = g.length, c = [0, 0, 0]; g.forEach(a=>{ c[0] += a.x/n; c[1] += a.y/n; c[2] += a.z/n; }); const X = g.map(a=>[a.x - c[0], a.y - c[1], a.z - c[2]]), sp = g.map(K.sp);
+    const lay = (at, R, k, r)=>{ let W = P.map(R), s = 0; for(let i=0;i<k;i++){ s = l3LatSwap(at, W, X, sp, r); R = l3LatTurn(at.map(j=>P[j]), X); W = P.map(R); } return {at, R, W, s:l3LatSwap(at, W, X, sp, r)}; };
+    let L = null; if(old && old.at) L = lay(old.at, old.R, 1, 2);
+    else { const free = [[], []]; P.forEach((p, i)=>free[p[3]].push(i)); const u = [0, 0], a0 = sp.map(k=>free[k][u[k]++]); if(a0.some(x=>x == null)) continue; for(let t=0;t<(n < 50 ? 14 : 5);t++){ const l = lay(a0.slice(), l3RandRot(), 4, 6); if(!L || l.s < L.s) L = l; } L = lay(L.at, L.R, 6, 12); }
+    const far = Math.sqrt(L.s/n), W = g.map((a, i)=>L.W[L.at[i]]), top = Math.max(...X.map((x, i)=>Math.hypot(x[0] - W[i][0], x[1] - W[i][1], x[2] - W[i][2])));
+    /* ions grip each other too hard to trade places. So a clump of them is loose while it sorts itself out, as a melt is: they only push apart where they
+       overlap. Once each is near its own place their full forces come back, with the pull still on until they have settled */
+    const loose = !K.sym && (old && old.set ? far > 110 : far > 25 || top > 70), t = (old && old.t||0) + 0.2; if(t > 25){ L3.lat.push({key, quit:1}); continue; }   /* no room, or in something else's way: left as it is */
+    if(loose) for(const a of g) a._ls = g[0].id;
+    else if(!K.sym){ L3.quiet = (L3.quiet||0) + 1; try{ for(const a of g) if(a.ion > 0) for(const o of g) if(o.ion < 0 && l3Hyp(a.x - o.x, a.y - o.y, a.z - o.z) < K.d*1.18 && !l3Bonds(a).some(b=>l3Other(b, a.id) === o.id)) l3Bond(a, o, 1, 'ionic'); } finally { L3.quiet--; } }
+    L3.lat.push({key, t, at:L.at, R:L.R, loose, d:K.d, set:!loose, done:!loose && far < 45 && off < 0.1 ? 1 : 0, f:K.sym ? Math.min(12000, K.mp*8) : L3_LAT.f, pull:g.map((a, i)=>[a, W[i], a.ion||0])}); }
+}
+/* the pull itself, about the clump's own middle, so it neither drifts nor spins */
+function l3LatPull(){
+  for(const l of L3.lat){ if(!l.pull) continue; const n = l.pull.length; let x = 0, y = 0, z = 0; for(const [a] of l.pull){ x += a.x/n; y += a.y/n; z += a.z/n; } let sx = 0, sy = 0, sz = 0; const F = l.pull.map(([a, w])=>{ const X = x + w[0] - a.x, Y = y + w[1] - a.y, Z = z + w[2] - a.z, d = l3Hyp(X, Y, Z) || 1, f = Math.min(l.f, L3_LAT.k*d)/d; sx += X*f/n; sy += Y*f/n; sz += Z*f/n; return [X*f, Y*f, Z*f]; });
+    if(l.loose) for(let i=1;i<n;i++) for(let j=0;j<i;j++){ const p = l.pull[i][0], q = l.pull[j][0], X = q.x - p.x, Y = q.y - p.y, Z = q.z - p.z, d = l3Hyp(X, Y, Z) || 1, r = l.d*(p.ion*q.ion > 0 ? 1.1 : 0.85); if(d >= r) continue; const f = L3_LAT.soft*(r - d)/d; p.fx -= X*f; p.fy -= Y*f; p.fz -= Z*f; q.fx += X*f; q.fy += Y*f; q.fz += Z*f; }
+    l.pull.forEach(([a], i)=>{ a.fx += F[i][0] - sx; a.fy += F[i][1] - sy; a.fz += F[i][2] - sz; }); }
+}
 function l3Settle(){
   if(L3.settleV === L3.bv) return; L3.settleV = L3.bv;
   const het = a => /^(O|N|S)$/.test(EL[a.e].sym) && !a.ion;
@@ -27149,8 +27228,8 @@ function l3Organic(dt){
   /* esterification and hydrolysis */
   const catalyst = A.some(a=>(sym(a) === 'O' && (a.fq||0) > 0) || (sym(a) === 'S' && nbrs(a).filter(x=>sym(x) === 'O').length >= 4));
   /* a strong acid makes every meeting count, cold or warm. Without one a carboxylic acid is the only acid there is: it does the job itself, slowly, and only
-     when warm (so a steeper barrier, about 75 kJ/mol). Alkali about: neither */
-  const kE = catalyst ? 12*rate(58) : A.some(a=>a.ion < 0 && sym(a) === 'O' || sym(a) === 'O' && (a.fq||0) < 0 && nbrs(a).length === 1 && sym(nbrs(a)[0]) === 'H') ? 0 : 0.12*Math.exp(-75/R*(1/T - 1/350));
+     when warm (so a steeper barrier, about 110 kJ/mol). Alkali about: neither */
+  const kE = catalyst ? 12*rate(58) : A.some(a=>a.ion < 0 && sym(a) === 'O' || sym(a) === 'O' && (a.fq||0) < 0 && nbrs(a).length === 1 && sym(nbrs(a)[0]) === 'H') ? 0 : 0.12*Math.exp(-110/R*(1/T - 1/350));
   if(!kE) return; let selfAc = catalyst; if(!catalyst) for(const c of A){ if(sym(c) !== 'C') continue; const o = nbrs(c).filter(x=>sym(x) === 'O' && !(x.fq||0)); if(o.length === 2 && o.some(x=>nbrs(x).some(h=>sym(h) === 'H')) && o.some(x=>nbrs(x).length === 1)){ selfAc = true; break; } }
   if(!selfAc) return;
   for(const c of A){
@@ -29311,7 +29390,7 @@ function l3Step(dt){
   const farCut = A.length > 2500 ? 202500 : 313600;
   /* Two atoms that can neither bond nor react (water against water, nearly every pair in a full beaker) only bump and feel the
      forces between molecules. Those pairs are set apart here and worked out in l3PlainPairs, on flat arrays, several times faster */
-  const FL = l3Flat(A.length), PR = l3SplitPairs(A, l3Pairs(A, 650, farCut), FL, nb, EX, EX14);     /* once a step: atoms move a few pm in four substeps */
+  const FL = l3Flat(A.length), PR = l3SplitPairs(A, l3LatLoose(A, l3Pairs(A, 650, farCut)), FL, nb, EX, EX14);     /* once a step: atoms move a few pm in four substeps */
   const IONS = A.filter(a=>a.ion || a.asite);
   /* a precipitate is denser than water and settles: its ions get a gentle pull down */
   const SINK = new Set();
@@ -29362,6 +29441,7 @@ function l3Step(dt){
     /* a soft spring to a lattice site: a crystal that still vibrates in place (the melting lab's ice) */
     for(const a of SITE){ if(a.ads){ const n = a.ads.n, d0 = l3Hyp(a.site.x - a.x, a.site.y - a.y, a.site.z - a.z), up = Math.min(130, 0.6*Math.max(0, d0 - 60)), dx = a.site.x + n[0]*up - a.x, dy = a.site.y + n[1]*up - a.y, dz = a.site.z + n[2]*up - a.z, m = l3Mass(a), d = l3Hyp(dx, dy, dz) || 1, v = Math.min(1100, 9*d), k = 40*m;   /* pulled to its metal atom, over the bumps of the surface and not through them */
       a.fx += k*(dx/d*v - a.vx); a.fy += k*(dy/d*v - a.vy); a.fz += k*(dz/d*v - a.vz); continue; } a.fx -= L3_SITE*(a.x - a.site.x); a.fy -= L3_SITE*(a.y - a.site.y); a.fz -= L3_SITE*(a.z - a.site.z); }
+    if(L3.lat && L3.lat.length) l3LatPull();
     if(L3.glass) L3.glass(A);          /* a lab's own glassware: a flask, a tube, a sheet of paper */
     /* bonds as springs */
     const bondPull = () => { for(const b of L3.bonds){
@@ -29369,7 +29449,7 @@ function l3Step(dt){
       const p = l3Find(b.a), q = l3Find(b.b); if(!p || !q) continue;
       /* an ion pair with water at it is held only by its (screened) Coulomb pull and
          hard core, below: a stiff spring snapping shut there turned into heat */
-      if(b.type === 'ionic' && ((p.nW||0) >= 0.5 || (q.nW||0) >= 0.5)) continue;
+      if(b.type === 'ionic' && ((p.nW||0) >= 0.5 || (q.nW||0) >= 0.5 || p._ls && p._ls === q._ls)) continue;
       const dx=q.x-p.x, dy=q.y-p.y, dz=q.z-p.z, d=l3Hyp(dx,dy,dz)||1;
       /* A Morse bond, not a spring: V = De(1 - e^(-a(r-r0)))^2. At the bottom it
          is a spring as stiff as the bond is strong, so strong bonds vibrate
@@ -29649,6 +29729,7 @@ function l3Step(dt){
       const p = IONS[i], q = IONS[j];
       const dx=q.x-p.x, dy=q.y-p.y, dz=q.z-p.z, d2=dx*dx+dy*dy+dz*dz;
       if(d2 <= 360000 || d2 > 2560000) continue;
+      if(p._ls && p._ls === q._ls) continue;
       const d = Math.sqrt(d2);
       const f = -fES*IMF.ion*138900*(p.ion || p.fq)*(q.ion || q.fq)*L3_KJ/d2*(L3.solvent ? 1/78 : 1)/(1 + (l3Ppt(p, q) ? 0.12 : 0.6)*((p.nW||0) + (q.nW||0)))*(1 - (d - 600)/1000);
       p.fx += f*dx/d; p.fy += f*dy/d; p.fz += f*dz/d; q.fx -= f*dx/d; q.fy -= f*dy/d; q.fz -= f*dz/d;
@@ -29858,6 +29939,7 @@ function l3Step(dt){
     if(b.type === 'ionic' && b._go != null){ if(b._go > (L3.simT||0)) continue; if(!L3.ionCD) L3.ionCD = new Map(); L3.ionCD.set(Math.min(b.a, b.b)+'|'+Math.max(b.a, b.b), L3.simT||0); L3.bonds.splice(i, 1); L3.bv = (L3.bv||0) + 1; L3.idx = null; L3.dirty = true; continue; }
     if(b.type === 'ionic' && ((p.ion||0) + (p.fq||0))*((q.ion||0) + (q.fq||0)) >= 0){ L3.bonds.splice(i, 1); L3.bv = (L3.bv||0) + 1; L3.dirty = true; continue; }
     if(b.type === 'dative' && (p.ion > 0 && l3CarbO(q) || q.ion > 0 && l3CarbO(p)) && l3BenchWet()){ L3.bonds.splice(i, 1); L3.bv = (L3.bv||0) + 1; L3.dirty = true; continue; }
+    if(b.type === 'ionic' && p._ls && q._ls){ if(d > L*1.35){ L3.bonds.splice(i, 1); L3.bv = (L3.bv||0) + 1; L3.dirty = true; } continue; }   /* ions trading places inside their own solid: nothing made, nothing lost (l3Lattice) */
     if(d > L*1.9 && b.age > 1.5 && !b.ease){
       /* the weakest link goes first: a nitrate O held by two Cu2+ was having its N-O bond (+170) torn, not the ionic
          contacts; a water on a Zn2+ flung by its reaction lost an O-H (+463, a stray H atom), not its 55 kJ/mol dative bond */
@@ -29945,6 +30027,7 @@ function l3Step(dt){
   l3MolReact(dt);
   l3Char(dt);
   l3Settle();
+  l3Lattice(dt);
   l3Redox(dt);
   l3Census(dt);
   L3.flashes.forEach(f=>f.t += dt); L3.flashes = L3.flashes.filter(f=>f.t < 0.7);
@@ -34876,8 +34959,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 378;
+const VERSION = 379;
 const CHANGELOG = [
+  [379, 'Metal atoms and salts dropped in one at a time now grow into real crystals: copper face-centred, iron and sodium body-centred, table salt in its cube. (Below the melting point, and out of water.)'],
   [378, 'On a computer the tools card shows every tool, or is closed: no more short version. Acetic acid and ethanol (any acid and alcohol) now make their ester at room temperature with a strong acid, and slowly on their own when warm. Without a catalyst, one button adds it.'],
   [377, 'A tidier bench on computers. Stir is a slider next to Speed and Temp. Pause and Step are small buttons beside it. Replay sits under the reaction it belongs to. Build is at the top of the left panel, with metals like iron and copper under All 118. The Bench tab starts with the reaction and one graph, and ends with Forces. Add H is under More tools; Cool and Pin are gone.'],
   [376, 'A check of 2,600 more reactions found gaps, now fixed. Alkenes and alkynes take up hydrogen on nickel, platinum or palladium, water with hot acid, and oxygen from purple permanganate. Zinc and iron fizz in vinegar. Nitrous acid, nitriles in acid, TiCl\u2084, carbides and phosphides in water, and heated permanganate, dichromate and peroxides all react as they should. Burning magnesium, aluminium, sodium and sulfur end at the right products.'],
