@@ -74,6 +74,7 @@ add('redox', 'chlorine + iron(II) chloride', [['chlorine', 2], ['iron(II) chlori
 add('redox', 'iron(III) chloride + potassium iodide', [['iron(III) chloride', 4], ['potassium iodide', 5]], {want:['I2|0', 'Fe|2']});
 add('redox', 'copper(II) sulfate + potassium iodide', [['copper(II) sulfate', 2], ['potassium iodide', 5]], {want:['I2|0']});
 add('redox', 'iodine + sodium thiosulfate', [['iodine', 2], ['sodium thiosulfate', 4]], {want:['I|-1', 'S4O6|-2'], gone:['I2|0']});
+add('redox', 'permanganate + hydrochloric acid', [['potassium permanganate', 2], ['hydrochloric acid', 16]], {want:['Mn|2', 'Cl2|0'], gone:['MnO4|-1']});
 add('redox', 'acidified permanganate + iron(II) sulfate', [['potassium permanganate', 1], ['iron(II) sulfate', 5], ['sulfuric acid', 5]], {want:['Mn|2', 'Fe|3'], gone:['MnO4|-1']});
 add('redox', 'acidified permanganate + oxalic acid', [['potassium permanganate', 2], ['oxalic acid', 5], ['sulfuric acid', 4]], {want:['Mn|2', 'CO2|0'], K:340});
 add('redox', 'acidified permanganate + hydrogen peroxide', [['potassium permanganate', 2], ['hydrogen peroxide', 5], ['sulfuric acid', 4]], {want:['Mn|2', 'O2|0']});

@@ -17774,7 +17774,7 @@ function spTemplates(keys, solids, v){
     /* a solid of the metal made straight from it: calcium in sulfuric acid */ }
   for(const X of ['Cl', 'Br', 'I']) for(const Y of ['Br', 'I']) if(X !== Y && used(X+'2|0')) t(0, 'x', [X+'2|0', -1], [Y+'|-1', -2], [X+'|-1', 2], [Y+'2|0', 1]);
   t(0, 'x', [spK('H2O2'), -1], ['I|-1', -2], [H, -2], ['I2|0', 1], [W, 2]);
-  { const P7 = spK('MnO4', -1), OO = spK('H2O2'); if(used(P7)) for(const [M, n] of [['Mn|2', 5], ['Mn|3', 4]]){ t(0, 'x', [P7, -2], [OO, -n], [H, -(16 - 2*n)], [M, 2], ['O2|0', n], [W, 8]); t(0, 'x', [P7, -1], ['Fe|2', -n], [H, -8], [M, 1], ['Fe|3', n], [W, 4]); } }
+  { const P7 = spK('MnO4', -1), OO = spK('H2O2'); if(used(P7)) for(const [M, n] of [['Mn|2', 5], ['Mn|3', 4]]){ t(0, 'x', [P7, -2], [OO, -n], [H, -(16 - 2*n)], [M, 2], ['O2|0', n], [W, 8]); t(0, 'x', [P7, -1], ['Fe|2', -n], [H, -8], [M, 1], ['Fe|3', n], [W, 4]); t(0, 'x', [P7, -2], ['Cl|-1', -2*n], [H, -16], [M, 2], ['Cl2|0', n], [W, 8]); } }
   /* any oxidant with anything it can oxidise, from the bench's own table of half reactions */
   { const mem = new Map(), of = p => { if(mem.has(p)) return mem.get(p); let L; if(p.includes('|')) L = [[p, 1]]; else { const T = mrTpl(p), c = {}; T.syms.forEach(y=>{ c[y] = (c[y]||0) + 1; }); L = spCanon({k:benchFormula(c)+'|'+T.chg.reduce((x, y)=>x + y, 0), L:{f:''}}); } mem.set(p, L); return L; }, g = (a, b) => b ? g(b, a % b) : a;
     for(const a of HALF_T){ if(!used(of(a.s)[0][0])) continue; for(const b of HALF_G){ if(a.s === b.s || a.E - b.E < 0.12 || a.only && !a.only.includes(b.s) || !used(of(b.s)[0][0])) continue; const L = a.e*b.e/g(a.e, b.e), x = L/a.e, y = L/b.e, l = []; const put = (p, n) => of(p).forEach(([k, m])=>l.push([k, m*n]));
@@ -17845,7 +17845,8 @@ function mixStoichNow(){
   const rows = []; new Set([...S0.keys(), ...now.keys()]).forEach(k=>{ const a = S0.get(k), b = now.get(k); MIX.seen = MIX.seen || new Map(); if(!MIX.seen.has(k)) MIX.seen.set(k, (a || b).L); rows.push({k, a:a ? a.c : 0, b:b ? b.c : 0, L:MIX.seen.get(k), mass:(a || b).mass}); });
   /* pairs that swap back and forth for ever count as one thing here: N2O4 is two NO2, and nitric acid is H3O+ and nitrate */
   const nSig = new Map(), sAdd = (f, n) => nSig.set(f, (nSig.get(f)||0) + n); const char0 = rows.some(r=>r.L.f === 'C (s)' && r.b), so4 = rows.some(r=>/^SO4/.test(r.L.f) && r.b) && rows.some(r=>/^H3O/.test(r.L.f) && r.b);   /* spare acid and sulfate swap an H+ for ever */
-  rows.forEach(r=>{ const f = r.L.f, n = r.b; if(char0 && /^(H2SO4|HSO4|SO4)/.test(f)) return; if(char0 && /^H3O/.test(f)) sAdd('H2O', n); else if(f === 'N2O4') sAdd('NO2', 2*n); else if(f === 'HNO3'){ sAdd('H3O\u207a', n); sAdd('NO3\u207b', n); sAdd('H2O', -n); } else if(f === 'HMnO4'){ sAdd('H3O\u207a', n); sAdd('MnO4\u207b', n); sAdd('H2O', -n); } else if(/^HSO4\u207b/.test(f) && so4){ sAdd('H3O\u207a', n); sAdd('SO4\u00b2\u207b', n); sAdd('H2O', -n); } else sAdd(f, n); });
+  const cl0 = rows.some(r=>r.L.f === 'Cl2' && r.a) || rows.some(r=>r.L.f === 'HClO' && r.a) || !rows.some(r=>r.b && /^(H3O|HCl$)/.test(r.L.f));   /* made here, in acid: chlorine and its water swap back and forth for ever, and count as chlorine */
+  rows.forEach(r=>{ const f = r.L.f, n = r.b; if(!cl0 && f === 'HClO'){ sAdd('Cl2', n); sAdd('Cl\u207b', -n); sAdd('H3O\u207a', -n); sAdd('H2O', 2*n); return; } if(!cl0 && f === 'HCl'){ sAdd('H3O\u207a', n); sAdd('Cl\u207b', n); sAdd('H2O', -n); return; } if(char0 && /^(H2SO4|HSO4|SO4)/.test(f)) return; if(char0 && /^H3O/.test(f)) sAdd('H2O', n); else if(f === 'N2O4') sAdd('NO2', 2*n); else if(f === 'HNO3'){ sAdd('H3O\u207a', n); sAdd('NO3\u207b', n); sAdd('H2O', -n); } else if(f === 'HMnO4'){ sAdd('H3O\u207a', n); sAdd('MnO4\u207b', n); sAdd('H2O', -n); } else if(/^HSO4\u207b/.test(f) && so4){ sAdd('H3O\u207a', n); sAdd('SO4\u00b2\u207b', n); sAdd('H2O', -n); } else sAdd(f, n); });
   const sig = [...nSig].filter(x=>x[1]).map(x=>x.join('=')).sort().join(';'), tNow = performance.now();
   /* settled: no change for a while of simulated time (so a hidden, throttled tab does not call it early) */
   const simT = L3.simT || 0;
@@ -17857,7 +17858,9 @@ function mixStoichNow(){
   const fizz = rows.some(r=>r.b > 0 && /^(CHO3|HCO3|CO3)/.test(r.L.f)) && L3.atoms.some(h=>{ if(EL[h.e].z !== 1) return false; const b = l3Bonds(h).find(b=>b.type === 'covalent'), x = b && l3Find(l3Other(b, h.id)); return !!x && EL[x.e].sym === 'O' && (l3AcidPKa(h, x) ?? 99) < 6; });
   /* so has an oxidant with something left to oxidise (permanganate and the last iron(II), or the manganese(III) half way and peroxide) */
   const redox = simT - (L3.redWait == null ? -9 : L3.redWait) < 1.5 && simT >= (L3.redWait||0) || rows.some(r=>r.b > 0 && !r.a && /^Mn\u00b3\u207a/.test(r.L.f)) && rows.some(r=>r.b > 0 && r.L.f === 'H2O2');
-  const settled = !both && !fizz && !redox && !L3.atoms.some(a=>a._chg) && (sig === MIX.okSig && MIX.okS0 === S0 || tNow - MIX.sigT > 2500 && simT - MIX.sigS > 6);
+  /* chlorine made from permanganate has gone over to HOCl for the moment, and the acid with it: it comes back */
+  const swing = cl0 && rows.some(r=>r.L.f === 'HClO' && r.b) && rows.some(r=>/MnO4/.test(r.L.f) && r.a) && !rows.some(r=>r.L.f === 'HClO' && r.a);
+  const settled = !both && !fizz && !redox && !swing && !L3.atoms.some(a=>a._chg) && (sig === MIX.okSig && MIX.okS0 === S0 || tNow - MIX.sigT > 2500 && simT - MIX.sigS > 6);
   if(settled){ MIX.okSig = sig; MIX.okS0 = S0; } MIX.okNow = settled;
   /* after a minute, show the result so far anyway, starred: some mixtures take a long time to finish */
   const late = !settled && MIX.t0 && tNow - MIX.t0 > 60000, shown = settled || late, star = late ? '<sup class="st-star">*</sup>' : '';
@@ -17881,6 +17884,7 @@ function mixStoichNow(){
       let w = er.find(r=>r.L.f === 'H2O'); if(!w){ w = {k:'H2O|0', a:0, b:0, L:{f:'H2O', n:'water'}, mass:18.02}; er.push(w); } w.b += n; } }
   /* NO2 pairs up as N2O4 and comes apart again all the time: made in a reaction, it is counted as the NO2 it is */
   { const d = er.find(r=>r.L.f === 'N2O4' && !r.a && r.b); if(d){ let m = er.find(r=>r.L.f === 'NO2'); if(!m){ m = {k:'NO2|0', a:0, b:0, L:{f:'NO2', n:'nitrogen dioxide'}, mass:46.01}; er.push(m); } m.b += 2*d.b; d.b = 0; } }
+  if(!cl0){ const g = f => er.find(r=>r.L.f === f), ho = g('HClO'), cl = g('Cl2'); if(ho && ho.b && cl){ for(const [ac, w] of [['H3O\u207a', 2], ['HCl', 1]]){ const h = g(ac), c = w === 2 ? g('Cl\u207b') : null, W = g('H2O'); if(!h || !W || w === 2 && !c) continue; const n = Math.min(ho.b, h.b, c ? c.b : 1e9); ho.b -= n; h.b -= n; if(c) c.b -= n; cl.b += n; W.b += w*n; } } }
   /* lone H atoms are hydrogen on its way to H2: in pairs they are counted as H2 */
   let nH2 = 0; { const fh = er.find(r=>!r.a && r.L.f === 'H'); if(fh && fh.b >= 2){ nH2 = Math.floor(fh.b/2); fh.b -= 2*nH2;
     let h2 = er.find(r=>r.L.f === 'H2'); if(!h2){ h2 = {k:'H2|0', a:0, b:0, L:{f:'H2', n:'hydrogen'}, mass:2.016}; er.push(h2); } h2.b += nH2; } }
@@ -17940,7 +17944,7 @@ function mixStoichNow(){
   const all = used.map(r=>r.a - r.b).concat(made.map(r=>r.b - r.a)), g = all.map(x=>Math.round(2*x)).reduce(gcd)/2;
   const gone = used.filter(r=>r.b === 0), lim0 = shown && gone.length;
   const lump = !sp && used.length + made.length > 6 && rows.some(r=>r.L.f === 'H2O');
-  const co = r => Math.abs(r.b - r.a)/g, big = Math.max(...all)/g > 12;
+  const co = r => Math.abs(r.b - r.a)/g, big = !(sp && sp.R.length === 1) && Math.max(...all)/g > 12;   /* numbers this large are several reactions lumped together, unless it is one it knows (2 KMnO4 + 16 HCl) */
   const rk = r => r.L.f === 'H2O' ? 2 : /^(H2|O2|N2|Cl2|CO2)$/.test(r.L.f) ? 1 : 0;
   const side = L => L.slice().sort((p, q)=>rk(p) - rk(q)).map(r=>(co(r) > 1 ? co(r)+' ' : '')+fm(r.L)).join(' + ');
   /* a neutral fragment (OH, H, Cl, O...) is a molecule broken by heat or a spark: a side reaction */
@@ -27354,6 +27358,9 @@ const HALF_G = [
   {s:'Sn|2', f:'Sn\u00b2\u207a', p:['Sn|4'], pf:'Sn\u2074\u207a', e:2, h:0, w:0, E:0.15, t:'tin(II)'},
   {s:'[I-]', n:2, f:'I\u207b', p:['II'], pf:'I\u2082', e:2, h:0, w:0, E:0.54, t:'iodide', not:['ClCl', 'BrBr']},
   {s:'[Br-]', n:2, f:'Br\u207b', p:['BrBr'], pf:'Br\u2082', e:2, h:0, w:0, E:1.09, t:'bromide', not:['ClCl']},
+  /* chloride holds its electrons harder than the rest of its family: only permanganate and what is left of it on the way down can take them */
+  {s:'[Cl-]', n:2, f:'Cl\u207b', p:['ClCl'], pf:'Cl\u2082', e:2, h:0, w:0, E:1.36, t:'chloride', not:['ClCl', 'OCl', '[O-]Cl']},
+  {s:'HCl', n:2, f:'HCl', p:['ClCl'], pf:'Cl\u2082', e:2, h:2, w:0, E:1.36, t:'hydrogen chloride', not:['ClCl', 'OCl', '[O-]Cl']},
   {s:'O=S=O', f:'SO\u2082', p:['[O-]S(=O)(=O)[O-]'], pf:'SO\u2084\u00b2\u207b', e:2, h:4, w:2, E:0.17, t:'sulfur dioxide'},
   {s:'OS(=O)O', f:'H\u2082SO\u2083', p:['[O-]S(=O)(=O)[O-]'], pf:'SO\u2084\u00b2\u207b', e:2, h:4, w:1, E:0.17, t:'sulfurous acid'},
   {s:'OS(=O)[O-]', f:'HSO\u2083\u207b', p:['[O-]S(=O)(=O)[O-]'], pf:'SO\u2084\u00b2\u207b', e:2, h:3, w:1, E:0.17, t:'hydrogensulfite'},
@@ -27401,7 +27408,7 @@ function l3Half(C, span, T){
     if(Math.random() > Math.min(0.9, span*0.7*Math.exp(-30000/8.314*(1/T - 1/Math.max(298, min))))) continue;
     /* the protons it needs come from the nearest acid along the water; those it gives out go to a hydroxide or a water */
     let used = [], prods = [], W = nW; const pool = X => by(X.filter(m=>!Gv.concat(Tk).some(z=>z[1].includes(m[0])))).map(x=>x[1]);
-    if(nH > 0){ const acid = [['[OH3+]', 'H2O'], ['OS(=O)(=O)[O-]', '[O-]S(=O)(=O)[O-]'], ['OS(=O)(=O)O', 'OS(=O)(=O)[O-]']].flatMap(([x, y])=>pool(get(x)).map(m=>[m, y])); let H = acid.slice(0, nH);
+    if(nH > 0){ const acid = [['[OH3+]', 'H2O'], ['OS(=O)(=O)[O-]', '[O-]S(=O)(=O)[O-]'], ['OS(=O)(=O)O', 'OS(=O)(=O)[O-]'], ['HCl', '[Cl-]']].flatMap(([x, y])=>pool(get(x)).map(m=>[m, y])); let H = acid.slice(0, nH);
       /* once the strong acid is used up, sulfurous acid and hydrogensulfite have protons to give as well: without them it stalled part way, with the acid it needed held by the sulfite */
       if(H.length < nH){ const two = pool(get('OS(=O)O')), one = pool(get('OS(=O)[O-]')); let k = nH - H.length; const add = []; for(const m of two){ if(!k) break; add.push([m, 'OS(=O)[O-]']); k--; } for(const m of one){ if(!k) break; add.push([m, '[O-]S(=O)[O-]']); k--; } for(const z of add){ if(!k) break; if(z[1] === 'OS(=O)[O-]'){ z[1] = '[O-]S(=O)[O-]'; z[2] = 2; k--; } } if(!k) H = H.concat(add); }
       if(H.length < nH && !(H.length && H.reduce((t, z)=>t + (z[2]||1), 0) >= nH)){ if(!a.alk) continue; H = H.concat(pool(get('H2O')).slice(0, nH - H.length).map(m=>[m, '[OH-]'])); if(H.length < nH) continue; }
@@ -34710,8 +34717,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 371;
+const VERSION = 372;
 const CHANGELOG = [
+  [372, 'Potassium permanganate and hydrochloric acid now make chlorine, as they do in the lab: 2 KMnO\u2084 + 16 HCl \u2192 2 MnCl\u2082 + 2 KCl + 5 Cl\u2082 + 8 H\u2082O. Before, nothing happened. Large but exact equations like this one are shown as an equation, not as an overall change.'],
   [371, 'Watch a reaction again, slowly. When a reaction is announced, press Replay on its card or at the top of the bench: the view moves in on the molecules that reacted and plays the moment at quarter speed. Drag the slider to go back and forth. Mix and react also announces reactions that finish within the first second.'],
   [370, 'Atoms no longer jump when they react. Every reaction now changes only the bonds, and the new bond pulls its atoms together. An H\u207a with far to go through water is passed from molecule to molecule, as in real acids, instead of flying across the beaker. New bonds fade in as the two atoms meet.'],
   [369, 'Ten new quick labs: the barking dog, elephant\u2019s toothpaste, sugar into charcoal, a baking soda volcano, a gas flame, purple to colourless, a blue solid that turns black, brown silver oxide, baked limestone, and how soap works. The reaction card now writes dry salts by their formula and gives the data-book heat: limestone to lime takes in 179 kJ/mol. Permanganate no longer pauses half way with iron(II), and Mix and react waits for it to finish before it writes the equation.'],
