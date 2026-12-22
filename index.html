@@ -2740,14 +2740,11 @@ html body.v3 #lab3d #l3bar.l3-bar.l3-bar > button.v3-step{position:relative;over
 body.v3 #lab3d #l3bar > .l3-water{display:none!important}
 body.v3 #l3bar > .v3-step::before{content:'';position:absolute;inset:0;margin:auto;width:15px;height:15px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2.500 2.600v10.800c0 .5.5.8.9.5l7-5.400a.6.6 0 0 0 0-1l-7-5.400c-.4-.3-.9 0-.9.5z'/%3E%3Crect x='11.500' y='2.300' width='2.400' height='11.400' rx='1'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2.500 2.600v10.800c0 .5.5.8.9.5l7-5.400a.6.6 0 0 0 0-1l-7-5.400c-.4-.3-.9 0-.9.5z'/%3E%3Crect x='11.500' y='2.300' width='2.400' height='11.400' rx='1'/%3E%3C/svg%3E") center/contain no-repeat}
 /* tools */
-body.v3 #l3tools .tool-pause{display:none!important}
+body.v3 #l3tools .tool-pause,body.v3 #l3tools .tg-more{display:none!important}
 /* a title row, so the x is off the buttons */
 body.v3 #lab3d #l3tools:not(.tools-hid){padding:42px 10px 10px}
 body.v3 #lab3d #l3tools:not(.tools-hid)::before{content:'Tools';position:absolute;top:13px;left:16px;font:600 13px/18px var(--font-ui);color:var(--ink-2)}
 body.v3 #lab3d #l3tools .tg-hide{top:10px;right:10px;width:24px;height:24px}
-body.v3 #lab3d #l3tools:not(.tools-hid):has(.tg-more[aria-expanded=false]){grid-template-columns:1fr!important;width:104px!important;min-width:0}
-body.v3 #lab3d #l3tools:has(.tg-more[aria-expanded=false]) .tool{width:100%}
-body.v3 #l3tools .tg-more{white-space:nowrap;font-size:12.5px;padding-left:0;padding-right:0}
 /* left panel */
 body.v3 #left3d > .l3-build:first-child{margin:0 0 20px!important}
 body.v3 #left3d .l3-fam{display:none}
@@ -17394,7 +17391,7 @@ function mixTallyHTML(){
     '<table class="mx-tally"><tr><th>'+(per ? 'Substance <span class="mx-u">mol</span>' : 'Substance <span class="mx-u">molecules</span>')+'</th><th>Start</th><th>Now</th><th></th></tr>'+rows.slice(0, 14).map(r=>{
     const d = r.b - r.a, k = kind(r), tag = k === 0 ? 'used up' : k === 1 ? 'used' : k === 2 ? 'made' : k === 3 ? 'more' : 'unchanged';
     const dot = l3MolOn() && L3.spCol && L3.spCol.get(r.k); return '<tr class="mx-k'+k+'"><td'+(l3MolOn() ? ' class="mx-c"' : '')+'>'+(l3MolOn() ? '<i class="mx-dot" style="background:'+(dot && r.b ? dot.c : 'transparent')+'"></i>' : '')+'<b>'+fm(r.L)+'</b> <i>'+nm(r.L)+'</i></td><td>'+amt(r.a)+'</td><td>'+amt(r.b)+'</td><td><em>'+(d ? (d > 0 ? '+' : '−')+amt(Math.abs(d))+' ' : '')+tag+'</em></td></tr>';
-  }).join('')+'</table>'+mixOnSurface()+mixChartSVG(rows, kind, fm)+'<p class="gm-hint">'+sec+' s since you pressed React.'+(L3.heldW > 0.05 && L3.atoms.some(a=>a._org) ? ' The ions are holding '+Math.round(L3.heldW*100)+'% of the water'+(L3.brine ? ': too little is left to hold the acetone in.'.replace('acetone', rows.some(r=>r.k === 'C3H6O|0') ? 'acetone' : 'organic liquid') : '.') : rows.some(r=>!r.a) || MIX.route ? '' : eqShut() ? ' The divider is keeping the two sides apart: drag it up to let them meet.' : ' Nothing new yet: try warmer, or add a spark.')+'</p>'+mixStoichHTML();
+  }).join('')+'</table>'+mixOnSurface()+mixChartSVG(rows, kind, fm)+'<p class="gm-hint">'+sec+' s since you pressed React.'+(L3.heldW > 0.05 && L3.atoms.some(a=>a._org) ? ' The ions are holding '+Math.round(L3.heldW*100)+'% of the water'+(L3.brine ? ': too little is left to hold the acetone in.'.replace('acetone', rows.some(r=>r.k === 'C3H6O|0') ? 'acetone' : 'organic liquid') : '.') : rows.some(r=>!r.a) || MIX.route ? '' : eqShut() ? ' The divider is keeping the two sides apart: drag it up to let them meet.' : mixEsterNote() ? ' Nothing new yet.' : ' Nothing new yet: try warmer, or add a spark.')+'</p>'+mixStoichHTML();
 }
 /* ---------- your own mixes: start from empty rows, and save a mix as a preset (kept on this device) ---------- */
 function mixMine(){ try{ const v = JSON.parse(localStorage.getItem('bondingbench.mixes') || '[]'); return Array.isArray(v) ? v.filter(p=>p && p.name && Array.isArray(p.rows)) : []; }catch(e){ return []; } }
@@ -17866,7 +17863,7 @@ function mixEsterNote(){
   let ac = false, al = false; for(const c of L3.atoms){ if(EL[c.e].sym !== 'C') continue; const o = l3Bonds(c).filter(b=>b.type === 'covalent').map(b=>[b.order, l3Find(l3Other(b, c.id))]).filter(x=>x[1] && EL[x[1].e].sym === 'O'), oh = o.some(x=>x[0] === 1 && l3Bonds(x[1]).some(b=>{ const h = l3Find(l3Other(b, x[1].id)); return h && EL[h.e].z === 1; })), db = o.some(x=>x[0] === 2);
     if(oh && db && o.length === 2) ac = true; else if(oh && o.length === 1 && l3Bonds(c).length === 4) al = true; }
   if(!ac || !al) return ''; const cat = L3.atoms.some(a=>{ const s = EL[a.e].sym; return s === 'S' && l3OxoCentre(a) || a.fq > 0 && s === 'O' || /^(Cl|Br)$/.test(s) && l3Bonds(a).some(b=>b.type === 'covalent' && EL[l3Find(l3Other(b, a.id)).e].z === 1); }), warm = kelvin() >= 335;
-  if(cat && warm) return ''; return 'An acid and an alcohol make an ester and water, but only very slowly on their own. '+(cat ? 'Warm it to about 350 K.' : warm ? 'Add a little sulfuric acid as the catalyst.' : 'Add a little sulfuric acid as the catalyst, and warm it to about 350 K.');
+  if(cat) return ''; return (warm ? 'An acid and an alcohol make an ester and water. With no catalyst it is slow: give it a minute or two, or add a strong acid.' : 'An acid and an alcohol make an ester and water, but cold and with no catalyst it takes weeks. Sulfuric acid and warmth bring it down to minutes.')+(MIX.mode === 'one' && MIX.started ? '<br><button type="button" class="gm-btn" data-lb="mxester" style="margin-top:10px">'+(warm ? 'Add sulfuric acid' : 'Add sulfuric acid and warm it')+'</button>' : '');
 }
 function mixStoichNow(){
   const S0 = MIX.ustart, now = mixUnitTally(); if(!S0) return '';
@@ -18176,6 +18173,7 @@ function labInit(){
     else if(k.indexOf('pl:addrow:') === 0){ const st = MIX.plan.steps[+k.slice(10)]; (st.rows || st.add).push(['', 4]); st.say = null; labRender(); }
     else if(k.indexOf('pl:ax:') === 0){ const [si, ri] = k.slice(6).split(':').map(Number), st = MIX.plan.steps[si], r = st.add[ri]; if(r[2] != null){ r.length = 2; r[1] = 4; } else { r[2] = ''; r[1] = 1; } st.say = null; labRender(); }
     else if(k.indexOf('pl:rmrow:') === 0){ const [si, ri] = k.slice(9).split(':').map(Number), st = MIX.plan.steps[si], L = si ? st.add : st.rows; L.splice(ri, 1); if(!si && !L.length) L.push(['', 4]); st.say = null; labRender(); }
+    else if(k === 'mxester'){ const n = Math.max(1, ...MIX.rows.map(r=>+r[1]||0)); MIX.rows = MIX.rows.filter(r=>r[0]).concat([['sulfuric acid', Math.max(1, Math.round(n/4))]]); MIX.K = Math.max(350, MIX.K||0); mixReact(); }
     else if(k === 'mxout'){ mixExtinguish(); }
     else if(k.indexOf('mxwater:') === 0){ mixWater(+k.slice(8)); }
     else if(k === 'mxbuild'){ MIX.build = !MIX.build; labRender(); }
@@ -27150,7 +27148,11 @@ function l3Organic(dt){
   if(l3Subst(span, T, nbrs, rate)) return;
   /* esterification and hydrolysis */
   const catalyst = A.some(a=>(sym(a) === 'O' && (a.fq||0) > 0) || (sym(a) === 'S' && nbrs(a).filter(x=>sym(x) === 'O').length >= 4));
-  if(!catalyst) return;
+  /* a strong acid makes every meeting count, cold or warm. Without one a carboxylic acid is the only acid there is: it does the job itself, slowly, and only
+     when warm (so a steeper barrier, about 75 kJ/mol). Alkali about: neither */
+  const kE = catalyst ? 12*rate(58) : A.some(a=>a.ion < 0 && sym(a) === 'O' || sym(a) === 'O' && (a.fq||0) < 0 && nbrs(a).length === 1 && sym(nbrs(a)[0]) === 'H') ? 0 : 0.12*Math.exp(-75/R*(1/T - 1/350));
+  if(!kE) return; let selfAc = catalyst; if(!catalyst) for(const c of A){ if(sym(c) !== 'C') continue; const o = nbrs(c).filter(x=>sym(x) === 'O' && !(x.fq||0)); if(o.length === 2 && o.some(x=>nbrs(x).some(h=>sym(h) === 'H')) && o.some(x=>nbrs(x).length === 1)){ selfAc = true; break; } }
+  if(!selfAc) return;
   for(const c of A){
     if(sym(c) !== 'C') continue;
     const ns = nbrs(c), oxo = l3Bonds(c).find(b=>b.order === 2 && sym(l3Find(l3Other(b, c.id))) === 'O');
@@ -27170,14 +27172,14 @@ function l3Organic(dt){
         if(ester && hs.length !== 2) continue;                               /* H2O */
         if(cs.length && l3Bonds(cs[0]).some(b=>b.order === 2)) continue;     /* not another acid's OH */
         if(Math.hypot(o2.x-c.x, o2.y-c.y, o2.z-c.z) > 330) continue;
-        /* (3: warm, with acid, it should show within seconds and not after a minute.) The way back is the way there over K, about 4 at 25 C for any simple ester and hardly moved by heat (dH about -3) */
-        if(Math.random() > 3*rate(58)/(acid ? 1 : 4*Math.exp(3000/8.314*(1/T - 1/298)))*span) continue;
+        /* the way back is the way there over K, about 4 at 25 C for any simple ester and hardly moved by heat (dH about -3) */
+        if(Math.random() > kE/(acid ? 1 : 4*Math.exp(3000/8.314*(1/T - 1/298)))*span) continue;
         /* swap: O2 joins the carbon, O1 leaves with O2's hydrogen */
         const h = hs[0], ob = l3Bonds(o2).find(b=>l3Other(b, o2.id) === h.id), sC0 = species3D(c), sO0 = species3D(o2);
         L3.bonds.splice(L3.bonds.indexOf(sb), 1); L3.bonds.splice(L3.bonds.indexOf(ob), 1); L3.bv = (L3.bv||0) + 1;
         place(h, o1, l3Len(h, o1, 1));
         l3Bond(c, o2, 1, 'covalent'); l3Bond(o1, h, 1, 'covalent');
-        const catN = A.some(a=>sym(a) === 'O' && (a.fq||0) > 0) ? 'H\u2083O\u207a' : 'sulfuric acid';
+        const catN = A.some(a=>sym(a) === 'O' && (a.fq||0) > 0) ? 'H\u2083O\u207a' : catalyst ? 'sulfuric acid' : 'carboxylic acid itself';
         l3Note(acid ? -3 : 3, acid ? 'ester formed, water given off' : 'ester hydrolysed by water', c, o2, rxEster(acid, sC0, sO0, species3D(c), species3D(o1), catN, '3D'));
         return;
       }
@@ -34874,8 +34876,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 377;
+const VERSION = 378;
 const CHANGELOG = [
+  [378, 'On a computer the tools card shows every tool, or is closed: no more short version. Acetic acid and ethanol (any acid and alcohol) now make their ester at room temperature with a strong acid, and slowly on their own when warm. Without a catalyst, one button adds it.'],
   [377, 'A tidier bench on computers. Stir is a slider next to Speed and Temp. Pause and Step are small buttons beside it. Replay sits under the reaction it belongs to. Build is at the top of the left panel, with metals like iron and copper under All 118. The Bench tab starts with the reaction and one graph, and ends with Forces. Add H is under More tools; Cool and Pin are gone.'],
   [376, 'A check of 2,600 more reactions found gaps, now fixed. Alkenes and alkynes take up hydrogen on nickel, platinum or palladium, water with hot acid, and oxygen from purple permanganate. Zinc and iron fizz in vinegar. Nitrous acid, nitriles in acid, TiCl\u2084, carbides and phosphides in water, and heated permanganate, dichromate and peroxides all react as they should. Burning magnesium, aluminium, sodium and sulfur end at the right products.'],
   [375, 'Big beakers run about 15% smoother, with exactly the same chemistry.'],
@@ -40373,14 +40376,14 @@ function m3GlAtoms(g, items){
   barFit = wrap(barFit, ()=>{ const bar = el('l3bar'), sp = bar && bar.querySelector('.l3-speed'), t = bar && bar.querySelector('.l3-tempc'); if(!sp || !t || isPhone()) return; let br = bar.querySelector('.v3-br');
     if(!br){ br = document.createElement('i'); br.className = 'v3-br'; bar.insertBefore(br, sp); } br.hidden = true; br.hidden = t.offsetTop <= sp.offsetTop + 8; });
 
-  /* the tools: Move, Delete and Spark; Add H is under More tools. Cool and Pin are gone, from the number keys and the search too */
+  /* the tools: all of them or none (the x closes the card, Tools brings it back). Cool and Pin are gone, from the number keys and the search too */
   for(const k of ['cool', 'pin']) for(const L of [L3_TOOLS, ...L3_TOOL_GROUPS.map(g=>g[1])]){ const i = L.indexOf(k); if(i >= 0) L.splice(i, 1); }
   for(const g of FINDER) g[1] = g[1].filter(x=>!/^(Pin an atom|Cool one spot)/.test(x[0]));
   for(const g of FINDER) for(const x of g[1]) if(/^Slow down or speed up time/.test(x[0])) x[4] = ()=>{ if(find3D()) findFlash('#l3Speed'); };
-  for(const g of FINDER) for(const x of g[1]) if(!isPhone()){ if(x[0] === 'Pause') x[3] = 'Top of the bench \u2192 Pause, or Space'; else if(/^Step through a reaction/.test(x[0])) x[3] = 'Top of the bench \u2192 Step, beside Pause'; else if(/^Add hydrogens/.test(x[0])) x[3] = 'Tools \u2192 More tools \u2192 Add H'; }
-  findTool = (f => function(k){ if(L3_TOOLS_MORE.includes(k) && !L3.toolsMore){ L3.toolsMore = true; l3BuildTools(); } return f.apply(this, arguments); })(findTool);
+  for(const g of FINDER) for(const x of g[1]) if(!isPhone()){ if(x[0] === 'Pause') x[3] = 'Top of the bench \u2192 Pause, or Space'; else if(/^Step through a reaction/.test(x[0])) x[3] = 'Top of the bench \u2192 Step, beside Pause'; else if(/^Add hydrogens/.test(x[0])) x[3] = 'Tools \u2192 Add H'; }
+  findTool = (f => function(k){ if(L3.toolsHid && !isPhone()){ L3.toolsHid = false; try{ localStorage.setItem('bondingbench.toolshid', '0'); }catch(e){} l3BuildTools(); } return f.apply(this, arguments); })(findTool);
   const G0 = L3_TOOL_GROUPS[0][1], G1 = L3_TOOL_GROUPS[1][1], was = [G0.slice(), G1.slice(), L3_TOOLS_MORE.slice()], put = (a, b) => a.splice(0, a.length, ...b), tools = l3BuildTools;
-  l3BuildTools = function(){ const ph = isPhone(); put(G0, ph ? was[0] : ['move', 'remove']); put(G1, ph ? was[1] : ['spark']); put(L3_TOOLS_MORE, ph ? was[2] : ['addh'].concat(was[2])); return tools.apply(this, arguments); };
+  l3BuildTools = function(){ const ph = isPhone(); put(G0, ph ? was[0] : ['move', 'remove']); put(G1, ph ? was[1] : ['spark']); put(L3_TOOLS_MORE, ph ? was[2] : ['addh'].concat(was[2])); const m = L3.toolsMore; if(!ph) L3.toolsMore = true; try{ return tools.apply(this, arguments); }finally{ L3.toolsMore = m; } };
 
   /* the left panel: Build first, since typing a name is the quickest way in; what kind of element it is shows on hover */
   const FAM = {'f-m':'metal', 'f-s':'metalloid', 'f-n':'nonmetal', 'f-g':'noble gas'};
