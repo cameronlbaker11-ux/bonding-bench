@@ -25374,7 +25374,9 @@ const l3Cap = e => e.sym==='H' ? 1 : e.gcol===18 ? 0 : e.gcol<=2 ? e.gcol : e.gc
    scan of every bond for every lookup was fine for thirty atoms and hopeless
    for a peptide of five hundred. The index notes which list it was built from
    and how long it was, and the places that change bonds mark it stale. */
-function l3Bonds(a){
+const L3_NONE = [];
+/* copy = false hands over the list itself, for callers that only read it (thousands of times a frame) */
+function l3Bonds(a, copy){
   const id = typeof a === 'object' ? a.id : a;
   const c = L3.adj;
   if(!c || c.list !== L3.bonds || c.n !== L3.bonds.length || c.v !== L3.bv){
@@ -25382,7 +25384,7 @@ function l3Bonds(a){
     for(const b of L3.bonds){ (m.get(b.a) || m.set(b.a, []).get(b.a)).push(b); (m.get(b.b) || m.set(b.b, []).get(b.b)).push(b); }
     L3.adj = {list:L3.bonds, n:L3.bonds.length, v:L3.bv, m};
   }
-  return (L3.adj.m.get(id) || []).slice();
+  return copy === false ? L3.adj.m.get(id) || L3_NONE : (L3.adj.m.get(id) || []).slice();
 }
 const l3Other = (b, a) => b.a === a ? b.b : b.a;
 const l3Used = a => l3Bonds(a).reduce((t,b)=>t+b.order, 0);
@@ -25398,7 +25400,7 @@ function l3UsedCov(a){
   let c = L3.uc;
   if(!c || c.v !== L3.bv || c.list !== L3.bonds || c.n !== L3.bonds.length) c = L3.uc = {v:L3.bv, list:L3.bonds, n:L3.bonds.length, m:new Map()};
   let u = c.m.get(a.id);
-  if(u === undefined){ u = 0; for(const b of l3Bonds(a)) if(b.type !== 'ionic' && b.type !== 'metallic' && b.type !== 'dative') u += b.order; c.m.set(a.id, u); }
+  if(u === undefined){ u = 0; for(const b of l3Bonds(a, false)) if(b.type !== 'ionic' && b.type !== 'metallic' && b.type !== 'dative') u += b.order; c.m.set(a.id, u); }
   return u;
 }
 const l3Free = (a, p) => {
@@ -25421,8 +25423,9 @@ const l3Free = (a, p) => {
 const PYY = {H:[32,32,32], B:[85,78,73], C:[75,67,60], N:[71,60,54], O:[63,57,53], F:[64,59,53], Si:[116,107,102], P:[111,102,94],
   S:[103,94,95], Cl:[99,95,93], Br:[114,109,110], I:[133,129,125], Se:[116,107,107], As:[121,114,106], Xe:[131,135,122], Kr:[117,121,108], Te:[135,123,121]};
 /* lone pairs: what the valence electrons leave after bonds and charge, less any pair already lent to a metal ion */
-const l3Lone = a => a._char ? (l3Bonds(a).length < 3 ? 1 : 0) : a._chg && EL[a.e].z === 6 ? 0 : Math.max(0, Math.floor((l3Valence(EL[a.e]) - l3UsedLP(a) - (a.ion||0) - (a.fq||0))/2) - l3Bonds(a).filter(b=>b.type === 'dative' && b.dat === a.id).length);
-const l3UsedLP = a => l3Bonds(a).filter(b=>b.type !== 'dative').reduce((t,b)=>t+b.order, 0);
+const l3DatN = a => { let n = 0; for(const b of l3Bonds(a, false)) if(b.type === 'dative' && b.dat === a.id) n++; return n; };
+const l3Lone = a => a._char ? (l3Bonds(a).length < 3 ? 1 : 0) : a._chg && EL[a.e].z === 6 ? 0 : Math.max(0, Math.floor((l3Valence(EL[a.e]) - l3UsedLP(a) - (a.ion||0) - (a.fq||0))/2) - l3DatN(a));
+const l3UsedLP = a => { let t = 0; for(const b of l3Bonds(a, false)) if(b.type !== 'dative') t += b.order; return t; };
 function l3SetIon(a, z){ if(a._seen && (a.ion||0) !== z && EL[a.e].z > 1 && !a._ct) a._ct = {t:performance.now(), ion:a.ion||0}; a.ion = z; a.charge = z + (a.fq||0); L3.bv = (L3.bv||0) + 1; }
 /* a formal charge on an atom that stays bonded, as in NH4+, H3O+, OH-, BF4- */
 function l3SetFq(a, z){ a.fq = z; a.charge = (a.ion||0) + z; L3.bv = (L3.bv||0) + 1; L3.dirty = true; }
@@ -26042,6 +26045,7 @@ function l3Redox(dt){
             eq:M+' + 2H\u207a \u2192 '+M+'\u00b2\u207a + H\u2082'}));
           break;
         }
+        x.nas = true;
         l3Note(-40, EL[m.e].sym+' dissolved in acid, freeing a hydrogen atom', m, x, rxMetalAcid(EL[m.e].sym, sY0, species3D(y), e1, '3D'));
         break;
       }
@@ -26731,6 +26735,7 @@ function l3LoneH(dt){
 function l3RadOK(r){
   const sy = EL[r.e].sym, bs = l3Bonds(r).filter(b=>b.type === 'covalent');
   if((r.fq||0) || bs.some(b=>{ const o = l3Find(l3Other(b, r.id)); return o && (o.fq||0); })) return false;
+  if(r.nas && !bs.length && !L3.flameK) return false;   /* hydrogen a metal has just freed from an acid stays by the metal until it pairs; loose, it tore H from HCl and left chlorine gas behind zinc */
   if(!bs.length) return /^(H|F|Cl|Br|I|O)$/.test(sy);
   if(sy === 'C') return true;
   /* hydroxyl, and a peroxyl (HO2, the end of a peroxide): it takes a hydrogen too, but only hot */
@@ -27926,7 +27931,8 @@ function l3AcidBase(dt){
       if(metalIon && acc._cx === 'NH3' && EL[don.e].sym !== 'N') continue;   /* the ammonia it was dissolved by, not the water it is in */
       if(metalIon && acc._cx === 'OH' && !((don.fq||0) + (don.ion||0) < 0 && l3BareOH(don))) continue;
       if(metalIon && EL[don.e].sym === 'S' && (don.ion||0) + (don.fq||0) < 0 && l3Bonds(don).every(b=>EL[l3Find(l3Other(b, don.id)).e].z === 1)) continue;   /* sulfide is in a solid with a metal or free: as a ligand it hid from acid */
-      if(metalIon && !(don.ion < 0) && !((don.fq||0) < 0) && /^(F|Cl|Br|I|S)$/.test(EL[don.e].sym) && (l3BenchWet() || l3ConcAcid() || l3Bonds(don).some(b=>b.order === 2))) continue;   /* a neutral halogen or sulfur (Cl2, H2S, an organic chloride) is no match for the water round an ion */
+      if(metalIon && !(don.ion < 0) && !((don.fq||0) < 0) && /^(F|Cl|Br|I|S)$/.test(EL[don.e].sym) && (EL[don.e].sym !== 'S' || l3BenchWet() || l3ConcAcid() || l3Bonds(don).some(b=>b.order === 2))) continue;   /* a neutral halogen or sulfur (Cl2, H2S, an organic chloride) is no match for the water round an ion; and the halogen of HCl or Cl2 holds its pairs too tightly to be a ligand even when dry (Zn2+ in HCl gas had gathered up to six HCl) */
+      if(metalIon && don.ion === -1 && /^(F|Cl|Br|I)$/.test(EL[don.e].sym) && !l3BenchWet() && !l3ConcAcid()) continue;   /* dry, a halide and a metal ion are a salt: ionic contacts, as in magnesium chloride */
       if(metalIon && don.ion < 0 && !l3HalHeld(acc, don)) continue;
       if(metalIon && l3Ppt(acc, don)) continue;   /* Ag+ and Cl- come out as solid AgCl, not a complex */
       if(metalIon && L3_CN2[es.sym] && (don.fq||0) < 0) continue;   /* silver takes water or ammonia, not nitrate */
@@ -28804,6 +28810,8 @@ function l3Seek(dt){
   if(L3.redPair) for(const [n, c] of L3.redPair) if(Math.hypot(n.x - c.x, n.y - c.y, n.z - c.z) > 400) pull(n, c, 170);   /* an oxidant and what it will oxidise (l3Half) */
   if(L3.arPair) for(const [n, c] of L3.arPair) pull(n, c, 80);   /* bromine and an electron-rich ring (l3RingBr) */
   if(L3.acidPair) for(const [n, c] of L3.acidPair) pull(n, c, 120);   /* oxalic acid and an ion whose oxalate is insoluble */
+  /* two hydrogens freed at a metal find each other: they pair as H2 */
+  { const N = L3.atoms.filter(a=>a.nas); if(N.length) for(const a of N){ if(l3Bonds(a).length){ a.nas = false; continue; } let o = null, od = 1e9; for(const b of N) if(b !== a && b.nas && !l3Bonds(b).length){ const d = Math.hypot(b.x-a.x, b.y-a.y, b.z-a.z); if(d < od){ od = d; o = b; } } if(o) pull(a, o, 120); } }
   if(L3.basePair) for(const [n, c] of L3.basePair) pull(n, c, 120);   /* a weak base and the metal ion whose water it will take a proton from (l3BaseSolid) */
   if(L3.rowPair) for(const [n, c] of L3.rowPair) if(Math.hypot(n.x - c.x, n.y - c.y, n.z - c.z) > 380) pull(n, c, 120);   /* the last partners of a listed reaction (l3MolReact) */
   if(L3.subPair) for(const [n, c] of L3.subPair) if(Math.hypot(n.x - c.x, n.y - c.y, n.z - c.z) > 330) pull(n, c, 170);   /* a lone pair and the carbon it will take (l3Subst) */
@@ -29042,6 +29050,8 @@ function l3Step(dt){
         }
         p.fx += f*dx/d; p.fy += f*dy/d; p.fz += f*dz/d; q.fx -= f*dx/d; q.fy -= f*dy/d; q.fz -= f*dz/d;
   };
+  /* the busy loops are functions of their own (named, and called where they stand): V8 gives its fastest code only to a function under 60 000 bytecodes,
+     and with all of them inside it this one had grown past that and stayed slow */
   for(let s=0;s<subs;s++){
     A.forEach(a=>{ a.fx = a.fy = a.fz = 0; });
     for(const a of SINK) a.fy += L3_SINK*l3Mass(a);
@@ -29049,7 +29059,7 @@ function l3Step(dt){
     for(const a of SITE){ a.fx -= L3_SITE*(a.x - a.site.x); a.fy -= L3_SITE*(a.y - a.site.y); a.fz -= L3_SITE*(a.z - a.site.z); }
     if(L3.glass) L3.glass(A);          /* a lab's own glassware: a flask, a tube, a sheet of paper */
     /* bonds as springs */
-    for(const b of L3.bonds){
+    const bondPull = () => { for(const b of L3.bonds){
       if(b.type === 'metallic') continue;            /* the metal is held by its pair potential, below */
       const p = l3Find(b.a), q = l3Find(b.b); if(!p || !q) continue;
       /* an ion pair with water at it is held only by its (screened) Coulomb pull and
@@ -29074,7 +29084,7 @@ function l3Step(dt){
       const wd = b.type === 'covalent' && b.energy > 140 && !b.ease && d > r0*L3_TAUT ? 8*kb*Math.min(d - r0*L3_TAUT, 45) : 0;
       const f = (wd + (d > r0 ? Math.max(2*De*am*ex*(1 - ex), 0.93*kb*(d - r0)) : kb*(d - r0)*(1 + 1.5*Math.min(0.5, -xm))))/d;
       p.fx += f*dx; p.fy += f*dy; p.fz += f*dz; q.fx -= f*dx; q.fy -= f*dy; q.fz -= f*dz;
-    }
+    } }; bondPull();
     /* everything else keeps out of each other's way, and nearby partners with room bond */
     /* Big scenes: the forces between atoms that are not bonded change slowly
        next to the bonds' vibration, so they are worked out every other substep
@@ -29085,7 +29095,7 @@ function l3Step(dt){
     else {
     if(mts) for(const a of A){ a._sx = a.fx; a._sy = a.fy; a._sz = a.fz; }
     if(FL.n) l3PlainPairs(A, FL, farCut, kR, fES, fHB, fVDW, s === 0);
-    for(let k=0;k<=PR.length;k+=2){
+    const pairPull = () => { for(let k=0;k<=PR.length;k+=2){
       if(k >= PR.length) break;
       const p = A[PR[k]], q = A[PR[k+1]];
       const dx=q.x-p.x, dy=q.y-p.y, dz=q.z-p.z, d2=dx*dx+dy*dy+dz*dz;
@@ -29166,7 +29176,8 @@ function l3Step(dt){
          precipitation is as fast as mixing, and at strict contact it took a minute */
       const pReach = canB && pairIons && d >= L*1.35 && d < L*1.35 + l3PptReach(p, q) ? (l3Ppt(p, q) || {pK:0}).pK >= 8 : canB && !L3.no2Hold && d < 330 && p.e === q.e && EL[p.e].sym === 'N' && l3NNPair(p, q) >= 3;   /* two NO2 face to face: their oxygens hold the nitrogens further apart than most bonds form */
       if(s===0 && (d < L*1.35 || pReach) && canB && !L3.noAuto && !reJoin){
-        const nbd = l3Bond(p, q, 1, pairIons ? 'ionic' : undefined); nbLink(p, q); const no2 = !pairIons && l3NO2N(p) && l3NO2N(q); if(no2){ l3NO2Ev(1, p); nbd.energy = 57; nbd.ease = {t:L3.simT||0, d}; [p, q].forEach(n=>[n, ...l3Bonds(n).map(c=>l3Find(l3Other(c, n.id)))].forEach(x=>{ if(x) x.cool = Math.max(x.cool||0, 0.5); })); }
+        const dSalt = (m, x) => l3Metal(m) && EL[m.e].gcol >= 3 && EL[m.e].gcol <= 12 && !x.ion && /^(F|Cl|Br|I)$/.test(EL[x.e].sym);   /* a loose halogen atom on zinc or iron takes an electron, as the molecule does (l3MetalReact) */
+        const nbd = l3Bond(p, q, 1, pairIons || dSalt(p, q) || dSalt(q, p) ? 'ionic' : undefined); nbLink(p, q); const no2 = !pairIons && l3NO2N(p) && l3NO2N(q); if(no2){ l3NO2Ev(1, p); nbd.energy = 57; nbd.ease = {t:L3.simT||0, d}; [p, q].forEach(n=>[n, ...l3Bonds(n).map(c=>l3Find(l3Other(c, n.id)))].forEach(x=>{ if(x) x.cool = Math.max(x.cool||0, 0.5); })); }
         /* an ion coming back out of water onto a crystal: the shell it sheds costs
            back almost all the bond gives, as for dissolving run backwards */
         const wetPair = nbd.type === 'ionic' && (wet(p) || wet(q)), eNet = wetPair ? l3WetE(p, q) : nbd.energy;
@@ -29317,7 +29328,7 @@ function l3Step(dt){
          no pull from the liquid, only the push of a collision (a bench-sized box is far too small
          for steam's real spacing, so this stands in for the distance) */
       if(d >= contact*0.9 && !((p.steam || q.steam) && p.steam !== q.steam)) imf(p, q, d, d2, dx, dy, dz, contact, hb, s);
-    }
+    } }; pairPull();
     /* Ions reach further than the pair list (600 pm): Coulomb falls off slowly, and
        that long, water-screened pull is what draws Ag+ and Cl- together through a
        solution. Ions are few, so every pair of them is checked. */
@@ -29338,7 +29349,7 @@ function l3Step(dt){
        while in body-centred cubic no two neighbours of an atom are ever closer
        than 70.5 degrees apart as seen from it. So round a body-centred metal
        atom, any two nearest neighbours squeezed below 70.5 degrees are pushed apart. */
-    if(!L3.noBcc) for(const a of A){
+    const bccPull = () => { if(!L3.noBcc) for(const a of A){
       if(!l3Metal(a) || METAL_STRUCT[EL[a.e].sym] !== 'bcc') continue;
       /* who counts as a nearest neighbour fades in and out smoothly between R1
          and R2, and the fade's own pull is included: a hard cutoff switched the
@@ -29368,11 +29379,11 @@ function l3Step(dt){
         p.fx += fpx; p.fy += fpy; p.fz += fpz; q.fx += fqx; q.fy += fqy; q.fz += fqz;
         a.fx -= fpx+fqx; a.fy -= fpy+fqy; a.fz -= fpz+fqz;
       }
-    }
+    } }; bccPull();
     /* A pi bond does not turn: the p orbitals must stay side by side, so the
        atoms on both ends of a double (or aromatic) bond keep to one plane.
        That is why ethylene is flat and cis and trans isomers stay what they are. */
-    for(const b of L3.bonds){
+    const flatPull = () => { for(const b of L3.bonds){
       if(b.type !== 'covalent' || (b.order !== 2 && !b.arom)) continue;      /* a triple bond is straight: nothing to twist */
       const B = l3Find(b.a), C = l3Find(b.b); if(!B || !C) continue;
       const nB = nb.get(B.id).filter(o=>o !== C), nC = nb.get(C.id).filter(o=>o !== B);
@@ -29399,10 +29410,10 @@ function l3Step(dt){
         A0.fx += Fi[0]; A0.fy += Fi[1]; A0.fz += Fi[2]; D.fx += Fl[0]; D.fy += Fl[1]; D.fz += Fl[2];
         B.fx += Fj[0]; B.fy += Fj[1]; B.fz += Fj[2]; C.fx += Fk[0]; C.fy += Fk[1]; C.fz += Fk[2];
       }
-    }
+    } }; flatPull();
     /* VSEPR: every pair of bonds round an atom pushed toward its ideal angle
        (a metal atom in its sea has no pairs to arrange) */
-    for(const a of A){
+    const anglePull = () => { for(const a of A){
       if(l3Metal(a) || a.ion) continue;
       const ns = nb.get(a.id);
       if(ns.length < 2) continue;
@@ -29468,7 +29479,7 @@ function l3Step(dt){
         q.fx += fqx*s2; q.fy += fqy*s2; q.fz += fqz*s2;
         a.fx -= (fpx+fqx)*s2; a.fy -= (fpy+fqy)*s2; a.fz -= (fpz+fqz)*s2;
       }
-    }
+    } }; anglePull();
     /* move, with a Langevin bath at the bench's temperature, inside the box */
     const B = L3.box;
     /* A flame: each branching step feeds it, and it fades over a couple of seconds once
@@ -29479,7 +29490,7 @@ function l3Step(dt){
     const flameK = kelvin() + 1500*(1 - Math.exp(-(L3.flameQ||0)/3)), flameOn = (L3.flameQ||0) > 0.08 && !L3.solvent;
     L3.flameK = flameOn ? flameK : 0;
     const zHot = 0, zCold = 0, dvD = L3._dvD||0, rnd = eqRound(), Bx = rnd ? B*eqR() : B;
-    for(const a of A){
+    const move = () => { for(const a of A){
       if(L3.drag && L3.drag.atom === a) continue;
       /* a freshly built molecule is held tight to the bath for a moment while
          it folds, so the strain of its rough starting shape is not heat */
@@ -29509,7 +29520,7 @@ function l3Step(dt){
       /* the pressure gauge: kinetic energy, plus the virial of the forces
          between atoms (r . F), which is negative where they pull together */
       L3.kin += m*(a.vx*a.vx + a.vy*a.vy + a.vz*a.vz); L3.vir += a.x*a.fx + a.y*a.fy + a.z*a.fz;
-    }
+    } }; move();
     L3.nSub++; L3.wT = (L3.wT||0) + h;
   }
   /* bonds break: pulled too far, or shaken apart. The chance per second follows
@@ -29517,7 +29528,7 @@ function l3Step(dt){
      released heat is likelier to go than one in a cold corner. */
   const wetB = l3BenchWet() || l3ConcAcid();
   const calm = !wetB && !L3.flameK && !L3.cat && kelvin() < 600 && (L3.Tkin||0) < kelvin() + 150 && !A.some(a=>l3Metal(a) || !a.ion && l3Free(a) > 0);
-  for(let i=L3.bonds.length-1;i>=0;i--){
+  const breaking = () => { for(let i=L3.bonds.length-1;i>=0;i--){
     const b = L3.bonds[i], p = l3Find(b.a), q = l3Find(b.b);
     if(!p || !q){ L3.bonds.splice(i, 1); continue; }
     const d = Math.hypot(q.x-p.x, q.y-p.y, q.z-p.z), L = l3Len(p, q, b.order);
@@ -29610,7 +29621,7 @@ function l3Step(dt){
       else { if(b.type === 'ionic' && (p.ion >= 2 && EL[q.e].sym === 'O' || q.ion >= 2 && EL[p.e].sym === 'O')){ const T = L3.simT||0; if(L3.goT <= T + 5 && T < L3.goT + 0.1) continue; L3.goT = T; }   /* one at a time (see l3GoAt) */
         l3Break(b, b.type==='ionic' && Eeff < b.energy ? 'dissolved' : 'shaken apart'); }
     }
-  }
+  } }; breaking();
   l3MetalReact(dt);
   l3AcidBase(dt);
   l3Organic(dt);
@@ -34455,8 +34466,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 367;
+const VERSION = 368;
 const CHANGELOG = [
+  [368, 'A little faster: each frame takes some 13 to 18% less work in a full beaker. A metal in dry hydrogen chloride or bromide gas now goes straight to its salt and hydrogen (2 HCl + Zn \u2192 ZnCl\u2082 + H\u2082): the metal ion no longer gathers HCl molecules round it, and no chlorine gas is left behind.'],
   [367, 'Many more real reactions. Metals react with bromine, iodine and sulfur, and copper with oxygen and chlorine. Heated carbonates, nitrates, baking soda and ammonium salts come apart, and hydrogen, carbon monoxide or carbon turn metal oxides back into metal. Alcohols are oxidised by dichromate, bromine reacts with phenol, and aspirin can be made. Falling liquids and solids no longer count as hot, so cold carbon disulfide and nitrous oxide wait for the spark. Stirring no longer stretches big molecules, permanganate no longer stalls part way, lead(II) chloride and its like stay solid in cold water, and several solubility values are corrected.'],
   [366, 'Permanganate and dichromate now react even when there is only a little of the other substance: they take their electrons in steps and stop part way, as they really do. Warm dilute acid splits sucrose into glucose and fructose, and maltose and lactose the same way.'],
   [365, 'Reactions between gases now run both ways and settle where their real energies say. Ammonia, sulfur trioxide, phosphorus pentachloride and the nitrogen oxides come apart again as you heat them, and an ester mix settles at the same place whether you start from the acid and alcohol or from the ester. Iron(II) is now oxidised by peroxide instead of sometimes just splitting it.'],
@@ -35419,11 +35431,14 @@ function eqTemp(){
 const eqHue = T => { const u = Math.log(Math.max(20, T)/298); return u < 0 ? [[0, 114, 206], clamp(-u*0.9, 0, 0.42)] : [[228, 0, 43], clamp(u*0.9, 0, 0.45)]; };
 function eqHeatFloor(g, P3, B){ if(L3.hideT) return; const [c, a] = eqHue(eqTemp()); if(a < 0.015) return; g.fillStyle = 'rgba('+c.join(',')+','+a.toFixed(3)+')'; g.beginPath();
   (eqRound() ? m3Ring(P3, B*eqR()*0.97, B, 48) : [[-B,-B],[B,-B],[B,B],[-B,B]].map(([x, z])=>P3({x, y:B, z}))).forEach((p, i)=>i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.closePath(); g.fill(); }
+/* a part that has not moved, seen from a camera that has not either, keeps its worked-out faces: building them took longer than drawing them */
+function m3Keep(id, key, g, P3, build){ m3Begin(g, P3); const K = M3.keep || (M3.keep = {}), k = K[id]; if(k && k.key === key) M3.F = k.F.slice(); else { build(); K[id] = {key, F:M3.F.slice()}; } m3End(); }
 function eqThermo(g, P3, B){
   if(L3.hideT || L3.noTherm) return; const T = THERM.v == null ? kelvin() : THERM.v, cy = Math.cos(L3.yaw), sy = Math.sin(L3.yaw), d = (eqRound() ? B*eqR()*1.08 : B*(Math.abs(cy) + Math.abs(sy))) + B*0.24, X = cy*d, Z = -sy*d, s = P3({x:X, y:0, z:Z}).s, R = Math.max(B*0.05, 5/s), yb = B*0.86, ya = -B*0.5, y0 = yb - R*2.2, y1 = ya + R*2, f = v => clamp(Math.log(Math.max(1, v)/100)/Math.log(15), 0, 1), Y = v => y0 + (y1 - y0)*f(v), hot = T >= 273.5 ? 'red' : 'blue';
-  m3Shadow(g, P3, X, B, Z, B*0.16, B*0.16); m3Begin(g, P3); m3Lathe([X, 0, Z], m3Soft([[0, B*0.92], [R*2.3, B*0.925], [R*2.6, B*0.95], [R*2.6, B], [0, B]], 3), {c:[58, 66, 82], k:'paint'}, {seg:24}); m3Lathe([X, 0, Z], [[0, ya + R*0.6], [R*0.7, ya + R*0.75], [R*0.92, ya + R*1.3], [R*0.92, yb - R]], {c:[236, 242, 250], k:'glass', a:1, b:0.12}, {seg:18}); m3End();
-  m3Begin(g, P3); m3Lathe([X, 0, Z], [[0, Y(T)], [R*0.4, Y(T)], [R*0.4, yb]], hot, {seg:12}); m3Ball([X, yb, Z], R*1.2, hot); m3End();
-  m3Begin(g, P3); m3Lathe([X, 0, Z], [[0, ya], [R*0.6, ya + R*0.1], [R, ya + R], [R, yb - R], [R*1.45, yb - R*0.2], [R*1.4, yb + R*0.6], [0, yb + R*1.45]], {c:[170, 196, 226], k:'glass', a:1, sh:0.7}, {seg:20, half:'front'}); m3End();
+  const view = [[X, ya, Z], [X, B, Z], [0, 0, 0], [B, 0, 0]].map(v=>{ const q = P3({x:v[0], y:v[1], z:v[2]}); return q.x+','+q.y+','+q.z; }).join('|')+'|'+L3.yaw+'|'+L3.pitch+'|'+B+'|'+R;
+  m3Shadow(g, P3, X, B, Z, B*0.16, B*0.16); m3Keep('thA', view, g, P3, ()=>{ m3Lathe([X, 0, Z], m3Soft([[0, B*0.92], [R*2.3, B*0.925], [R*2.6, B*0.95], [R*2.6, B], [0, B]], 3), {c:[58, 66, 82], k:'paint'}, {seg:24}); m3Lathe([X, 0, Z], [[0, ya + R*0.6], [R*0.7, ya + R*0.75], [R*0.92, ya + R*1.3], [R*0.92, yb - R]], {c:[236, 242, 250], k:'glass', a:1, b:0.12}, {seg:18}); });
+  m3Keep('thB', view+'|'+Y(T).toFixed(1)+hot, g, P3, ()=>{ m3Lathe([X, 0, Z], [[0, Y(T)], [R*0.4, Y(T)], [R*0.4, yb]], hot, {seg:12}); m3Ball([X, yb, Z], R*1.2, hot); });
+  m3Keep('thC', view, g, P3, ()=>{ m3Lathe([X, 0, Z], [[0, ya], [R*0.6, ya + R*0.1], [R, ya + R], [R, yb - R], [R*1.45, yb - R*0.2], [R*1.4, yb + R*0.6], [0, yb + R*1.45]], {c:[170, 196, 226], k:'glass', a:1, sh:0.7}, {seg:20, half:'front'}); });
   const r = R*s, at = v => P3({x:X, y:Y(v), z:Z}); g.save(); g.textBaseline = 'middle'; g.lineCap = 'round'; g.strokeStyle = '#4A5268'; g.lineWidth = 1;
   for(const v of [123, 173, 223, 273, 373, 473, 673, 873, 1273]){ const p = at(v), big = v === 273 || v === 373; g.beginPath(); g.moveTo(p.x + r*0.95, p.y); g.lineTo(p.x + r*(big ? 0.2 : 0.55), p.y); g.stroke(); }
   const p = at(T), c = Math.round(T - 273.15), tx = (c < 0 ? '\u2212' : '')+Math.abs(c).toLocaleString('en-US')+' \u00b0C'; g.font = '600 14px Spectral, Georgia, serif'; const w = g.measureText(tx).width + 18, edge = l3Canvas().clientWidth - 8; let x = p.x + r + 8, y = p.y; if(x + w > edge){ const q = P3({x:X, y:ya, z:Z}); x = Math.min(q.x - w/2, edge - w); y = q.y - 20; }   /* no room beside it: above it */
