@@ -17792,6 +17792,8 @@ function spTemplates(keys, solids, v){
     if(used(k)){ const z = d.x*d.q; if(d.an === 'O') t(1, 'd', [k, -1], [H, -z], [d.K, d.x], [W, z/2]), /^(Li|Na|K|Rb|Cs|Ca|Sr|Ba)$/.test(d.M) && t(2, 'd', [k, -1], [W, -z/2], [d.K, d.x], [OH, z]); else if(d.an === 'OH') t(1, 'd', [k, -1], [H, -z], [d.K, d.x], [W, z]); else if(d.an === 'CO3') t(1, 'd', [k, -1], [H, -2*d.y], [d.K, d.x], [CO2, d.y], [W, d.y]);
       t(6, 'd', [k, -1], [d.K, d.x], [d.A, d.y]); for(const [j, e] of sal) if(e.M === d.M && d.an === 'OH' && e.an === 'O' && made(j) && e.x === d.x) t(1, 'h', [k, -1], [j, 1], [W, d.y - e.y]); } }
   for(const c of cxs){ const a = spAt(c), I = ions.find(i=>a[i.split('|')[0]]); if(!I) continue; if(made(c)) t(2, 'd', [I, -1], [OH, -a.O], [c, 1]); if(used(c)) t(2, 'd', [c, -1], [H, -a.O], [I, 1], [W, a.O]); }
+  /* hot concentrated acid burning some of the charcoal */
+  if(has('C|0') && made(spK('SO2')) && made(CO2)) t(2, 'k', ['C|0', -1], [H, -4], [spK('SO4', -2), -2], [CO2, 1], [spK('SO2'), 2], [W, 2]);
   /* a sugar losing its water to concentrated acid */
   if(made('C|0')) for(const k of keys){ const m = /^C(\d+)H(\d+)O(\d+)\|0$/.exec(k); if(m && used(k) && +m[2] === 2*m[3]) t(1, 'x', [k, -1], ['C|0', +m[1]], [W, +m[3]]); }
   const C3 = spK('CO3', -2), HC = spK('HCO3', -1), S3 = spK('SO3', -2), SO2 = spK('SO2'), N2 = spK('NO2', -1);
@@ -17886,11 +17888,11 @@ function mixStoichNow(){
   /* so has an oxidant with something left to oxidise (permanganate and the last iron(II), or the manganese(III) half way and peroxide) */
   const redox = simT - (L3.redWait == null ? -9 : L3.redWait) < 1.5 && simT >= (L3.redWait||0) || rows.some(r=>r.b > 0 && !r.a && /^Mn\u00b3\u207a/.test(r.L.f)) && rows.some(r=>r.b > 0 && r.L.f === 'H2O2');
   /* chlorine made from permanganate has gone over to HOCl for the moment, and the acid with it: it comes back */
-  const swing = cl0 && rows.some(r=>r.L.f === 'HClO' && r.b) && rows.some(r=>/MnO4/.test(r.L.f) && r.a) && !rows.some(r=>r.L.f === 'HClO' && r.a);
+  const swing = (cl0 || !rows.some(r=>r.L.f === 'Cl2' && r.b)) && rows.some(r=>r.L.f === 'HClO' && r.b) && rows.some(r=>/MnO4/.test(r.L.f) && r.a) && !rows.some(r=>r.L.f === 'HClO' && r.a);
   const settled = !both && !fizz && !redox && !swing && !L3.atoms.some(a=>a._chg) && (sig === MIX.okSig && MIX.okS0 === S0 || tNow - MIX.sigT > 2500 && simT - MIX.sigS > 6);
   if(settled){ MIX.okSig = sig; MIX.okS0 = S0; } MIX.okNow = settled;
   /* after a minute, show the result so far anyway, starred: some mixtures take a long time to finish */
-  const late = !settled && MIX.t0 && tNow - MIX.t0 > 60000, shown = settled || late, star = late ? '<sup class="st-star">*</sup>' : '';
+  const late = !settled && !swing && MIX.t0 && tNow - MIX.t0 > 60000, shown = settled || late, star = late ? '<sup class="st-star">*</sup>' : '';
   const fm = L => L.f.replace(/^HO(?=[^a-z0-9]|$)/, 'OH').replace(/^CHO3/, 'HCO3').replace(/(\d+)/g, '<sub>$1</sub>').replace(/<sub>(\d+)<\/sub>([+\u2212-])/, '<sup>$1$2</sup>');
   const gcd = (a, b) => b ? gcd(b, a % b) : a;
   const per = MIX.per || 0, ms = v => per ? (v*per >= 100 ? Math.round(v*per) : +(v*per).toPrecision(3))+' mol' : v;
@@ -17954,9 +17956,9 @@ function mixStoichNow(){
       const inM = new Set(nr.map(r=>r.k)), rest = er.filter(r=>!inM.has(r.k) && r.b > 0 && !/^H3O/.test(r.L.f)).map(r=>Object.assign({}, r, {a:r.b}));
       if(ms.acid){ const l = leftOf(ms.acid.k); if(l > 0) xsA = {r:ms.acid, n:l}; }
       const g2 = L => { let d = 1; while(d < 7 && !L.every(x=>Math.abs(x*d - Math.round(x*d)) < 1e-6)) d++; const I = L.map(x=>Math.round(x*d)); return I.map(x=>x/I.reduce((p, q)=>q ? gcd(Math.abs(p), Math.abs(q)) : p)); };
-      const WHY = {n:'Acid and hydroxide neutralise each other', a:'Some of the metal fizzes with the acid', p:'A second solid comes out', d:'A solid dissolves', g:'Gas is given off', b:'A proton is passed on'};
-      for(const R of sp.R.slice(1)){ if(R.note === 'e') continue; const {m} = side({m:R.m, note:'n'}, 1e9), ks = [...m.keys()], n = g2(ks.map(k=>m.get(k))), rw = (k, i) => [{k, L:nameOf(k)}, Math.abs(n[i])], l = ks.map(rw).filter((_, i)=>n[i] < 0), r = ks.map(rw).filter((_, i)=>n[i] > 0), rk = x => x[0].L.f === 'H2O' ? 2 : /^(H2|CO2|NO2|SO2)$/.test(x[0].L.f) ? 1 : 0, sd = L => L.sort((p, q)=>rk(p) - rk(q)).map(([x, c])=>(c > 1 ? c+' ' : '')+fm(x.L)).join(' + ');
-        also.push('<p class="st-eq st-net"><span>Also</span>'+sd(l)+' \u2192 '+sd(r)+mixHeatHTML(mixHeat(l, r, true), '')+'</p>'); }
+      const WHY = {n:'Acid and hydroxide neutralise each other', a:'Some of the metal fizzes with the acid', p:'A second solid comes out', d:'A solid dissolves', g:'Gas is given off', b:'A proton is passed on', k:'The hot acid burns some of the carbon'};
+      for(const R of sp.R.slice(1)){ if(R.note === 'e') continue; const AK = R.note === 'k' && er.find(r=>r.L.f === 'H2SO4'), {m} = AK ? {m:new Map([...[...R.m].filter(([k])=>k !== H && k !== spK('SO4', -2)), [AK.k, -2]])} : side({m:R.m, note:'n'}, 1e9), ks = [...m.keys()], n = g2(ks.map(k=>m.get(k))), rw = (k, i) => [{k, L:nameOf(k)}, Math.abs(n[i])], l = ks.map(rw).filter((_, i)=>n[i] < 0), r = ks.map(rw).filter((_, i)=>n[i] > 0), rk = x => x[0].L.f === 'H2O' ? 2 : /^(H2|CO2|NO2|SO2)$/.test(x[0].L.f) ? 1 : 0, sd = L => L.sort((p, q)=>rk(p) - rk(q)).map(([x, c])=>(c > 1 ? c+' ' : '')+fm(x.L)).join(' + ');
+        also.push('<p class="st-eq st-net"><span>Also</span>'+sd(l)+' \u2192 '+sd(r)+mixHeatHTML(mixHeat(l, r, R.note !== 'k'), '')+'</p>'); }
       if(also.length) also.push('<p class="gm-hint">'+(also.length > 1 ? 'More than one other reaction is' : (WHY[sp.R[1].note] || 'Another reaction happens')+' in the same mix. That is')+' separate, so '+(also.length > 1 ? 'each has its own line' : 'it has its own line')+' and is left out of the counts below.</p>');
       er.length = 0; er.push(...nr, ...rest); } }
   const used = er.filter(r=>r.a > r.b), made = er.filter(r=>r.b > r.a), same = er.filter(r=>r.a && r.a === r.b);
@@ -25886,7 +25888,7 @@ function l3Preset(name){
   made.forEach(a=>{ a.cool = 1.2; });              /* folds without the strain turning into heat */
   say(name+' dropped in flat and loose — watch it fold into its real shape.','bench');
 }
-function l3Clear(){ rpReset(); L3.wide = 1; L3.redWait = null; L3.part = null; L3._snap = true; L3.lid = null; L3.glass = null; L3.bark = null; L3.sGather = 0; L3.no2Hold = false; L3.no2ev = []; L3.brine = false; L3.heldW = 0; L3.tInt = 0; L3.gasAv = null; L3.atNoted = null; L3.co3Noted = null; L3.mrNoted = null; L3._mr = null; L3.burnt = false; L3.oxNoted = null; L3.pptNoted = null; L3.settleNoted = null; L3.solNoted = null; L3.nearMem = null; L3.gen = (L3.gen||0) + 1; L3.rxQuiet = performance.now() + 1200; L3.flameQ = 0; L3.flameK = 0; L3.quenchT = 0; L3.cat = null; L3.glowI = 0; L3.tintNow = null; try{ conc.length = 0; rateK = 0; }catch(e){} L3.hist = []; L3.P = 0; L3.Z = 1; L3.fissions = 0; L3.fusions = 0; L3.decays = 0; L3.neutrons = []; L3.cats = []; L3.field = null; L3.electrons = 0; L3.rx = null; L3.stable = null; L3.lastSig = null; L3.atoms.length = 0; L3.bonds.length = 0; L3.sel = null; L3.flashes.length = 0; L3.ledger.length = 0; L3.solNoted = false; L3.solH = 0; L3.datCD = null; L3.flyRecent = null; L3.dirty = true; }
+function l3Clear(){ rpReset(); L3.wide = 1; L3.warm = 0; L3.charN = 0; L3.burnSaid = null; L3.redWait = null; L3.part = null; L3._snap = true; L3.lid = null; L3.glass = null; L3.bark = null; L3.sGather = 0; L3.no2Hold = false; L3.no2ev = []; L3.brine = false; L3.heldW = 0; L3.tInt = 0; L3.gasAv = null; L3.atNoted = null; L3.co3Noted = null; L3.mrNoted = null; L3._mr = null; L3.burnt = false; L3.oxNoted = null; L3.pptNoted = null; L3.settleNoted = null; L3.solNoted = null; L3.nearMem = null; L3.gen = (L3.gen||0) + 1; L3.rxQuiet = performance.now() + 1200; L3.flameQ = 0; L3.flameK = 0; L3.quenchT = 0; L3.cat = null; L3.glowI = 0; L3.tintNow = null; try{ conc.length = 0; rateK = 0; }catch(e){} L3.hist = []; L3.P = 0; L3.Z = 1; L3.fissions = 0; L3.fusions = 0; L3.decays = 0; L3.neutrons = []; L3.cats = []; L3.field = null; L3.electrons = 0; L3.rx = null; L3.stable = null; L3.lastSig = null; L3.atoms.length = 0; L3.bonds.length = 0; L3.sel = null; L3.flashes.length = 0; L3.ledger.length = 0; L3.solNoted = false; L3.solH = 0; L3.datCD = null; L3.flyRecent = null; L3.dirty = true; }
 /* ---------- energy ----------
    Forming a bond gives out its bond enthalpy and breaking one takes it in. The
    energy given out does not vanish: it goes into the two atoms as motion, so a
@@ -27194,7 +27196,7 @@ const MR = [
   [['OO', 'OO'], ['O=O', 'H2O', 'H2O'], 0.00005, {Ea:75, t:'Peroxide falls apart', eq:'2 H\u2082O\u2082 \u2192 2 H\u2082O + O\u2082', dH:-196, why:'On its own this is very slow at room temperature, which is why peroxide keeps for months in a dark bottle. Heat or a catalyst speeds it up.'}],
   [['OO', 'OO'], ['O=O', 'H2O', 'H2O'], 0.6, {cat:['Mn', 'Ag', 'Pt', 'Pd', 'Fe3+'], t:'Peroxide falls apart on a catalyst', eq:'2 H\u2082O\u2082 \u2192 2 H\u2082O + O\u2082', dH:-196, why:'The catalyst gives the peroxide an easier way down and is there unchanged at the end.'}],
   /* oxides of sulfur and nitrogen */
-  [['O=S=O', 'H2O'], ['OS(=O)O'], 0.12, {max:370, t:'Sulfur dioxide in water', eq:'SO\u2082 + H\u2082O \u21cc H\u2082SO\u2083', dH:-20, why:'An acid oxide: it takes up water and makes a weak acid, sulfurous acid.'}],
+  [['O=S=O', 'H2O'], ['OS(=O)O'], 0.12, {max:370, thin:1, t:'Sulfur dioxide in water', eq:'SO\u2082 + H\u2082O \u21cc H\u2082SO\u2083', dH:-20, why:'An acid oxide: it takes up water and makes a weak acid, sulfurous acid.'}],
   [['OS(=O)O'], ['O=S=O', 'H2O'], 0.02, {back:1, t:'Sulfurous acid gives back sulfur dioxide', eq:'H\u2082SO\u2083 \u21cc SO\u2082 + H\u2082O', dH:20, why:'Sulfurous acid does not last. It is always in balance with SO\u2082 and water, which is why the solution smells.'}],
   [['OS(=O)[O-]', '[OH3+]'], ['O=S=O', 'H2O', 'H2O'], 0.1, {t:'Acid on a sulfite', eq:'HSO\u2083\u207b + H\u207a \u2192 SO\u2082 + H\u2082O', dH:15, why:'A strong acid drives the sulfur dioxide out of a sulfite: a choking gas comes off.'}],
   [['[N]=O', '[N]=O', 'O=O'], ['NO2', 'NO2'], 0.6, {t:'Nitric oxide meets air', eq:'2 NO + O\u2082 \u2192 2 NO\u2082', dH:-114, why:'Colourless NO turns to brown NO\u2082 as soon as air reaches it, with no heating.'}],
@@ -27555,6 +27557,24 @@ function l3BaseSolid(span){
    C12H22O11 -> 12 C + 11 H2O. The acid holds water so tightly that it pulls it out of the sugar, an OH from one carbon with an H from another, one
    water at a time. What is left is black carbon: the bare carbons have spare bonds, so where they
    touch they join, mostly into hexagons, as in charcoal. Nothing is put in place: the forces move the atoms and a bond forms on contact. */
+/* The heat of it. Each water taken gives out 83 kJ/mol, and the mix warms by that over its own heat capacity (16 J/K for a mole of atoms,
+   as for the liquid acid and the sugar). It leaves through the glass over some fifteen seconds, so the beaker runs well past 100 C and the water boils. */
+function l3Warm(kJ){ L3.warm = clamp((L3.warm||0) + kJ*1000/(16*Math.max(1, L3.atoms.length)), 0, Math.max(0, 610 - kelvin())); }   /* (no hotter than the acid boils) */
+/* Hot, the acid goes on to burn some of the carbon: C + 2 H2SO4 -> CO2 + 2 SO2 + 2 H2O. That is the choking smell.
+   Acid that has already given its H+ to a water counts with that H3O+ */
+function l3CharBurn(span){
+  const T = kelvin() + (L3.warm||0); if(T < 420) return;
+  const sy = a => EL[a.e].sym, D = (p, q) => Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z), Cs = L3.atoms.filter(a=>a._char); if(!Cs.length || L3.atoms.some(a=>a._chg)) return;
+  if(Math.random() > 1 - Math.exp(-span*0.06*Cs.length*Math.exp(-90000/8.314*(1/T - 1/480)))) return;
+  const mols = l3Molecules().filter(m=>!m.some(a=>a._char || a._rx && a._rxT > (L3.simT||0))), h3 = [], ac = [];
+  for(const m of mols){ const c = countsOf(m), q = m.reduce((t, a)=>t + (a.fq||0) + (a.ion||0), 0); if(c.S === 1 && c.O === 4 && m.length === 5 + c.H && (c.H === 2 && !q || c.H === 1 && q === -1)) ac.push([m.find(a=>sy(a) === 'S'), m, q]); else if(c.O === 1 && c.H === 3 && m.length === 4 && q === 1) h3.push([m.find(a=>sy(a) === 'O'), m]); }
+  let best = null; for(const c of Cs) if(l3Bonds(c).length < 3){ const N = ac.map(x=>[D(x[0], c), x]).sort((p, q)=>p[0] - q[0]).slice(0, 2); if(N.length === 2 && (!best || N[1][0] < best.d)) best = {d:N[1][0], c, N:N.map(x=>x[1])}; }
+  if(!best) return; if(best.d > 620){ best.N.forEach(x=>mrTurn(x[1], [best.c], 0.5)); return; }
+  const G = [[best.c]], prods = ['O=C=O', 'O=S=O', 'O=S=O', 'H2O', 'H2O'], used = new Set(); for(const [s, m, q] of best.N){ G.push(m); if(!q) continue; const h = h3.filter(x=>!used.has(x)).sort((p, w)=>D(p[0], s) - D(w[0], s))[0]; if(!h || D(h[0], s) > 700) return; used.add(h); G.push(h[1]); prods.push('H2O'); }
+  if(!mrRemake(G, prods)) return; best.c._char = 0; best.c._cx = null; l3Warm(-69);
+  l3Note(69, 'hot acid burned some of the carbon', best.c, best.N[0][0], L3.burnSaid ? null : (L3.burnSaid = true, {c:'redox', title:'The hot acid burns some of the carbon.', eq:'C + 2 H\u2082SO\u2084 \u2192 CO\u2082 + 2 SO\u2082 + 2 H\u2082O',
+    why:'Past about 150 \u00b0C concentrated sulfuric acid is an oxidiser. It gives oxygen to the carbon and is left as sulfur dioxide, the choking fumes that come off. The gases and the steam puff the carbon up, which is why this is done in a fume cupboard.'}));
+}
 const CHAR_K = 170;   /* how far out two bare carbons begin to feel each other, pm */
 /* two bare carbons that could still bond: each has room, and the ring they would close has six carbons or more */
 const l3CharOpen = (p, q) => p._char && q._char && p._cn < 3 && q._cn < 3 && !(p._cx && p._cx.has(q.id));
@@ -27562,7 +27582,8 @@ function l3Char(dt){
   const sy = a => EL[a.e].sym, D = (p, q) => Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z), cov = a => l3Bonds(a).filter(b=>b.type === 'covalent').map(b=>l3Find(l3Other(b, a.id)));
   /* who is within four bonds of whom, among the bare carbons */
   if(L3._cbS !== L3.bv+'|'+L3.atoms.length){ L3._cbS = L3.bv+'|'+L3.atoms.length; for(const a of L3.atoms) if(a._char){ const X = new Set([a.id]); let e = [a]; for(let k=0;k<4;k++){ const nx = []; for(const x of e) for(const o of cov(x)) if(o && !X.has(o.id)){ X.add(o.id); nx.push(o); } e = nx; } a._cx = X; a._cn = cov(a).length; } }
-  L3.charC = (L3.charC||0) + dt; if(L3.charC < 0.1) return; const span = L3.charC; L3.charC = 0; if((L3.flameK||0) > 900) return;
+  if(L3.warm) L3.warm = L3.warm < 0.5 ? 0 : L3.warm*Math.exp(-dt/(kelvin() + L3.warm > 400 ? 7 : 15));   /* (boiling carries it off faster) */
+  L3.charC = (L3.charC||0) + dt; if(L3.charC < 0.1) return; const span = L3.charC; L3.charC = 0; if((L3.flameK||0) > 900) return; l3CharBurn(span);
   /* which molecules are sugars: C, H and O with two H for every O, five carbons or more, and no acid group */
   const sig = L3.atoms.length+'|'+(L3.bv||0); if(L3._chS !== sig){ L3._chS = sig; const seen = new Set(), sug = []; for(const a0 of L3.atoms){ if(sy(a0) !== 'C' || seen.has(a0.id) || a0._chg || a0._char) continue; const m = [a0]; seen.add(a0.id); for(let i=0;i<m.length;i++) for(const o of cov(m[i])) if(o && !seen.has(o.id)){ seen.add(o.id); m.push(o); }
       const c = countsOf(m); if(c.C >= 5 && c.O >= 5 && c.H - m.reduce((t, a)=>t + (a.fq||0), 0) === 2*c.O && c.O <= c.C && Object.keys(c).length === 3 && !m.some(a=>a.ion || a.fq < 0 || a.ads)) sug.push(m); } L3.atoms.forEach(a=>{ if(a._sug) a._sug = 0; }); sug.forEach(m=>m.forEach(a=>{ a._sug = 1; })); L3._sugs = sug; }
@@ -27577,7 +27598,7 @@ function l3Char(dt){
     if(!o) return;
     if(bd > 290){ const oh = a => { const x = cov(a)[0]; return x && !x._chg && sy(x) === 'O' ? x : null; }, near = L3.atoms.filter(a=>!a._chg && !a._char && (sy(a) === 'H' || sy(a) === 'O')), give = near.filter(a=>sy(a) === 'H' && oh(a) && (l3AcidPKa(a, oh(a)) ?? 99) < 1), take = near.filter(a=>sy(a) === 'O' && !(a.fq > 0) && (l3BasePKa(a) ?? -99) > -4);
       L3.charW = L3.charWg === g0 ? L3.charW + 1 : 0; L3.charWg = g0; const reach = Math.min(520, 340 + 12*L3.charW);   /* (further with time: along the hydrogen bonds of a molecule between, as in the acid-base rule) */
-      const pick = (P, Q) => { let b = null; for(const p of P) for(const q of Q){ const d = D(p, q); if(d < reach && (!b || d < b.d)) b = {d, p, q}; } return b; }, A = pick(O, give); if(!A){ let n = null; for(const a of give){ const d = D(a, O[0]); if(!n || d < n.d) n = {d, a}; } if(n){ const m = [n.a]; for(let i=0;i<m.length;i++) for(const x of cov(m[i])) if(x && !m.includes(x)) m.push(x); mrTurn(m, O, 0.5); } return; } const from = oh(A.q), B = pick(CH, take.filter(x=>x !== from && !cov(x).some(c=>cov(from).includes(c)))); if(!B) return;
+      const pick = (P, Q) => { let b = null; for(const p of P) for(const q of Q){ const d = D(p, q); if(d < reach && (!b || d < b.d)) b = {d, p, q}; } return b; }, A = pick(O, give); if(!A){ let n = null; for(const a of give){ const d = D(a, O[0]); if(!n || d < n.d) n = {d, a}; } if(n){ const m = [n.a]; for(let i=0;i<m.length;i++) for(const x of cov(m[i])) if(x && !m.includes(x)) m.push(x); mrTurn(m, O, 0.5); } return; } const from = oh(A.q), B = pick(CH, take.filter(x=>x !== from && !cov(x).some(c=>cov(from).includes(c)))); if(!B){ let n = null; for(const x of take) if(x !== from) for(const c of CH){ const d = D(x, c); if(!n || d < n.d) n = {d, x, c}; } if(n) mrTurn([n.x, ...cov(n.x)], [n.c], 0.5); return; }
       const hop = (h, x) => { const b = l3Bonds(h).find(b=>b.type === 'covalent'), d = D(h, x) || 1, L0 = l3Len(h, x, 1); L3.bonds.splice(L3.bonds.indexOf(b), 1); h.x = x.x + (h.x - x.x)/d*L0; h.y = x.y + (h.y - x.y)/d*L0; h.z = x.z + (h.z - x.z)/d*L0; h.vx = x.vx; h.vy = x.vy; h.vz = x.vz; L3.quiet = (L3.quiet||0) + 1; try{ l3Bond(h, x, 1, 'covalent'); } finally { L3.quiet--; } h.cool = x.cool = Math.max(x.cool||0, 0.6); };
       /* the oxygen lets go of a carbon for each hydrogen it gets */
       const cb = l3Bonds(A.p).find(b=>b.type === 'covalent' && sy(l3Find(l3Other(b, A.p.id))) === 'C'); if(cb) L3.bonds.splice(L3.bonds.indexOf(cb), 1);
@@ -27588,7 +27609,7 @@ function l3Char(dt){
     /* the oxygen stays where it is and the hydrogen comes over to it, as in any proton transfer here */
     const L0 = l3Len(hs[0], o, 1); hs.forEach(a=>{ const d = D(a, o) || 1; if(d > L0*1.15){ a.x = o.x + (a.x - o.x)/d*L0; a.y = o.y + (a.y - o.y)/d*L0; a.z = o.z + (a.z - o.z)/d*L0; a.vx = o.vx; a.vy = o.vy; a.vz = o.vz; } });
     [o, ...hs].forEach(a=>{ a._chg = 0; a._sug = 0; a.cool = 0.8; }); L3.quiet = (L3.quiet||0) + 1; try{ hs.forEach(a=>l3Bond(a, o, 1, 'covalent')); } finally { L3.quiet--; }
-    const c = cs[0] || G.find(a=>sy(a) === 'C'); l3KickSpread(c, o, 20);
+    const c = cs[0] || G.find(a=>sy(a) === 'C'); l3KickSpread(c, o, 20); l3Warm(83);
     l3Note(-83, 'acid took water out of the sugar', c, o, L3.charSaid === g0 ? null : (L3.charSaid = g0, {c:'condensation', title:'Concentrated sulfuric acid takes the water out of the sugar.', eq:'C\u2099(H\u2082O)\u2098 \u2192 n C + m H\u2082O',
       why:'A sugar has two H for every O, the same as water. Concentrated sulfuric acid holds water so tightly that it pulls those atoms out as H\u2082O and leaves black carbon behind. A lot of heat comes out, and in a real beaker it turns part of the water to steam, which puffs the carbon up into a tall black column.'}));
     L3.dirty = true; return; }
@@ -27654,7 +27675,7 @@ function l3MolReact(dt){
   if(C.mn && l3Permang(C, span, T)) return;
   if(l3Half(C, span, T)) return; if(l3HotSolid(C, span, T)) return; if(l3BaseSolid(span)) return;   /* what acts ends the step: the lists in C are out of date from then on */
   L3.rowPair = null; if(!C.rows.length) return; const used = new Set(), made = new Set(), wet = l3BenchWet(), smoke = l3Smoke(), kW = mrTpl('H2O').key;
-  for(const x of C.rows){ if(x.o.min && T < x.o.min || x.o.max && T > x.o.max || x.o.weak && C.strong || x.o.dry && wet || smoke && x.keys.includes(kW)) continue;   /* dry: only when there is little water about */
+  for(const x of C.rows){ if(x.o.min && T < x.o.min || x.o.max && T > x.o.max || x.o.weak && C.strong || x.o.dry && wet || x.o.thin && l3ConcAcid() || smoke && x.keys.includes(kW)) continue;   /* dry: only when there is little water about; thin: not in concentrated acid, which keeps the water for itself */
     /* a way back is as fast as its way there and K together make it; where the two are close, neither is helped to find its partners */
     const at = x.of || x.o.th2, lim = x.r.length > 2 ? 620 : 430, kf = Math.min(4.5, mrRate(at ? at.f : x, T)); let kb = 0;
     if(at){ const cnt = k => (C.by.get(k)||[]).length, bk = at.bk || (at.bk = at.f.p.map(q=>mrTpl(q).key)); if(x.of) kb = rxBackK(at.f, kf, at.th, T, at.dn, cnt, bk);
@@ -28756,13 +28777,14 @@ const L3_G_POOL = 0.2;
 const L3_G_MIX = 360;   /* pm/s2: enough that copper crosses the beaker in a few seconds; its weight over the beaker is thousands of kT */
 function l3GravOn(){
   if(typeof LAB !== 'undefined' && LAB.kind === 'mix' && typeof MIX !== 'undefined' && MIX.started) return MIX.grav === false ? 0 : L3_G_MIX;
+  if(L3.charN) return L3_G_MIX;   /* sugar and acid: the acid lies at the bottom, and the black foam stands up on it */
   return (P.gravity||0)*8;
 }
 function l3GravPrep(dt){
   const g = l3GravOn();
   if(!g){ if(L3.gOn){ for(const a of L3.atoms) a.gA = 0; L3.gOn = false; } return; }
   L3.gOn = true; L3.gClock = (L3.gClock||0) + dt; if(L3.gClock < 0.1 && L3.gN === L3.atoms.length) return; L3.gClock = 0; L3.gN = L3.atoms.length;
-  const A = L3.atoms, sym = a => EL[a.e].sym, T = kelvin();
+  const A = L3.atoms, sym = a => EL[a.e].sym, T = kelvin() + (L3.warm||0);
   const chg = a => (a.ion||0) + (a.fq||0);
   const isW = o => sym(o) === 'O' && !chg(o) && (()=>{ const cv = l3Bonds(o).filter(b=>b.type === 'covalent'); return cv.length === 2 && cv.every(b=>sym(l3Find(l3Other(b, o.id))) === 'H'); })();
   const wO = A.filter(isW);
@@ -28801,8 +28823,9 @@ function l3GravPrep(dt){
   if(wO.length >= 8){ const I = A.filter(x=>x.ion); let held = 0; if(I.length) for(const o of wO) if(I.some(i=>Math.abs(i.x - o.x) < 400 && Math.hypot(i.x - o.x, i.y - o.y, i.z - o.z) < (i.ion > 0 ? 330 : 400))) held++; const f = held/wO.length; L3.heldW = f; if(f >= 0.5) L3.brine = true; else if(f < 0.35) L3.brine = false; } else L3.brine = false;
   const brine = L3.brine;
   const stir = !L3.mix ? 0 : L3.mixPow === 'light' ? 0.6 : L3.mixPow === 'vigorous' ? 0.05 : L3.mixPow === 'custom' ? Math.min(1, Math.max(0.03, 0.3/Math.max(0.1, l3StirS()))) : 0.3;
+  const acS = A.some(x=>x._char) ? A.filter(x=>sym(x) === 'S').map(x=>x.y).sort((p, r)=>p - r) : [], acidY = acS.length ? acS[Math.floor(acS.length*0.25)] : B;
   for(const u of units){
-    let a = 0, saltOut = false, insol = false;
+    const foam = u.some(x=>x._char); let a = 0, saltOut = false, insol = false;
     const [nWet, inP0] = wetAt(u), inL = solvent || nWet >= 1.5 || (u.length === 3 && u.some(x=>par.has(x.id)) && nWet >= 1), inPool = solvent || inP0;
     const under = !inL && u.reduce((t, x)=>t + x.y, 0)/u.length > yS + 60, rhoM = inL ? 1.0 : 0.0012;
     let rhoU = rhoM;   /* the buoyancy for a neutral molecule: lifted by the water above it even when it has none of its own */
@@ -28842,6 +28865,8 @@ function l3GravPrep(dt){
     /* boiling. A molecule with few others round it has left the liquid: it is steam, thousands of times lighter, and goes up, quickly
        through the water and from just above it, easing off towards the top, where steam spreads out. What is still liquid weighs less and less as it passes 100 C */
     if(kind === 'steam'){ const cy = u.reduce((t, x)=>t + x.y, 0)/u.length; a = -0.7*g*Math.max(0, Math.min(1, (cy + B*0.55)/(B*0.9))); }
+    /* charcoal full of steam and gas is a foam, far lighter than the acid: it floats up on it, and is pushed higher while the gas still comes */
+    else if(foam){ const cy = u.reduce((t, x)=>t + x.y, 0)/u.length; a = T > 373 && cy > -B*0.35 ? -0.6*g : cy > acidY ? -0.4*g : 0.25*g; }
     else if(kind === 'water' && T > 373) a = (inPool ? L3.gPool != null ? L3.gPool : L3_G_POOL : 1)*g*Math.max(0, 1 - (T - 373)/60);
     /* the liquid itself, and what is dissolved in it, rests in the pool; outside the pool (a drop, a lone vapour molecule) it falls */
     else if(kind === 'water' || kind === 'dissolved') a = inPool ? g*(L3.gPool != null ? L3.gPool : L3_G_POOL) : g;   /* the solution has weight too: it settles into a compact liquid, so what floats on it has a top to float to */
@@ -29107,7 +29132,7 @@ function l3Step(dt){
      the springs, and the three interaction sliders scale their forces */
   /* the bath never lets go entirely: with no friction at all nothing would hold
      the atoms at the bench's temperature, so a tenth of the usual grip remains */
-  const kT = 22000*kelvin()/298, kB = 220*Math.max(0.2, l3Knob('stiff')), kR = 320,
+  const kT = 22000*(kelvin() + (L3.warm||0))/298, kB = 220*Math.max(0.2, l3Knob('stiff')), kR = 320,
         kTh = 2.2e6, gamma = MD.thermostat === false ? 0.004 : 1.6*Math.max(0.1, l3Knob('friction')*Math.sqrt(l3Knob('heat')));
   const fES = l3Knob('es'), fHB = l3Knob('hb'), fVDW = l3Knob('vdw'), gy = (P.gravity||0)*40;
   const subs = 4, h = dt/subs;
@@ -29841,7 +29866,7 @@ function l3Step(dt){
   if(L3.mix && MD.thermostat !== false && A.length && !L3.flameK || wetT){
     const AG = L3.cat ? A.filter(a=>!a.cat) : A;
     let T = 0; AG.forEach(a=>T += l3Temp(a)); T /= Math.max(1, AG.length);
-    const Tgoal = Math.max(5, kelvin() + (wetT ? l3SolDT() : 0));
+    const Tgoal = Math.max(5, kelvin() + (L3.warm||0) + (wetT ? l3SolDT() : 0));
     if(wetT && L3.addSoak > 0){} else if(wetT) L3.tInt = clamp((L3.tInt||0) + (Tgoal - (L3.Tkin||Tgoal))*dt*0.6, -0.6*Tgoal, 20); else L3.tInt = 0;   /* the jostling in so small a box keeps adding a little heat: take out what is left over */
     const Tset = Math.max(5, Tgoal + L3.tInt), vg = L3.mix ? l3StirS()*l3StirS() : 1;
     if(T > Tset || wetT && T > 1){ const lam = Math.sqrt(clamp(1 + Math.min(1, dt*vg/(wetT ? 0.03 : 0.12))*(Tset/T - 1), 0.6, 1.2));
@@ -29850,7 +29875,7 @@ function l3Step(dt){
   /* anything just added lands near what is there and is pushed apart, and that push showed up as a 10-30 K spike:
      for 1.5 s after the box gains atoms, the bath takes that extra heat away (cooling only, never below the setting) */
   if(A.length > (L3.addSeen||0) && MD.thermostat !== false && !L3.flameK) L3.addSoak = 2.5; L3.addSeen = A.length;
-  if(L3.addSoak > 0){ L3.addSoak -= dt; if(MD.thermostat !== false && !L3.flameK && !L3.cat && A.length){ let T = 0; for(const a of A) T += l3Temp(a); T /= A.length; const Ts = Math.max(5, kelvin());
+  if(L3.addSoak > 0){ L3.addSoak -= dt; if(MD.thermostat !== false && !L3.flameK && !L3.cat && A.length){ let T = 0; for(const a of A) T += l3Temp(a); T /= A.length; const Ts = Math.max(5, kelvin() + (L3.warm||0));
     if(T > Ts){ const lam = Math.sqrt(clamp(1 + Math.min(1, dt/0.03)*(Ts/T - 1), 0.5, 1)); for(const a of A){ const f = l3Still(a); a.vx = f.x + (a.vx - f.x)*lam; a.vy = f.y + (a.vy - f.y)*lam; a.vz = f.z + (a.vz - f.z)*lam; } } } }
   /* and a hot spot in water is gone at once: what one reaction gives out lands on an atom or two, which flew off at up to 30 000 K */
   /* a dry mix in a warm flask is no flame either, unless there is oxygen to burn in or a metal to light it: bromine adding to ethene put
@@ -34750,8 +34775,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 373;
+const VERSION = 374;
 const CHANGELOG = [
+  [374, 'Sugar and sulfuric acid is closer to the real thing. The mix heats itself past 100 \u00b0C, the water boils, and the hot acid burns some of the carbon: C + 2 H\u2082SO\u2084 \u2192 CO\u2082 + 2 SO\u2082 + 2 H\u2082O. Steam and gas come off, and the black carbon rises above the acid.'],
   [373, 'Acetic acid and ethanol: the equation is now the real one, acid + ethanol \u2192 ethyl acetate + water. Before, the catalyst\u2019s H\u207a was counted as a product. It also starts sooner when warm with acid. If the catalyst or the warmth is missing, the panel says so. Catalysts: molecules are drawn onto the metal, hop between its atoms and leave by their own motion, instead of being set down in place, and hydrogen peroxide on platinum gives off its oxygen.'],
   [372, 'Potassium permanganate and hydrochloric acid now make chlorine, as they do in the lab: 2 KMnO\u2084 + 16 HCl \u2192 2 MnCl\u2082 + 2 KCl + 5 Cl\u2082 + 8 H\u2082O. Before, nothing happened. Large but exact equations like this one are shown as an equation, not as an overall change.'],
   [371, 'Watch a reaction again, slowly. When a reaction is announced, press Replay on its card or at the top of the bench: the view moves in on the molecules that reacted and plays the moment at quarter speed. Drag the slider to go back and forth. Mix and react also announces reactions that finish within the first second.'],
