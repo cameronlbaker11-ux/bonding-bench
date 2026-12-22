@@ -153,6 +153,8 @@ add('organic', 'cyclohexene + bromine', [['cyclohexene', 3], ['bromine', 3]], {w
 add('organic', 'propene + hydrogen bromide', [['propene', 3], ['hydrogen bromide', 3]], {wet:0, K:330, want:['C3H7Br|0']});
 add('organic', 'ethane + bromine, dark', [['ethane', 4], ['bromine', 4]], {wet:0, K:298, none:1});
 add('organic', 'benzene + bromine, no catalyst', [['benzene', 3], ['bromine', 3]], {wet:0, K:298, none:1});
+add('organic', 'acetic acid + ethanol, warm with sulfuric acid', [['acetic acid', 5], ['ethanol', 5], ['sulfuric acid', 1]], {wet:0, K:350, want:['C4H8O2|0', 'H2O|0']});
+add('organic', 'acetic acid + ethanol, no catalyst', [['acetic acid', 5], ['ethanol', 5]], {wet:0, K:298, none:1});
 add('organic', 'sucrose + warm dilute acid', [['sucrose', 2], ['hydrochloric acid', 3]], {wet:40, K:355, want:['C6H12O6|0'], gone:['C12H22O11|0']});
 add('organic', 'maltose + warm dilute acid', [['maltose', 1], ['hydrochloric acid', 3]], {wet:40, K:355, want:['C6H12O6|0'], gone:['C12H22O11|0']});
 add('organic', 'sucrose + hot water alone', [['sucrose', 2]], {wet:40, K:355, none:1});
