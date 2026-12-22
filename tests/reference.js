@@ -2,7 +2,7 @@
    node tests/reference.js [part of parts, as 0/8] [text to pick cases by] */
 const src = require('./harness.js'); let clock = 0; global.performance = {now:()=>clock}; console.error = ()=>{};
 const a = new Function(src+`;return {EL, L3, l3Step, l3Find, l3Other, l3Bonds, l3Ppt, l3Ignite, MIX, mixReact, labStart, mixUnitTally};`)(); a.L3.on = true;
-const [i, n] = (process.argv[2] || '0/1').split('/').map(Number), pick = process.argv[3], C = require('./ref/cases.js').filter(c=>!pick || (c.g+': '+c.id).includes(pick)).filter((_, k)=>k%n === i);
+const SET2 = process.env.REF2 ? /^(amounts|elements|reduction|heated|solid swap|weak base solid|metal|hydrolysis|redox 2|organic 2)$/ : null; const [i, n] = (process.argv[2] || '0/1').split('/').map(Number), pick = process.argv[3], C = require('./ref/cases.js').filter(c=>!SET2 || SET2.test(c.g)).filter(c=>!pick || (c.g+': '+c.id).includes(pick)).filter((_, k)=>k%n === i);
 const canon = k => { const [f, q] = k.split('|'), c = {}; f.replace(/([A-Z][a-z]?)(\d*)/g, (m, e, d)=>{ c[e] = (c[e]||0) + (+d || 1); }); return Object.keys(c).sort().map(e=>e+c[e]).join('')+'|'+(q||0); };
 const sy = x => a.EL[x.e].sym, /* counted by covalent bonds alone, so an ion is itself whatever holds it: a water shell, a chloride beside it, a solid */
   tally = () => { const m = {}, seen = new Set(); for(const x of a.L3.atoms){ if(seen.has(x.id)) continue; const L = [x], c = {}; let q = 0; seen.add(x.id);
@@ -18,6 +18,7 @@ let bad = 0;
 for(const c of C){
   a.labStart('mix'); a.MIX.mode = 'one'; a.MIX.rows = c.r.concat(c.wet ? [['water', c.wet]] : []); a.MIX.K = c.K; a.MIX.stir = true; a.mixReact(); const s0 = sums(), t0 = tally(), S0 = solids(), why = [];
   const missing = () => { const t = tally(), s = solids(), out = []; (c.want||[]).forEach(k=>{ if(!((t[canon(k)]||0) > (t0[canon(k)]||0) || t[canon(k)] && !(canon(k) in t0))) out.push('no '+k); }); (c.solid||[]).forEach(f=>{ if(!s[f]) out.push('no solid '+f); }); (c.gone||[]).forEach(k=>{ if(t[canon(k)]) out.push(k+' left '+t[canon(k)]+' of '+(t0[canon(k)]||0)); });
+    if(c.n) for(const k in c.n) if((t[canon(k)]||0) !== c.n[k]) out.push(k+' is '+(t[canon(k)]||0)+', not '+c.n[k]);
     if(c.any && !c.any.some(k=>t[canon(k)])) out.push('none of '+c.any.join(' ')); if(c.dissolves && Object.keys(s).length && Object.values(s).reduce((x, y)=>x + y, 0) > 3) out.push('still solid '+JSON.stringify(s));
     if(c.ligand && !a.L3.atoms.some(m=>sy(m) === c.ligand[0] && a.l3Bonds(m).filter(b=>{ const o = a.l3Find(a.l3Other(b, m.id)); return o && sy(o) === c.ligand[1]; }).length >= c.ligand[2])) out.push('no '+c.ligand[0]+'-'+c.ligand[1]); return out; };
   if(!a.L3.atoms.length || Object.keys(t0).length < 1) why.push('nothing on the bench'); const max = c.none ? 18 : c.s || 45; let miss = [], s = 0;

@@ -10,7 +10,7 @@ const C = [], add = (g, id, r, o) => C.push(Object.assign({g, id, r, K:310, wet:
 const E0 = [['magnesium','Mg','2',-2.37],['aluminium','Al','3',-1.66],['zinc','Zn','2',-0.76],['iron','Fe','2',-0.44],['nickel','Ni','2',-0.26],['tin','Sn','2',-0.14],['lead','Pb','2',-0.13],['copper','Cu','2',0.34],['silver','Ag','1',0.80]];
 const SALT = {Mg:'magnesium nitrate', Al:'aluminium nitrate', Zn:'zinc nitrate', Fe:'iron(II) nitrate', Ni:'nickel(II) nitrate', Sn:'tin(II) chloride', Pb:'lead(II) nitrate', Cu:'copper(II) nitrate', Ag:'silver nitrate'};
 for(const a of E0) for(const b of E0){ if(a === b || Math.abs(a[3] - b[3]) < 0.06) continue; const yes = a[3] < b[3];
-  add('displacement', a[0]+' + '+SALT[b[1]], [[a[0], 2], [SALT[b[1]], 3]], yes ? {want:[a[1]+'|'+a[2], b[1]+'|0']} : {none:1}); }
+  add('displacement', a[0]+' + '+SALT[b[1]], [[a[0], 2], [SALT[b[1]], 3]], yes ? b[1] === 'Al' ? {want:[a[1]+'|'+a[2]], any:['Al|0', 'H2|0']} /* water takes the electrons as readily as Al3+ does */ : {want:[a[1]+'|'+a[2], b[1]+'|0']} : {none:1}); }
 /* ---- iron(III) and copper */
 add('displacement', 'copper + iron(III) chloride', [['copper', 2], ['iron(III) chloride', 4]], {want:['Cu|2', 'Fe|2']});
 add('displacement', 'iron + iron(III) chloride', [['iron', 2], ['iron(III) chloride', 4]], {want:['Fe|2'], gone:['Fe|3']});
@@ -178,4 +178,5 @@ add('organic', 'ethanamide + sodium hydroxide, hot', [['ethanamide', 3], ['sodiu
 add('organic', 'propanone + cyanide', [['propanone', 3], ['hydrogen cyanide', 3], ['sodium cyanide', 1]], {s:120, want:['C4H7NO|0']});
 add('organic', 'ethanol + sodium hydroxide', [['ethanol', 3], ['sodium hydroxide', 4]], {none:1, K:330});
 add('acid+base', 'sodium cyanide + hydrochloric acid', [['sodium cyanide', 3], ['hydrochloric acid', 3]], {want:['CHN|0'], gone:['CN|-1']});
+require('./more.js')(add);
 module.exports = C;

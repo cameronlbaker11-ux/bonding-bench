@@ -7386,8 +7386,11 @@ function conceptHit(c){
 const SUP_DIGIT = {'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
 const chargeSup = q => !q ? '' : (Math.abs(q) > 1 ? String(Math.abs(q)).replace(/\d/g, d=>SUP_DIGIT[d]) : '')+(q > 0 ? '⁺' : '⁻');
 let NAMES_C = null;
+/* the oxoacids of chromium and manganese, and the ions between them and the metal */
+const OXO_NAMES = {'H2CrO4|0':'chromic acid', 'HCrO4|-1':'hydrogenchromate ion', 'H2Cr2O7|0':'dichromic acid', 'HCr2O7|-1':'hydrogendichromate ion', 'CrO|2':'oxochromium(IV) ion', 'HMnO4|0':'permanganic acid', 'MnO4|-2':'manganate(VI) ion', 'HMnO4|-1':'hydrogenmanganate(VI) ion',
+  'H2MnO4|0':'manganic(VI) acid', 'H3MnO4|0':'manganic(V) acid', 'H2MnO4|-1':'dihydrogenmanganate(V) ion'};
 function rxSpeciesName(counts, q, n){
-  const k = canonF(counts);
+  const k = canonF(counts); if(counts.Cr || counts.Mn){ const o = OXO_NAMES[benchFormula(counts)+'|'+(q||0)]; if(o) return o; }
   if(n === 1){ const s = Object.keys(counts)[0], e = BY_SYM[s]; if(!e) return '';
     if(q < 0 && IDE[s]) return IDE[s];
     return e.name.toLowerCase()+(q > 0 ? ' ion' : q < 0 ? ' anion' : ''); }
@@ -16590,6 +16593,7 @@ function mixName(m){
   const k = mixKey(m); if(MIX.names.has(k)) return MIX.names.get(k);
   let n = ''; try{ const ids = new Set(m.map(x=>x.id)); n = (l3Named(m, L3.bonds.filter(b=>ids.has(b.a))) || {}).name || ''; }catch(e){}
   const q = m.reduce((t, a)=>t + (a.ion||0) + (a.fq||0), 0);
+  { const c = countsOf(m); if(c.Cr || c.Mn) n = OXO_NAMES[benchFormula(c)+'|'+q] || n; }
   /* a lone metal atom or ion: copper, copper(II) ion, sodium ion (not just "Cu") */
   if(m.length === 1 && isMetal(EL[m[0].e])){ const es = EL[m[0].e], multi = es.gcol >= 3 && es.gcol <= 12 && !/^(Zn|Cd|Ag|Sc)$/.test(es.sym) || /^(Sn|Pb|Tl|Bi)$/.test(es.sym);
     n = q > 0 ? elName(es.sym)+(multi ? '('+['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII'][q]+')' : '')+' ion' : !q ? elName(es.sym)+' metal' : n; }
@@ -17302,7 +17306,7 @@ function mixExtinguish(){
   const lam = T > K ? Math.sqrt(K/T) : 1;
   for(const a of L3.atoms){
     if((a.nW||0) >= 0.5) continue;
-    const f = a.flow || {x:0, y:0, z:0};
+    const f = l3Still(a);
     a.vx = f.x + (a.vx - f.x)*lam; a.vy = f.y + (a.vy - f.y)*lam; a.vz = f.z + (a.vz - f.z)*lam;
     a.Ts = Math.min(a.Ts || K, K); a.cool = 0.6;
     if(l3Free(a) > 0 && !a.ion && !l3Metal(a)) L3.flashes.push({x:a.x, y:a.y, z:a.z, t:0, hot:false});
@@ -17557,7 +17561,7 @@ function mixFullEq(R, Pr, same, rows){
   const out = mixEqSide(l, r, rows); mixEqSide.g /= mul*d; mixFullEq.P = r.map(([f, n])=>[f, n/(mul*d)]); return out;
 }
 function mixEqSide(Ls, Rs, rows){
-  const water = rows.some(r=>(r.a > 0 || r.b > 0) && r.L.f === 'H2O');
+  const water = kelvin() <= 373 && rows.some(r=>(r.a > 0 || r.b > 0) && r.L.f === 'H2O');   /* above its boiling point nothing is dissolved */
   const gcd = (a, b) => b ? gcd(b, a % b) : a, g = Ls.concat(Rs).map(x=>x[1]).reduce(gcd);
   mixEqSide.g = g;   /* what the coefficients were divided by: the heat goes with them */
   const metal = f => !!(BY_SYM[f] && isMetal(BY_SYM[f]));
@@ -17893,7 +17897,7 @@ function mixStoichNow(){
   /* a neutral fragment (OH, H, Cl, O...) is a molecule broken by heat or a spark: a side reaction */
   const frag = r => !r.a && /^(H|O|OH|HO|Cl|Br|I|F|N|C|CH3|H2N|NH2)$/.test(r.L.f);
   const sideP = made.filter(frag);
-  const heat = (k, d) => { const H = mixHeat(used.map(r=>[r, r.a - r.b]), made.map(r=>[r, r.b - r.a]), rows.some(r=>r.L.f === 'H2O')); return mixHeatHTML(H == null ? null : H*k/d, star); };
+  const heat = (k, d) => { const H = mixHeat(used.map(r=>[r, r.a - r.b]), made.map(r=>[r, r.b - r.a]), kelvin() <= 373 && rows.some(r=>r.L.f === 'H2O')); return mixHeatHTML(H == null ? null : H*k/d, star); };
   if(!shown){
     h += '<p class="st-row"><b>Equation</b> still reacting: it appears once nothing has changed for a few seconds, or after a minute (marked * if it is still going). The table above shows what is changing.</p>';
   } else h += big ? '<p class="st-eq"><span>Overall'+star+'</span>'+used.map(r=>ms(r.a - r.b)+' '+fm(r.L)).join(' + ')+' → '+made.map(r=>ms(r.b - r.a)+' '+fm(r.L)).join(' + ')+heat(per || 1, 1)+'</p><p class="gm-hint">No small whole-number ratio: more than one reaction has happened here, added together.</p>'
@@ -23503,7 +23507,7 @@ function benchFormula(c){
   if(c.C) keys = ['C'].concat(c.H?['H']:[], keys.filter(s=>s!=='C'&&s!=='H').sort());
   else keys.sort((x,y)=>formulaRank(x)-formulaRank(y) || x.localeCompare(y));
   /* an oxoacid leads with its acidic hydrogens: HNO3, H3PO4, H3BO3, not NHO3 */
-  if(!c.C && c.H && c.O > 1 && ['N','P','B','As','Si'].some(x=>c[x]) && !Object.keys(c).some(k=>isMetal(BY_SYM[k]))) keys = ['H'].concat(keys.filter(k=>k !== 'H'));
+  if(!c.C && c.H && c.O > 1 && ['N','P','B','As','Si'].some(x=>c[x]) && !Object.keys(c).some(k=>isMetal(BY_SYM[k])) || (c.Cr || c.Mn) && c.H && c.H <= 3 && keys.length === 3 && c.O >= 3.5*(c.Cr || c.Mn)) keys = ['H'].concat(keys.filter(k=>k !== 'H'));
   return keys.map(k=>k+(c[k]>1?c[k]:'')).join('');
 }
 /* IUPAC's element sequence for binary names, the bench's own WRITE_ORDER: the
@@ -25527,7 +25531,7 @@ const STRUCT_NAME = {bcc:'body-centred cubic', fcc:'face-centred cubic', hcp:'he
    oxygen from water: caesium and potassium fizz at once, sodium briskly, lithium
    steadily, calcium slowly; magnesium wants hot water and iron red-hot steam.
    Copper, silver, gold and platinum are not on the list: they never react. */
-const METAL_ACT = {Cs:18, Fr:18, Rb:20, K:22, Na:30, Li:36, Ra:38, Ba:38, Sr:42, Ca:46, Mg:88, Al:95, Be:100, Mn:90, Zn:98,
+const METAL_ACT = {Cu:125, Ag:130, Cs:18, Fr:18, Rb:20, K:22, Na:30, Li:36, Ra:38, Ba:38, Sr:42, Ca:46, Mg:88, Al:95, Be:100, Mn:90, Zn:98,
   Cr:102, Fe:100, Cd:105, Co:110, Ni:112, Sn:115, Pb:120};
 /* the colour of the metal itself: most are silvery, copper is red, gold yellow */
 const METAL_LOOK = {Cu:'#C8763F', Au:'#D9A93A', Cs:'#D8C27A', Fe:'#9DA3A8', W:'#9A9FA6', Pb:'#8E939C', Zn:'#B4BCC8', Ti:'#A7A9AC',
@@ -25851,16 +25855,25 @@ function l3Kick(p, q, kJ){
    fast follows the reactivity series, with a Boltzmann factor on temperature. */
 /* enthalpy of formation of the hydrated alkali ion, kJ/mol (data book, 25 C) */
 const L3_HF_AQ = {Li:-278.5, Na:-240.1, K:-252.4, Rb:-251.2, Cs:-258.3};
+/* what turns an alcohol or an aldehyde into the next thing up: acid permanganate and dichromate, and the steps they come down by */
+const L3_ORGOX = /^(Permanganate|Dichromate|Chromate|Chromic acid|Chromium\(IV\)|Manganate\(VI?\)|Manganese\(III\))$/;
+const L3_SOFTOX = {Br:1, I:1, S:1};
+/* aluminium and zinc in strong alkali: hydroxide takes the oxide skin away as a soluble ion, and the bare metal is then well able to push hydrogen out of water */
+const L3_ALKM = {Al:0.45, Zn:0.5, Be:0.5, Ga:0.5};
 function l3MetalReact(dt){
   const R = 0.008314;
   for(const a of L3.atoms){
-    if(a.wired || !l3Metal(a) && !(a.ion === 1 && EL[a.e].gcol === 2)) continue;   /* Ca+ still has an electron to give */
+    if(a.wired || !l3Metal(a) && !(a.ion === 1 && EL[a.e].gcol === 2) && !(a.ion > 0 && EL[a.e].gcol >= 3 && isMetal(EL[a.e]) && a.ion < l3MetalVal(a) && (EL[a.e].gcol === 13 || !l3BenchWet()))) continue;   /* Ca+ still has an electron to give */
     const Ea0 = METAL_ACT[EL[a.e].sym]; if(!Ea0) continue;
-    if(EL[a.e].gcol === 13 && l3Bonds(a).filter(b=>b.type === 'covalent').length >= 3) continue;   /* the aluminium in AlCl3 has given its electrons already */
+    if(l3Bonds(a).filter(b=>b.type === 'covalent').length >= (EL[a.e].gcol >= 3 ? l3MetalVal(a) : 9)) continue;   /* the aluminium in AlCl3, or the iron in FeCl3, has given its electrons already */
     for(const x of L3.atoms){
-      if(x === a || x.ion || (x.fq||0) > 0 || (EL[x.e].en||0) < 3.0 || l3Metal(x)) continue;   /* H3O+ is an acid, handled with the acids */
+      if(x === a || x.ion || (x.fq||0) > 0 || (EL[x.e].en||0) < 3.0 && !L3_SOFTOX[EL[x.e].sym] || l3Metal(x)) continue;
+      if(L3_SOFTOX[EL[x.e].sym] && l3Bonds(x).some(b=>b.type === 'covalent' && !L3_SOFTOX[EL[l3Find(l3Other(b, x.id)).e].sym])) continue;   /* bromine, iodine and sulfur as the element: held by something else they are no oxidant */   /* H3O+ is an acid, handled with the acids */
+      const part = a.ion > 0 && EL[a.e].gcol === 13 && l3BenchWet(), pe = part ? L3_EPOT[EL[a.e].sym] : 0;
+      if(part && (L3.atoms.some(z=>z.ion > 0 && z !== a && l3TakeE(z) != null && l3TakeE(z) - pe >= 0.05 || l3Metal(z) && L3_EPOT[EL[z.e].sym] < pe - 0.05) || (x.fq||0) < 0 || EL[x.e].sym !== 'O')) continue;   /* there is no Al+ or Al2+ in water: what is left of its electrons goes to the hydrogens of the water beside it */
+      if(a.ion > 0 && EL[a.e].gcol >= 3 && a.ion >= ({Fe:{S:2, I:2}, Cu:{I:1}}[EL[a.e].sym]||{})[EL[x.e].sym]) continue;   /* iodine and sulfur are too mild to take iron past +2, or iodine copper past +1 */
       const d = Math.hypot(x.x-a.x, x.y-a.y, x.z-a.z);
-      if(d > l3Len(a, x, 1)*1.6) continue;
+      if(d > l3Len(a, x, 1)*(a.ion > 0 && EL[a.e].gcol >= 3 ? 2.2 : 1.6)) continue;   /* an ion's next electron can cross the chloride between them */
       if(EL[x.e].sym === 'N' && EL[a.e].gcol >= 3) continue;   /* nitrogen gas burns lithium and magnesium; on iron it only sticks, and so does ammonia (the Haber catalyst) */
       /* which bond of x gives way: O-H first, then a bond to its own kind */
       const bs = l3Bonds(x).filter(b=>b.type === 'covalent');
@@ -25870,9 +25883,12 @@ function l3MetalReact(dt){
       /* the pair's own temperature, as for any bond breaking */
       const Tl = Math.max(kelvin(), ((a.Ts||0) + (x.Ts||0))/2);
       /* zinc, iron or manganese in liquid water: no reaction (they need steam, Zn + H2O(g) -> ZnO + H2); in acid it is the H+ that reacts */
+      if(kind === 'oxygen' && x.e === EL.findIndex(e=>e && e.sym === 'O') && L3_OXG[EL[a.e].sym] && oxG(L3_OXG[EL[a.e].sym], kelvin()) > 0) continue;   /* too hot for this metal to keep an oxide (l3HotSolid) */
       if(kind === 'water' && L3.rateHit) continue;   /* in the rates lab only acid counts: magnesium hardly touches cold water */
-      if(kind === 'water' && EL[a.e].gcol >= 3 && kelvin() < 500) continue;   /* the bath's temperature: the local jolt of a reaction nearby is not steam */
-      const Ea = Ea0*(kind === 'halogen' ? 0.7 : kind === 'oxygen' ? 0.9 : 1)*(l3InCat(a) ? 0.72 : 1);
+      const alk = kind === 'water' && L3_ALKM[EL[a.e].sym] && l3BenchWet() && l3Ligs().OH.some(o=>Math.hypot(o.x - a.x, o.y - a.y, o.z - a.z) < 1000);
+      if(kind === 'water' && L3_EPOT[EL[a.e].sym] > -0.3) continue;   /* copper and silver never push hydrogen out of water, or steam */
+      if(kind === 'water' && EL[a.e].gcol >= 3 && kelvin() < 500 && !alk && !part) continue;   /* the bath's temperature: the local jolt of a reaction nearby is not steam */
+      const Ea = Ea0*(alk || part ? L3_ALKM[EL[a.e].sym] || 0.5 : 1)*(kind === 'halogen' ? 0.7 : kind === 'oxygen' ? 0.9 : 1)*(l3InCat(a) ? 0.72 : 1);
       if(Math.random() > 20*Math.exp(-(Ea/3.4)/(R*Tl))*dt) continue;
       const sX0 = species3D(x), M0 = EL[a.e].sym;
       const y = b ? l3Find(l3Other(b, x.id)) : null, e0 = b ? b.energy : 0;
@@ -25880,7 +25896,7 @@ function l3MetalReact(dt){
              else L3.bonds.splice(L3.bonds.indexOf(b), 1); }
       /* it leaves the metal: no longer part of the electron sea */
       L3.bonds = L3.bonds.filter(m=>!(m.type === 'metallic' && (m.a === a.id || m.b === a.id)));
-      L3.quiet = (L3.quiet||0) + 1; let nb; try{ nb = l3Bond(a, x, 1); } finally { L3.quiet--; }
+      L3.quiet = (L3.quiet||0) + 1; let nb; try{ nb = l3Bond(a, x, 1, EL[a.e].gcol >= 3 && EL[a.e].gcol <= 12 ? 'ionic' : undefined); }   /* the d-block metals go in as ions, as their salts are drawn */ finally { L3.quiet--; }
       l3Fly('electron', a, x);
       const lost = b ? e0 - (L3.bonds.includes(b) ? b.energy : 0) : 0;
       let dE = nb.energy - lost;
@@ -26099,7 +26115,7 @@ function l3Redox(dt){
    Cu(OH)2 -> CuO + H2O: in hot water (about 80 C) pale blue copper(II) hydroxide turns black.
    One hydroxide hands its proton to its neighbour, that neighbour leaves as water, and the
    oxide ion stays on the metal. Other hydroxides need it hotter (Mg(OH)2 near 350 C). */
-const L3_DEHYD = {Cu:345, Zn:400, Pb:420, Co:440, Cd:440, Mn:450, Fe:470, Ni:500, Al:570, Mg:620, Ca:780};
+const L3_DEHYD = {Ag:250, Hg:250, /* these two hydroxides cannot be kept: they lose water as they form */ Cu:345, Zn:400, Pb:420, Co:440, Cd:440, Mn:450, Fe:470, Ni:500, Al:570, Mg:620, Ca:780};
 /* an oxide that ran out of acid part way: its half-eaten surface holds OH-, and with no acid left two of them close up again as O2- and water,
    so what is left over is the oxide it was */
 const l3BareOH = o => { const B = l3Bonds(o).filter(b=>b.type === 'covalent'); return EL[o.e].sym === 'O' && (o.ion||0) + (o.fq||0) === -1 && B.length === 1 && EL[l3Find(l3Other(B[0], o.id)).e].z === 1; };
@@ -26817,34 +26833,40 @@ function l3Subst(span, T, nbrs, rate){
   for(const c of A){ if(sym(c) === 'O' && (c.fq||0) > 0) acid = true; if(sym(c) !== 'C' || c.ion || c.fq || c._char || c._chg || c._sug && l3ConcAcid()) continue; const B = l3Bonds(c); if(B.some(b=>b.type !== 'covalent' || b.arom)) continue; const N = nbrs(c), O2 = B.find(b=>b.order === 2);
     if(B.length === 4){ const X = N.find(x=>/^(Cl|Br|I)$/.test(sym(x)) && !x.ion); if(X && N.filter(x=>/^(F|Cl|Br|I)$/.test(sym(x))).length === 1) E.push({c, X, k:'sn', R:N.filter(x=>sym(x) === 'C').length});
       /* the link between two sugars: a carbon with two C-O-C oxygens, one in its own ring and the other the bridge */
-      else if(!X && wet){ const Y = N.filter(x=>sym(x) === 'O' && !x.fq && !x.ion && nbrs(x).some(z=>z !== c && sym(z) === 'C')); if(Y.length === 2){ const br = Y.filter(y=>!ring(c, y)); if(br.length === 1) E.push({c, X:br[0], k:'link'}); } } }
+      else if(!X && wet){ const Y = N.filter(x=>sym(x) === 'O' && !x.fq && !x.ion && nbrs(x).some(z=>z !== c && sym(z) === 'C')); if(Y.length === 2){ const br = Y.filter(y=>!ring(c, y)); if(br.length === 1) E.push({c, X:br[0], k:'link'}); } }
+      else if(!wet && T > 320){ const o = N.find(x=>sym(x) === 'O' && x.fq > 0 && nbrs(x).filter(z=>sym(z) === 'H').length === 2); if(o) E.push({c, X:o, k:'sn', ol:1, R:N.filter(x=>sym(x) === 'C').length}); } }
     else if(c._sug) continue;
+    else if(B.length === 2 && T > 340 && B.some(b=>b.order === 3 && sym(l3Find(l3Other(b, c.id))) === 'N')) E.push({c, o:N.find(x=>sym(x) === 'N'), k:'nit'});
     else if(B.length === 3 && O2 && sym(l3Find(l3Other(O2, c.id))) === 'O'){ const o = l3Find(l3Other(O2, c.id)), Y = N.filter(x=>x !== o), lv = Y.find(x=>sym(x) === 'O' && !x.fq && nbrs(x).some(z=>z !== c && sym(z) === 'C')) || Y.find(x=>sym(x) === 'N' && !(x.fq < 0));
       if(lv) E.push({c, X:lv, o, k:sym(lv) === 'N' ? 'amide' : 'ester'}); else if(Y.every(x=>/^(H|C)$/.test(sym(x)))) E.push({c, o, k:'co', R:Y.filter(x=>sym(x) === 'C').length}); } }
   if(!E.length || E.length > 60) return false;
-  const nu = []; for(const n of A){ const y = sym(n), q = (n.fq||0) + (n.ion||0); if(y !== 'O' && y !== 'N' && y !== 'C') continue; const N = nbrs(n); if(l3Bonds(n).some(b=>b.type !== 'covalent')) continue;
+  const nu = []; for(const n of A){ const y = sym(n), q = (n.fq||0) + (n.ion||0); if(y !== 'O' && y !== 'N' && y !== 'C') continue; const N = nbrs(n);
+    if(y === 'O' && q === -1 && N.length === 1 && sym(N[0]) === 'C'){ nu.push([n, 'OR', l3Bonds(N[0]).some(b=>b.order === 2) ? 3 : 0]); continue; } if(l3Bonds(n).some(b=>b.type !== 'covalent')) continue;
     if(y === 'O' && q === -1 && N.length === 1 && sym(N[0]) === 'H') nu.push([n, 'OH', 0]); else if(y === 'C' && q === -1 && l3CN(n)) nu.push([n, 'CN', -2]);
     else if(y === 'N' && !q && N.length === 3 && N.every(x=>sym(x) === 'H' || sym(x) === 'C' && l3Bonds(x).length === 4)) nu.push([n, 'NH', 2]);
     else if(wet && y === 'O' && !q && N.length === 2 && N.every(x=>sym(x) === 'H')) nu.push([n, 'W', 0]); }
+  if(E.some(e=>e.k === 'sn')) for(const n of A) if(n.ion === -1 && /^(Cl|Br|I)$/.test(sym(n))) nu.push([n, sym(n), 2]);
   if(!nu.length) return false; const MEET = L3.subPair = [];
   /* the newcomer takes a free side of the carbon, and the heat of the step is taken up by the water */
   const join = (c, n, ux, uy, uz) => { const L = l3Len(c, n, 1), g = [n], seen = new Set([n.id]); for(let i=0;i<g.length;i++) nbrs(g[i]).forEach(z=>{ if(!seen.has(z.id)){ seen.add(z.id); g.push(z); } }); if(seen.has(c.id)) return false; const u = Math.hypot(ux, uy, uz) || 1, dx = c.x + ux/u*L - n.x, dy = c.y + uy/u*L - n.y, dz = c.z + uz/u*L - n.z;
     if(Math.hypot(dx, dy, dz) > 330) return false; g.forEach(z=>{ z.x += dx; z.y += dy; z.z += dz; z.vx = c.vx; z.vy = c.vy; z.vz = c.vz; }); l3Bond(c, n, 1, 'covalent'); nbrs(c).concat(c, g).forEach(z=>{ z.cool = Math.max(z.cool||0, 1); }); return true; };
   const note = (dH, what, p, q, k, title, eq, why) => { L3.mrNoted = L3.mrNoted || {}; l3Note(dH, what, p, q, L3.mrNoted[k] ? null : (L3.mrNoted[k] = true, {c:'substitution', title, eq, why})); };
-  const nuN = {OH:'hydroxide', CN:'cyanide', NH:'the nitrogen', W:'water'};
+  const nuN = {OH:'hydroxide', CN:'cyanide', NH:'the nitrogen', W:'water', OR:'the O\u207b ion', Cl:'chloride', Br:'bromide', I:'iodide'};
   for(const e of E){ const c = e.c; let best = null, bd = 1e9;
-    for(const [n, t, w] of nu){ if(e.k === 'sn' ? (e.R >= 3 ? t !== 'W' && t !== 'OH' : t === 'W') : e.k === 'ester' ? t !== 'OH' : e.k === 'link' ? !(t === 'W' && acid) : e.k === 'amide' ? !(t === 'OH' && !e.X.fq || t === 'W' && acid) : t !== 'CN') continue; const d = D(n, c) + w*10; if(d < bd && !nbrs(c).includes(n)){ bd = d; best = [n, t]; } }
+    for(const [n, t, w] of nu){ const hx = t === 'Cl' || t === 'Br' || t === 'I'; if(e.ol ? !hx || t === 'Cl' && e.R < 3 : e.k !== 'sn' && hx || e.k === 'sn' && hx && (t !== 'I' || sym(e.X) === 'I' || e.R >= 3)) continue;
+      if(e.ol ? false : e.k === 'nit' ? t !== 'OH' : e.k === 'sn' ? (e.R >= 3 ? t !== 'W' && t !== 'OH' : t === 'W') : e.k === 'ester' ? t !== 'OH' : e.k === 'link' ? !(t === 'W' && acid) : e.k === 'amide' ? !(t === 'OH' && !e.X.fq || t === 'W' && acid) : t !== 'CN') continue; const d = D(n, c) + w*10; if(d < bd && !nbrs(c).includes(n)){ bd = d; best = [n, t]; } }
     if(!best) continue; const [n, t] = best, d = D(n, c);
     if(d < 1700 && t !== 'W') MEET.push([n, c]);
     if(d > 430) continue;
     if(e.k === 'sn'){
-      const X = e.X, Ea = 35 + L3_LEAVE[sym(X)] + (e.R >= 3 ? 4 : e.R*5); if(Math.random() > rate(Ea)*span) continue;
+      const X = e.X, Ea = 35 + (e.ol ? 6 : L3_LEAVE[sym(X)]) + (e.R >= 3 ? 4 : e.R*5) + (t === 'OR' && l3Bonds(nbrs(n)[0]).some(b=>b.order === 2) ? 5 : 0); if(Math.random() > rate(Ea)*span) continue;
       const ux = c.x - X.x, uy = c.y - X.y, uz = c.z - X.z, s0 = species3D(c), s1 = species3D(n);
       /* from behind: a newcomer on the halogen's own side has to come round first (not on a crowded carbon, which is flat once the halogen has gone) */
       if(e.R < 3 && (n.x - c.x)*ux + (n.y - c.y)*uy + (n.z - c.z)*uz < 0) continue;
-      const x0 = {x:X.x, y:X.y, z:X.z}; drop(bond(c, X)); if(!join(c, n, ux, uy, uz)){ l3Bond(c, X, 1, 'covalent'); continue; }
-      l3SetIon(X, -1); const u = Math.hypot(ux, uy, uz) || 1; X.x = x0.x - ux/u*60; X.y = x0.y - uy/u*60; X.z = x0.z - uz/u*60; X.cool = 1;
-      if(n.ion) l3SetIon(n, 0); if(t === 'OH' || t === 'CN') l3SetFq(n, 0); else l3SetFq(n, 1); l3Fly('pair', n, c); l3Fly('electron', c, X); const s2 = species3D(c);
+      const x0 = {x:X.x, y:X.y, z:X.z}; l3Bonds(n).filter(b=>b.type !== 'covalent').forEach(drop); drop(bond(c, X)); if(!join(c, n, ux, uy, uz)){ l3Bond(c, X, 1, 'covalent'); continue; }
+      if(e.ol) l3SetFq(X, 0); else l3SetIon(X, -1); const u = Math.hypot(ux, uy, uz) || 1; [X].concat(nbrs(X)).forEach(z=>{ z.x -= ux/u*60; z.y -= uy/u*60; z.z -= uz/u*60; z.cool = 1; });
+      if(n.ion) l3SetIon(n, 0); if(t !== 'NH' && t !== 'W') l3SetFq(n, 0); else l3SetFq(n, 1); l3Fly('pair', n, c); l3Fly('electron', c, X); const s2 = species3D(c);
+      if(e.ol){ note(-20, 'OH replaced by '+nuN[t], c, n, 'ol'+t+s0.f, capFirst(nuN[t])+' takes the place of the OH', eqText([s0, s1], [s2, species3D(X)]), 'An OH on its own will not leave. The acid first puts a proton on it, so that it can go as water, and '+nuN[t]+' takes its place.'); return true; }
       note(-35, elName(sym(X))+' replaced by '+nuN[t], c, n, 'sn'+t+s0.f, capFirst(nuN[t])+' takes the '+elName(sym(X))+'\u2019s place', eqText([s0, s1], [s2, species3D(X)]), e.R >= 3 ? 'The carbon has three other carbons round it, too crowded to be reached from behind. Instead the '+elName(sym(X))+' leaves first, as an ion, and the carbon left with a + charge (steadied by its three neighbours) is taken by '+nuN[t]+'. This is SN1.'
         : 'The '+elName(sym(X))+' pulls electrons away from its carbon, so a lone pair can attack there. '+capFirst(nuN[t])+' comes in from the opposite side as the '+elName(sym(X))+' leaves with the bond\u2019s electrons, and the other three groups turn over like an umbrella in the wind. This is SN2.');
       return true; }
@@ -26852,6 +26874,12 @@ function l3Subst(span, T, nbrs, rate){
       const v = nbrs(c).map(z=>[z.x - c.x, z.y - c.y, z.z - c.z]); let nx = v[0][1]*v[1][2] - v[0][2]*v[1][1], ny = v[0][2]*v[1][0] - v[0][0]*v[1][2], nz = v[0][0]*v[1][1] - v[0][1]*v[1][0]; if(nx*(n.x - c.x) + ny*(n.y - c.y) + nz*(n.z - c.z) < 0){ nx = -nx; ny = -ny; nz = -nz; }
       b.order = 1; b.energy = bondEnthalpy('C', 'O', 1); L3.bv = (L3.bv||0) + 1; if(!join(c, n, nx, ny, nz)){ b.order = 2; b.energy = bondEnthalpy('C', 'O', 2); continue; } if(n.ion) l3SetIon(n, 0); l3SetFq(n, 0); l3SetFq(o, -1); l3Fly('pair', n, c);
       note(-45, 'cyanide added to C=O', c, n, 'cn'+s0.f, 'Cyanide adds to the C=O', eqText([s0, s1], [species3D(c)]), 'The oxygen of a C=O pulls the shared electrons its way, so the carbon is a little positive. The cyanide\u2019s lone pair bonds to it, one of the two C\u2013O bonds goes onto the oxygen, and the O\u207b then picks up a proton. The product has an OH and a CN on one carbon: a cyanohydrin.'); return true; }
+    /* a nitrile takes up water: OH- on the carbon, then the protons sort themselves out into an amide (which the same alkali goes on to split) */
+    if(e.k === 'nit'){ if(Math.random() > rate(60)*span) continue; const N = e.o, b = bond(c, N), r = nbrs(c).find(x=>x !== N), w = A.filter(o=>sym(o) === 'O' && !o.fq && !o.ion && o !== n && nbrs(o).length === 2 && nbrs(o).every(z=>sym(z) === 'H')).sort((p, q)=>D(p, N) - D(q, N))[0]; if(!w || D(w, N) > 700) continue; const s0 = species3D(c), s1 = species3D(w), ux = c.x - r.x, uy = c.y - r.y, uz = c.z - r.z;
+      const k0 = Math.abs(ux) > Math.abs(uz) ? [-uy, ux, 0] : [0, -uz, uy], h1 = nbrs(n).find(z=>sym(z) === 'H'), h2 = nbrs(w).sort((p, q)=>D(p, N) - D(q, N))[0]; b.order = 1; b.energy = bondEnthalpy('C', 'N', 1); L3.bv = (L3.bv||0) + 1; const ul = Math.hypot(ux, uy, uz) || 1, kl = Math.hypot(...k0) || 1;
+      if(!join(c, n, ux/ul*0.5 + k0[0]/kl*0.87, uy/ul*0.5 + k0[1]/kl*0.87, uz/ul*0.5 + k0[2]/kl*0.87)){ b.order = 3; b.energy = bondEnthalpy('C', 'N', 3); continue; } const L = l3Len(c, N, 1), vx = ux/ul*0.5 - k0[0]/kl*0.87, vy = uy/ul*0.5 - k0[1]/kl*0.87, vz = uz/ul*0.5 - k0[2]/kl*0.87; N.x = c.x + vx*L; N.y = c.y + vy*L; N.z = c.z + vz*L;
+      const co = bond(c, n); co.order = 2; co.energy = bondEnthalpy('C', 'O', 2); drop(bond(n, h1)); drop(bond(w, h2)); if(n.ion) l3SetIon(n, 0); l3SetFq(n, 0); l3SetFq(w, -1); const Lh = l3Len(h1, N, 1); [[h1, ux/ul, uy/ul, uz/ul], [h2, -k0[0]/kl*0.87 - ux/ul*0.5, -k0[1]/kl*0.87 - uy/ul*0.5, -k0[2]/kl*0.87 - uz/ul*0.5]].forEach(([h, x, y, z])=>{ h.x = N.x + x*Lh; h.y = N.y + y*Lh; h.z = N.z + z*Lh; h.vx = N.vx; h.vy = N.vy; h.vz = N.vz; h.cool = 1; l3Bond(N, h, 1, 'covalent'); }); [c, n, N, w].forEach(z=>{ z.cool = 1; });
+      note(-60, 'nitrile took up water', c, n, 'nit'+s0.f, 'A nitrile becomes an amide', eqText([s0, s1], [species3D(c)]), 'The nitrogen pulls electrons from its carbon, so hydroxide can bond there. The protons then move over to the nitrogen, which leaves an amide. Hot alkali goes on to split that into the acid\u2019s salt and ammonia.'); return true; }
     /* an ester or amide split at its C(=O)-X bond */
     const X = e.X, Ea = e.k === 'ester' ? 44 : t === 'OH' ? 62 : 58;   /* (a sugar's link has its real barrier, 108 kJ/mol: warm acid splits it in moments, cold acid hardly at all) */ if(e.k === 'amide' && T < 340 || Math.random() > (e.k === 'link' ? Math.min(2, 0.4*Math.exp(-108000/8.314*(1/T - 1/350))) : rate(Ea))*span) continue; const s0 = species3D(c), s1 = species3D(n), ux = X.x - c.x, uy = X.y - c.y, uz = X.z - c.z, bX = bond(c, X);
     const g = [X], seen = new Set([X.id, c.id]); for(let i=0;i<g.length;i++) nbrs(g[i]).forEach(z=>{ if(!seen.has(z.id)){ seen.add(z.id); g.push(z); } }); if(seen.has(n.id)) continue;
@@ -26863,10 +26891,21 @@ function l3Subst(span, T, nbrs, rate){
     note(e.k === 'link' ? -15 : -55, (e.k === 'link' ? 'sugar link' : e.k)+' split by '+nuN[t], c, n, 'hy'+t+s0.f, e.k === 'ester' ? 'Alkali splits the ester' : e.k === 'link' ? 'Acid splits the sugar in two' : 'The amide is split', eqText([s0, s1], [species3D(c), species3D(X)]), e.k === 'ester' ? 'Hydroxide bonds to the C=O carbon and the \u2013O\u2013R part leaves as an alcohol. What is left is the acid, but in alkali it is there as its salt, which cannot turn back into the ester, so it goes to completion. On a fat this makes soap: saponification.' : e.k === 'link' ? 'Two sugars are joined through one oxygen. The acid lends it a proton, that bond lets go, and a water takes the empty place, so each half is left with an OH. The acid comes back at the end: it is a catalyst. Sucrose gives glucose and fructose this way, the mix sold as invert sugar, and an enzyme does the same in your gut.' : 'An amide is the hardest of these to split, because the nitrogen shares its lone pair with the C=O. It takes heating with strong acid or alkali. In acid the nitrogen ends up as an ammonium ion.'); return true; }
   return false;
 }
+function l3RingBr(span, T){
+  L3.arPair = null; const sym = a => EL[a.e].sym, A = L3.atoms, nb = a => l3Bonds(a).map(b=>l3Find(l3Other(b, a.id))), X = A.filter(a=>/^(Cl|Br)$/.test(sym(a)) && !a.ion && l3Bonds(a).length === 1 && nb(a)[0].e === a.e); if(!X.length || !l3BenchWet()) return; const pr = [];
+  for(const c of A){ if(sym(c) !== 'C' || !l3Bonds(c).some(b=>b.arom)) continue; const g = nb(c).find(x=>sym(x) === 'O' && !(x.fq > 0) && l3Bonds(x).every(b=>b.order === 1) || sym(x) === 'N' && !(x.fq > 0) && l3Bonds(x).every(b=>b.order === 1)); if(!g) continue;
+    /* the places next to it and opposite it */
+    const d = new Map([[c, 0]]), q = [c]; for(const a of q) if(d.get(a) < 3) for(const b of l3Bonds(a)) if(b.arom){ const o = l3Find(l3Other(b, a.id)); if(!d.has(o)){ d.set(o, d.get(a) + 1); q.push(o); } }
+    for(const [r, k] of d){ if(k !== 1 && k !== 3 || sym(r) !== 'C') continue; const h = nb(r).find(x=>sym(x) === 'H'); if(!h) continue; let x = null, bd = 1e9; for(const a of X){ const w = Math.hypot(a.x - r.x, a.y - r.y, a.z - r.z); if(w < bd){ bd = w; x = a; } } if(bd > 420){ if(bd < 2000) pr.push([x, r]); continue; } if(Math.random() > 1.2*span*Math.exp(-30000/8.314*(1/T - 1/298))) continue;
+      const y = nb(x)[0], s0 = species3D(r), s1 = species3D(x), ux = h.x - r.x, uy = h.y - r.y, uz = h.z - r.z, l = Math.hypot(ux, uy, uz) || 1, L = l3Len(r, x, 1), H = l3Len(h, y, 1), y0 = {x:y.x - x.x, y:y.y - x.y, z:y.z - x.z}; L3.bonds = L3.bonds.filter(b=>!(b.a === x.id || b.b === x.id || b.a === h.id || b.b === h.id)); L3.bv = (L3.bv||0) + 1;
+      x.x = r.x + ux/l*L; x.y = r.y + uy/l*L; x.z = r.z + uz/l*L; const o = [ux/l*0.4 + y0.x/300, uy/l*0.4 + y0.y/300, uz/l*0.4 + y0.z/300], ol = Math.hypot(...o) || 1; y.x = x.x + o[0]/ol*380; y.y = x.y + o[1]/ol*380; y.z = x.z + o[2]/ol*380; h.x = y.x + o[0]/ol*H; h.y = y.y + o[1]/ol*H; h.z = y.z + o[2]/ol*H; [x, y, h, r].forEach(a=>{ a.cool = 1; a.vx = r.vx; a.vy = r.vy; a.vz = r.vz; });
+      l3Bond(r, x, 1, 'covalent'); l3Bond(h, y, 1, 'covalent'); L3.mrNoted = L3.mrNoted || {}; const kk = 'ar|'+s0.f; l3Note(-45, elName(sym(x))+' took a hydrogen\u2019s place on the ring', r, x, L3.mrNoted[kk] ? null : (L3.mrNoted[kk] = true, {c:'substitution', title:capFirst(elName(sym(x)))+' takes a hydrogen\u2019s place on the ring', eq:eqText([s0, s1], [species3D(r), species3D(y)]), why:'The '+(sym(g) === 'O' ? 'oxygen' : 'nitrogen')+' on the ring feeds a lone pair into it, so the places beside and opposite it are rich in electrons and '+elName(sym(x))+' attacks there without a catalyst. Benzene itself needs one.'})); return; } }
+  L3.arPair = pr.slice(0, 12);
+}
 function l3Organic(dt){
   L3.orClock = (L3.orClock||0) + dt;
   if(L3.orClock < 0.15) return;
-  const span = L3.orClock; L3.orClock = 0;
+  const span = L3.orClock; L3.orClock = 0; l3RingBr(span, Math.max(kelvin(), 30));
   const A = L3.atoms, R = 0.008314, T = Math.max(kelvin(), 30);
   const sym = a => EL[a.e].sym;
   const nbrs = a => l3Bonds(a).filter(b=>b.type === 'covalent').map(b=>l3Find(l3Other(b, a.id))).filter(Boolean);
@@ -26894,8 +26933,8 @@ function l3Organic(dt){
   /* addition to alkenes: every C=C in the box gets its chance each tick (it used to stop
      after the first one anywhere, so a boxful of ethene reacted one molecule at a time) */
   let added = 0;
-  for(const bd of L3.bonds.filter(b=>b.type === 'covalent' && b.order === 2 && !b.arom)){
-    if(bd.order !== 2 || !L3.bonds.includes(bd)) continue;
+  for(const bd of L3.bonds.filter(b=>b.type === 'covalent' && b.order >= 2 && !b.arom)){
+    if(bd.order !== 2 && bd.order !== 3 || !L3.bonds.includes(bd)) continue;
     const c1 = l3Find(bd.a), c2 = l3Find(bd.b);
     if(!c1 || !c2 || sym(c1) !== 'C' || sym(c2) !== 'C') continue;
     for(const x of A){
@@ -26913,10 +26952,10 @@ function l3Organic(dt){
       let cH = c1, cX = c2;
       if(xs === 'H'){ if(hCount(c2) > hCount(c1)) { cH = c2; cX = c1; } }
       else if(Math.hypot(x.x-c2.x, x.y-c2.y, x.z-c2.z) < Math.hypot(x.x-c1.x, x.y-c1.y, x.z-c1.z)){ cH = c2; cX = c1; }
-      const e0 = xb[0].energy + (bd.energy - bondEnthalpy('C','C',1));
+      const o1 = bd.order - 1, e0 = xb[0].energy + (bd.energy - bondEnthalpy('C','C',o1));
       const sC0 = species3D(c1), sX0 = species3D(x), hH0 = hCount(cH), hX0 = hCount(cX);
       L3.bonds.splice(L3.bonds.indexOf(xb[0]), 1);
-      bd.order = 1; bd.energy = bondEnthalpy('C','C',1); L3.bv = (L3.bv||0) + 1;
+      bd.order = o1; bd.energy = bondEnthalpy('C','C',o1); L3.bv = (L3.bv||0) + 1;
       placeOpen(x, cH, l3Len(x, cH, 1));
       /* anti addition: the second atom goes on the other face (Br2 adds through a bromonium ion, the bromide coming in from
          behind). Both on the same face put two bromines eclipsed 300 pm apart, and their repulsion flung them off at thousands
@@ -27020,6 +27059,31 @@ const MR_NAME = {H2O:'water', HCl:'hydrogen chloride', HBr:'hydrogen bromide', H
    an iodide and two H+. In a real flask that second step is far the faster, so IO- never builds up and none is left at the end */
 const mrIodideOk = n => { const io = n('[O-]I') + n('OI') + 1; return n('OO') - 1 >= io || n('[I-]') - 1 >= io && n('[OH3+]') + n('OS(=O)(=O)[O-]') + 2*n('OS(=O)(=O)O') >= 2*io; };
 const MR = [
+  /* salts of very strong bases, taken apart by water */
+  [['[H-]', 'H2O'], ['[H][H]', '[OH-]'], 0.8, {t:'A hydride meets water', eq:'H\u207b + H\u2082O \u2192 H\u2082 + OH\u207b', dH:-130, why:'A hydride ion is hydrogen with an extra electron, a very strong base. It takes a proton from water and the two hydrogens leave together as gas.'}],
+  [['[C-]#[C-]', 'H2O', 'H2O'], ['C#C', '[OH-]', '[OH-]'], 0.8, {t:'Ethyne from carbide', eq:'C\u2082\u00b2\u207b + 2 H\u2082O \u2192 C\u2082H\u2082 + 2 OH\u207b', dH:-125, why:'The carbide ion takes a proton from each of two waters and comes off as ethyne gas. Miners\u2019 lamps once burned it, made by dripping water on calcium carbide.'}],
+  [['[NH2-]', 'H2O'], ['NH3', '[OH-]'], 0.8, {t:'An amide ion meets water', eq:'NH\u2082\u207b + H\u2082O \u2192 NH\u2083 + OH\u207b', dH:-100, why:'NH\u2082\u207b is a far stronger base than hydroxide, so water gives it a proton at once.'}],
+  [['[N-3]', 'H2O', 'H2O', 'H2O'], ['NH3', '[OH-]', '[OH-]', '[OH-]'], 0.8, {t:'Ammonia from a nitride', eq:'N\u00b3\u207b + 3 H\u2082O \u2192 NH\u2083 + 3 OH\u207b', dH:-230, why:'The nitride ion takes three protons from water and leaves as ammonia.'}],
+  [['O=P12OP3(=O)OP(=O)(O1)OP(=O)(O2)O3', 'H2O', 'H2O', 'H2O', 'H2O', 'H2O', 'H2O'], ['OP(=O)(O)O', 'OP(=O)(O)O', 'OP(=O)(O)O', 'OP(=O)(O)O'], 0.8, {t:'Phosphoric acid from its oxide', eq:'P\u2084O\u2081\u2080 + 6 H\u2082O \u2192 4 H\u2083PO\u2084', dH:-450, why:'Water opens each P\u2013O\u2013P bridge. It takes up water so keenly that it is used to dry gases.'}],
+  /* salts heated dry: the ions trade a proton, or one of them comes apart */
+  [['OC(=O)[O-]', 'OC(=O)[O-]'], ['[O-]C(=O)[O-]', 'O=C=O', 'H2O'], 0.4, {dry:1, min:350, oneway:1, t:'Baking soda heated', eq:'2 HCO\u2083\u207b \u2192 CO\u2083\u00b2\u207b + CO\u2082 + H\u2082O', dH:130, why:'One hydrogencarbonate hands its proton to another, which falls apart into carbon dioxide and water. This is why baking soda makes a cake rise in the oven.'}],
+  [['O=C=O', '[O-]C(=O)[O-]', 'H2O'], ['OC(=O)[O-]', 'OC(=O)[O-]'], 0.6, {max:350, t:'Carbonate takes up carbon dioxide', eq:'CO\u2082 + CO\u2083\u00b2\u207b + H\u2082O \u2192 2 HCO\u2083\u207b', dH:-28, why:'Carbonic acid (pKa 6.4) gives a proton to carbonate (pKa of its acid 10.3), so carbon dioxide and carbonate do not stay side by side in water.'}],
+  [['[NH4+]', '[Cl-]'], ['NH3', 'HCl'], 0.3, {dry:1, min:600, oneway:1, t:'Ammonium chloride comes apart', eq:'NH\u2084\u207a + Cl\u207b \u21cc NH\u2083 + HCl', dH:176, why:'Hot enough, the ammonium ion gives its proton back to the chloride and both leave as gases. Where it is cooler they meet and make the white solid again.'}],
+  [['[NH4+]', '[Br-]'], ['NH3', 'HBr'], 0.3, {dry:1, min:650, oneway:1, t:'Ammonium bromide comes apart', eq:'NH\u2084\u207a + Br\u207b \u21cc NH\u2083 + HBr', dH:188, why:'Hot enough, the ammonium ion gives its proton back to the bromide and both leave as gases.'}],
+  [['[NH4+]', '[O-][N+](=O)[O-]'], ['[N-]=[N+]=O', 'H2O', 'H2O'], 0.3, {dry:1, min:450, oneway:1, t:'Ammonium nitrate heated', eq:'NH\u2084\u207a + NO\u2083\u207b \u2192 N\u2082O + 2 H\u2082O', dH:-36, why:'The nitrogen of ammonium is short of oxygen and that of nitrate is full of it. Heated, they meet in the middle as nitrous oxide. Heated too fast it explodes.'}],
+  [['[NH4+]', '[O-]N=O'], ['N#N', 'H2O', 'H2O'], 0.3, {min:340, oneway:1, t:'Nitrogen from ammonium nitrite', eq:'NH\u2084\u207a + NO\u2082\u207b \u2192 N\u2082 + 2 H\u2082O', dH:-305, why:'The two nitrogens are oxidised and reduced to the same thing, nitrogen gas: a school way of making it.'}],
+  [['[NH4+]', '[O-]C(=O)[O-]'], ['NH3', 'OC(=O)[O-]'], 0.4, {dry:1, min:330, oneway:1, t:'Smelling salts', eq:'NH\u2084\u207a + CO\u2083\u00b2\u207b \u2192 NH\u2083 + HCO\u2083\u207b', dH:45, why:'Warmed, ammonium gives its proton to carbonate and ammonia comes off: the sharp smell of smelling salts.'}],
+  [['[NH4+]', 'OC(=O)[O-]'], ['NH3', 'O=C=O', 'H2O'], 0.4, {dry:1, min:330, oneway:1, t:'Baker\u2019s ammonia', eq:'NH\u2084\u207a + HCO\u2083\u207b \u2192 NH\u2083 + CO\u2082 + H\u2082O', dH:120, why:'It turns wholly into gases, so it was used to puff up biscuits.'}],
+  [['[O-]Cl(=O)=O', '[O-]Cl(=O)=O'], ['[Cl-]', '[Cl-]', 'O=O', 'O=O', 'O=O'], 0.3, {dry:1, min:700, oneway:1, t:'Oxygen from chlorate', eq:'2 ClO\u2083\u207b \u2192 2 Cl\u207b + 3 O\u2082', dH:-90, why:'Chlorate holds its oxygens loosely and gives them up on heating.'}],
+  [['[O-]Cl(=O)=O', '[O-]Cl(=O)=O'], ['[Cl-]', '[Cl-]', 'O=O', 'O=O', 'O=O'], 0.3, {dry:1, min:450, oneway:1, cat:['Mn', 'Mn+'], t:'Oxygen from chlorate', eq:'2 ClO\u2083\u207b \u2192 2 Cl\u207b + 3 O\u2082', dH:-90, why:'Chlorate holds its oxygens loosely. Manganese dioxide speeds it up and is there unchanged at the end: the classic way of making oxygen.'}],
+  [['[O-]S(=O)[O-]', 'OO'], ['[O-]S(=O)(=O)[O-]', 'H2O'], 0.6, {t:'Sulfite oxidised', eq:'SO\u2083\u00b2\u207b + H\u2082O\u2082 \u2192 SO\u2084\u00b2\u207b + H\u2082O', dH:-340, why:'Peroxide gives the sulfur one more oxygen.'}],
+  [['O[B-](O)(O)O', '[OH3+]'], ['OB(O)O', 'H2O', 'H2O'], 0.8, {t:'Boric acid', eq:'B(OH)\u2084\u207b + H\u207a \u2192 B(OH)\u2083 + H\u2082O', dH:-45, why:'Boron holds its fourth OH only in alkali (pKa 9.2). Acid takes it off as water.'}],
+  [['[O-][O-]', 'H2O'], ['[O-]O', '[OH-]'], 0.8, {t:'A peroxide ion meets water', eq:'O\u2082\u00b2\u207b + H\u2082O \u2192 HO\u2082\u207b + OH\u207b', dH:-60, why:'The peroxide ion is a strong base and takes a proton from water. What is left slowly gives off oxygen.'}],
+  [['white phosphorus', 'ClCl', 'ClCl', 'ClCl', 'ClCl', 'ClCl', 'ClCl'], ['ClP(Cl)Cl', 'ClP(Cl)Cl', 'ClP(Cl)Cl', 'ClP(Cl)Cl'], 0.5, {dry:1, t:'Phosphorus burns in chlorine', eq:'P\u2084 + 6 Cl\u2082 \u2192 4 PCl\u2083', dH:-1150, why:'The P\u2084 cage is strained, so its bonds open easily, and each phosphorus holds three chlorines. White phosphorus catches fire in chlorine by itself.'}],
+  [['BrBr', '[OH-]', '[OH-]'], ['[O-]Br', '[Br-]', 'H2O'], 0.7, {t:'Bromine in alkali', eq:'Br\u2082 + 2 OH\u207b \u2192 BrO\u207b + Br\u207b + H\u2082O', dH:-60, why:'As with chlorine: one bromine goes up to +1 and the other down to \u22121. The brown colour goes.'}],
+  [['II', '[OH-]', '[OH-]'], ['[O-]I', '[I-]', 'H2O'], 0.5, {t:'Iodine in alkali', eq:'I\u2082 + 2 OH\u207b \u2192 IO\u207b + I\u207b + H\u2082O', dH:-30, why:'As with chlorine: one iodine goes up to +1 and the other down to \u22121. The brown colour goes.'}],
+  [['[H][H]', 'II'], ['hydrogen iodide', 'hydrogen iodide'], 0.12, {min:550, t:'Hydrogen and iodine', eq:'H\u2082 + I\u2082 \u21cc 2 HI', dH:-10, why:'It never finishes: hydrogen iodide comes apart again as fast as it forms. A classic for measuring where a reaction settles.'}],
+  [['[H][H]', 'BrBr'], ['HBr', 'HBr'], 0.15, {min:480, t:'Hydrogen and bromine', eq:'H\u2082 + Br\u2082 \u2192 2 HBr', dH:-104, why:'Bromine is less keen than chlorine, so it needs to be hot.'}],
   /* peroxides */
   [['OS(=O)(=O)O', 'OO'], ['OOS(=O)(=O)O', 'H2O'], 0.5, {dry:1, t:'Caro\u2019s acid', eq:'H\u2082SO\u2084 + H\u2082O\u2082 \u21cc H\u2082SO\u2085 + H\u2082O', dH:-10, why:'Hydrogen peroxide swaps its \u2013OOH for one of the acid\u2019s \u2013OH groups, and water leaves. The product, peroxysulfuric acid, is a very strong oxidiser: the mixture is called piranha solution. Water pushes it back, so it is made with concentrated acid and concentrated peroxide.'}],
   [['OS(=O)(=O)[O-]', 'OO'], ['OOS(=O)(=O)[O-]', 'H2O'], 0.15, {dry:1, t:'Caro\u2019s acid', eq:'HSO\u2084\u207b + H\u2082O\u2082 \u21cc HSO\u2085\u207b + H\u2082O', dH:-8, why:'The hydrogen sulfate ion does it too, more slowly: \u2013OOH in, \u2013OH out with a hydrogen, as water.'}],
@@ -27092,7 +27156,7 @@ const MR = [
 function mrKey(n, sy, nb, q){ let v = sy.slice(); for(let k=0;k<4;k++) v = v.map((x, i)=>{ const s = nb[i].map(j=>v[j]).sort().join(','); let h = 2166136261; const t = x+'('+s+')'; for(let c=0;c<t.length;c++) h = Math.imul(h ^ t.charCodeAt(c), 16777619); return sy[i]+(h >>> 0).toString(36); }); return v.sort().join('.')+'|'+q; }
 const MR_TPL = new Map();
 function mrTpl(s){
-  let t = MR_TPL.get(s); if(t !== undefined) return t; const ion = /^\[(?!H[+\-])([A-Z][a-z]?)(-|\+[1-4])\]$/.exec(s);
+  let t = MR_TPL.get(s); if(t !== undefined) return t; const ion = /^\[(?!H\+)([A-Z][a-z]?)(-[1-3]?|\+[1-4])\]$/.exec(s);
   if(ion) t = {syms:[ion[1]], P:[[0, 0, 0]], bl:[], chg:[ion[2] === '-' ? -1 : +ion[2]]}; else { try{ t = l3Template(MR_NAME[s] || s); }catch(e){ t = null; } }
   if(t){ const nb = t.syms.map(()=>[]); t.bl.forEach(b=>{ nb[b.a].push(b.b); nb[b.b].push(b.a); }); t = {syms:t.syms, P:t.P, bl:t.bl, chg:t.syms.map((_, i)=>(t.chg||[])[i]||0), nb}; t.key = mrKey(t.syms.length, t.syms, nb, t.chg.reduce((x, y)=>x + y, 0)); }
   MR_TPL.set(s, t || null); return t || null;
@@ -27240,6 +27304,8 @@ const HALF_G = [
   {s:'[O-]C(=O)C(=O)[O-]', f:'C\u2082O\u2084\u00b2\u207b', p:['O=C=O', 'O=C=O'], pf:'2CO\u2082', e:2, h:0, w:0, E:-0.48, t:'oxalate', min:315},
   {s:'OO', f:'H\u2082O\u2082', p:['O=O'], pf:'O\u2082', e:2, h:2, w:0, E:0.70, t:'hydrogen peroxide', not:['[O-][Mn](=O)(=O)=O', 'OO', 'Fe|3', 'Cu|2']},
   {s:'ON=O', f:'HNO\u2082', p:['[O-][N+](=O)[O-]'], pf:'NO\u2083\u207b', e:2, h:3, w:1, E:0.94, t:'nitrous acid', not:['ON=O', 'OO']}];
+/* permanganate that has picked up a proton (HMnO4) is still permanganate: the same rows, counted together with MnO4- */
+for(const r of HALF_T.slice()) if(r.s === '[O-][Mn](=O)(=O)=O') HALF_T.push(Object.assign({}, r, {s:'O[Mn](=O)(=O)=O', pro:1}));
 /* the same species with one H+ more or fewer: the row again, with the protons counted from that form */
 for(const X of [HALF_T, HALF_G]) for(const r of X.slice()) for(const [s, f, more] of r.s === 'O[Mn](=O)(=O)[O-]' ? [['O[Mn](=O)(=O)O', 'H\u2082MnO\u2084', 1], ['[O-][Mn](=O)(=O)[O-]', 'MnO\u2084\u00b2\u207b', -1]] : r.s === 'O[Mn](=O)(O)O' ? [['O[Mn](=O)(O)[O-]', 'H\u2082MnO\u2084\u207b', -1]] : [])
   X.push(Object.assign({}, r, {s, f, h:X === HALF_T ? r.h - more : r.h + more}));
@@ -27253,29 +27319,41 @@ function l3Half(C, span, T){
     for(const a of L3.atoms){ if(!a.ion || a.wired || solid(a)) continue; const k = a.ion > 0 ? sym(a)+'|'+a.ion : a.ion === -1 && /^(Cl|Br|I)$/.test(sym(a)) ? '['+sym(a)+'-]' : null; if(k) (ions.get(k) || ions.set(k, []).get(k)).push([a]); }
     const get = s => s.includes('|') || single.test(s) ? ions.get(s) || [] : C.by.get(key(s)) || [], has = X => X.map(r=>({r, L:get(r.s)})).filter(x=>x.L.length >= (x.r.n || 1));
     /* one thing in several states of protonation (SO2, H2SO3, HSO3-) is one giver: which form each molecule is in only changes the H+ and water it accounts for */
-    const Tk = has(HALF_T), G = []; if(Tk.length) for(const x of has(HALF_G)){ const L = x.L.map(m=>Object.assign(m.slice(), {hw:[x.r.h/(x.r.n||1), x.r.w/(x.r.n||1)]})), f = G.find(y=>y.r.pf === x.r.pf && y.r.e === x.r.e && !y.r.n); if(f) f.L.push(...L); else G.push({r:x.r, L}); }
+    const Tk = [], G = []; for(const x of has(HALF_T)){ const L = x.L.map(m=>x.r.pro ? Object.assign(m.slice(), {hx:1}) : m), f = x.r.pro && Tk.find(y=>y.r.s === MNO4 && y.r.e === x.r.e); if(f) f.L.push(...L); else Tk.push({r:x.r.pro ? Object.assign({}, x.r, {s:MNO4}) : x.r, L}); }
+     if(Tk.length) for(const x of has(HALF_G)){ const L = x.L.map(m=>Object.assign(m.slice(), {hw:[x.r.h/(x.r.n||1), x.r.w/(x.r.n||1)]})), f = G.find(y=>y.r.pf === x.r.pf && y.r.e === x.r.e && !y.r.n); if(f) f.L.push(...L); else G.push({r:x.r, L}); }
     if(Tk.some(x=>x.r.conc)){ const M = new Map(); for(const a of L3.atoms) if(l3Metal(a) && !a.cat && !a.wired && !a.ads && L3_EPOT[sym(a)] != null && !HALF_FILM[sym(a)]) (M.get(sym(a)) || M.set(sym(a), []).get(sym(a))).push([a]);
       M.forEach((L, m)=>{ const q = ionQ(m); G.push({L:L.map(m=>Object.assign(m, {hw:[0, 0]})), r:{s:'metal', f:m, p:[m+'|'+q], pf:m+chargeSup(q), e:q, h:0, w:0, E:L3_EPOT[m], t:elName(m)}}); }); }
+    if(Tk.some(x=>L3_ORGOX.test(x.r.t))) for(const c of L3.atoms){ if(sym(c) !== 'C' || c.ion || c.fq || c._chg || c._sug) continue; const B = l3Bonds(c), N = B.map(b=>l3Find(l3Other(b, c.id))), h = N.find(x=>sym(x) === 'H'), O = N.filter(x=>sym(x) === 'O'); if(!h || O.length !== 1 || N.some(x=>!/^[CHO]$/.test(sym(x))) || B.some(b=>b.arom)) continue; const o = O[0], ob = B.find(b=>l3Other(b, c.id) === o.id), oh = l3Bonds(o).map(b=>l3Find(l3Other(b, o.id))).find(x=>sym(x) === 'H');
+      const al = B.length === 4 && oh && !o.fq, ald = B.length === 3 && ob.order === 2; if(!al && !ald) continue; const m = [c], seen = new Set([c.id]); for(let i=0;i<m.length;i++) l3Bonds(m[i]).forEach(b=>{ if(b.type !== 'covalent') return; const z = l3Find(l3Other(b, m[i].id)); if(!seen.has(z.id)){ seen.add(z.id); m.push(z); } }); if(G.some(g=>g.r.op && g.L.some(x=>x.some(z=>z === c)))) continue;
+      const k = countsOf(m), k2 = Object.assign({}, k); if(al) k2.H -= 2; else k2.O = (k2.O||0) + 1; const f = subPlain(benchFormula(k)), pf = subPlain(benchFormula(k2)), key2 = (al ? 'al' : 'ad')+f; let g = G.find(x=>x.r.op && x.r.key === key2);
+      if(!g) G.push(g = {L:[], r:{op:1, key:key2, s:'org'+key2, f, p:[], pf, e:2, h:2, w:al ? 0 : 1, E:al ? 0.2 : -0.12, t:al ? 'an alcohol' : 'an aldehyde', min:320}}); g.L.push(Object.assign([c, ...m.filter(z=>z !== c)], {hw:[2, 0], al, h, oh, o})); }
     C.half = [];
-    for(const t of Tk) for(const g of G){ if(t.r.E - g.r.E < 0.12 && !(t.r.conc && t.r.E > g.r.E) || t.r.only && !t.r.only.includes(g.r.s) || g.r.not && g.r.not.includes(t.r.s) && !(t.r.of && t.r.s === MNO4 && g.L.length < (g.r.s === 'OO' ? 2 : 4)) || g.r.s === 'OO' && t.r.s === 'Mn|3' || g.r.s === 'metal' && !t.r.conc || t.r.s === g.r.s && !g.r.mn || g.r.mn && !/anganate\(V/.test(t.r.t)) continue; C.half.push([t, g]); }
+    for(const t of Tk) for(const g of G){ if(t.r.E - g.r.E < 0.12 && !(t.r.conc && t.r.E > g.r.E) || t.r.only && !t.r.only.includes(g.r.s) || g.r.not && g.r.not.includes(t.r.s) && !(t.r.of && t.r.s === MNO4 && g.L.length < (g.r.s === 'OO' ? 2 : 4)) || g.r.s === 'OO' && t.r.s === 'Mn|3' || g.r.op && !L3_ORGOX.test(t.r.t) || g.r.s === 'metal' && !t.r.conc || t.r.s === g.r.s && !g.r.mn || g.r.mn && !/anganate\(V/.test(t.r.t)) continue; C.half.push([t, g]); }
     C.half.sort((x, y)=>(y[0].r.E - y[1].r.E) - (x[0].r.E - x[1].r.E)); }
   const gcd = (a, b) => b ? gcd(b, a % b) : a, get = t => (C.by.get(key(t))||[]).slice(), mono = s => s.includes('|');
   for(const [t, g] of C.half){ const a = t.r, b = g.r, min = Math.max(a.min||0, b.min||0); if(T < min || a.conc && !l3ConcAcid()) continue;
     const L = a.e*b.e/gcd(a.e, b.e), na = L/a.e, nb = L/b.e*(b.n || 1); const self = t.r.s === g.r.s, enough = (e, k) => { const M = e*b.e/gcd(e, b.e); return t.L.length >= M/e && g.L.length >= M/b.e*(b.n || 1); };
     if(t.L.length < na || g.L.length < nb || self && t.L.length < na + nb || a.of && a.of.some(e=>enough(e))) continue;
-    const m0 = t.L[Math.floor(Math.random()*t.L.length)], by = X => X.map(m=>[mrNear(m0, m), m]).sort((p, q)=>p[0] - q[0]), Tk = [[0, m0]].concat(by(t.L.filter(m=>m !== m0))).slice(0, na), Gv = by(self ? g.L.filter(m=>!Tk.some(z=>z[1][0] === m[0])) : g.L).slice(0, nb), hG = Math.round(L/b.e*b.h), nH = na*a.h - Math.round(Gv.reduce((x, z)=>x + z[1].hw[0], 0)), nW = na*a.w - Math.round(Gv.reduce((x, z)=>x + z[1].hw[1], 0));
+    const m0 = t.L[Math.floor(Math.random()*t.L.length)], by = X => X.map(m=>[mrNear(m0, m), m]).sort((p, q)=>p[0] - q[0]), Tk = [[0, m0]].concat(by(t.L.filter(m=>m !== m0))).slice(0, na), Gv = by(self ? g.L.filter(m=>!Tk.some(z=>z[1][0] === m[0])) : g.L).slice(0, nb), hG = Math.round(L/b.e*b.h), nH = na*a.h - Tk.filter(z=>z[1].hx).length - Math.round(Gv.reduce((x, z)=>x + z[1].hw[0], 0)), nW = na*a.w - Math.round(Gv.reduce((x, z)=>x + z[1].hw[1], 0));
     /* electrons hop between ions through the water; molecules have to meet */
     const far = Gv.concat(Tk).filter(([d], i)=>d > (i === 0 ? 640 : mono(b.s) || mono(a.s) ? 2000 : 1150)); if(far.length){ L3.redPair = far.slice(0, 6).map(([d, n])=>[n[0], m0[0]]); continue; }
     if(Math.random() > Math.min(0.9, span*0.7*Math.exp(-30000/8.314*(1/T - 1/Math.max(298, min))))) continue;
     /* the protons it needs come from the nearest acid along the water; those it gives out go to a hydroxide or a water */
-    let used = [], prods = [], W = nW; const pool = X => by(X.filter(m=>!Gv.some(z=>z[1] === m) && !Tk.some(z=>z[1] === m))).map(x=>x[1]);
+    let used = [], prods = [], W = nW; const pool = X => by(X.filter(m=>!Gv.concat(Tk).some(z=>z[1].includes(m[0])))).map(x=>x[1]);
     if(nH > 0){ const acid = [['[OH3+]', 'H2O'], ['OS(=O)(=O)[O-]', '[O-]S(=O)(=O)[O-]'], ['OS(=O)(=O)O', 'OS(=O)(=O)[O-]']].flatMap(([x, y])=>pool(get(x)).map(m=>[m, y])); let H = acid.slice(0, nH);
-      if(H.length < nH){ if(!a.alk) continue; H = H.concat(pool(get('H2O')).slice(0, nH - H.length).map(m=>[m, '[OH-]'])); if(H.length < nH) continue; }
+      /* once the strong acid is used up, sulfurous acid and hydrogensulfite have protons to give as well: without them it stalled part way, with the acid it needed held by the sulfite */
+      if(H.length < nH){ const two = pool(get('OS(=O)O')), one = pool(get('OS(=O)[O-]')); let k = nH - H.length; const add = []; for(const m of two){ if(!k) break; add.push([m, 'OS(=O)[O-]']); k--; } for(const m of one){ if(!k) break; add.push([m, '[O-]S(=O)[O-]']); k--; } for(const z of add){ if(!k) break; if(z[1] === 'OS(=O)[O-]'){ z[1] = '[O-]S(=O)[O-]'; z[2] = 2; k--; } } if(!k) H = H.concat(add); }
+      if(H.length < nH && !(H.length && H.reduce((t, z)=>t + (z[2]||1), 0) >= nH)){ if(!a.alk) continue; H = H.concat(pool(get('H2O')).slice(0, nH - H.length).map(m=>[m, '[OH-]'])); if(H.length < nH) continue; }
       used = H.map(x=>x[0]); prods = H.map(x=>x[1]); }
     else if(nH < 0){ const O = pool(get('[OH-]')).map(m=>[m, 'H2O']).concat(pool(get('H2O')).map(m=>[m, '[OH3+]'])).slice(0, -nH); if(O.length < -nH) continue; used = O.map(x=>x[0]); prods = O.map(x=>x[1]); }
     if(W < 0){ const w = pool(get('H2O')).filter(m=>!used.includes(m)).slice(0, -W); if(w.length < -W) continue; used = used.concat(w); W = 0; }
     const P = []; for(let k=0;k<na;k++) a.p.forEach(p=>{ if(!mono(p)) P.push(p); }); for(let k=0;k<L/b.e;k++) b.p.forEach(p=>{ if(!mono(p)) P.push(p); }); for(let k=0;k<W;k++) P.push('H2O');
-    const G = []; if(!mono(a.s)) Tk.forEach(x=>G.push(x[1])); if(!mono(b.s) && b.s !== 'metal') Gv.forEach(x=>G.push(x[1]));
+    const G = []; if(!mono(a.s)) Tk.forEach(x=>G.push(x[1])); if(!mono(b.s) && b.s !== 'metal' && !b.op) Gv.forEach(x=>G.push(x[1]));
+    /* an alcohol gives up two hydrogens and is left with C=O; an aldehyde swaps its hydrogen for the OH of a water */
+    if(b.op){ const taken = new Set(), ws = Gv.map(([, m])=>{ if(m.al) return null; const w = pool(get('H2O')).filter(q=>!used.includes(q) && !taken.has(q)).sort((p, q)=>mrNear([m[0]], p) - mrNear([m[0]], q))[0]; if(w) taken.add(w); return w || 0; }); if(ws.includes(0)) continue; const cut = (p, q) => { L3.bonds = L3.bonds.filter(z=>!(z.a === p.id && z.b === q.id || z.a === q.id && z.b === p.id)); };
+      Gv.forEach(([, m], i)=>{ const c = m[0]; if(m.al){ cut(c, m.h); cut(m.o, m.oh); const z = L3.bonds.find(z=>z.a === c.id && z.b === m.o.id || z.b === c.id && z.a === m.o.id); z.order = 2; z.energy = bondEnthalpy('C', 'O', 2); G.push([m.h], [m.oh]); }
+        else { const w = ws[i], o = w.find(x=>sym(x) === 'O'), [h1, h2] = w.filter(x=>x !== o), dx = m.h.x - c.x, dy = m.h.y - c.y, dz = m.h.z - c.z, d = Math.hypot(dx, dy, dz) || 1, L = l3Len(c, o, 1), sx = c.x + dx/d*L - o.x, sy = c.y + dy/d*L - o.y, sz = c.z + dz/d*L - o.z; cut(c, m.h); cut(o, h1); [o, h2].forEach(a=>{ a.x += sx; a.y += sy; a.z += sz; a.vx = c.vx; a.vy = c.vy; a.vz = c.vz; a.cool = 1; }); l3Bond(c, o, 1, 'covalent'); G.push([m.h], [h1]); }
+        m.forEach(a=>{ a.cool = Math.max(a.cool||0, 0.8); }); }); L3.bv = (L3.bv||0) + 1; }
     if((G.length || used.length) && !mrRemake(G.concat(used), P.concat(prods))) continue;
     const set = (X, p) => { const q = +p.split('|')[1]; X.forEach(([, [x]])=>{ L3.bonds = L3.bonds.filter(z=>!(z.type === 'metallic' && (z.a === x.id || z.b === x.id))); l3SetIon(x, q); }); };
     if(mono(a.s)) set(Tk, a.p[0]); if(mono(b.s) || b.s === 'metal') set(Gv, b.p[0]); for(let k=0;k<Math.min(L, 6);k++) l3Fly('electron', Gv[k % Gv.length][1][0], Tk[k % Tk.length][1][0]);
@@ -27286,6 +27364,93 @@ function l3Half(C, span, T){
       why:'Electrons go from '+b.t+' ('+v(b.E)+') to '+a.t.charAt(0).toLowerCase()+a.t.slice(1)+' ('+v(a.E)+'), because the one with the higher potential pulls harder on them. '+(L === 1 ? 'One electron moves each time.' : 'The amounts are set by the electrons: '+c(na)+a.f+' takes '+L+', and '+c(nb)+b.f+' gives '+L+'.')+(a.note||'')+(min ? ' It needs warming to get going.' : '')}));
     return true; }
   return false;
+}
+/* ---------- what heat does to a salt, and who holds oxygen hardest ----------
+   Dry solids only. A carbonate lets its CO2 go, and a nitrate its NO2 and O2, at a temperature set by the metal: the smaller and more highly charged the
+   ion, the sooner. Decomposition temperatures in K, as given on the Wikipedia pages of the salts (they depend on how fast the solid is heated, so take them as rough);
+   those of Sr, Cu, Cd and Hg carbonate, and of Zn, Fe, Mn, Co, Ni, Cd and Hg nitrate, have no source and are estimates between their neighbours. A nitrate of sodium or potassium gets only as far as the nitrite. */
+const L3_CARBT = {Li:1573, Mg:623, Ca:1113, Sr:1440, Ba:1633, Ag:393, Cu:560, Zn:413, Fe:773, Mn:473, Co:700, Ni:478, Pb:588, Cd:630, Hg:400},
+  L3_NITRT = {Li:873, Mg:603, Ca:773, Sr:918, Ba:865, Ag:523, Cu:453, Zn:470, Fe:430, Al:423, Cr:373, Mn:500, Co:520, Ni:530, Pb:743, Cd:570, Hg:400},
+/* Heat (kJ) and entropy (J/K) of taking up one mole of O atoms from O2: a metal oxide gives its oxygen to whatever has the lower H - TS at that temperature
+   (an Ellingham diagram), and to nothing at all once its own is above zero, as for silver and mercury. From standard heats of formation and entropies at 298 K. */
+  L3_OXG = {Ag:[-31, -66], Hg:[-91, -108], Cu:[-157, -93], Pb:[-217, -99], Co:[-238, -79], Ni:[-240, -94], Cd:[-258, -98], Fe:[-275, -91], Sn:[-289, -102], Zn:[-350, -100], Cr:[-380, -91], Mn:[-385, -75], Al:[-559, -104], Mg:[-602, -108], Ca:[-635, -104], Li:[-598, -121]},
+  L3_OXR = {H2:[-242, -44], CO:[-283, -86.5], C:[-110.5, 89.5]}, oxG = (t, T) => t[0] - T*t[1]/1000,
+  L3_NITRIDE = {Li:300, Mg:800, Ca:700, Sr:700, Ba:700, Al:1100};
+/* n electrons to (or, given back, from) ions of one metal nearest a point: iron(III) goes by way of iron(II) */
+function l3GiveE(m, at, n){
+  const D = c => Math.hypot(c.x - at.x, c.y - at.y, c.z - at.z), L = L3.atoms.filter(c=>c.ion > 0 && EL[c.e].sym === m && D(c) < 1100).sort((p, q)=>(q.ion > 2 ? 1 : 0) - (p.ion > 2 ? 1 : 0) || D(p) - D(q)), out = []; let need = n;
+  for(const c of L){ if(!need) break; const k = Math.min(need, c.ion === 3 && m === 'Fe' ? 1 : c.ion); out.push([c, k]); need -= k; } if(need) return false;
+  out.forEach(([c, k])=>{ l3SetIon(c, c.ion - k); l3Fly('electron', at, c); if(!c.ion) L3.bonds = L3.bonds.filter(b=>!(b.type === 'ionic' && (b.a === c.id || b.b === c.id))); c.cool = 0.8; }); return true;
+}
+function l3HotSolid(C, span, T){
+  if(T < 380 || l3BenchWet()) return false; const sym = a => EL[a.e].sym, A = L3.atoms, get = t => C.by.get((mrTpl(t)||{}).key) || [], D = (p, q) => Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z);
+  if(!C.hot) C.hot = {cat:A.filter(a=>a.ion > 0 && isMetal(EL[a.e])), O:A.filter(a=>sym(a) === 'O' && a.ion === -2 && l3Bonds(a).every(b=>b.type === 'ionic')), M:A.filter(a=>l3Metal(a) && !a.wired && !a.ads && !a.cat && (L3_NITRIDE[sym(a)] || L3_OXG[sym(a)])), C:A.filter(a=>sym(a) === 'C' && !a.ion && !a.fq && l3Bonds(a).every(b=>b.type !== 'covalent' || sym(l3Find(l3Other(b, a.id))) === 'C'))};
+  const H = C.hot, near = (p, L) => { let b = null, bd = 1e9; for(const q of L){ const d = D(p, q); if(d < bd){ bd = d; b = q; } } return [b, bd]; };
+  const say = (dH, what, p, k, title, eq, why, c) => { L3.mrNoted = L3.mrNoted || {}; l3Note(dH, what, p, p, L3.mrNoted[k] ? null : (L3.mrNoted[k] = true, {c:c || 'decomposition', title, eq, why})); }, go = (th, k) => Math.random() < span*k*Math.min(3, 1 + (T - th)/150);
+  if(H.cat.length){
+    for(const m of get('[O-]C(=O)[O-]')){ const [c] = near(m.find(a=>sym(a) === 'C'), H.cat), M = sym(c), th = L3_CARBT[M]; if(!th || T < th || !go(th, 0.4)) continue; if(!mrRemake([m], ['O=C=O', '[O-2]'])) continue;
+      say(L3_CARBT[M]*0.16, 'carbonate let go of CO\u2082', c, 'dec|CO3'+M, capFirst(elName(M))+' carbonate came apart', 'CO\u2083\u00b2\u207b \u2192 O\u00b2\u207b + CO\u2082', 'The small metal ion pulls an oxygen its way, and past about '+th+' K the carbonate lets go: carbon dioxide leaves and the oxide is left. Limestone is turned to quicklime this way.'); return true; }
+    const N = get('[O-][N+](=O)[O-]'); if(N.length > 1) for(const m of N){ const at = m.find(a=>sym(a) === 'N'), [c] = near(at, H.cat), M = sym(c), alk = /^(Na|K|Rb|Cs)$/.test(M), th = alk ? 650 : L3_NITRT[M]; if(!th || T < th || !go(th, 0.4)) continue;
+      const o = N.filter(x=>x !== m).sort((p, q)=>mrNear(m, p) - mrNear(m, q))[0]; if(mrNear(m, o) > 900) continue;
+      const four = alk ? null : N.filter(x=>x !== m && x !== o && mrNear(m, x) < 1100).sort((p, q)=>mrNear(m, p) - mrNear(m, q)).slice(0, 2), all = four && four.length === 2;   /* 4 NO3- make 4 NO2 and one O2; a last pair on its own can only make NO2, NO and O2 */
+      if(!mrRemake(all ? [m, o, ...four] : [m, o], alk ? ['[O-]N=O', '[O-]N=O', 'O=O'] : all ? ['[O-2]', '[O-2]', 'NO2', 'NO2', 'NO2', 'NO2', 'O=O'] : ['[O-2]', 'NO2', '[N]=O', 'O=O'])) continue;
+      say(alk ? 120 : 220, 'nitrate came apart', c, 'dec|NO3'+(alk ? 'a' : M), capFirst(elName(M))+' nitrate came apart', alk ? '2 NO\u2083\u207b \u2192 2 NO\u2082\u207b + O\u2082' : '4 NO\u2083\u207b \u2192 2 O\u00b2\u207b + 4 NO\u2082 + O\u2082', alk ? 'A big ion with one charge hardly pulls on the nitrate, so it loses just one oxygen and stops at the nitrite.' : 'The metal ion pulls an oxygen its way and the rest leaves as brown nitrogen dioxide and oxygen.'); return true; } }
+  /* an oxide and something that holds oxygen harder; or nothing at all, when the metal cannot keep it at this heat */
+  if(H.O.length && H.cat.length){ const CO = T > 500 ? get('[C-]#[O+]') : [], H2 = T > 500 ? get('[H][H]') : [], red = [['CO', CO], ['H2', H2], ['C', T > 850 ? H.C.map(a=>[a]) : []]].filter(x=>x[1].length);
+    for(const o of H.O){ const c = near(o, H.cat)[0], M = sym(c), ox = L3_OXG[M]; if(!ox) continue; const g = oxG(ox, T);
+      if(g > 0){ const [p, d] = near(o, H.O.filter(x=>x !== o)); if(!p || d > 900 || !go(ox[0]*1000/ox[1], 0.5) || H.cat.filter(x=>sym(x) === M).reduce((t, x)=>t + x.ion, 0) < 4) continue;
+        if(!mrRemake([[o], [p]], ['O=O'])) continue; l3GiveE(M, o, 4); say(-2*ox[0], 'oxide gave up its oxygen', c, 'dec|O'+M, capFirst(elName(M))+' oxide came apart', M === 'Hg' ? '2 HgO \u2192 2 Hg + O\u2082' : '2 Ag\u2082O \u2192 4 Ag + O\u2082', 'A noble metal holds oxygen only weakly. Hot enough, the oxygen is better off as a gas, and the bare metal is left.'); return true; }
+      for(const [r, L] of red){ const gr = oxG(L3_OXR[r], T); if(gr > g - 2) continue; let b = null, bd = 1e9; for(const m of L){ const d = mrNear(m, [o]); if(d < bd){ bd = d; b = m; } } if(bd > 520){ mrTurn(b, [o], 0.3); continue; }
+        if(H.cat.filter(x=>sym(x) === M && D(x, o) < 1100).reduce((t, x)=>t + x.ion, 0) < 2 || !go(600, 0.35)) continue; const base = b[0];
+        if(r === 'C') L3.bonds = L3.bonds.filter(z=>z.a !== base.id && z.b !== base.id); if(!mrRemake([b, [o]], [r === 'CO' ? 'O=C=O' : r === 'H2' ? 'H2O' : '[C-]#[O+]'])) continue; l3GiveE(M, o, 2);
+        const nm = {CO:'carbon monoxide', H2:'hydrogen', C:'carbon'}[r]; say(L3_OXR[r][0] - ox[0], nm+' took oxygen from '+elName(M)+' oxide', c, 'red|'+r+M, capFirst(nm)+' takes the oxygen from '+elName(M)+' oxide', 'O\u00b2\u207b + '+({CO:'CO \u2192 CO\u2082', H2:'H\u2082 \u2192 H\u2082O', C:'C \u2192 CO'}[r])+' + 2 e\u207b (to '+M+')',
+          'At this heat '+nm+' holds oxygen harder than '+elName(M)+' does, so it takes it, and the electrons go back to the metal ions: they are metal again. This is how most metals are won from their ores.', 'redox'); return true; } } }
+  if(H.M.length){
+    /* a metal so keen on oxygen that it takes it out of carbon dioxide */
+    if(T > 800) for(const m of get('O=C=O')) for(const a of H.M){ const M = sym(a), ox = L3_OXG[M]; if(!ox || ionQ(M) !== 2 || oxG(ox, T) > oxG(L3_OXR.CO, T) - 60 || mrNear(m, [a]) > 520 || !go(800, 0.5)) continue;
+      if(!mrRemake([m], ['[C-]#[O+]', '[O-2]'])) continue; L3.bonds = L3.bonds.filter(b=>!(b.type === 'metallic' && (b.a === a.id || b.b === a.id))); l3SetIon(a, 2);
+      say(ox[0] - L3_OXR.CO[0], elName(M)+' took oxygen from CO\u2082', a, 'co2|'+M, capFirst(elName(M))+' burns in carbon dioxide', M+' + CO\u2082 \u2192 '+M+'O + CO', capFirst(elName(M))+' holds oxygen harder than carbon does, so it takes it even from carbon dioxide. That is why a CO\u2082 extinguisher must not be used on a '+elName(M)+' fire.', 'redox'); return true; }
+    /* nitrogen, for the few metals that make a nitride: all six electrons, or none */
+    for(const n of A){ if(sym(n) !== 'N' || (n.ion||0) < -2 || l3Bonds(n).filter(b=>b.type === 'covalent').length !== 1) continue; const b = l3Bonds(n).find(x=>x.type === 'covalent'), p = l3Find(l3Other(b, n.id)); if(sym(p) !== 'N' || p.id < n.id || l3Bonds(p).filter(x=>x.type === 'covalent').length !== 1) continue;
+      const [m0] = near(n, H.M.filter(a=>L3_NITRIDE[sym(a)] && T >= L3_NITRIDE[sym(a)])); if(!m0) continue; const M = sym(m0), q = ionQ(M), have = -((n.ion||0) + (n.fq||0) + (p.ion||0) + (p.fq||0)); let need = 6 - have;
+      const L = A.filter(a=>sym(a) === M && (l3Metal(a) || a.ion > 0 && a.ion < q) && !a.wired).sort((u, v)=>D(u, n) - D(v, n)), use = []; for(const a of L){ if(need <= 0) break; if(D(a, n) > 1000) break; const k = Math.min(need, q - (a.ion||0)); use.push([a, k]); need -= k; } if(need > 0 || !go(L3_NITRIDE[M], 0.4)) continue;
+      L3.bonds = L3.bonds.filter(x=>x !== b); [n, p].forEach(a=>{ l3SetFq(a, 0); l3SetIon(a, -3); a.cool = 0.8; }); use.forEach(([a, k])=>{ L3.bonds = L3.bonds.filter(x=>!(x.type === 'metallic' && (x.a === a.id || x.b === a.id))); l3SetIon(a, (a.ion||0) + k); l3Fly('electron', a, n); });
+      say(-400, elName(M)+' nitride formed', m0, 'nit|'+M, capFirst(elName(M))+' takes up nitrogen', M === 'Li' ? '6 Li + N\u2082 \u2192 2 Li\u2083N' : M === 'Al' ? '2 Al + N\u2082 \u2192 2 AlN' : '3 '+M+' + N\u2082 \u2192 '+M+'\u2083N\u2082', 'The N\u2261N bond is very strong, but small metal ions hold the nitride ion N\u00b3\u207b so tightly that it pays.', 'redox'); return true; } }
+  return false;
+}
+/* ---------- a weak base and a metal ion ----------
+   The water round a metal ion is an acid: M(OH2) + B -> M(OH) + BH+. How strong follows from how insoluble the hydroxide is, since M + zH2O -> M(OH)z + zH+
+   has log K = -(14z - pKsp): 14 - pKsp/z for each proton, so Fe3+ 1.2, Al3+ 2.8, Mg2+ 8.4. A base above that brings the hydroxide down (ammonia on
+   alum), and carbonate does too, giving CO2, where the metal has no carbonate that lasts. */
+function l3AcidMeets(){
+  const O = [], sy = a => EL[a.e].sym; L3.acidPair = null; for(const o of L3.atoms){ if(sy(o) !== 'O' || o.ion || o.fq) continue; const N = l3Bonds(o).map(b=>l3Find(l3Other(b, o.id))); if(N.length !== 2 || !N.some(x=>sy(x) === 'H')) continue; const c = N.find(x=>sy(x) === 'C'); if(!c || !l3Bonds(c).some(b=>b.order === 2)) continue;
+    const y = l3Bonds(c).map(b=>l3Find(l3Other(b, c.id))).find(z=>sy(z) === 'C' && l3Bonds(z).filter(b=>sy(l3Find(l3Other(b, z.id))) === 'O').length === 2); if(y) O.push(o); }
+  if(!O.length) return; const pr = []; for(const c of L3.atoms){ if(!(c.ion > 0) || !(PPT[sy(c)+c.ion+'|C2O4'] || PPT[sy(c)+'|C2O4']) || l3Bonds(c).some(b=>b.type === 'ionic' && l3Ppt(c, l3Find(l3Other(b, c.id))))) continue; let b = null, bd = 2200; for(const o of O){ const d = Math.hypot(o.x - c.x, o.y - c.y, o.z - c.z); if(d < bd){ bd = d; b = o; } } if(b && bd > 380) pr.push([b, c]); } L3.acidPair = pr;
+}
+function l3BaseSolid(span){
+  L3.basePair = null; if(!l3BenchWet()){ L3.acidPair = null; return; } l3AcidMeets(); const sym = a => EL[a.e].sym, D = (p, q) => Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z), M = []; let B = null;
+  for(const c of L3.atoms){ if(!(c.ion > 1) || c._cx || !isMetal(EL[c.e])) continue; const s = sym(c), P = PPT[s+c.ion+'|OH'] || PPT[s+'|OH']; if(!P || L3_LOGB.NH3[s]) continue; const pk = 14 - P.pK/P.y; if(pk > 6) continue;
+    const held = l3Bonds(c).filter(b=>b.type === 'ionic' && l3Ppt(c, l3Find(l3Other(b, c.id)))); if(held.length >= c.ion) continue; M.push([c, pk, !!(PPT[s+c.ion+'|CO3'] || PPT[s+'|CO3'] && c.ion === 2)]); }
+  if(!M.length) return; B = L3.atoms.filter(b=>{ const s = sym(b); if(s !== 'N' && s !== 'O' || b.ion > 0 || (b.fq||0) > 0 || l3InSolid(b) != null || l3Bonds(b).some(x=>x.type === 'dative')) return false; if(s === 'O' && !((b.fq||0) + (b.ion||0) < 0 && l3Bonds(b).some(x=>x.type === 'covalent' && sym(l3Find(l3Other(x, b.id))) === 'C'))) return false; const k = l3BasePKa(b); return k != null && k > 6 && k < 13; });
+  if(!B.length) return; const pr = [];
+  const plain = o => { if(sym(o) !== 'O' || o.ion || (o.fq||0)) return false; const cv = l3Bonds(o).filter(x=>x.type === 'covalent'); return cv.length === 2 && cv.every(x=>sym(l3Find(l3Other(x, o.id))) === 'H'); }, oh = o => (o.ion||0) + (o.fq||0) === -1 && l3BareOH(o);
+  for(const [c, pk, carb] of M){
+    const own = l3Bonds(c).filter(x=>x.type !== 'covalent').map(x=>l3Find(l3Other(x, c.id))).filter(oh), need = c.ion - own.length; if(need <= 0 && !own.some(o=>l3Bonds(o).some(x=>x.type === 'dative'))) continue;
+    const bs = B.filter(x=>l3BasePKa(x) >= pk + 2 && !(carb && sym(x) === 'O')).map(x=>[D(c, x), x]).sort((p, q)=>p[0] - q[0]).slice(0, Math.max(0, need)); if(need > 0 && !bs.length) continue;
+    if(need > 0 && bs[0][0] > 650){ bs.forEach(([d, x])=>{ if(d < 2200) pr.push([x, c]); }); continue; } if(Math.random() > 1.5*span) continue;
+    /* all the protons that have a base to go to leave together: with only one gone the ion is still charged, and the hydroxide drifted off and took its proton back */
+    const ws = L3.atoms.filter(plain).map(o=>[D(o, c), o]).sort((p, q)=>p[0] - q[0]).filter(x=>x[0] < 600).slice(0, bs.length); if(ws.length < bs.length) continue; const s1 = bs.length ? species3D(bs[0][1]) : null;
+    L3.quiet = (L3.quiet||0) + 1; try{
+      l3Bonds(c).filter(x=>x.type === 'dative').forEach(x=>L3.bonds.splice(L3.bonds.indexOf(x), 1)); L3.bv = (L3.bv||0) + 1; own.forEach(o=>{ if(!l3Bonds(o).some(x=>x.type === 'ionic' && l3Other(x, o.id) === c.id)){ l3SetFq(o, 0); l3SetIon(o, -1); l3Bond(c, o, 1, 'ionic'); } });
+      ws.forEach(([wd, w], i)=>{ const b = bs[i][1], hb = l3Bonds(w).filter(x=>x.type === 'covalent').sort((x, y)=>D(l3Find(l3Other(x, w.id)), b) - D(l3Find(l3Other(y, w.id)), b))[0], h = l3Find(l3Other(hb, w.id)); L3.bonds = L3.bonds.filter(x=>x !== hb && !(x.type === 'dative' && (x.a === w.id || x.b === w.id))); L3.bv++;
+        /* the proton goes along the water to the base (see l3AcidBase), and the hydroxide closes on the metal */
+        const ux = h.x - b.x, uy = h.y - b.y, uz = h.z - b.z, u = Math.hypot(ux, uy, uz) || 1, L = l3Len(h, b, 1); h.x = b.x + ux/u*L; h.y = b.y + uy/u*L; h.z = b.z + uz/u*L; h.vx = b.vx; h.vy = b.vy; h.vz = b.vz;
+        if(b.ion < 0) l3SetIon(b, b.ion + 1); else l3SetFq(b, (b.fq||0) + 1); l3SetFq(w, 0); l3SetIon(w, -1); l3Bond(h, b, 1, 'covalent');
+        if(wd > 300){ const k = 1 - 280/wd, dx = (c.x - w.x)*k, dy = (c.y - w.y)*k, dz = (c.z - w.z)*k; [w].concat(l3Bonds(w).filter(x=>x.type === 'covalent').map(x=>l3Find(l3Other(x, w.id)))).forEach(a=>{ a.x += dx; a.y += dy; a.z += dz; }); }
+        l3Bond(c, w, 1, 'ionic'); [w, h, b].forEach(a=>{ a.cool = Math.max(a.cool||0, 0.8); }); });
+    } finally { L3.quiet--; } c.cool = Math.max(c.cool||0, 0.8); L3.idx = null; L3.dirty = true; if(!s1) return true; L3.mrNoted = L3.mrNoted || {}; const M0 = sym(c)+chargeSup(c.ion), k = 'hyd|'+sym(c)+s1.f;
+    l3Note(-10*bs.length, 'a base took protons from the water round '+M0, c, bs[0][1], L3.mrNoted[k] ? null : (L3.mrNoted[k] = true, {c:'acidbase', title:'The water round '+M0+' gives up its protons', eq:M0+' + '+c.ion+' H\u2082O \u2192 '+(PPT[sym(c)+c.ion+'|OH'] || PPT[sym(c)+'|OH']).f+' + '+c.ion+' H\u207a (taken up by '+s1.f+')', why:'A small ion with a big charge pulls electrons out of the water round it, so that water is an acid. Even a weak base can take the protons, and once '+c.ion+' are gone the hydroxide comes out as a solid.'})); return true; }
+  L3.basePair = pr;
 }
 /* ---------- sugar and concentrated sulfuric acid ----------
    C12H22O11 -> 12 C + 11 H2O. The acid holds water so tightly that it pulls it out of the sugar, an OH from one carbon with an H from another, one
@@ -27338,7 +27503,7 @@ function l3Char(dt){
    (but O=NN=O, two NO held by about 10 kJ/mol: an estimate). */
 const RX_TH = {'[N]=O':[90.25,210.8], NO2:[33.2,240.1], N2O4:[11.1,304.4], N2O5:[11.3,355.7], 'O=NN=O':[170.5,291.6], 'O=O':[0,205.2], O3:[142.7,238.9], 'N#N':[0,191.6], '[H][H]':[0,130.7], NH3:[-45.9,192.8], H2O:[-241.82,188.8],
   'O=S=O':[-296.83,248.2], SO3:[-395.72,256.76], H2S:[-20.6,205.8], ClCl:[0,223.1], HCl:[-92.307,186.9], FF:[0,202.8], HF:[-273.3,173.8], 'ClP(Cl)Cl':[-287.0,311.78], 'ClP(Cl)(Cl)(Cl)Cl':[-374.9,364.4],
-  'C=C':[52.4,219.3], CC:[-84.0,229.2], CCO:[-234.8,281.6], SiH4:[34.3,204.6]};
+  BrBr:[30.91,245.5], II:[62.44,260.7], HBr:[-36.29,198.7], 'hydrogen iodide':[26.50,206.6], 'C=C':[52.4,219.3], CC:[-84.0,229.2], CCO:[-234.8,281.6], SiH4:[34.3,204.6]};
 /* A gas in the box is crowded hundreds of times closer than in a flask, or nothing would meet. For the balance, a usual boxful
    (16 molecules in a box 1080 pm across at 25 C) counts as gas at 1 bar, or at the pressure a works runs at; squeezing the box still raises it. */
 const RX_FULL = 16/(Math.pow(1.08, 3)*0.6022), RX_1BAR = 1/(0.083145*298);
@@ -27388,7 +27553,7 @@ function l3MolReact(dt){
   if(C.E.length || C.so3.length) if(l3MrGeneral(C, span, T)) return;
   if(C.al && l3AlHalide(span)) return;
   if(C.mn && l3Permang(C, span, T)) return;
-  if(l3Half(C, span, T)) return;
+  if(l3Half(C, span, T)) return; if(l3HotSolid(C, span, T)) return; if(l3BaseSolid(span)) return;   /* what acts ends the step: the lists in C are out of date from then on */
   L3.rowPair = null; if(!C.rows.length) return; const used = new Set(), made = new Set(), wet = l3BenchWet(), smoke = l3Smoke(), kW = mrTpl('H2O').key;
   for(const x of C.rows){ if(x.o.min && T < x.o.min || x.o.max && T > x.o.max || x.o.weak && C.strong || x.o.dry && wet || smoke && x.keys.includes(kW)) continue;   /* dry: only when there is little water about */
     /* a way back is as fast as its way there and K together make it; where the two are close, neither is helped to find its partners */
@@ -27429,6 +27594,10 @@ function l3MrGeneral(C, span, T){
     if(!(s === 'C' || s === 'P' && val === 5 && !N.some(o=>bond(e, o).order === 2) || s === 'S' && val === 4)) continue; if(Math.random() > 0.5*span*5) continue;
     const h = nbr(oh).find(x=>sym(x) === 'H'), s0 = species3D(e); drop(bond(e, X)); drop(bond(oh, h)); const b = bond(e, oh); b.order = 2; b.energy = bondEnthalpy(s, 'O', 2); away([X], e, 330); near(h, X, l3Len(h, X, 1)); l3Bond(X, h, 1, 'covalent'); calm([e, X, oh, h]);
     say(-30, 'H'+sym(X)+' leaves', e, X, 'el|'+s0.f, 'H'+sym(X)+' leaves and a double bond forms', eqText([s0], [species3D(e), species3D(X)]), 'With an \u2013OH and a '+elName(sym(X))+' on the same atom, the two go off together as H'+sym(X)+' and the oxygen is left doubly bonded.'); return true; }
+  /* R-O-S(=O)-Cl closes up: SO2 leaves and the chlorine takes the oxygen's place on the carbon (how SOCl2 turns an alcohol, or an acid, into its chloride) */
+  for(const e of C.E){ if(sym(e) !== 'S') continue; const N = nbr(e), X = N.find(o=>sym(o) === 'Cl'), o = X && N.find(o=>sym(o) === 'O' && bond(e, o).order === 1 && nbr(o).some(x=>sym(x) === 'C')); if(!o || N.length !== 3 || Math.random() > 0.5*span*Math.exp(-40000/8.314*(1/T - 1/330))) continue; const c = nbr(o).find(x=>sym(x) === 'C'), s0 = species3D(e), dx = o.x - c.x, dy = o.y - c.y, dz = o.z - c.z, d = Math.hypot(dx, dy, dz) || 1, L = l3Len(c, X, 1);
+    drop(bond(e, X)); drop(bond(o, c)); const b = bond(e, o); b.order = 2; b.energy = bondEnthalpy('S', 'O', 2); const so = [e, ...nbr(e)]; so.forEach(a=>{ a.x += dx/d*230; a.y += dy/d*230; a.z += dz/d*230; }); X.x = c.x + dx/d*L; X.y = c.y + dy/d*L; X.z = c.z + dz/d*L; X.vx = c.vx; X.vy = c.vy; X.vz = c.vz; l3Bond(c, X, 1, 'covalent'); calm(so.concat(c, X, nbr(c)));
+    say(-40, 'SO\u2082 left, Cl in its place', c, e, 'cs|'+s0.f, 'Sulfur dioxide leaves and the chlorine stays', eqText([s0], [species3D(c), species3D(e)]), 'The oxygen is carried off by the sulfur as SO\u2082, a gas, and chlorine takes its place on the carbon. Both by-products (SO\u2082 and HCl) bubble away, which is why thionyl chloride is used for this.'); return true; }
   const reach = (a, n, r) => Math.abs(a.x - n.x) < r && Math.hypot(a.x - n.x, a.y - n.y, a.z - n.z) < r, wet = l3BenchWet();
   for(const e of C.so3){ let best = null, bd = 1e9; for(const n of C.nu){ if(sym(n) !== 'O') continue; const d = Math.hypot(e.x - n.x, e.y - n.y, e.z - n.z); if(d < bd){ bd = d; best = n; } } if(!best) continue;
     if(bd > 400){ if(!wet) mrTurn([e, ...nbr(e)], [best], 0.5); continue; } if(Math.random() > span*1.2) continue; const n = best, o = nbr(e).sort((p, q)=>Math.hypot(p.x - n.x, p.y - n.y, p.z - n.z) - Math.hypot(q.x - n.x, q.y - n.y, q.z - n.z))[0], h = nbr(n).find(x=>sym(x) === 'H'), s0 = species3D(e), s1 = species3D(n), was = [e, ...nbr(e)];
@@ -27436,7 +27605,7 @@ function l3MrGeneral(C, span, T){
     drop(bond(n, h)); const b = bond(e, o); b.order = 1; b.energy = bondEnthalpy('S', 'O', 1); near(h, o, l3Len(h, o, 1)); l3Bond(e, n, 1, 'covalent'); l3Bond(o, h, 1, 'covalent'); calm(was.concat(n, h, nbr(n)));
     say(-130, 'sulfur trioxide took up '+nameOrF(s1), e, n, 'so3|'+s1.f, 'Sulfur trioxide takes up '+nameOrF(s1), eqText([s0, s1], [species3D(e)]), 'The sulfur in SO\u2083 is short of electrons, so an oxygen with a lone pair bonds to it and a hydrogen moves across. With water it makes sulfuric acid, with a great deal of heat. In industry it is taken up in sulfuric acid first, because straight into water it makes a choking mist.'); return true; }
   for(const e of C.E){ const X = l3MrLeave(e); if(!X) continue; let best = null, bd = 1e9; const own = new Set(), st = [e]; while(st.length){ const a = st.pop(); if(own.has(a.id)) continue; own.add(a.id); nbr(a).forEach(b=>st.push(b)); }
-    for(const n of C.nu){ if(own.has(n.id)) continue; const N = nbr(n); if(N.some(x=>l3Bonds(x).some(b=>b.order > 1) && sym(x) !== 'H' || /^[SPNSi]$/.test(sym(x)))) continue; const d = Math.hypot(e.x - n.x, e.y - n.y, e.z - n.z); if(d < bd){ bd = d; best = n; } } if(!best) continue; const n = best;
+    for(const n of C.nu){ if(own.has(n.id)) continue; const N = nbr(n); if(N.some(x=>l3Bonds(x).some(b=>b.order > 1 && !b.arom) && !(sym(x) === 'C' && sym(n) === 'O' && /^[SP]$/.test(sym(e))) || /^([SPN]|Si)$/.test(sym(x)) || sym(x) === 'B' && l3BenchWet())) continue; const d = Math.hypot(e.x - n.x, e.y - n.y, e.z - n.z); if(d < bd){ bd = d; best = n; } } if(!best) continue; const n = best;
     if(bd > 400){ if(!wet) mrTurn(nbr(n).concat(n), [e], 0.4); continue; }
     /* how readily: chlorides of P, Si, B and S at once, acid chlorides quickly, anhydrides slowly unless hot or with acid about */
     const hal = /^(Cl|Br|I)$/.test(sym(X)), k = (hal ? sym(e) === 'C' ? 0.5 : 1 : sym(e) === 'C' ? 0.08 : 0.6)*(sym(n) === 'N' ? 2 : 1)*Math.exp(-25000/8.314*(1/T - 1/298)); if(Math.random() > Math.min(0.9, k*span)) continue;
@@ -27478,7 +27647,10 @@ function l3AcidPKa(h, a){
     if(!heavy.length) return fq + (a.ion||0) < 0 ? 36 : 15.7;                  /* hydroxide (a far weaker acid: OH- + OH- did not make O2- and water), water */
     const x = heavy[0], xs = EL[x.e].sym, xoxo = l3Bonds(x).some(b=>b.order === 2 && EL[l3Find(l3Other(b, x.id)).e].sym === 'O');
     if((xs === 'S' || xs === 'N' || xs === 'Cl' || xs === 'P' || xs === 'Mn') && xoxo) return oxoPKa(xs, oxoNegK(x, a), x);   /* sulfuric, nitric, phosphoric */
-    if(xs === 'C' && xoxo){ const c3 = l3CarbK(x, a); if(c3 != null) return c3; return 4.8; }   /* carbonic acid, else a carboxylic acid */
+    if(xs === 'C' && xoxo){ const c3 = l3CarbK(x, a); if(c3 != null) return c3;
+      const y = ns.length && l3Bonds(x).filter(b=>b.type === 'covalent').map(b=>l3Find(l3Other(b, x.id))).find(z=>z !== a && EL[z.e].sym === 'C' && l3Bonds(z).filter(b=>EL[l3Find(l3Other(b, z.id)).e].sym === 'O').length === 2);
+      if(y){ /* oxalic acid: 1.3, then 4.3; and less again beside a metal ion whose oxalate is insoluble */ let k = l3Bonds(y).some(b=>{ const o = l3Find(l3Other(b, y.id)); return (o.fq||0) + (o.ion||0) < 0; }) ? 4.3 : 1.3; for(const c of L3.atoms){ if(!(c.ion > 0) || Math.abs(c.x - a.x) > 450) continue; const P = PPT[EL[c.e].sym+c.ion+'|C2O4'] || PPT[EL[c.e].sym+'|C2O4']; if(P && Math.hypot(c.x - a.x, c.y - a.y, c.z - a.z) < 450) k = Math.min(k, l3SolidPK(P)); } return k; }
+      return 4.8; }   /* carbonic acid, else a carboxylic acid */
     if(xs === 'C' && l3Bonds(x).some(b=>b.arom)) return 10;                    /* a phenol */
     const xo = l3XOPKa(x, a); if(xo != null) return xo;
     return 16;                                                                  /* an alcohol */
@@ -27583,6 +27755,7 @@ function l3BasePKa0(b){
     if(fq > 0) return null;
     if(l3Bonds(b).some(x=>x.order === 3)) return -10;                          /* a nitrile's nitrogen: hardly a base at all (HCN picked up a second proton on it) */
     if(l3Bonds(b).some(x=>x.order > 1 || x.arom)) return 5.2;                  /* pyridine-like */
+    if(ns.some(x=>EL[x.e].sym === 'C' && l3Bonds(x).some(y=>{ const z = l3Find(l3Other(y, x.id)); return z !== b && (z.fq||0) > 0; }))) return -10;   /* the carbon already holds a positive group: no second proton (urea) */
     if(ns.some(x=>EL[x.e].sym === 'C' && l3Bonds(x).some(y=>y.order === 2 && EL[l3Find(l3Other(y, x.id)).e].sym === 'O'))) return -0.5;   /* an amide */
     if(ns.some(x=>/^(Cl|Br|I)$/.test(EL[x.e].sym))) return 1.5;                  /* chloramine: the chlorine draws the pair in */
     return ns.every(x=>EL[x.e].sym === 'H') ? 9.2 : 10.6;                       /* ammonia, an amine */
@@ -27809,6 +27982,8 @@ function l3AcidBase(dt){
       { const cd = L3.datCD && L3.datCD.get(Math.min(acc.id, don.id)+'|'+Math.max(acc.id, don.id)); if(cd != null && (L3.simT||0) - cd < 2.5) continue; }
       if(metalIon && l3Bonds(don).some(b=>b.type === 'dative')) continue;   /* one metal per donor atom */
       if(metalIon && l3Bonds(don).some(b=>b.type === 'ionic' && l3Ppt(l3Find(l3Other(b, don.id)), don))) continue;   /* an ion of a solid is not a ligand (Zn2+ took an oxide out of CuO, and kept it as "ZnO") */
+      if(metalIon && EL[don.e].sym === 'N' && !L3_LOGB.NH3[es.sym] && l3BenchWet()) continue;   /* ammonia only displaces the water of the ions that make ammonia complexes; from iron(III) and the like it takes a proton (l3BaseSolid) */
+      if(metalIon && EL[don.e].sym === 'O' && !(don.ion < 0) && !((don.fq||0) < 0) && l3BenchWet() && l3Bonds(don).some(b=>b.type === 'covalent' && EL[l3Find(l3Other(b, don.id)).e].sym === 'C')) continue;   /* nor is the oxygen of an alcohol, aldehyde or ketone, with water all round (Cr3+ kept the ethanal it had just made) */
       if(metalIon && acc._cx === 'NH3' && EL[don.e].sym !== 'N') continue;   /* the ammonia it was dissolved by, not the water it is in */
       if(metalIon && acc._cx === 'OH' && !((don.fq||0) + (don.ion||0) < 0 && l3BareOH(don))) continue;
       if(metalIon && EL[don.e].sym === 'S' && (don.ion||0) + (don.fq||0) < 0 && l3Bonds(don).every(b=>EL[l3Find(l3Other(b, don.id)).e].z === 1)) continue;   /* sulfide is in a solid with a metal or free: as a ligand it hid from acid */
@@ -27825,6 +28000,7 @@ function l3AcidBase(dt){
       /* BF3 does not pair up through its fluorines (the fluorines feed boron's
          empty orbital already), though AlCl3 really does, as Al2Cl6 */
       if(es.sym === 'B' && ['F','Cl','Br','I'].includes(EL[don.e].sym) && !don.ion) continue;
+      if(es.sym === 'B' && EL[don.e].sym === 'O' && l3BenchWet() && (l3Bonds(don).some(b=>b.type === 'covalent' && EL[l3Find(l3Other(b, don.id)).e].sym === 'B') || (don.fq||0) + (don.ion||0) >= 0 && l3Bonds(acc).every(b=>EL[l3Find(l3Other(b, acc.id)).e].sym === 'O'))) continue;   /* boric acid takes hydroxide, not water (pKa 9.2) */
       const d = Math.hypot(don.x-acc.x, don.y-acc.y, don.z-acc.z);
       if(d > Math.max(l3Len(acc, don, 1)*1.6, (EL[acc.e].rv + EL[don.e].rv)*0.9)) continue;   /* within touching reach */
       if(Math.random() > 6*span) continue;
@@ -27894,6 +28070,7 @@ const PPT_RAW = [
   ['Co|OH','cobalt(II) hydroxide','Co(OH)2','#D995A8','pink',5.9e-15,null], ['Mn|OH','manganese(II) hydroxide','Mn(OH)2','#EAD2CF','pale pink',2e-13,null], ['Cr|OH','chromium(III) hydroxide','Cr(OH)3','#7E8F70','grey-green',6.3e-31,null],
   ['Cd|S','cadmium sulfide','CdS','#F1C232','yellow',8e-28,null],
   ['Zn|O','zinc oxide','ZnO','#F4F4F0','white',1e-28,null], ['Fe3|O','iron(III) oxide','Fe2O3','#8E3B1F','rust red',1e-60,null], ['Fe2|O','iron(II) oxide','FeO','#26221F','black',1e-28,null], ['Ni|O','nickel(II) oxide','NiO','#5C7F55','green',1e-28,null],
+  ['Ag|O','silver oxide','Ag2O','#4A3A30','dark brown',1e-20,null], ['Hg|O','mercury(II) oxide','HgO','#E0A030','yellow',3.6e-26,null], ['Hg|OH','mercury(II) hydroxide (it turns to yellow HgO)','Hg(OH)2','#E0A030','yellow',3.6e-26,null],
   ['Co|O','cobalt(II) oxide','CoO','#5A5A3C','olive green',1e-28,null], ['Mn|O','manganese(II) oxide','MnO','#7C8F6A','green',1e-26,null], ['Pb|O','lead(II) oxide','PbO','#E3C04A','yellow',1e-26,null], ['Al|O','aluminium oxide','Al2O3','#F2F2F0','white',1e-60,null],
   /* the rest of the insoluble salts (Martell and Smith; the CRC handbook). No figure: insoluble, but no agreed Ksp, so none is shown */
   ['Pb|PO4','lead(II) phosphate','Pb3(PO4)2','#F2F2F0','white',3.0e-44,null], ['Cu|PO4','copper(II) phosphate','Cu3(PO4)2','#6FA9C9','blue-green',1.4e-37,null], ['Fe2|PO4','iron(II) phosphate','Fe3(PO4)2','#8FA7A0','grey-blue',1e-36,null], ['Fe3|PO4','iron(III) phosphate','FePO4','#EFE6CF','yellow-white',9.9e-16,null],
@@ -27902,10 +28079,10 @@ const PPT_RAW = [
   ['Ag|C2O4','silver oxalate','Ag2C2O4','#F2F2F0','white',5.4e-12,null], ['Pb|C2O4','lead(II) oxalate','PbC2O4','#F2F2F0','white',4.8e-10,null], ['Cu|C2O4','copper(II) oxalate','CuC2O4','#9CC8D8','pale blue',4.4e-10,null], ['Zn|C2O4','zinc oxalate','ZnC2O4','#F2F2F0','white',1.4e-9,null], ['Ni|C2O4','nickel(II) oxalate','NiC2O4','#A9CDA0','pale green',4e-10,null], ['Co|C2O4','cobalt(II) oxalate','CoC2O4','#E3A6B4','pink',null,null], ['Fe2|C2O4','iron(II) oxalate','FeC2O4','#E8D34C','yellow',3.2e-7,null],
   ['Mn|C2O4','manganese(II) oxalate','MnC2O4','#F1E4E2','pale pink',1.7e-7,null], ['Ca|C2O4','calcium oxalate','CaC2O4','#F3F3F1','white',2.3e-9,null], ['Sr|C2O4','strontium oxalate','SrC2O4','#F3F3F1','white',5.6e-8,null], ['Ba|C2O4','barium oxalate','BaC2O4','#F3F3F1','white',1.1e-7,null], ['Cd|C2O4','cadmium oxalate','CdC2O4','#F3F3F1','white',1.4e-8,null],
   ['Ag|SO3','silver sulfite','Ag2SO3','#F2F2F0','white',1.5e-14,null], ['Pb|SO3','lead(II) sulfite','PbSO3','#F2F2F0','white',null,null], ['Ba|SO3','barium sulfite','BaSO3','#F3F3F1','white',5.0e-10,null], ['Sr|SO3','strontium sulfite','SrSO3','#F3F3F1','white',4.0e-8,null], ['Ca|SO3','calcium sulfite','CaSO3','#F3F3F1','white',1.3e-8,null],
-  ['Pb|F','lead(II) fluoride','PbF2','#F2F2F0','white',3.6e-8,null], ['Sr|F','strontium fluoride','SrF2','#F3F3F1','white',2.9e-9,null], ['Hg|I','mercury(II) iodide','HgI2','#D8431F','scarlet',1.1e-28,null], ['Cu1|I','copper(I) iodide','CuI','#EFE9DC','off-white',1.3e-12,null],
-  ['Ni|CO3','nickel(II) carbonate','NiCO3','#9CC98B','pale green',1.3e-7,null], ['Co|CO3','cobalt(II) carbonate','CoCO3','#C77FA0','pink',1.0e-10,null], ['Mn|CO3','manganese(II) carbonate','MnCO3','#EBD3CF','pale pink',5.0e-10,null], ['Cd|CO3','cadmium carbonate','CdCO3','#F2F2F0','white',1.8e-14,null],
-  ['Hg|S','mercury(II) sulfide','HgS','#1F1E20','black',2e-53,null], ['Ni|S','nickel(II) sulfide','NiS','#222226','black',3e-27,null], ['Co|S','cobalt(II) sulfide','CoS','#222226','black',3e-26,null], ['Mn|S','manganese(II) sulfide','MnS','#E8BFAE','pale pink',3e-14,null], ['Sn|S','tin(II) sulfide','SnS','#5A3E30','brown',1e-26,null],
-  ['Cd|OH','cadmium hydroxide','Cd(OH)2','#F2F2F0','white',4.5e-15,null], ['Sn|OH','tin(II) hydroxide','Sn(OH)2','#F2F2F0','white',2.0e-26,null]];
+  ['Pb|F','lead(II) fluoride','PbF2','#F2F2F0','white',3.6e-8,null], ['Sr|F','strontium fluoride','SrF2','#F3F3F1','white',2.9e-9,null], ['Hg|I','mercury(II) iodide','HgI2','#D8431F','scarlet',2.9e-29,null], ['Cu1|I','copper(I) iodide','CuI','#EFE9DC','off-white',1.3e-12,null],
+  ['Ni|CO3','nickel(II) carbonate','NiCO3','#9CC98B','pale green',1.3e-7,null], ['Co|CO3','cobalt(II) carbonate','CoCO3','#C77FA0','pink',1.0e-10,null], ['Mn|CO3','manganese(II) carbonate','MnCO3','#EBD3CF','pale pink',2.24e-11,null], ['Cd|CO3','cadmium carbonate','CdCO3','#F2F2F0','white',1e-12,null],
+  ['Hg|S','mercury(II) sulfide','HgS','#1F1E20','black',2e-53,null], ['Ni|S','nickel(II) sulfide','NiS','#222226','black',3e-27,null], ['Co|S','cobalt(II) sulfide','CoS','#222226','black',3e-26,null], ['Mn|S','manganese(II) sulfide','MnS','#E8BFAE','pale pink',3e-14,null], ['Sn|S','tin(II) sulfide','SnS','#5A3E30','brown',1e-25,null],
+  ['Cd|OH','cadmium hydroxide','Cd(OH)2','#F2F2F0','white',4.5e-15,null], ['Sn|OH','tin(II) hydroxide','Sn(OH)2','#F2F2F0','white',5.45e-27,null]];
 const PPT_ANQ = {Cl:-1, Br:-1, I:-1, F:-1, OH:-1, NO3:-1, SO4:-2, CO3:-2, CrO4:-2, S:-2, O:-2, C2O4:-2, SO3:-2, PO4:-3};
 /* Ksp as it is written out for a solid, or that no figure is agreed */
 const pptKsp = x => x.noK ? '' : x.ksp.toExponential(1).replace(/e([+-])(\d+)/, (m, sg, d)=>' \u00d7 10'+(sg === '-' ? '\u207b' : '')+d.replace(/\d/g, y=>SUP_DIGIT[y]));
@@ -28151,7 +28328,17 @@ function l3ImfLabel(list){
 /* how hot it looks. One atom's own temperature leaps about in any liquid, and salt water does not glow: an atom
    shines only as far as the bench round it is hot too, unless it is in a flame or part of a hot catalyst */
 const l3ShineT = a => L3.flameK || a.cat ? a.Ts||0 : Math.min(a.Ts||0, (L3.Tkin||0)*1.5);
-const l3Temp = a => { const f = a.flow, x = a.vx - (f ? f.x : 0), y = a.vy - (f ? f.y : 0), z = a.vz - (f ? f.z : 0); return l3Mass(a)*(x*x + y*y + z*z)/3*298/22000; };
+/* what an atom's motion owes to being carried along: the stirred liquid's flow, and falling or rising as one piece (vF). None of it is heat */
+const l3Still = a => { const f = a.flow, v = a.vF || 0; return f ? v ? {x:f.x, y:f.y + v, z:f.z} : f : {x:0, y:v, z:0}; };
+const l3Temp = a => { const f = a.flow, x = a.vx - (f ? f.x : 0), y = a.vy - (f ? f.y : 0) - (a.vF||0), z = a.vz - (f ? f.z : 0); return l3Mass(a)*(x*x + y*y + z*z)/3*298/22000; };
+/* How fast each piece is falling (or rising): its own speed as a whole, no more than its weight can give it. A gravity that shows things
+   settling in seconds makes them fall thousands of times harder than a real molecule does, and read as heat a falling Br2 was at 12 000 K:
+   hot enough to break bonds in a cold flask */
+function l3FallV(){
+  const U = L3.gOn && L3.gU; if(!U){ if(L3._vf){ for(const a of L3.atoms) a.vF = 0; L3._vf = 0; } return; } L3._vf = 1; const kT = 22000*Math.max(5, kelvin())/298;
+  for(const u of U){ const g = u[0].gA||0; let v = 0; if(g > 20 || g < -20){ let M = 0, P = 0; for(const a of u){ const m = l3Mass(a); M += m; P += m*(a.vy - (a.flow ? a.flow.y : 0)); } const s = g > 0 ? 1 : -1, c = s*P/M; if(c > 1.5*Math.sqrt(kT/M)) v = s*Math.min(c, s*g/1.3); }
+    for(const a of u) a.vF = v; }
+}
 
 /* ---------- the physics ---------- */
 /* Every pair of atoms close enough to feel each other (600 pm, where the pair
@@ -28290,6 +28477,7 @@ function l3Lanes(bodies, hop, cen, U, gas){
   return out;
 }
 let DRAG_M = 100;
+const L3_TAUT = 1.08;
 function l3MixFlow(dt){
   const A = L3.atoms, flow = new Map(); if(!A.length) return flow;
   L3.mixT = (L3.mixT || 0) + dt;
@@ -28476,6 +28664,7 @@ function l3GravPrep(dt){
   const chg = a => (a.ion||0) + (a.fq||0);
   const isW = o => sym(o) === 'O' && !chg(o) && (()=>{ const cv = l3Bonds(o).filter(b=>b.type === 'covalent'); return cv.length === 2 && cv.every(b=>sym(l3Find(l3Other(b, o.id))) === 'H'); })();
   const wO = A.filter(isW);
+  for(const a of A) a.vF = 0;
   /* pieces: joined by covalent bonds, a ligand, a metal's own bonds, or a contact inside a precipitate */
   const seen = new Set(), units = [];
   for(const a of A){ if(seen.has(a.id)) continue; const u = [a], q = [a]; seen.add(a.id);
@@ -28483,6 +28672,7 @@ function l3GravPrep(dt){
       const join = b.type === 'covalent' || b.type === 'metallic' || (b.type === 'dative' && !(l3Metal(x) || l3Metal(o)) ) || (b.type === 'ionic' && l3Ppt(x, o));
       if(join){ seen.add(o.id); u.push(o); q.push(o); } } }
     units.push(u); }
+  L3.gU = units;
   /* the liquid: water molecules joined up within 350 pm into bodies. A body touching the floor is the pool, resting on it;
      any other is a drop, and falls (a drop's own molecules are "in liquid", so judged one by one it hung in the air) */
   const B = L3.box, par = new Map(); wO.forEach(o=>par.set(o.id, o.id));
@@ -28673,6 +28863,9 @@ function l3Seek(dt){
       if(best && bd > 260) pull(m, best, 130); } } }
   l3Shells(pull);
   if(L3.redPair) for(const [n, c] of L3.redPair) if(Math.hypot(n.x - c.x, n.y - c.y, n.z - c.z) > 400) pull(n, c, 170);   /* an oxidant and what it will oxidise (l3Half) */
+  if(L3.arPair) for(const [n, c] of L3.arPair) pull(n, c, 80);   /* bromine and an electron-rich ring (l3RingBr) */
+  if(L3.acidPair) for(const [n, c] of L3.acidPair) pull(n, c, 120);   /* oxalic acid and an ion whose oxalate is insoluble */
+  if(L3.basePair) for(const [n, c] of L3.basePair) pull(n, c, 120);   /* a weak base and the metal ion whose water it will take a proton from (l3BaseSolid) */
   if(L3.rowPair) for(const [n, c] of L3.rowPair) if(Math.hypot(n.x - c.x, n.y - c.y, n.z - c.z) > 380) pull(n, c, 120);   /* the last partners of a listed reaction (l3MolReact) */
   if(L3.subPair) for(const [n, c] of L3.subPair) if(Math.hypot(n.x - c.x, n.y - c.y, n.z - c.z) > 330) pull(n, c, 170);   /* a lone pair and the carbon it will take (l3Subst) */
   if(!N.length) return;
@@ -28937,7 +29130,10 @@ function l3Step(dt){
          and the actual letting go is left to the breaking rules below */
       /* squeezed, it stiffens as Morse says, but only up to 1.75 times: the true
          wall is steep enough to outrun the time step and turn into false heat */
-      const f = (d > r0 ? Math.max(2*De*am*ex*(1 - ex), 0.93*kb*(d - r0)) : kb*(d - r0)*(1 + 1.5*Math.min(0.5, -xm)))/d;
+      /* past what heat alone stretches it, a covalent bond is far stiffer than the push between two atoms that touch: a water pressed against one by
+         the stirrer had wedged it open to nearly twice its length */
+      const wd = b.type === 'covalent' && b.energy > 140 && !b.ease && d > r0*L3_TAUT ? 8*kb*Math.min(d - r0*L3_TAUT, 45) : 0;
+      const f = (wd + (d > r0 ? Math.max(2*De*am*ex*(1 - ex), 0.93*kb*(d - r0)) : kb*(d - r0)*(1 + 1.5*Math.min(0.5, -xm))))/d;
       p.fx += f*dx; p.fy += f*dy; p.fz += f*dz; q.fx -= f*dx; q.fy -= f*dy; q.fz -= f*dz;
     }
     /* everything else keeps out of each other's way, and nearby partners with room bond */
@@ -29381,6 +29577,7 @@ function l3Step(dt){
      Boltzmann, exp(-E/RT), at the pair's own temperature, so a bond near freshly
      released heat is likelier to go than one in a cold corner. */
   const wetB = l3BenchWet() || l3ConcAcid();
+  const calm = !wetB && !L3.flameK && !L3.cat && kelvin() < 600 && (L3.Tkin||0) < kelvin() + 150 && !A.some(a=>l3Metal(a) || !a.ion && l3Free(a) > 0);
   for(let i=L3.bonds.length-1;i>=0;i--){
     const b = L3.bonds[i], p = l3Find(b.a), q = l3Find(b.b);
     if(!p || !q){ L3.bonds.splice(i, 1); continue; }
@@ -29431,7 +29628,8 @@ function l3Step(dt){
     if(b.type === 'ionic'){
       const nW = nWb;
       const pp = l3Ppt(p, q);
-      if(pp) Eeff = nW >= 1.5 || L3.solvent ? 3.4*pp.bar : b.energy;
+      /* (the hold at 25 C is bar, but at least 11.3: below that a slightly soluble solid, lead(II) chloride, came a quarter apart in cold water, some ten times too much; heating loosens it by its share of the solid's own heat of dissolving, van 't Hoff) */
+      if(pp) Eeff = nW >= 1.5 || L3.solvent ? 3.4*Math.max(2, Math.max(pp.bar, 11.3)*Tl/298 + (pp.dH != null ? -pp.dH : 30)/(pp.x + pp.y)*(1 - Tl/298)) : b.energy;
       else if(nW >= 1.5) Eeff = b.energy/(8 + 6*Math.min(nW, 6));
       else if(L3.solvent) Eeff = b.energy/26;
     }
@@ -29439,6 +29637,9 @@ function l3Step(dt){
     /* so is any strong bond in water: the liquid takes up a jolt at once. One atom at thousands of kelvin beside a reaction had torn the OH off a
        hydrogen sulfate; the pieces took oxygens from the next sulfate, and the whole beaker fell apart from there */
     if(b.type === 'covalent' && wetB && !L3.flameK && !L3.cat && Eeff > 0.25*kelvin()) Tl = kelvin();   /* (strong against the heat there, as above: a flat 160 left out O-O, 146, and peroxide split into OH radicals at 298 K) */
+    /* and in a cold dry mix where nothing is reacting. The rate below already allows for the rare hard knock, and an atom's own reading in a quiet
+       gas is only such knocks: counted twice, a CS2 at room temperature lost a bond now and then and the pieces joined up. Heat is local only once a reaction gives it out */
+    if(b.type === 'covalent' && calm && Eeff > 0.25*kelvin()) Tl = kelvin();
     /* the halves of N2O4 jolt each other as they meet and part: their N=O bonds (two of order 1.5, really) are judged at the gas's own temperature */
     if(b.type === 'covalent' && !L3.flameK && (EL[p.e].sym === 'N' && EL[q.e].sym === 'O' && l3NO2N(p) || EL[q.e].sym === 'N' && EL[p.e].sym === 'O' && l3NO2N(q))){ Tl = kelvin(); Eeff = Math.max(Eeff, 388); }
     if(b.arom) Eeff += L3_RES;                          /* the ring's resonance holds it */
@@ -29484,6 +29685,7 @@ function l3Step(dt){
   /* the temperature the atoms actually have, from their motion */
   /* each atom's own temperature, smoothed over a few tenths of a second so one
      fast moment in the Maxwell tail does not count as the atom being hot */
+  l3FallV();
   A.forEach(a=>{ if(a.cool > 0) a.cool -= dt; });
   /* Stirring: the stir's own motion is not heat, so temperature is read against the flow
      (see l3Temp). Molecules pushed along at slightly different speeds still jostle, and
@@ -29500,23 +29702,24 @@ function l3Step(dt){
     if(wetT && L3.addSoak > 0){} else if(wetT) L3.tInt = clamp((L3.tInt||0) + (Tgoal - (L3.Tkin||Tgoal))*dt*0.6, -0.6*Tgoal, 20); else L3.tInt = 0;   /* the jostling in so small a box keeps adding a little heat: take out what is left over */
     const Tset = Math.max(5, Tgoal + L3.tInt), vg = L3.mix ? l3StirS()*l3StirS() : 1;
     if(T > Tset || wetT && T > 1){ const lam = Math.sqrt(clamp(1 + Math.min(1, dt*vg/(wetT ? 0.03 : 0.12))*(Tset/T - 1), 0.6, 1.2));
-      for(const a of AG){ const f = a.flow || {x:0, y:0, z:0}; a.vx = f.x + (a.vx - f.x)*lam; a.vy = f.y + (a.vy - f.y)*lam; a.vz = f.z + (a.vz - f.z)*lam; } }
+      for(const a of AG){ const f = l3Still(a); a.vx = f.x + (a.vx - f.x)*lam; a.vy = f.y + (a.vy - f.y)*lam; a.vz = f.z + (a.vz - f.z)*lam; } }
   }
   /* anything just added lands near what is there and is pushed apart, and that push showed up as a 10-30 K spike:
      for 1.5 s after the box gains atoms, the bath takes that extra heat away (cooling only, never below the setting) */
   if(A.length > (L3.addSeen||0) && MD.thermostat !== false && !L3.flameK) L3.addSoak = 2.5; L3.addSeen = A.length;
   if(L3.addSoak > 0){ L3.addSoak -= dt; if(MD.thermostat !== false && !L3.flameK && !L3.cat && A.length){ let T = 0; for(const a of A) T += l3Temp(a); T /= A.length; const Ts = Math.max(5, kelvin());
-    if(T > Ts){ const lam = Math.sqrt(clamp(1 + Math.min(1, dt/0.03)*(Ts/T - 1), 0.5, 1)); for(const a of A){ const f = a.flow || {x:0, y:0, z:0}; a.vx = f.x + (a.vx - f.x)*lam; a.vy = f.y + (a.vy - f.y)*lam; a.vz = f.z + (a.vz - f.z)*lam; } } } }
+    if(T > Ts){ const lam = Math.sqrt(clamp(1 + Math.min(1, dt/0.03)*(Ts/T - 1), 0.5, 1)); for(const a of A){ const f = l3Still(a); a.vx = f.x + (a.vx - f.x)*lam; a.vy = f.y + (a.vy - f.y)*lam; a.vz = f.z + (a.vz - f.z)*lam; } } } }
   /* and a hot spot in water is gone at once: what one reaction gives out lands on an atom or two, which flew off at up to 30 000 K */
   /* a dry mix in a warm flask is no flame either, unless there is oxygen to burn in or a metal to light it: bromine adding to ethene put
      6900 K into a few atoms, and the rest of the bromine was shaken apart */
-  const dryT = !wetT && L3.mix && MD.thermostat !== false && !L3.flameK && !L3.cat && kelvin() < 600 && !A.some(a=>l3Metal(a) || EL[a.e].sym === 'O' && l3Bonds(a).some(b=>b.order === 2 && l3Find(l3Other(b, a.id)).e === a.e));
-  if(wetT || dryT){ const cap = Math.max(1200, 4*kelvin()); for(const a of A){ const t = l3Temp(a); if(t <= cap) continue; const lam = Math.max(0.5, Math.sqrt(cap/t)), f = a.flow || {x:0, y:0, z:0}; a.vx = f.x + (a.vx - f.x)*lam; a.vy = f.y + (a.vy - f.y)*lam; a.vz = f.z + (a.vz - f.z)*lam; } }
+  /* (and what a falling piece brings down with it is soaked up where it lands) */
+  const dryT = !wetT && (L3.mix || L3.gOn) && MD.thermostat !== false && !L3.flameK && !L3.cat && kelvin() < 600 && !A.some(a=>l3Metal(a) || EL[a.e].sym === 'O' && l3Bonds(a).some(b=>b.order === 2 && l3Find(l3Other(b, a.id)).e === a.e));
+  if(wetT || dryT){ const cap = Math.max(1200, 4*kelvin()); for(const a of A){ const t = l3Temp(a); if(t <= cap) continue; const lam = Math.max(0.5, Math.sqrt(cap/t)), f = l3Still(a); a.vx = f.x + (a.vx - f.x)*lam; a.vy = f.y + (a.vy - f.y)*lam; a.vz = f.z + (a.vz - f.z)*lam; } }
   /* nothing in a flame gets hotter than the flame: the bench's radical steps can overshoot, so the gas is capped there */
   if(L3.flameK && A.length){
     let T = 0, n = 0; for(const a of A){ if((a.nW||0) >= 0.5) continue; T += l3Temp(a); n++; }
     T = n ? T/n : 0; const cap = L3.flameK*1.1;
-    if(T > cap){ const lam = Math.sqrt(cap/T); for(const a of A){ if((a.nW||0) >= 0.5) continue; const f = a.flow || {x:0, y:0, z:0}; a.vx = f.x + (a.vx - f.x)*lam; a.vy = f.y + (a.vy - f.y)*lam; a.vz = f.z + (a.vz - f.z)*lam; } }
+    if(T > cap){ const lam = Math.sqrt(cap/T); for(const a of A){ if((a.nW||0) >= 0.5) continue; const f = l3Still(a); a.vx = f.x + (a.vx - f.x)*lam; a.vy = f.y + (a.vy - f.y)*lam; a.vz = f.z + (a.vz - f.z)*lam; } }
   }
   A.forEach(a=>{ const t = l3Temp(a); a.Ts = a.Ts == null ? t : a.Ts + (t - a.Ts)*Math.min(1, dt*1.2); });
   if(A.length){ let T = 0; A.forEach(a=>T += l3Temp(a)); L3.Tkin += (T/A.length - L3.Tkin)*Math.min(1, dt*2); }
@@ -29875,7 +30078,8 @@ const LIB_MORE = {
     'copper(II) sulfate':['[Cu+2].[O-]S(=O)(=O)[O-]','CuSO4'], 'sodium sulfate':['[Na+].[Na+].[O-]S(=O)(=O)[O-]','Na2SO4'],
     'sodium bicarbonate':['[Na+].OC(=O)[O-]','NaHCO3'], 'sodium carbonate':['[Na+].[Na+].[O-]C(=O)[O-]','Na2CO3'],
     'calcium carbonate':['[Ca+2].[O-]C(=O)[O-]','CaCO3'], 'sodium acetate':['[Na+].CC(=O)[O-]','CH3COONa'], 'potassium hydroxide':['[K+].[OH-]','KOH'],
-    'calcium hydroxide':['[Ca+2].[OH-].[OH-]','Ca(OH)2'], 'sodium hypochlorite':['[Na+].[O-]Cl','NaOCl'],
+    'calcium hydroxide':['[Ca+2].[OH-].[OH-]','Ca(OH)2'], 'sodium hydride':['[Na+].[H-]','NaH'], 'calcium hydride':['[Ca+2].[H-].[H-]','CaH2'], 'calcium carbide':['[Ca+2].[C-]#[C-]','CaC2'], 'magnesium nitride':['[Mg+2].[Mg+2].[Mg+2].[N-3].[N-3]','Mg3N2'],
+    'sodium amide':['[Na+].[NH2-]','NaNH2'], 'sodium peroxide':['[Na+].[Na+].[O-][O-]','Na2O2'], 'sodium ethoxide':['[Na+].CC[O-]','NaOC2H5'], 'silicon dioxide':['O=[Si]=O','SiO2'], 'phosphorus pentoxide':['O=P12OP3(=O)OP(=O)(O1)OP(=O)(O2)O3','P4O10'], 'sodium hypochlorite':['[Na+].[O-]Cl','NaOCl'],
     'monosodium glutamate':['[Na+].NC(CCC(=O)O)C(=O)[O-]','C5H8NNaO4'], 'sulfate':['[O-]S(=O)(=O)[O-]','SO4²⁻'],
     'bicarbonate':['OC(=O)[O-]','HCO3⁻'], 'carbonate':['[O-]C(=O)[O-]','CO3²⁻'], 'phosphate':['[O-]P(=O)([O-])[O-]','PO4³⁻'],
     'cyanide':['[C-]#N','CN⁻'], 'fluoride':['[F-]','F⁻'], 'bromide':['[Br-]','Br⁻'], 'iodide':['[I-]','I⁻'] }
@@ -34312,8 +34516,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 366;
+const VERSION = 367;
 const CHANGELOG = [
+  [367, 'Many more real reactions. Metals react with bromine, iodine and sulfur, and copper with oxygen and chlorine. Heated carbonates, nitrates, baking soda and ammonium salts come apart, and hydrogen, carbon monoxide or carbon turn metal oxides back into metal. Alcohols are oxidised by dichromate, bromine reacts with phenol, and aspirin can be made. Falling liquids and solids no longer count as hot, so cold carbon disulfide and nitrous oxide wait for the spark. Stirring no longer stretches big molecules, permanganate no longer stalls part way, lead(II) chloride and its like stay solid in cold water, and several solubility values are corrected.'],
   [366, 'Permanganate and dichromate now react even when there is only a little of the other substance: they take their electrons in steps and stop part way, as they really do. Warm dilute acid splits sucrose into glucose and fructose, and maltose and lactose the same way.'],
   [365, 'Reactions between gases now run both ways and settle where their real energies say. Ammonia, sulfur trioxide, phosphorus pentachloride and the nitrogen oxides come apart again as you heat them, and an ester mix settles at the same place whether you start from the acid and alcohol or from the ester. Iron(II) is now oxidised by peroxide instead of sometimes just splitting it.'],
   [364, 'Reactions checked against 414 textbook outcomes, and the faults fixed. Many more solids come out of solution (phosphates, oxalates, sulfites, more sulfides and carbonates). Acids free hydrogen sulfide from sulfides. Permanganate, dichromate, iron(III), halogens and hot sulfuric acid oxidise what they should. Aluminium and zinc hydroxides dissolve in extra alkali, silver chloride in ammonia. Esters, amides and halogenoalkanes react in water. Hydrogen peroxide no longer falls apart by itself.'],

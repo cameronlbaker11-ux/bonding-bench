@@ -13,8 +13,8 @@ const M = [
   [[['potassium permanganate', 2], ['hydrogen peroxide', 5], ['sulfuric acid', 4]], /2 MnO4\S* \+ 5 H2O2|5 H2O2.* \+ 2 (K?MnO4)|2 KMnO4.*5 H2O2/, {'Mn\u00b2\u207a':2, O2:5}],
   [[['potassium permanganate', 1], ['iron(II) sulfate', 5], ['sulfuric acid', 8]], /5 Fe/, {'Mn\u00b2\u207a':1, 'Fe\u00b3\u207a':5}],
   [[['copper(II) oxide', 3]], null, {'CuO (s)':3}], [[['copper(II) oxide', 4], ['hydrochloric acid', 4]], 'CuO(s) + 2 HCl(aq) \u2192 CuCl2(aq) + H2O(l)', {'CuO (s)':2, 'Cu\u00b2\u207a':2}], [[['zinc oxide', 4], ['sulfuric acid', 2]], 'ZnO(s) + H2SO4(aq) \u2192 ZnSO4(aq) + H2O(l)', {'ZnO (s)':2, 'Zn\u00b2\u207a':2}],
-  /* concentrated acid chars sugar, dilute acid leaves it alone */
-  [[['sucrose', 1], ['sulfuric acid', 11]], 'C12H22O11(s) \u2192 12 C(s) + 11 H2O(l)', {'C (s)':12, C12H22O11:undefined, H:undefined, HO:undefined}, 'dry'], [[['sucrose', 1], ['sulfuric acid', 5]], null, {C12H22O11:1, 'C (s)':undefined}],
+  /* concentrated acid chars sugar; with water about it does not: the sugar stays whole, or the acid splits it into glucose and fructose */
+  [[['sucrose', 1], ['sulfuric acid', 11]], 'C12H22O11(s) \u2192 12 C(s) + 11 H2O(l)', {'C (s)':12, C12H22O11:undefined, H:undefined, HO:undefined}, 'dry'], [[['sucrose', 1], ['sulfuric acid', 5]], null, {'C (s)':undefined}],
   /* too little citric acid: it stops, with the acid as the limiting reactant and baking soda left over */
   [[['sodium bicarbonate', 8], ['citric acid', 2]], '3 NaHCO3(aq) + C6H8O7(aq) \u2192 Na3C6H5O7(aq) + 3 CO2(g) + 3 H2O(l)', {'CHO3\u207b':2, 'CO2':6, 'C6H5O7\u00b3\u207b':2}],
   [[['sodium bicarbonate', 3], ['citric acid', 2]], '3 NaHCO3(aq) + C6H8O7(aq) \u2192 Na3C6H5O7(aq) + 3 CO2(g) + 3 H2O(l)', {'CHO3\u207b':undefined, 'CO2':3}]];
@@ -24,5 +24,6 @@ M.forEach(([rows, eq, end, dry], i)=>{ if(only != null && +only !== i) return; a
   if(i === 11){ const t = a.mixStoichHTML().replace(/<[^>]+>/g, ''); for(const w of ['C6H8O7 ran out first', '2 NaHCO3 (its HCO3\u207b) left over', 'Na3C6H5O722100%']) if(!t.includes(w)) fail('panel lacks', w, t); }
   if(!i){ const t = a.mixStoichHTML().replace(/<\/(p|tr)>/g, '\n').replace(/<\/t[dh]>/g, '|').replace(/<[^>]+>/g, ''); for(const w of ['CuSO4|3|3|100%|', 'H2O|3|3|100%|', 'CuO (s) + 2 H\u207a \u2192 Cu\u00b2\u207a + H2O']) if(!t.includes(w)) fail('panel lacks', w, t); }
   const T = {}; for(const x of a.mixUnitTally().values()) T[x.L.f] = x.c; if(eq ? !n || odd.size : n && rows[0][0] !== 'sucrose') fail(rows.map(r=>r[1]+' '+r[0]).join(' + '), n+' shown', [...odd].slice(0, 3).join(' ; '), JSON.stringify(T));
+  if(rows[0][0] === 'sucrose' && !dry && !(T.C12H22O11 === 1 || T.C6H12O6 === 2)) fail('sucrose neither whole nor split in two', JSON.stringify(T));
   if(end) for(const f in end) if(T[f] !== end[f]) fail(rows[0][0], f, 'expected', end[f], 'got', JSON.stringify(T)); });
 console.log(bad ? bad+' wrong' : 'moments ok'); process.exit(bad ? 1 : 0);
