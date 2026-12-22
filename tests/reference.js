@@ -13,17 +13,19 @@ const sums = () => { const c = {}; let q = 0; for(const x of a.L3.atoms){ c[sy(x
 /* water, the ions water makes, and what a gas or an acid is on the way through */
 const FREE = ['H2O','H3O|1','HO|-1','H2CO3','HCO3|-1','CO2','CO3|-2','H2SO3','HSO3|-1','HSO4|-1','SO4|-2','HPO4|-2','H2PO4|-1','PO4|-3','HS|-1','H2S','N2O4','C2H4O2','C2H3O2|-1','HC2O4|-1','C2O4|-2'].map(canon);
 /* a strong acid is ions in water: that is dissolving, not a reaction */
-const STRONG = ['HCl|0','Cl|-1','HBr|0','Br|-1','HI|0','I|-1','HNO3|0','NO3|-1','H2SO4|0','HSO4|-1','SO4|-2'].map(canon);
+const STRONG = ['HCl|0','Cl|-1','HBr|0','Br|-1','HI|0','I|-1','HNO3|0','NO3|-1','H2SO4|0','HSO4|-1','SO4|-2','HClO4|0','ClO4|-1'].map(canon);
 let bad = 0;
 for(const c of C){
-  a.labStart('mix'); a.MIX.mode = 'one'; a.MIX.rows = c.r.concat(c.wet ? [['water', c.wet]] : []); a.MIX.K = c.K; a.MIX.stir = true; a.mixReact(); const s0 = sums(), t0 = tally(), S0 = solids(), why = [];
+  a.labStart('mix'); a.MIX.mode = 'one'; a.MIX.rows = c.r.concat(c.wet ? [['water', c.wet]] : []); a.MIX.K = c.K; a.MIX.stir = true; const was = a.L3.atoms[0]; a.mixReact(); const s0 = sums(), t0 = tally(), S0 = solids(), why = [];
   const missing = () => { const t = tally(), s = solids(), out = []; (c.want||[]).forEach(k=>{ if(!((t[canon(k)]||0) > (t0[canon(k)]||0) || t[canon(k)] && !(canon(k) in t0))) out.push('no '+k); }); (c.solid||[]).forEach(f=>{ if(!s[f]) out.push('no solid '+f); }); (c.gone||[]).forEach(k=>{ if(t[canon(k)]) out.push(k+' left '+t[canon(k)]+' of '+(t0[canon(k)]||0)); });
     if(c.n) for(const k in c.n) if((t[canon(k)]||0) !== c.n[k]) out.push(k+' is '+(t[canon(k)]||0)+', not '+c.n[k]);
     if(c.any && !c.any.some(k=>t[canon(k)])) out.push('none of '+c.any.join(' ')); if(c.dissolves && Object.keys(s).length && Object.values(s).reduce((x, y)=>x + y, 0) > 3) out.push('still solid '+JSON.stringify(s));
     if(c.ligand && !a.L3.atoms.some(m=>sy(m) === c.ligand[0] && a.l3Bonds(m).filter(b=>{ const o = a.l3Find(a.l3Other(b, m.id)); return o && sy(o) === c.ligand[1]; }).length >= c.ligand[2])) out.push('no '+c.ligand[0]+'-'+c.ligand[1]); return out; };
-  if(!a.L3.atoms.length || Object.keys(t0).length < 1) why.push('nothing on the bench'); const max = c.none ? 18 : c.s || 45; let miss = [], s = 0;
+  if(a.L3.atoms[0] === was) why.push('a substance here is unknown: nothing was built'); if(!a.L3.atoms.length || Object.keys(t0).length < 1) why.push('nothing on the bench'); const max = c.none ? 18 : c.s || 45; let miss = [], s = 0;
   for(;s<max;s++){ if(s === 1 && c.spark || c.spark && s%8 === 0 && s) a.l3Ignite(a.L3.atoms[0], 300); for(let k=0;k<60;k++){ clock += 16.7; a.l3Step(1/60); } if(!c.none && s > 1){ miss = missing(); if(!miss.length) break; } }
   why.push(...miss); if(sums() !== s0) why.push('atoms or charge changed '+s0+' -> '+sums());
+  /* charges no atom can carry (a split peroxide once ended as O3-) */
+  { const z = a.L3.atoms.find(x=>{ const q = (x.ion||0) + (x.fq||0), e = sy(x); return e === 'O' && q < -2 || /^(F|Cl|Br|I)$/.test(e) && q < -1 || /^(S|O)$/.test(e) && (x.ion||0) < -2 || q < -4; }); if(z) why.push('impossible charge on '+sy(z)); }
   const t = tally();
   if(c.none){ const okS = (c.ok||[]).concat().map(canon).concat(FREE.slice(0, 3), STRONG); for(const k of new Set([...Object.keys(t), ...Object.keys(t0)])) if(t[k] !== t0[k] && !okS.includes(k)) why.push(k+' '+(t0[k]||0)+' -> '+(t[k]||0)); const S = solids(); if(Object.keys(S0).length && !Object.keys(S).length) why.push('solid gone '+Object.keys(S0)); if(c.g === 'precipitation' && Object.keys(S).length) why.push('made solid '+Object.keys(S)); }
   if(why.length) bad++;
