@@ -25952,7 +25952,8 @@ function l3MetalReact(dt){
     const Ea0 = METAL_ACT[EL[a.e].sym]; if(!Ea0) continue;
     if(l3Bonds(a).filter(b=>b.type === 'covalent').length + (EL[a.e].gcol < 3 ? a.ion||0 : 0) >= l3MetalVal(a)) continue;   /* the aluminium in AlCl3, or the iron in FeCl3, has given its electrons already */
     for(const x of L3.atoms){
-      if(x === a || x.ion || (x.fq||0) > 0 || (EL[x.e].en||0) < 3.0 && !L3_SOFTOX[EL[x.e].sym] || l3Metal(x)) continue;
+      /* an atom that is charged has no room for the metal's electron: a - has taken one already. (Mg+ went on 'reacting' with the OH- it held: H knocked off, a second bond drawn, and no electron moved) */
+      if(x === a || x.ion || (x.fq||0) !== 0 || (EL[x.e].en||0) < 3.0 && !L3_SOFTOX[EL[x.e].sym] || l3Metal(x)) continue;
       if(L3_SOFTOX[EL[x.e].sym] && l3Bonds(x).some(b=>b.type === 'covalent' && !L3_SOFTOX[EL[l3Find(l3Other(b, x.id)).e].sym])) continue;   /* bromine, iodine and sulfur as the element: held by something else they are no oxidant */   /* H3O+ is an acid, handled with the acids */
       const part = a.ion > 0 && EL[a.e].gcol === 13 && l3BenchWet(), pe = part ? L3_EPOT[EL[a.e].sym] : 0;
       if(part && (L3.atoms.some(z=>z.ion > 0 && z !== a && l3TakeE(z) != null && l3TakeE(z) - pe >= 0.05 || l3Metal(z) && L3_EPOT[EL[z.e].sym] < pe - 0.05) || (x.fq||0) < 0 || EL[x.e].sym !== 'O')) continue;   /* there is no Al+ or Al2+ in water: what is left of its electrons goes to the hydrogens of the water beside it */
@@ -26249,7 +26250,7 @@ function l3Dehydrate(span){
     if(!(c.ion > 0)) continue; const th = L3_DEHYD[EL[c.e].sym]; if(!th || T < th) continue;
     const isOH = o => o && EL[o.e].sym === 'O' && (o.ion||0) + (o.fq||0) === -1 &&
       l3Bonds(o).filter(b=>b.type === 'covalent').length === 1 && EL[l3Find(l3Other(l3Bonds(o).find(b=>b.type === 'covalent'), o.id)).e].sym === 'H';
-    let ohs = l3Bonds(c).filter(b=>b.type === 'ionic' || b.type === 'dative').map(b=>l3Find(l3Other(b, c.id))).filter(isOH), fresh = false;
+    let ohs = l3Bonds(c).filter(b=>b.type === 'ionic' || b.type === 'dative').map(b=>l3Find(l3Other(b, c.id))).filter((o, i, all)=>isOH(o) && all.indexOf(o) === i), fresh = false;   /* two different hydroxides, never one counted twice */
     if(Math.random() > Math.min(1, 0.3*(1 + (T - th)/40)*span)) continue;
     if(!ohs.length){
       /* a metal ion still dissolved in the hot alkali goes straight to the oxide, Cu2+ + 2OH- -> CuO + H2O:
@@ -34959,8 +34960,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 379;
+const VERSION = 380;
 const CHANGELOG = [
+  [380, 'Magnesium in steam (and any metal part-way through losing its electrons) no longer picks up a stray charge: it was reacting twice with a hydroxide it already held.'],
   [379, 'Metal atoms and salts dropped in one at a time now grow into real crystals: copper face-centred, iron and sodium body-centred, table salt in its cube. (Below the melting point, and out of water.)'],
   [378, 'On a computer the tools card shows every tool, or is closed: no more short version. Acetic acid and ethanol (any acid and alcohol) now make their ester at room temperature with a strong acid, and slowly on their own when warm. Without a catalyst, one button adds it.'],
   [377, 'A tidier bench on computers. Stir is a slider next to Speed and Temp. Pause and Step are small buttons beside it. Replay sits under the reaction it belongs to. Build is at the top of the left panel, with metals like iron and copper under All 118. The Bench tab starts with the reaction and one graph, and ends with Forces. Add H is under More tools; Cool and Pin are gone.'],
