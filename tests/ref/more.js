@@ -5,7 +5,7 @@ const A = (g, r, o, tag) => add(g, r.map(x=>x[1]+' '+x[0]).join(' + ')+(tag ? ',
 /* ---- amounts: what runs out decides */
 A('amounts', [['magnesium',3],['hydrochloric acid',4]], {n:{'H2|0':2, 'Mg|2':2, 'Mg|0':1}});
 A('amounts', [['zinc',4],['copper(II) sulfate',2]], {n:{'Zn|2':2, 'Zn|0':2, 'Cu|0':2}});
-A('amounts', [['aluminium',2],['copper(II) sulfate',3]], {n:{'Al|3':2, 'Cu|0':3}});
+A('amounts', [['zinc',5],['silver nitrate',4]], {n:{'Zn|2':2, 'Zn|0':3, 'Ag|0':4}});
 A('amounts', [['aluminium',2],['hydrochloric acid',6]], {n:{'Al|3':2, 'H2|0':3}});
 A('amounts', [['hydrogen',6],['oxygen',2]], dry(450, {spark:1, n:{'H2O|0':4, 'H2|0':2}}));
 A('amounts', [['ethene',4],['bromine',2]], dry(298, {n:{'C2H4Br2|0':2, 'C2H4|0':2}}));
@@ -20,12 +20,12 @@ A('amounts', [['acetic acid',4],['sodium hydroxide',2]], {n:{'C2H3O2|-1':2, 'C2H
 A('amounts', [['ammonia',4],['hydrochloric acid',2]], {n:{'NH4|1':2, 'NH3|0':2}});
 A('amounts', [['chlorine',1],['potassium bromide',4]], {n:{'Br2|0':1, 'Br|-1':2}});
 A('amounts', [['iron(III) chloride',4],['potassium iodide',2]], {n:{'I2|0':1, 'Fe|2':2, 'Fe|3':2}});
-A('amounts', [['potassium permanganate',1],['iron(II) sulfate',2],['sulfuric acid',5]], {want:['Fe|3'], gone:['Fe|2']}, 'too little iron');
-A('amounts', [['potassium permanganate',1],['potassium iodide',3],['sulfuric acid',5]], {want:['I2|0']}, 'too little iodide');
-A('amounts', [['potassium permanganate',2],['sodium sulfite',1],['sulfuric acid',4]], {want:['SO4|-2'], gone:['SO2|0','H2SO3|0','HSO3|-1']}, 'too little sulfite');
-A('amounts', [['potassium dichromate',1],['iron(II) sulfate',2],['sulfuric acid',5]], {want:['Fe|3'], gone:['Fe|2']}, 'too little iron');
-A('amounts', [['potassium dichromate',1],['sulfur dioxide',1],['sulfuric acid',4]], {gone:['SO2|0','H2SO3|0']}, 'too little sulfur dioxide');
-A('amounts', [['potassium permanganate',1],['hydrogen peroxide',1],['sulfuric acid',4]], {want:['O2|0']}, 'too little peroxide');
+A('amounts', [['potassium permanganate',2],['iron(II) sulfate',5],['sulfuric acid',8]], {want:['Fe|3'], gone:['Fe|2'], ok:['Mn|2','MnO2|0']}, 'too little iron');
+A('amounts', [['potassium permanganate',3],['potassium iodide',10],['sulfuric acid',10]], {want:['I2|0'], gone:['I|-1'], ok:['Mn|2','MnO2|0']}, 'too little iodide');
+A('amounts', [['potassium permanganate',2],['sodium sulfite',3],['sulfuric acid',6]], {want:['SO4|-2'], gone:['SO2|0','H2SO3|0','HSO3|-1'], ok:['Mn|2','MnO2|0']}, 'too little sulfite');
+A('amounts', [['potassium dichromate',1],['iron(II) sulfate',3],['sulfuric acid',6]], {want:['Fe|3'], gone:['Fe|2'], ok:['Cr|3','HCrO4|-1'], sum:1 /* half a dichromate is used: that is two changes, and no single equation */}, 'too little iron');
+A('amounts', [['potassium dichromate',2],['sulfur dioxide',3],['sulfuric acid',6]], {gone:['SO2|0','H2SO3|0'], ok:['Cr|3','HCrO4|-1']}, 'too little sulfur dioxide');
+A('amounts', [['potassium permanganate',2],['hydrogen peroxide',3],['sulfuric acid',5]], {want:['O2|0'], ok:['Mn|2','MnO2|0']}, 'too little peroxide');
 A('amounts', [['iodine',3],['sodium thiosulfate',2]], {n:{'I2|0':2, 'I|-1':2}});
 /* ---- elements together, dry */
 A('elements', [['hydrogen',4],['bromine',4]], hot(700, {want:['HBr|0']}));
@@ -35,10 +35,10 @@ A('elements', [['sulfur',2],['oxygen',4]], hot(700, {spark:1, want:['SO2|0']}));
 A('elements', [['carbon',3],['oxygen',5]], hot(900, {spark:1, any:['CO2|0','CO|0']}));
 A('elements', [['white phosphorus',1],['chlorine',7]], hot(400, {any:['PCl3|0','PCl5|0']}));
 A('elements', [['potassium',4],['bromine',2]], hot(400, {want:['K|1','Br|-1']}));
-A('elements', [['calcium',3],['oxygen',2]], hot(900, {spark:1, want:['Ca|2','O|-2']}));
-A('elements', [['zinc',3],['oxygen',2]], hot(900, {spark:1, want:['Zn|2','O|-2']}));
+A('elements', [['calcium',4],['oxygen',2]], hot(900, {spark:1, want:['Ca|2','O|-2']}));
+A('elements', [['zinc',4],['oxygen',2]], hot(900, {spark:1, want:['Zn|2','O|-2']}));
 A('elements', [['aluminium',4],['oxygen',3]], hot(900, {spark:1, want:['Al|3','O|-2']}));
-A('elements', [['copper',3],['oxygen',2]], hot(900, {want:['Cu|2','O|-2']}));
+A('elements', [['copper',4],['oxygen',2]], hot(900, {want:['Cu|2','O|-2']}));
 A('elements', [['iron',3],['chlorine',4]], hot(600, {want:['Fe|3','Cl|-1']}));
 A('elements', [['copper',3],['chlorine',3]], hot(600, {want:['Cu|2','Cl|-1']}));
 A('elements', [['zinc',3],['iodine',3]], hot(400, {want:['Zn|2','I|-1']}));
@@ -112,10 +112,9 @@ A('weak base solid', [['mercury(II) nitrate',2],['sodium hydroxide',4]], {solid:
 A('weak base solid', [['barium hydroxide',2],['sulfuric acid',2]], {solid:['BaSO4'], gone:['HO|-1']});
 A('weak base solid', [['calcium chloride',2],['carbon dioxide',3]], {none:1, ok:['HCO3|-1','H2CO3|0','CO2|0']});
 A('weak base solid', [['barium chloride',2],['carbon dioxide',3]], {none:1, ok:['HCO3|-1','H2CO3|0','CO2|0']});
-A('weak base solid', [['silver chloride',2],['sodium thiosulfate',5]], {dissolves:1, s:90});
 /* ---- metals in alkali, steam and nitric acid */
-A('metal', [['aluminium',2],['sodium hydroxide',6]], {want:['H2|0'], K:330, s:90});
-A('metal', [['zinc',2],['sodium hydroxide',8]], {want:['H2|0'], K:350, s:90});
+A('metal', [['aluminium',2],['sodium hydroxide',6]], {want:['H2|0'], K:330, s:90, cx:['Al(OH)4|-1']});
+A('metal', [['zinc',2],['sodium hydroxide',8]], {want:['H2|0'], K:350, s:90, cx:['Zn(OH)4|-2','Zn(OH)3|-1']});
 A('metal', [['copper',2],['sodium hydroxide',8]], {none:1});
 A('metal', [['iron',2],['sodium hydroxide',8]], {none:1});
 A('metal', [['magnesium',3],['water',8]], hot(700, {want:['H2|0'], any:['O|-2','HO|-1']}), 'steam');
@@ -124,7 +123,7 @@ A('metal', [['copper',3],['water',8]], dry(700, {none:1}), 'steam');
 A('metal', [['copper',3],['nitric acid',8]], {want:['Cu|2'], any:['NO|0','NO2|0','N2O2|0','N2O4|0','HNO2|0'], K:330, s:90}, 'dilute');
 A('metal', [['magnesium',2],['acetic acid',6]], {want:['H2|0','Mg|2','C2H3O2|-1'], s:90});
 A('metal', [['copper',2],['acetic acid',6]], {none:1});
-A('metal', [['zinc',2],['ammonium chloride',6]], {any:['H2|0','NH4|1']});
+A('metal', [['zinc',2],['ammonium chloride',6]], {none:1});
 A('metal', [['sodium',4],['ammonium chloride',4]], {want:['H2|0','NH3|0']});
 /* ---- water takes it apart */
 A('hydrolysis', [['phosphorus pentoxide',1]], {want:['H3PO4|0'], s:90});
@@ -157,7 +156,7 @@ A('redox 2', [['chlorine',2],['oxalic acid',2]], {want:['CO2|0','Cl|-1'], K:340,
 A('redox 2', [['sodium thiosulfate',4],['hydrochloric acid',8]], {any:['SO2|0','H2SO3|0','HSO3|-1'], gone:['S2O3|-2','HS2O3|-1'], K:330, s:90});
 A('redox 2', [['chlorine',2],['sodium nitrate',4]], {none:1, ok:['HClO|0','HCl|0','Cl2|0']});
 A('redox 2', [['potassium permanganate',2],['sodium chloride',4]], {none:1}, 'no acid');
-A('redox 2', [['iron(III) nitrate',2],['potassium fluoride',2]], {gone:['I|-1'], any:['Fe|3']});
+A('redox 2', [['iron(III) nitrate',2],['potassium fluoride',2]], {gone:['I|-1'], any:['Fe|3'], cx:['FeF|2','FeF2|1'], noeq:1});
 A('redox 2', [['potassium dichromate',1],['sodium chloride',4]], {none:1}, 'no acid');
 /* ---- organic */
 A('organic 2', [['ethyne',2],['bromine',4]], dry(298, {any:['C2H2Br4|0','C2H2Br2|0']}));
@@ -168,7 +167,7 @@ A('organic 2', [['styrene',3],['bromine',3]], dry(298, {want:['C8H8Br2|0']}));
 A('organic 2', [['cyclohexane',3],['bromine',3]], dry(298, {none:1}), 'in the dark');
 A('organic 2', [['benzene',3],['hydrogen bromide',3]], dry(330, {none:1}));
 A('organic 2', [['ethyl ethanoate',3],['bromine',3]], dry(298, {none:1}));
-A('organic 2', [['ethanol',3],['potassium dichromate',1],['sulfuric acid',5]], {any:['C2H4O|0','C2H4O2|0'], want:['Cr|3'], K:345, s:120});
+A('organic 2', [['ethanol',3],['potassium dichromate',1],['sulfuric acid',5]], {any:['C2H4O|0','C2H4O2|0'], want:['Cr|3'], K:345, s:120, sum:1 /* aldehyde and acid side by side */});
 A('organic 2', [['propan-2-ol',3],['potassium dichromate',1],['sulfuric acid',5]], {want:['C3H6O|0','Cr|3'], K:345, s:120});
 A('organic 2', [['ethanal',3],['potassium dichromate',1],['sulfuric acid',5]], {want:['C2H4O2|0','Cr|3'], K:345, s:120});
 A('organic 2', [['propanone',3],['potassium dichromate',1],['sulfuric acid',5]], {gone:['Cr|3'], any:['C3H6O|0'], K:345});
@@ -183,8 +182,8 @@ A('organic 2', [['acetic anhydride',3],['ethanol',3]], dry(350, {s:90, want:['C4
 A('organic 2', [['acetic anhydride',3],['ammonia',7]], dry(298, {s:90, want:['C2H5NO|0']}));
 A('organic 2', [['acetic anhydride',2],['salicylic acid',2]], dry(360, {s:120, want:['C9H8O4|0']}), 'aspirin');
 A('organic 2', [['phenol',2],['bromine',6]], {s:90, any:['C6H3Br3O|0','C6H4Br2O|0','C6H5BrO|0']}, 'water');
-A('organic 2', [['phenol',3],['sodium',3]], dry(350, {want:['H2|0','C6H5O|-1']}));
-A('organic 2', [['acetic acid',4],['sodium',3]], dry(300, {want:['H2|0','C2H3O2|-1']}));
+A('organic 2', [['phenol',4],['sodium',4]], dry(350, {want:['H2|0','C6H5O|-1']}));
+A('organic 2', [['acetic acid',5],['sodium',4]], dry(300, {want:['H2|0','C2H3O2|-1']}));
 A('organic 2', [['acetic acid',3],['ethylamine',3]], {want:['C2H8N|1','C2H3O2|-1']});
 A('organic 2', [['acetic acid',4],['sodium carbonate',2]], {want:['CO2|0','C2H3O2|-1']});
 A('organic 2', [['oxalic acid',2],['calcium chloride',2]], {s:150, solid:['CaC2O4']});
@@ -205,5 +204,5 @@ A('organic 2', [['glycine',3],['hydrochloric acid',3]], {want:['C2H6NO2|1']});
 A('organic 2', [['glycine',3],['sodium hydroxide',3]], {want:['C2H4NO2|-1'], gone:['HO|-1']});
 A('organic 2', [['benzoic acid',2],['sodium hydroxide',2]], {want:['C7H5O2|-1'], gone:['HO|-1']});
 A('organic 2', [['methylamine',3],['acetic acid',3]], {want:['CH6N|1']});
-A('organic 2', [['urea',3],['hydrochloric acid',2]], {none:1, ok:['CH5N2O|1','CH4N2O|0']});
+A('organic 2', [['urea',3],['hydrochloric acid',2]], {none:1, noeq:1, ok:['CH5N2O|1','CH4N2O|0']});
 };

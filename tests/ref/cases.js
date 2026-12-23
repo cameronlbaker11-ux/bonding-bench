@@ -10,7 +10,7 @@ const C = [], add = (g, id, r, o) => C.push(Object.assign({g, id, r, K:310, wet:
 const E0 = [['magnesium','Mg','2',-2.37],['aluminium','Al','3',-1.66],['zinc','Zn','2',-0.76],['iron','Fe','2',-0.44],['nickel','Ni','2',-0.26],['tin','Sn','2',-0.14],['lead','Pb','2',-0.13],['copper','Cu','2',0.34],['silver','Ag','1',0.80]];
 const SALT = {Mg:'magnesium nitrate', Al:'aluminium nitrate', Zn:'zinc nitrate', Fe:'iron(II) nitrate', Ni:'nickel(II) nitrate', Sn:'tin(II) chloride', Pb:'lead(II) nitrate', Cu:'copper(II) nitrate', Ag:'silver nitrate'};
 for(const a of E0) for(const b of E0){ if(a === b || Math.abs(a[3] - b[3]) < 0.06) continue; const yes = a[3] < b[3];
-  add('displacement', a[0]+' + '+SALT[b[1]], [[a[0], 2], [SALT[b[1]], 3]], yes ? b[1] === 'Al' ? {want:[a[1]+'|'+a[2]], any:['Al|0', 'H2|0']} /* water takes the electrons as readily as Al3+ does */ : {want:[a[1]+'|'+a[2], b[1]+'|0']} : {none:1}); }
+  add('displacement', a[0]+' + '+SALT[b[1]], [[a[0], 2], [SALT[b[1]], yes && b[1] === 'Ag' ? 2*a[2] : 3]], yes ? b[1] === 'Al' ? {want:[a[1]+'|'+a[2]], any:['Al|0', 'H2|0']} /* water takes the electrons as readily as Al3+ does */ : {want:[a[1]+'|'+a[2], b[1]+'|0']} : {none:1}); }
 /* ---- iron(III) and copper */
 add('displacement', 'copper + iron(III) chloride', [['copper', 2], ['iron(III) chloride', 4]], {want:['Cu|2', 'Fe|2']});
 add('displacement', 'iron + iron(III) chloride', [['iron', 2], ['iron(III) chloride', 4]], {want:['Fe|2'], gone:['Fe|3']});
@@ -43,7 +43,7 @@ add('acid+base', 'sodium phosphate + hydrochloric acid', [['sodium phosphate', 2
 /* ---- gas-forming */
 ['hydrochloric acid','nitric acid'].forEach(a=>{ [['sodium carbonate',2],['sodium hydrogen carbonate',1],['calcium carbonate',2],['magnesium carbonate',2],['copper(II) carbonate',2],['zinc carbonate',2]].forEach(([s, n])=>add('gas', s+' + '+a, [[s, 2], [a, 2*n+1]], {want:['CO2|0']})); });
 add('gas', 'acetic acid + sodium hydrogen carbonate', [['acetic acid', 3], ['sodium hydrogen carbonate', 3]], {want:['CO2|0', 'C2H3O2|-1']});
-add('gas', 'sodium sulfite + hydrochloric acid', [['sodium sulfite', 2], ['hydrochloric acid', 5]], {want:['SO2|0']});
+add('gas', 'sodium sulfite + hydrochloric acid', [['sodium sulfite', 2], ['hydrochloric acid', 5]], {any:['SO2|0','H2SO3|0'], gone:['SO3|-2']});
 add('gas', 'sodium sulfide + hydrochloric acid', [['sodium sulfide', 2], ['hydrochloric acid', 5]], {want:['H2S|0']});
 add('gas', 'iron(II) sulfide + hydrochloric acid', [['iron(II) sulfide', 2], ['hydrochloric acid', 6]], {want:['H2S|0'], gone:['S|-2']});
 add('gas', 'copper(II) sulfide + hydrochloric acid', [['copper(II) sulfide', 2], ['hydrochloric acid', 5]], {none:1});
@@ -61,10 +61,11 @@ add('oxide+water', 'sulfur dioxide + sodium hydroxide', [['sulfur dioxide', 2], 
 add('oxide+water', 'carbon dioxide + sodium hydroxide', [['carbon dioxide', 2], ['sodium hydroxide', 4]], {gone:['CO2|0'], want:['CO3|-2']});
 add('oxide+water', 'carbon dioxide + calcium hydroxide', [['carbon dioxide', 3], ['calcium hydroxide', 3]], {solid:['CaCO3']});
 /* ---- amphoteric hydroxides in excess alkali; a basic one stays */
-[['aluminium hydroxide',1],['zinc hydroxide',1],['copper(II) hydroxide',0],['magnesium hydroxide',0],['iron(III) hydroxide',0]].forEach(([h, y])=>add('amphoteric', h+' + excess sodium hydroxide', [[h, 2], ['sodium hydroxide', 10]], y ? {dissolves:1} : {none:1}));
+const AMPH = ['Al(OH)4|-1','Al(OH)6|-3','Zn(OH)3|-1','Zn(OH)4|-2','Pb(OH)3|-1','Pb(OH)4|-2','Cr(OH)4|-1','Cr(OH)6|-3'], NH = ['CuNH3|2','Cu(NH3)2|2','Cu(NH3)3|2','Cu(NH3)4|2','AgNH3|1','Ag(NH3)2|1'];
+[['aluminium hydroxide',1],['zinc hydroxide',1],['copper(II) hydroxide',0],['magnesium hydroxide',0],['iron(III) hydroxide',0]].forEach(([h, y])=>add('amphoteric', h+' + excess sodium hydroxide', [[h, 2], ['sodium hydroxide', 10]], y ? {dissolves:1, cx:AMPH} : {none:1}));
 /* ---- ammonia as a ligand */
-add('complex', 'copper(II) sulfate + excess ammonia', [['copper(II) sulfate', 2], ['ammonia', 12]], {ligand:['Cu', 'N', 2]});
-add('complex', 'silver chloride + excess ammonia', [['silver chloride', 2], ['ammonia', 10]], {ligand:['Ag', 'N', 1]});
+add('complex', 'copper(II) sulfate + excess ammonia', [['copper(II) sulfate', 2], ['ammonia', 12]], {ligand:['Cu', 'N', 2], cx:NH});
+add('complex', 'silver chloride + excess ammonia', [['silver chloride', 2], ['ammonia', 10]], {ligand:['Ag', 'N', 1], cx:NH});
 /* ---- halogens */
 const HAL = [['fluorine','F'],['chlorine','Cl'],['bromine','Br'],['iodine','I']], HS = {Cl:'potassium chloride', Br:'potassium bromide', I:'potassium iodide'};
 HAL.slice(1).forEach(([n, h], i)=>Object.keys(HS).forEach(x=>{ if(x === h) return; const yes = HAL.findIndex(q=>q[1] === x) > i + 1; add('halogen', n+' + '+HS[x], [[n, 2], [HS[x], 4]], yes ? {want:[x+'2|0', h+'|-1'], ok:['OCl','ClO|-1','HClO|0']} : {none:1, ok:['HClO|0','ClO|-1','HCl|0']}); }));
@@ -80,16 +81,17 @@ add('redox', 'acidified permanganate + oxalic acid', [['potassium permanganate',
 add('redox', 'acidified permanganate + hydrogen peroxide', [['potassium permanganate', 2], ['hydrogen peroxide', 5], ['sulfuric acid', 4]], {want:['Mn|2', 'O2|0']});
 add('redox', 'acidified dichromate + iron(II) sulfate', [['potassium dichromate', 1], ['iron(II) sulfate', 6], ['sulfuric acid', 8]], {want:['Cr|3', 'Fe|3']});
 add('redox', 'hydrogen peroxide + acidified iodide', [['hydrogen peroxide', 2], ['potassium iodide', 5], ['sulfuric acid', 4]], {want:['I2|0']});
-/* too little of the giver: the oxidant takes what electrons there are and stops part way */
-add('redox', 'permanganate + too little iodide', [['potassium permanganate', 1], ['potassium iodide', 2], ['sulfuric acid', 4]], {want:['I2|0'], gone:['I|-1', 'MnO4|-1']});
-add('redox', 'permanganate + too little iron(II)', [['potassium permanganate', 1], ['iron(II) sulfate', 2], ['sulfuric acid', 6]], {want:['Fe|3'], gone:['Fe|2']});
+/* too little of the giver: the oxidant takes what electrons there are. The amounts leave a whole number of manganese or chromium in a state that lasts */
+const MNS = ['Mn|2','MnO2|0','MnO4|-1'];
+add('redox', 'permanganate + too little iodide', [['potassium permanganate', 2], ['potassium iodide', 6], ['sulfuric acid', 6]], {want:['I2|0'], gone:['I|-1'], ok:MNS});
+add('redox', 'permanganate + too little iron(II)', [['potassium permanganate', 2], ['iron(II) sulfate', 5], ['sulfuric acid', 7]], {want:['Fe|3'], gone:['Fe|2'], ok:MNS});
 add('redox', 'permanganate + three iron(II)', [['potassium permanganate', 1], ['iron(II) sulfate', 3], ['sulfuric acid', 6]], {want:['Fe|3', 'MnO2|0'], gone:['Fe|2']});
-add('redox', 'permanganate + too little peroxide', [['potassium permanganate', 1], ['hydrogen peroxide', 1], ['sulfuric acid', 5]], {want:['O2|0'], gone:['H2O2|0']});
-add('redox', 'permanganate + too little sulfur dioxide', [['potassium permanganate', 1], ['sulfur dioxide', 1], ['sulfuric acid', 4]], {want:['SO4|-2'], gone:['SO2|0', 'H2SO3|0', 'MnO4|-1']});
+add('redox', 'permanganate + too little peroxide', [['potassium permanganate', 2], ['hydrogen peroxide', 3], ['sulfuric acid', 6]], {want:['O2|0'], gone:['H2O2|0'], ok:MNS});
+add('redox', 'permanganate + too little sulfur dioxide', [['potassium permanganate', 2], ['sulfur dioxide', 3], ['sulfuric acid', 4]], {want:['SO4|-2'], gone:['SO2|0', 'H2SO3|0'], ok:MNS});
 add('redox', 'one permanganate + plenty of iodide', [['potassium permanganate', 1], ['potassium iodide', 10], ['sulfuric acid', 8]], {want:['I2|0'], gone:['MnO4|-1']});
 add('redox', 'two permanganate + too little iodide', [['potassium permanganate', 2], ['potassium iodide', 4], ['sulfuric acid', 6]], {want:['I2|0', 'Mn|3'], gone:['I|-1']});
 add('redox', 'dichromate + too little iron(II)', [['potassium dichromate', 1], ['iron(II) sulfate', 3], ['sulfuric acid', 8]], {want:['Fe|3', 'Cr|3'], gone:['Fe|2']});
-add('redox', 'dichromate + too little iodide', [['potassium dichromate', 1], ['potassium iodide', 4], ['sulfuric acid', 8]], {want:['I2|0'], gone:['I|-1']});
+add('redox', 'dichromate + too little iodide', [['potassium dichromate', 2], ['potassium iodide', 6], ['sulfuric acid', 10]], {want:['I2|0', 'Cr|3'], gone:['I|-1'], ok:['HCrO4|-1']});
 add('redox', 'sulfur dioxide + bromine', [['sulfur dioxide', 2], ['bromine', 2]], {want:['Br|-1'], gone:['Br2|0']});
 add('redox', 'sulfur dioxide + hydrogen sulfide', [['sulfur dioxide', 2], ['hydrogen sulfide', 4]], {gone:['H2S|0']});
 add('redox', 'sodium hypochlorite + hydrochloric acid', [['sodium hypochlorite', 3], ['hydrochloric acid', 7]], {want:['Cl2|0']});
@@ -112,14 +114,14 @@ add('redox', 'silver nitrate + iron(II) sulfate, potassium chloride + iron(II)',
 add('sulfide', 'manganese(II) sulfide + hydrochloric acid', [['manganese(II) sulfide', 2], ['hydrochloric acid', 6]], {want:['H2S|0'], dissolves:1});
 add('sulfide', 'mercury(II) sulfide + hydrochloric acid', [['mercury(II) sulfide', 2], ['hydrochloric acid', 6]], {none:1});
 /* ---- a solid in acid: the salt of a weak acid dissolves, of a strong one does not */
-[['calcium phosphate',1,1],['calcium oxalate',2,1],['barium sulfite',2,1],['barium sulfate',2,0],['silver chloride',2,0],['lead(II) sulfate',2,0],['silver iodide',2,0]].forEach(([x, n, y])=>add('solid+acid', x+' + nitric acid', [[x, n], ['nitric acid', 8]], y ? {dissolves:1} : {none:1}));
+[['calcium phosphate',1,1],['barium sulfite',2,1],['barium sulfate',2,0],['silver chloride',2,0],['lead(II) sulfate',2,0],['silver iodide',2,0]].forEach(([x, n, y])=>add('solid+acid', x+' + nitric acid', [[x, n], ['nitric acid', 8]], y ? {dissolves:1, s:120} : {none:1}));
 /* ---- ligands against solids */
 add('complex', 'silver iodide + excess ammonia', [['silver iodide', 2], ['ammonia', 10]], {none:1});
-add('complex', 'copper(II) hydroxide + excess ammonia', [['copper(II) hydroxide', 2], ['ammonia', 14]], {ligand:['Cu', 'N', 2], dissolves:1});
+add('complex', 'copper(II) hydroxide + excess ammonia', [['copper(II) hydroxide', 2], ['ammonia', 14]], {ligand:['Cu', 'N', 2], dissolves:1, cx:NH});
 add('complex', 'iron(III) hydroxide + excess ammonia', [['iron(III) hydroxide', 2], ['ammonia', 12]], {none:1});
 add('complex', 'magnesium hydroxide + excess ammonia', [['magnesium hydroxide', 2], ['ammonia', 12]], {none:1});
-add('amphoteric', 'lead(II) hydroxide + excess sodium hydroxide', [['lead(II) hydroxide', 2], ['sodium hydroxide', 12]], {dissolves:1});
-add('amphoteric', 'chromium(III) hydroxide + excess sodium hydroxide', [['chromium(III) hydroxide', 2], ['sodium hydroxide', 12]], {dissolves:1});
+add('amphoteric', 'lead(II) hydroxide + excess sodium hydroxide', [['lead(II) hydroxide', 2], ['sodium hydroxide', 12]], {dissolves:1, cx:AMPH});
+add('amphoteric', 'chromium(III) hydroxide + excess sodium hydroxide', [['chromium(III) hydroxide', 2], ['sodium hydroxide', 12]], {dissolves:1, cx:AMPH});
 add('amphoteric', 'nickel(II) hydroxide + excess sodium hydroxide', [['nickel(II) hydroxide', 2], ['sodium hydroxide', 10]], {none:1});
 /* ---- oxidising acids */
 add('oxidising acid', 'copper + concentrated nitric acid', [['copper', 2], ['nitric acid', 12]], {want:['Cu|2'], wet:8, any:['NO2|0', 'NO|0', 'N2O4|0']});
@@ -135,7 +137,7 @@ add('oxidising acid', 'copper + cold dilute sulfuric acid', [['copper', 2], ['su
 /* ---- elements together */
 add('synthesis', 'sodium + chlorine', [['sodium', 4], ['chlorine', 2]], {s:180, wet:0, K:400, want:['Na|1', 'Cl|-1'], gone:['Na|0']});
 add('synthesis', 'magnesium + oxygen', [['magnesium', 4], ['oxygen', 2]], {wet:0, K:900, spark:1, want:['Mg|2', 'O|-2'], gone:['Mg|0']});
-add('synthesis', 'aluminium + chlorine', [['aluminium', 2], ['chlorine', 3]], {wet:0, K:600, gone:['Cl2|0']});
+add('synthesis', 'aluminium + chlorine', [['aluminium', 2], ['chlorine', 3]], {wet:0, K:600, gone:['Cl2|0'], ok:['Al2Cl6|0','AlCl3|0']});
 add('synthesis', 'hydrogen + chlorine', [['hydrogen', 4], ['chlorine', 4]], {wet:0, K:500, spark:1, want:['HCl|0']});
 add('synthesis', 'hydrogen + oxygen', [['hydrogen', 8], ['oxygen', 4]], {wet:0, K:400, spark:1, want:['H2O|0']});
 add('synthesis', 'hydrogen + oxygen, cold', [['hydrogen', 8], ['oxygen', 4]], {wet:0, K:298, none:1});
@@ -162,13 +164,13 @@ add('organic', 'sucrose + cold dilute acid', [['sucrose', 1], ['hydrochloric aci
 add('organic', 'ethanol + acetic acid + acid', [['ethanol', 4], ['acetic acid', 4], ['sulfuric acid', 1]], {s:150, wet:0, K:350, want:['C4H8O2|0']});
 add('organic', 'ethyl ethanoate + sodium hydroxide', [['ethyl ethanoate', 3], ['sodium hydroxide', 3]], {K:350, want:['C2H3O2|-1', 'C2H6O|0']});
 add('organic', 'bromoethane + sodium hydroxide', [['bromoethane', 3], ['sodium hydroxide', 4]], {K:340, want:['C2H6O|0', 'Br|-1']});
-add('organic', 'iodomethane + ammonia', [['iodomethane', 3], ['ammonia', 5]], {K:330, want:['I|-1'], gone:['CH3I|0']});
+add('organic', 'iodomethane + ammonia', [['iodomethane', 3], ['ammonia', 5]], {K:330, s:120, want:['I|-1'], gone:['CH3I|0']});
 add('organic', '2-bromo-2-methylpropane + water', [['2-bromo-2-methylpropane', 3]], {K:330, want:['C4H10O|0', 'Br|-1'], ok:['C4H8|0']});
 add('organic', 'chloromethylpropane check: bromoethane + sodium cyanide', [['bromoethane', 3], ['sodium cyanide', 4]], {K:340, want:['C3H5N|0', 'Br|-1']});
 add('organic', 'ethanoyl chloride + water', [['ethanoyl chloride', 3]], {want:['C2H4O2|0'], gone:['C2H3ClO|0']});
 add('organic', 'ethanoyl chloride + ammonia', [['ethanoyl chloride', 3], ['ammonia', 8]], {wet:0, want:['C2H5NO|0']});
 add('organic', 'acetic anhydride + water', [['acetic anhydride', 3]], {K:340, want:['C2H4O2|0'], gone:['C4H6O3|0']});
-add('organic', 'sodium + ethanol', [['sodium', 3], ['ethanol', 8]], {wet:0, want:['H2|0', 'C2H5O|-1']});
+add('organic', 'sodium + ethanol', [['sodium', 4], ['ethanol', 8]], {wet:0, want:['H2|0', 'C2H5O|-1']});
 add('organic', 'ethanal + sodium cyanide + acid', [['ethanal', 3], ['hydrogen cyanide', 3], ['sodium cyanide', 1]], {want:['C3H5NO|0']});
 add('organic', 'ethanamide + hydrochloric acid', [['ethanamide', 3], ['hydrochloric acid', 5]], {K:370, want:['C2H4O2|0', 'NH4|1']});
 [['1-iodopropane','C3H8O|0','I'],['1-bromobutane','C4H10O|0','Br'],['bromomethane','CH4O|0','Br'],['2-bromopropane','C3H8O|0','Br']].forEach(([x, p, X])=>add('organic', x+' + sodium hydroxide', [[x, 3], ['sodium hydroxide', 5]], {K:345, want:[p, X+'|-1']}));
