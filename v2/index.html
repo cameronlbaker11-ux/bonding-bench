@@ -18144,8 +18144,8 @@ function mixStoichNow(){
 const gasReset = () => { L3.gasAv = {n:0, P:0, T:0, t0:L3.simT||0}; LAB.Pe = 0; LAB.Te = 0; }, gasWait = () => { const G = L3.gasAv; return G ? Math.max(0, 4 - ((L3.simT||0) - G.t0)) : 4; };
 function labTick(){
   if(!LAB.on){ clearInterval(LAB.timer); return; }
-  if(LAB.kind === 'mix'){ const t = el('mxTally'); if(t && MIX.started){ const h = MIX.hold ? t._h : mixTallyHTML(); if(t._h !== h){ const f = document.activeElement, fk = f && t.contains(f) ? f.classList.contains('mx-chart') ? '.mx-chart' : f.dataset.mxk ? '[data-mxk="'+CSS.escape(f.dataset.mxk)+'"]' : '' : ''; t.innerHTML = h; t._h = h; if(fk){ const g = t.querySelector(fk); if(g) g.focus({preventScroll:true}); } } if(MIX.gpick || MIX.lit) mixPickLight(); mixChartPaint(); mixWaterWarn(); mixQuiet(); }
-    const tk = el('mxTake'); if(tk && MIX.started){ const h = mixTakeHTML(); if(tk._h !== h){ tk.innerHTML = h; tk._h = h; } }
+  if(LAB.kind === 'mix'){ const t = el('mxTally'); if(t && MIX.started){ const h1 = MIX.hold ? t._h : mixTallyHTML(), h = mixScrolling() ? t._h : h1; if(t._h !== h) mixStay(()=>{ const f = document.activeElement, fk = f && t.contains(f) ? f.classList.contains('mx-chart') ? '.mx-chart' : f.dataset.mxk ? '[data-mxk="'+CSS.escape(f.dataset.mxk)+'"]' : '' : ''; t.innerHTML = h; t._h = h; if(fk){ const g = t.querySelector(fk); if(g) g.focus({preventScroll:true}); } }, t); if(MIX.gpick || MIX.lit) mixPickLight(); mixChartPaint(); mixWaterWarn(); mixQuiet(); }
+    const tk = el('mxTake'); if(tk && MIX.started){ const h = mixScrolling() ? tk._h : mixTakeHTML(); if(tk._h !== h) mixStay(()=>{ tk.innerHTML = h; tk._h = h; }); }
     mixFlameUI(); return; }
 }
 function labDraw(){ }
@@ -35437,8 +35437,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 388;
+const VERSION = 389;
 const CHANGELOG = [
+  [389, 'The Mix and react panel stays where you scrolled it while the reaction runs. The drain is back in the middle of the floor, so it never sticks out of a narrow beaker.'],
   [388, 'The temperature slider is much bigger, on the bench and in Mix and react. More than half of it now covers everyday temperatures (\u221290 to 330 \u00b0C), so a few degrees are easy to set.'],
   [387, 'The chemistry was checked against 10,516 different reactions worked out from published data, 2,799 of them mixes where nothing should happen, and more than 99% now come out right. That took many fixes: which solids dissolve and in what, which metals push out which, what burns to what, how esters, amides and nitriles are split, and when the equation is shown. Stirring no longer pulls a solid apart, iron(III) binds thiocyanate, and thiosulfate dissolves silver bromide. Big mixes run about a third faster. In the Mac app, Scale \u00d720 now runs smoothly, and a molecule pressed into the corner of the beaker can no longer crash it.'],
   [386, 'A lump of platinum, copper or any metal keeps its shape. It used to flatten under its own weight, and stirring crushed it against the wall until it glowed.'],
@@ -35991,8 +35992,8 @@ const m3Ring = (P3, R, y, n) => Array.from({length:n || 36}, (_, i)=>P3({x:Math.
 /* draw something flat on a surface in the scene: in units of the scene, along two directions */
 /* is the underside of a level surface at height y what you see? Told from which way round its corners come out on the screen, which is right for
    any camera: how far the view is tilted is not enough, because a tilted-down camera can still be below something high up */
-/* the drain sits to one side of the floor, clear of the stirrer bar in the middle; on the divider's line, so both halves can reach it */
-const EQ_DZ = -0.7;
+/* how far from the middle of the floor the drain sits: in the middle it fits a beaker of any width, and both halves of the divider reach it */
+const EQ_DZ = 0;
 const m3Under = (P3, y, x) => { const o = P3({x:x||0, y, z:0}), u = P3({x:(x||0) + 40, y, z:0}), v = P3({x:x||0, y, z:40}); return (u.x - o.x)*(v.y - o.y) - (u.y - o.y)*(v.x - o.x) > 0; };
 function m3Plane(g, P3, c, U, V, fn){ const at = (a, b) => P3({x:c[0] + U[0]*a + V[0]*b, y:c[1] + U[1]*a + V[1]*b, z:c[2] + U[2]*a + V[2]*b}), o = at(0, 0), u = at(60, 0), v = at(0, 60); g.save(); g.transform((u.x - o.x)/60, (u.y - o.y)/60, (v.x - o.x)/60, (v.y - o.y)/60, o.x, o.y); try{ fn(); }finally{ g.restore(); } }
 /* the side of a square thing that faces the viewer, and which way is right along it */
@@ -40940,6 +40941,28 @@ function m3GlAtoms(g, items){
   gl.viewport(0, 0, W, H); gl.disable(gl.SCISSOR_TEST); gl.colorMask(false, false, false, false); gl.depthMask(true);
   gl.bufferData(gl.ARRAY_BUFFER, o, gl.STREAM_DRAW); gl.drawArrays(gl.TRIANGLES, 0, o.length/7); gl.colorMask(true, true, true, true);
 }
+
+/* ---------- the Mix and react panel stays where it was scrolled to ----------
+   Its results are written again as the reaction runs. What was at the top of the view before is put back at the same height
+   after, found again by its words without the numbers; and nothing is rewritten while the panel is being scrolled. */
+const MX_MARKS = 'tr,p,summary,button,label,select,svg,.mx-row,.mx-fold,.gm-row';
+const mixScrolling = () => { const c = el('labCard'); return !!(c && c._scT && performance.now() - c._scT < 300); };
+function mixStay(fn, t){
+  const c = el('labCard'); if(!c || !c.getBoundingClientRect || !(c.scrollTop > 2)){ if(t && t.style) t.style.minHeight = ''; return fn(); }
+  const was = c.scrollTop, y0 = c.getBoundingClientRect().top, bar = c.querySelector('.gm-top'), top = y0 + (bar ? bar.offsetHeight : 0), h0 = t ? t.offsetHeight : 0, n = {};
+  const key = x => x.tagName+'|'+String(x.textContent).replace(/[\d.,\s]+/g, '').slice(0, 48);
+  const marks = () => { const m = {}; return [...c.querySelectorAll(MX_MARKS)].filter(x=>!(bar && bar.contains(x))).map(x=>{ const k = key(x); m[k] = (m[k]||0) + 1; return [k+'#'+m[k], x]; }); };
+  const seen = marks().map(([k, x])=>[k, x, x.getBoundingClientRect()]).filter(q=>q[2].height && q[2].bottom > top && q[2].top < y0 + c.clientHeight).map(([k, x, r])=>[k, x, r.top]);
+  const out = fn();
+  /* a shorter result leaves its old room for now, so the panel is not pulled up; a far shorter one does not */
+  if(t && t.style){ t.style.minHeight = ''; const d = h0 - t.offsetHeight; if(d > 0 && d < c.clientHeight*0.5) t.style.minHeight = h0+'px'; }
+  let to = was; const now = new Map(marks()), q = seen.find(([k, x])=>c.contains(x) || now.has(k));
+  if(q){ const x = c.contains(q[1]) ? q[1] : now.get(q[0]), r = x.getBoundingClientRect(); if(r.height) to = c.scrollTop + r.top - q[2]; }
+  if(Math.abs(c.scrollTop - to) > 0.5) c.scrollTop = to;
+  c._set = c.scrollTop; return out;
+}
+document.addEventListener('scroll', ev=>{ const c = ev.target; if(c && c.id === 'labCard' && !(Math.abs(c.scrollTop - c._set) < 1)){ c._scT = performance.now(); c._set = null; } }, true);
+labRender = (f => function(){ const same = LAB.kind === 'mix' && LAB._stay === 'mix', a = arguments; LAB._stay = LAB.kind; return same ? mixStay(()=>f.apply(this, a)) : f.apply(this, a); })(labRender);
 </script>
 <script>
 /* Bonding Sandbox v2: the 3D pictures on the cards, made with the main page's own mesh kit. +y is down. */
