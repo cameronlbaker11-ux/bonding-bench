@@ -2572,7 +2572,7 @@ body.replaying #labCard,body.replaying #demoCard,body.replaying #gameCard,body.r
 .l3-charts{padding:12px;margin:0 0 14px;border-radius:14px}.l3-charts canvas{height:132px;margin-top:12px}
 .l3-ctabs{display:flex;gap:2px;margin:0}.l3-ctabs button{flex:1 1 auto;min-width:0;padding:8px 5px;font-size:12px;font-weight:500;text-align:center;white-space:nowrap}
 #panel3d .rx{margin:0 0 14px;padding:14px 16px;border-radius:14px;background:var(--sunk)}#panel3d .rx .eq{line-height:1.5;overflow-wrap:anywhere}#panel3d .rx .dh{margin-top:6px}
-.p3-meas{padding:13px 16px;margin:0 0 14px;border-radius:12px;font-size:14px;gap:10px}.p3-meas b{font-size:13px;white-space:nowrap}
+.p3-meas{padding:13px 16px;margin:0 0 14px;border-radius:12px;font-size:14px;gap:10px;flex-wrap:wrap;row-gap:4px;text-align:left}.p3-meas b{font-size:13px;white-space:nowrap}
 .p3-tiles{gap:10px;margin-bottom:14px}.p3-tiles div{padding:14px;border-radius:12px;min-width:0}.p3-tiles b{font-size:18px;line-height:1.2;white-space:nowrap}
 .p3-tiles span,.p3-sol span:not(.ph-dial){display:block;margin-top:5px;font:400 12px/1.35 var(--font-ui);letter-spacing:0;text-transform:none;color:var(--muted)}
 .p3-bar{margin-top:10px}
@@ -2736,9 +2736,10 @@ body.v3 .bar #recBtn:not(.on) i{width:12px;height:12px}
 /* toolbar */
 html body.v3 #lab3d #l3bar > button.v3-ic{height:27px;width:36px;min-width:36px;padding:0!important;display:inline-flex;align-items:center;justify-content:center;flex:none}
 html body.v3 #lab3d #l3bar > button.v3-ic.on{background:#1A1C20!important;color:#fff!important;border:1px solid #1A1C20!important}
-html body.v3 #lab3d #l3bar.l3-bar.l3-bar > button.v3-step{position:relative;overflow:hidden;text-indent:120px;white-space:nowrap}
+html body.v3 #lab3d #l3bar.l3-bar.l3-bar > button.v3-step{position:relative;overflow:hidden;white-space:nowrap;-webkit-text-fill-color:transparent}   /* the word stays for screen readers; the icon is drawn over it */
 body.v3 #lab3d #l3bar > .l3-water{display:none!important}
 body.v3 #l3bar > .v3-step::before{content:'';position:absolute;inset:0;margin:auto;width:15px;height:15px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2.500 2.600v10.800c0 .5.5.8.9.5l7-5.400a.6.6 0 0 0 0-1l-7-5.400c-.4-.3-.9 0-.9.5z'/%3E%3Crect x='11.500' y='2.300' width='2.400' height='11.400' rx='1'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2.500 2.600v10.800c0 .5.5.8.9.5l7-5.400a.6.6 0 0 0 0-1l-7-5.400c-.4-.3-.9 0-.9.5z'/%3E%3Crect x='11.500' y='2.300' width='2.400' height='11.400' rx='1'/%3E%3C/svg%3E") center/contain no-repeat}
+body.v3 #stepCard{top:var(--under,56px)}   /* under the bar, one row or two */
 /* tools */
 body.v3 #l3tools .tool-pause,body.v3 #l3tools .tg-more{display:none!important}
 /* a title row, so the x is off the buttons */
@@ -34964,8 +34965,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 381;
+const VERSION = 382;
 const CHANGELOG = [
+  [382, 'On a smaller window the bench gets more of the room and the side panels less, and the Step button shows its icon again in Safari.'],
   [381, 'Dry salts really do settle into crystals now, stirred or not. They kept trying and never finished: their own weight pressed them flat, and the stirrer carried each ion its own way.'],
   [380, 'Magnesium in steam (and any metal part-way through losing its electrons) no longer picks up a stray charge: it was reacting twice with a hydroxide it already held.'],
   [379, 'Metal atoms and salts dropped in one at a time now grow into real crystals: copper face-centred, iron and sodium body-centred, table salt in its cube. (Below the melting point, and out of water.)'],
@@ -36192,10 +36194,13 @@ function initGutters(){
   const root = document.documentElement;
   const rd = (k,d)=>{ try{ const v=+localStorage.getItem(k); return v>0?v:d; }catch(e){ return d; } };
   let lw = rd('bondingbench.leftw', tableMode==='all' ? 352 : 300), rw = rd('bondingbench.rightw',322);
-  function put(){
+  const picked = ()=>{ try{ return !!(localStorage.getItem('bondingbench.leftw') || localStorage.getItem('bondingbench.rightw')); }catch(e){ return false; } };
+  function put(free){
     const room = Math.max(640, window.innerWidth);
-    lw = clamp(lw, 300, Math.max(300, room - Math.max(310, rw) - 340));   /* any narrower and the words and the buttons have no room */
-    rw = clamp(rw, 310, Math.max(310, room - lw - 340));
+    /* unless you have pulled them to a width of your own, the two panels together leave the bench well over half the window */
+    if(!free && !picked()){ const f = Math.min(1, room*0.42/(lw + rw)); lw *= f; rw *= f; }
+    lw = clamp(lw, 250, Math.max(250, room - Math.max(290, rw) - 340));   /* any narrower and the words and the buttons have no room */
+    rw = clamp(rw, 290, Math.max(290, room - lw - 340));
     root.style.setProperty('--leftw', Math.round(lw)+'px');
     root.style.setProperty('--rightw', Math.round(rw)+'px');
   }
@@ -36205,7 +36210,7 @@ function initGutters(){
       localStorage.setItem('bondingbench.rightw', Math.round(rw));
     }catch(e){}
   }
-  function settle(){ put(); resize(); fitTable(); sizeCharts(); l3TableAuto(); }
+  function settle(free){ put(free); resize(); fitTable(); sizeCharts(); l3TableAuto(); }
   put();
   [['gutL',1],['gutR',-1]].forEach(pair=>{
     const node = el(pair[0]), sign = pair[1];
@@ -36220,7 +36225,7 @@ function initGutters(){
         if(e.pointerId!==ev.pointerId) return;
         const d = (e.clientX-sx)*sign;
         if(sign>0) lw = l0+d; else rw = r0+d;
-        settle();
+        settle(true);
       };
       const up = e=>{
         if(e.pointerId!==ev.pointerId) return;
@@ -36229,22 +36234,22 @@ function initGutters(){
         node.removeEventListener('pointermove',move);
         node.removeEventListener('pointerup',up);
         node.removeEventListener('pointercancel',up);
-        settle(); store();
+        settle(true); if(Math.abs(e.clientX-sx) > 2) store();   /* a click, or the first half of a double click, picks nothing */
       };
       node.addEventListener('pointermove',move);
       node.addEventListener('pointerup',up);
       node.addEventListener('pointercancel',up);
     });
     node.addEventListener('dblclick', ()=>{
-      if(sign>0) lw = tableMode==='all' ? 352 : 300; else rw = 322;
-      settle(); store();
+      try{ localStorage.removeItem('bondingbench.leftw'); localStorage.removeItem('bondingbench.rightw'); }catch(e){}   /* back to the usual widths */
+      lw = tableMode==='all' ? 352 : 300; rw = 322; settle();
     });
     node.addEventListener('keydown', ev=>{
       if(ev.key!=='ArrowLeft' && ev.key!=='ArrowRight') return;
       ev.preventDefault();
       const d = (ev.key==='ArrowRight'?1:-1)*(ev.shiftKey?48:12)*sign;
       if(sign>0) lw += d; else rw += d;
-      settle(); store();
+      settle(true); store();
     });
   });
   /* a window made narrow squeezes the panels; made wide again, they go back to the width that was chosen */
@@ -40465,7 +40470,7 @@ function m3GlAtoms(g, items){
   /* when the bar needs two rows, Speed and Temp go down together */
   barFit = (f => function(){ const br = document.querySelector('#l3bar .v3-br'); if(br) br.hidden = true; return f.apply(this, arguments); })(barFit);
   barFit = wrap(barFit, ()=>{ const bar = el('l3bar'), sp = bar && bar.querySelector('.l3-speed'), t = bar && bar.querySelector('.l3-tempc'); if(!sp || !t || isPhone()) return; let br = bar.querySelector('.v3-br');
-    if(!br){ br = document.createElement('i'); br.className = 'v3-br'; bar.insertBefore(br, sp); } br.hidden = true; br.hidden = t.offsetTop <= sp.offsetTop + 8; });
+    if(!br){ br = document.createElement('i'); br.className = 'v3-br'; bar.insertBefore(br, sp); } br.hidden = true; br.hidden = t.offsetTop <= sp.offsetTop + 8; const c = el('stepCard'); if(c) c.style.setProperty('--under', (bar.offsetHeight + 12)+'px'); });
 
   /* the tools: all of them or none (the x closes the card, Tools brings it back). Cool and Pin are gone, from the number keys and the search too */
   for(const k of ['cool', 'pin']) for(const L of [L3_TOOLS, ...L3_TOOL_GROUPS.map(g=>g[1])]){ const i = L.indexOf(k); if(i >= 0) L.splice(i, 1); }
