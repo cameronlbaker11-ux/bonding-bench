@@ -16993,6 +16993,8 @@ function mixAddNext(name, k, lump){
   /* a salt added to a solution goes in dissolved, unless it goes in as a crystal */
   try{ mixDissolve(new Set(L3.atoms.filter(a=>!had.has(a.id)).map(a=>a.id))); }catch(e){}
   if(!kind) mixBoxFit(N0 + done);
+  /* water poured on a fire puts it out, and what is left is wet, not smoke (a burning metal takes no notice) */
+  if(T.n && /^water$/i.test(T.n) && (L3.flameK||0) > 0 && !L3.atoms.some(a=>l3Metal(a) && !a.ion && !a.cat)){ mixExtinguish(); L3.burnt = false; }
   mixStepLog(eq, 'added '+done+' '+T.n);
   mixRebase(); sfx('drop');
   try{ l3Build(); renderLeft3D(); }catch(e){}
@@ -17064,12 +17066,10 @@ function mixDissolve(only){
   const cen = u => { const n = u.length; return [u.reduce((t, a)=>t + a.x, 0)/n, u.reduce((t, a)=>t + a.y, 0)/n, u.reduce((t, a)=>t + a.z, 0)/n]; };
   const shift = (u, d) => u.forEach(a=>{ a.x += d[0]; a.y += d[1]; a.z += d[2]; });
   let n = 0;
-  if(only){ const B = L3.box*0.82; for(const u of ion){ if(!u.every(a=>only.has(a.id)) || l3Bonds(u[0]).some(b=>b.type === 'ionic')) continue; const ids = new Set(u.map(a=>a.id)), c = cen(u); let best = null, bd = -1;
-      for(let k=0;k<70;k++){ const p = [0, 1, 2].map(()=>(Math.random()*2 - 1)*B); let m = 1e9; for(const o of L3.atoms){ if(ids.has(o.id)) continue; const d = Math.hypot(o.x - p[0], o.y - p[1], o.z - p[2]); if(d < m){ m = d; if(m <= bd) break; } } if(m > bd){ bd = m; best = p; } }
-      shift(u, [best[0] - c[0], best[1] - c[1], best[2] - c[2]]); n++; }
-    return n; }
-  const pool = waters.slice().sort(()=>Math.random() - 0.5);
-  for(const u of ion){ if(l3Bonds(u[0]).some(b=>b.type === 'ionic')) continue; const w = pool.pop(); if(!w) break;
+  /* added later, it goes into the liquid the same way: into the places of waters that have water round them, never into the empty air above */
+  const wo = waters.map(u=>u.find(a=>EL[a.e].sym === 'O')), deep = only ? waters.filter((u, i)=>{ let k = 0; for(const o of wo) if(o !== wo[i] && Math.abs(o.x - wo[i].x) < 400 && l3Hyp(o.x - wo[i].x, o.y - wo[i].y, o.z - wo[i].z) < 400 && ++k > 2) return true; return false; }) : waters;
+  const pool = (deep.length ? deep : waters).slice().sort(()=>Math.random() - 0.5);
+  for(const u of ion){ if(only && !u.every(a=>only.has(a.id)) || l3Bonds(u[0]).some(b=>b.type === 'ionic')) continue; const w = pool.pop(); if(!w) break;
     const a = cen(u), b = cen(w); shift(u, [b[0] - a[0], b[1] - a[1], b[2] - a[2]]); shift(w, [a[0] - b[0], a[1] - b[1], a[2] - b[2]]); n++; }
   return n;
 }
@@ -27016,7 +27016,7 @@ function l3Subst(span, T, nbrs, rate){
     else if(B.length === 2 && T > 340 && B.some(b=>b.order === 3 && sym(l3Find(l3Other(b, c.id))) === 'N')) E.push({c, o:N.find(x=>sym(x) === 'N'), k:'nit'});
     else if(B.length === 3 && O2 && sym(l3Find(l3Other(O2, c.id))) === 'O'){ const o = l3Find(l3Other(O2, c.id)), Y = N.filter(x=>x !== o), lv = Y.find(x=>sym(x) === 'O' && !x.fq && nbrs(x).some(z=>z !== c && sym(z) === 'C')) || Y.find(x=>sym(x) === 'N' && !(x.fq < 0));
       if(lv) E.push({c, X:lv, o, k:sym(lv) === 'N' ? 'amide' : 'ester'}); else if(Y.every(x=>/^(H|C)$/.test(sym(x)))) E.push({c, o, k:'co', R:Y.filter(x=>sym(x) === 'C').length}); } }
-  if(!E.length || E.length > 60) return false;
+  if(!E.length || E.length > 400) return false;
   const nu = []; for(const n of A){ const y = sym(n), q = (n.fq||0) + (n.ion||0); if(y !== 'O' && y !== 'N' && y !== 'C' && y !== 'S') continue; const N = nbrs(n);
     if(y === 'O' && q === -1 && N.length === 1 && sym(N[0]) === 'C'){ nu.push([n, 'OR', l3Bonds(N[0]).some(b=>b.order === 2) ? 3 : 0]); continue; } if(l3Bonds(n).some(b=>b.type !== 'covalent')) continue;
     if(y === 'O' && q === -1 && N.length === 1 && sym(N[0]) === 'H') nu.push([n, 'OH', 0]); else if(y === 'C' && q === -1 && l3CN(n)) nu.push([n, 'CN', -2]); else if(y === 'S' && q === -1 && N.length === 1 && /^[HC]$/.test(sym(N[0]))) nu.push([n, 'SR', -2]);
@@ -27075,7 +27075,7 @@ const L3_HYCAT = {Ni:1, Pt:1, Pd:1};
 function l3DoubleBond(span, T){
   L3.dbPair = null; if((L3.flameK||0) > 900) return; const A = L3.atoms, sym = a => EL[a.e].sym, D = (p, q) => Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z), nb = a => l3Bonds(a).filter(b=>b.type === 'covalent').map(b=>l3Find(l3Other(b, a.id)));
   const E = []; for(const b of L3.bonds) if(b.type === 'covalent' && (b.order === 2 || b.order === 3) && !b.arom){ const p = l3Find(b.a), q = l3Find(b.b); if(p && q && sym(p) === 'C' && sym(q) === 'C' && !p.ads && !q.ads && !p.fq && !q.fq) E.push([b, p, q]); }
-  if(!E.length || E.length > 60) return; const wet = l3BenchWet(), M = [], H2 = [], Ha = [], Ac = [], Mn = [], W = [];
+  if(!E.length || E.length > 400) return; const wet = l3BenchWet(), M = [], H2 = [], Ha = [], Ac = [], Mn = [], W = [];
   for(const a of A){ const s = sym(a); if(L3_HYCAT[s] && !a.ion && l3Metal(a)) M.push(a); else if(s === 'H'){ const B = l3Bonds(a); if(a.ads && !B.length) Ha.push(a); else if(B.length === 1 && l3Other(B[0], a.id) > a.id){ const o = l3Find(l3Other(B[0], a.id)); if(o && sym(o) === 'H') H2.push([a, o]); } }
     else if(wet && s === 'O' && (a.fq||0) === 1 && nb(a).length === 3 && nb(a).every(x=>sym(x) === 'H')) Ac.push(a); else if(wet && s === 'O' && !a.fq && !a.ion && l3Bonds(a).length === 2 && nb(a).length === 2 && nb(a).every(x=>sym(x) === 'H')) W.push(a);
     else if(wet && s === 'Mn' && !a.ion){ const O = nb(a); if(O.length === 4 && O.every(x=>sym(x) === 'O' && l3Bonds(x).length === 1) && O.filter(x=>x.fq === -1).length <= 2) Mn.push([a, O]); } }
@@ -28729,7 +28729,7 @@ function l3Lanes(bodies, hop, cen, U, gas){
     for(const g of bodies.values()){ if(g.length > 60 || l3Metal(g[0]) || g.some(a=>!a.ion && l3Free(a) > 0)) continue;
       if(g.length === 3 && g.filter(a=>EL[a.e].sym === 'H').length === 2 && g.some(a=>EL[a.e].sym === 'O')) continue;
       let key = Infinity; for(const a of g) key = Math.min(key, a.id); const c = cen(g); let r = 0; for(const a of g) r = Math.max(r, l3Hyp(a.x - c.x, a.y - c.y, a.z - c.z)); G.push({g, key, c, r, q:g.reduce((t, a)=>t + (a.ion||0) + (a.fq||0), 0)}); }
-    if(G.length < 2 || G.length > 160) return out;
+    if(G.length < 2 || G.length > 600) return out;
     const open = [];
     for(let i=0;i<G.length;i++) for(let j=i+1;j<G.length;j++){ const p = G[i], q = G[j]; if(p.q*q.q > 0 || (p.g[0]._lump && q.g[0]._lump)) continue;
       const k = p.key < q.key ? p.key+'|'+q.key : q.key+'|'+p.key;
@@ -28827,7 +28827,7 @@ function l3MixFlow(dt){
      ring; the liquid turns faster low down than at the top, so its layers slide past one another; and the bar sucks: the top is
      drawn in to the eye, goes down it to the bar in a narrow fast core, and comes back up slowly all round (pull). Each part carries in as much as it carries out of any place (so nothing
      piles up) and none of it runs into a wall. */
-  const cs = [...groups.values()].map(cen), ys = cs.map(c=>c.y).sort((p, q)=>p - q), yT = Math.max(-B, Math.min(B*0.4, ys[Math.floor(ys.length*0.06)] - 120));
+  const isW = g => g.length === 3 && g.filter(a=>EL[a.e].sym === 'O').length === 1 && g.filter(a=>EL[a.e].sym === 'H').length === 2, ys = [...groups.values()].filter(g=>thin || isW(g)).map(g=>cen(g).y).sort((p, q)=>p - q), yT = Math.max(-B, Math.min(B*0.4, ys[Math.floor(ys.length*0.06)] - 120));
   L3.swT = L3.swT == null ? yT : L3.swT + (yT - L3.swT)*Math.min(1, dt*0.7);   /* the top of what is being stirred: the liquid, or the whole box for a gas */
   const top = L3.swT, H = B - top, W = 2*B, pi = Math.PI, ph = (L3.swP = (L3.swP||0) + dt*U/(W*2)), ea = 0.2*Math.sin(2*pi*ph), eb = 0.2*Math.sin(2*pi*ph*0.618 + 1), V = U*0.15*Math.min(1, H/W), pull = U*(thin ? 0.7 : 1)*Math.min(1, H/B);
   const sq = eqS(), swirl = c => { const X = (clamp(c.x/sq, -B, B) + B)/W, Z = (clamp(c.z/sq, -B, B) + B)/W, Y = clamp((c.y - top)/H, 0, 1), f = pi*(X + ea*Math.sin(pi*X)), g = pi*(Z + eb*Math.sin(pi*Z)), k1 = U*(1 + 0.7*(2*Y - 1));
@@ -28848,7 +28848,8 @@ function l3MixFlow(dt){
   for(const g of bodies.values()){
     let cx = 0, cy = 0, cz = 0; for(const a of g){ cx += a.x; cy += a.y; cz += a.z; }
     const c = {x:cx/g.length, y:cy/g.length, z:cz/g.length};
-    const v = swirl(c);
+    /* the bar stirs the liquid, not the air over it, and only the liquid drags at what is in it (_lq): held as hard in the air, stray ions hung there, and swept in to the middle they stood in a tower */
+    const v = swirl(c), lq = c.y < top ? Math.max(0, 1 - (top - c.y)/150) : 1; v.x *= lq; v.y *= lq; v.z *= lq; for(const a of g) a._lq = lq;
     /* a molecule right up against a wall gets a small push back off it */
     for(const d of ['x','y','z']){ const e = Math.abs(c[d])/(d === 'y' ? B : B*sq) - 0.9; if(e > 0) v[d] -= Math.sign(c[d])*U*e*1.5; }
     { const w = lane.get(g); g[0]._ln = g[0]._ln || {x:0, y:0, z:0}; const l = g[0]._ln, e = Math.min(1, dt*4); for(const d of ['x','y','z']){ l[d] += ((w ? w[d] : 0) - l[d])*e; v[d] += l[d]; } }   /* eased, so no one jerks as partners change */
@@ -29056,14 +29057,14 @@ function l3GravPrep(dt){
    free water to hold it. Once the ions have taken the water (l3GravPrep, L3.brine) nothing draws it, and it is pushed out. */
 const L3_SHELL = {Li:4, Na:5, K:6, Rb:6, Cs:6, Cl:6, Br:6, I:6};
 function l3Shells(pull){
-  const W = (L3.waterO||[]).filter(o=>!l3Bonds(o).some(b=>b.type === 'dative')); if(W.length < 8 || W.length > 400) return;
+  const W = (L3.waterO||[]).filter(o=>!l3Bonds(o).some(b=>b.type === 'dative')); if(W.length < 8 || W.length > 2000) return;
   const D = (p, q) => l3Hyp(p.x - q.x, p.y - q.y, p.z - q.z), own = new Map();
   const I = L3.atoms.filter(a=>L3_SHELL[EL[a.e].sym] && Math.abs(a.ion||0) === 1 && !l3Bonds(a).length);
   for(const o of W){ let b = null, bd = 1; for(const i of I){ const d = D(o, i)/(i.ion > 0 ? 320 : 390); if(d < bd){ bd = d; b = i; } } if(b) own.set(o, b); }
   const n = new Map(); for(const b of own.values()) n.set(b, (n.get(b)||0) + 1);
   for(const i of I){ if((n.get(i)||0) >= L3_SHELL[EL[i.e].sym]) continue; let b = null, bd = 1400; for(const o of W){ if(own.has(o)) continue; const d = D(o, i); if(d < bd){ bd = d; b = o; } } if(b){ own.set(b, i); pull(b, i, 110); } }
   if(L3.brine) return;
-  const H = L3.atoms.filter(a=>a._hold); if(!H.length || H.length > 120) return; const free = W.filter(o=>!own.has(o)), used = [];
+  const H = L3.atoms.filter(a=>a._hold); if(!H.length || H.length > 600) return; const free = W.filter(o=>!own.has(o)), used = [];
   for(const h of H){ if(free.filter(o=>D(o, h) < 400).length >= 3) { used.push(h); h._to = null; } }
   for(const h of H){ if(used.includes(h)) continue; let t = h._to && L3.atoms.includes(h._to) && free.includes(h._to) ? h._to : null;
     if(!t){ let bs = -1; for(const o of free){ let m = 2000; for(const u of used) m = Math.min(m, D(u, o)); if(m > bs){ bs = m; t = o; } } h._to = t; }
@@ -29093,7 +29094,7 @@ function l3OilParts(){
 }
 function l3Oil(dt){
   if((L3.waterO||[]).length < 8 || (L3.Tkin||0) > 420){ return; }
-  const O = l3OilParts(), M = O.M; if(M.length < 2 || M.length > 80) return; O.t += dt;
+  const O = l3OilParts(), M = O.M; if(M.length < 2 || M.length > 400) return; O.t += dt;
   if(O.t >= 0.05){ O.t = 0; const B = [];
     for(const m of M){ let x = 0, y = 0, z = 0; for(const a of m.g){ x += a.x; y += a.y; z += a.z; } m.c = [x/m.g.length, y/m.g.length, z/m.g.length];
       m.P = m.beads.map(b=>{ let X = 0, Y = 0, Z = 0; for(const a of b.L){ X += a.x; Y += a.y; Z += a.z; } const n = b.L.length; const o = {x:X/n, y:Y/n, z:Z/n, w:b.w, m, u:[0, 0, 0]}; B.push(o); return o; });
@@ -29139,7 +29140,7 @@ function l3Seek(dt){
   /* Who is drawn to whom is worked out twenty times a second; the movement itself is spread over every frame, as one eased
      glide for each molecule. Moved in shoves of 6 pm, one for every partner, molecules buzzed. What is held in place stays. */
   const ez = 1 - Math.exp(-dt/0.15); for(const a of L3.atoms){ const k = a._sk; if(!k) continue; k[3] += (k[0] - k[3])*ez; k[4] += (k[1] - k[4])*ez; k[5] += (k[2] - k[5])*ez; if(!a.site){ a.x += k[3]*dt; a.y += k[4]*dt; a.z += k[5]*dt; } if(!k[0] && !k[1] && !k[2] && Math.abs(k[3]) + Math.abs(k[4]) + Math.abs(k[5]) < 1) a._sk = null; }
-  L3.seekT = (L3.seekT||0) + dt; if(L3.seekT < 0.05) return; L3.seekT = 0; for(const a of L3.atoms) if(a._sk) a._sk[0] = a._sk[1] = a._sk[2] = 0; if(L3.atoms.length > 1400) return;
+  L3.seekT = (L3.seekT||0) + dt; if(L3.seekT < 0.05) return; L3.seekT = 0; for(const a of L3.atoms) if(a._sk) a._sk[0] = a._sk[1] = a._sk[2] = 0; if(L3.atoms.length > 2500) return;
   const C = [], N = [], X = [], sym = a => EL[a.e].sym;
   for(const a of L3.atoms){ if(a.ion > 0 && isMetal(EL[a.e]) && a.ion > 0) C.push(a); if(a.ion < 0 || a.asite) N.push(a); }
   for(const b of L3.bonds) if(b.type === 'covalent'){ const p = l3Find(b.a), q = l3Find(b.b); if(p && q && HAL_E[sym(p)] && HAL_E[sym(q)] && l3Bonds(p).length === 1 && l3Bonds(q).length === 1) X.push([p, q, b]); }
@@ -29195,7 +29196,7 @@ const HAL_E = {F:4, Cl:3, Br:2, I:1};
 function l3PairH(dt){
   if(L3.flameK || (L3.Tkin||0) > 700) return; const H = [], lim = 1100; let metal = false;
   for(const a of L3.atoms){ if(EL[a.e].z === 1){ if(!a.ion && !a.fq && !l3Bonds(a).length) H.push(a); } else if(isMetal(EL[a.e])) metal = true; }
-  if(!metal || H.length < 2 || H.length > 40) return;
+  if(!metal || H.length < 2 || H.length > 400) return;
   for(const a of H){ let b = null, bd = lim; for(const c of H){ if(c === a) continue; const d = l3Hyp(c.x-a.x, c.y-a.y, c.z-a.z); if(d < bd){ bd = d; b = c; } } if(!b || bd < 90) continue; const k = Math.min(220*dt, bd*0.2)/bd; a.x += (b.x-a.x)*k; a.y += (b.y-a.y)*k; a.z += (b.z-a.z)*k; }
 }
 /* nitrogen dioxide: a nitrogen with two end oxygens. Two of them pair nitrogen to nitrogen, never oxygen to oxygen,
@@ -29897,7 +29898,7 @@ function l3Step(dt){
       /* a freshly built molecule is held tight to the bath for a moment while
          it folds, so the strain of its rough starting shape is not heat */
       /* while mixing, the bath flows (see l3MixFlow) and grips a little harder so the molecules follow it */
-      const fl = mixFlow && mixFlow.get(a.id), gm = (a.cool > 0 ? gamma*10 : fl && a._lump && dryL && (a.ion || l3Metal(a)) ? gamma : fl && a.ion ? Math.max(gamma, 30) : fl ? Math.max(gamma, 8*(a._grip||1)) : gamma)*(mts ? 1.6 : 1);
+      const fl = mixFlow && mixFlow.get(a.id), gm = (a.cool > 0 ? gamma*10 : fl && a._lump && dryL && (a.ion || l3Metal(a)) ? gamma : fl ? Math.max(gamma, (a.ion ? 30 : 8*(a._grip||1))*(a._lq == null ? 1 : a._lq)) : gamma)*(mts ? 1.6 : 1);
       /* by the burner or the condenser the bath is at that temperature instead, and grips harder */
       let kTa = kT, gma = gm;
       /* a burning gas keeps its heat: the flame outruns the walls, so while it burns the bath barely grips the gas */
@@ -34971,8 +34972,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 384;
+const VERSION = 385;
 const CHANGELOG = [
+  [385, 'Ions added to a mix that has already settled now go into the water. They used to start in the empty air above it, where the stirrer gathered them into a tower. Stirring now moves only the liquid. Pouring water on a fire puts it out, and acids dissolve in that water as they should. In the Mac app: the coloured rings fade again, and big mixes (\u00d710 and \u00d720) react as they do at \u00d71.'],
   [384, 'In the Mac app, the 3D view is now drawn by the graphics chip, about four times smoother in big mixes, and Scale goes up to \u00d720. On the website, big mixes no longer hitch once a second.'],
   [383, 'In the Mac app, the 3D bench now runs on the new C++ engine, so big mixes are much smoother. Nothing changes on the website.'],
   [382, 'On a smaller window the bench gets more of the room and the side panels less, and the Step button shows its icon again in Safari.'],
