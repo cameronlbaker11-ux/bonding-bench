@@ -1209,7 +1209,7 @@ body.analysing #demoCard{right:auto;left:18px}
   /* the bench's own bar: one row that scrolls sideways */
   .l3-bar{left:8px!important;right:8px!important;top:8px!important;flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
   .l3-bar::-webkit-scrollbar{display:none}
-  .l3-bar > *{flex:none}
+  .l3-bar > *,.l3-bar.l3-bar .l3-speed.l3-tempc{flex:none}.l3-bar.l3-bar .l3-speed.l3-tempc input{width:190px}
   /* the tools: a strip along the bottom of the bench, not a column over the molecules */
   .l3-tools{top:auto!important;bottom:8px!important;left:8px!important;right:8px!important;max-height:none!important;flex-direction:row!important;flex-wrap:nowrap!important;
     overflow-x:auto;overflow-y:hidden;scrollbar-width:none;align-items:center}
@@ -1422,9 +1422,11 @@ body.learning #tools,body.learning .timectl,body.learning #camCtl,body.learning 
 .atom-tip dl dt{color:var(--muted);font-size:11px;font-family:var(--font-ui);text-transform:none;letter-spacing:0;padding:1px 0;border:0}
 .atom-tip dl dd{margin:0;color:var(--ink);font-size:11px;font-family:var(--font-ui);text-align:right;padding:1px 0;border:0}
 /* temperature sliders are thermometers: cold blue to hot red */
-input[type=range].temp-range::-webkit-slider-runnable-track{height:5px;border-radius:3px;background:linear-gradient(to right,#3E63C8 0%,#5A9BD5 18%,#8FB39A 36%,#E0A04A 60%,#D0512F 80%,#B0203A 100%)}
-input[type=range].temp-range::-webkit-slider-thumb{margin-top:-4px}
-input[type=range].temp-range::-moz-range-track{height:5px;border-radius:3px;background:linear-gradient(to right,#3E63C8 0%,#5A9BD5 18%,#8FB39A 36%,#E0A04A 60%,#D0512F 80%,#B0203A 100%)}
+input[type=range].temp-range{height:24px}
+input[type=range].temp-range::-webkit-slider-runnable-track{height:9px;border-radius:5px;background:linear-gradient(to right,#3E63C8 0%,#5A9BD5 18%,#8FB39A 36%,#E0A04A 60%,#D0512F 80%,#B0203A 100%)}
+input[type=range].temp-range::-webkit-slider-thumb{width:20px;height:20px;margin-top:-5.5px}
+input[type=range].temp-range::-moz-range-thumb{width:18px;height:18px}
+input[type=range].temp-range::-moz-range-track{height:9px;border-radius:5px;background:linear-gradient(to right,#3E63C8 0%,#5A9BD5 18%,#8FB39A 36%,#E0A04A 60%,#D0512F 80%,#B0203A 100%)}
 
 /* molecule cards that fold */
 .mol .mol-head{cursor:pointer;border-radius:8px;margin:-4px -6px 0;padding:4px 6px 2px;outline:none}
@@ -1795,8 +1797,6 @@ abbr.gl{text-decoration:none;border-bottom:1px dotted currentColor;cursor:help}
 #left3d .l3-sec[open] > summary{color:var(--scd,var(--accent))}
 #left3d .l3-sec > summary:hover{background:var(--sct,var(--sunk))}
 #left3d .l3-pres button:hover{background:var(--sct,var(--sunk));border-color:var(--sc,var(--line))}
-/* the temperature slider gets a warmer, wider bar */
-#left3d .temp-range{height:6px}
 /* tool rail: building tools sky, heat rose, cool sea, the rest lilac */
 .l3-tools .tool[data-l3tool=bond]:hover,.l3-tools .tool[data-l3tool=break]:hover,.l3-tools .tool[data-l3tool=remove]:hover,.l3-tools .tool[data-l3tool=addh]:hover{background:var(--r6)}
 .l3-tools .tool[data-l3tool=spark]:hover{background:var(--r1)}
@@ -2682,9 +2682,11 @@ body.replaying #labCard,body.replaying #demoCard,body.replaying #gameCard,body.r
 .ex-chip.on small{color:#fff}
 .ex-chip:disabled{opacity:.4;cursor:default}
 
-.l3-tempc input{width:90px}
-.l3-tempc b{min-width:46px}
-.l3-bar .l3-tempc input{width:70px}
+.l3-bar.l3-bar .l3-speed.l3-tempc{flex:1 1 auto;max-width:480px;padding-top:2px;padding-bottom:2px}   /* takes the room that is left in its row */
+.l3-bar.l3-bar .l3-speed.l3-tempc input{flex:1 1 auto;width:200px;min-width:200px;height:20px}.l3-bar.l3-bar.tight .l3-speed.l3-tempc input{width:90px;min-width:90px}
+.l3-bar.l3-bar .l3-tempc input::-webkit-slider-thumb{width:18px;height:18px;margin-top:-4.5px}
+.mx-temp{flex-wrap:wrap;justify-content:space-between;row-gap:8px}.mx-temp input.temp-range{order:3;flex:1 0 100%;height:28px}
+.ana-temp input.temp-range{min-width:0}
 
 #walk.wk-do{pointer-events:none}
 #walk.wk-do .wk-card{pointer-events:auto}
@@ -2699,14 +2701,13 @@ body.replaying #labCard,body.replaying #demoCard,body.replaying #gameCard,body.r
 .site-count i{width:7px;height:7px;border-radius:50%;background:#1DA05B}
 @media (max-width:760px){.site-count .sc-tot{display:none}}
 
-.l3-bar .l3-speed.l3-tempc b{display:inline!important;min-width:0;font-size:11px}
+.l3-bar .l3-speed.l3-tempc b{display:inline!important;min-width:48px;font-size:11px}
 
 #l3tools .tg-hide{position:absolute;top:5px;right:5px;width:22px;height:22px;border-radius:50%;border:0;background:#EEF0F4;box-shadow:none;color:var(--muted);font:600 15px/1 var(--font-ui);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;z-index:2}
 #l3tools .tg-hide:hover{color:var(--ink)}
 
 .l3-bar.tight .l3-tempc b{font-size:11px;margin-left:4px}
 .l3-tempc b{white-space:nowrap}
-.l3-bar.tight3 .l3-tempc input{width:56px}
 
 .mx-drag{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;color:#8A8F99;font-size:16px;line-height:1;padding:4px 6px 4px 0;margin-right:2px}
 .mx-drag:hover{color:#1A1C20}
@@ -3824,6 +3825,11 @@ const T_MIN = -30, T_MAX = 140;
 const kelvinOf = t => t > 100 ? Math.round(1080*Math.pow(10000/1080, (t-100)/(T_MAX-100))) :
   t >= 0 ? Math.round(180 + t*9) : Math.max(1, Math.round(180*Math.pow(1/180, -t/(-T_MIN))));
 const kelvin = () => kelvinOf(P.temp);
+/* where each setting sits along a temperature slider, 0 to 1000. More than half of the length goes to 180 to 600 K: a few degrees matter there, and at 5000 K they do not */
+const T_BAR = [[0, T_MIN], [80, 0], [640, 47], [820, 100], [1000, T_MAX]];
+const tBar = (x, a, b) => { let i = 1; while(i < T_BAR.length - 1 && x > T_BAR[i][a]) i++; const p = T_BAR[i-1], q = T_BAR[i]; return p[b] + (x - p[a])*(q[b] - p[b])/(q[a] - p[a]); };
+const tempAt = pos => tBar(+pos, 0, 1), tempPos = t => Math.round(tBar(t, 1, 0));
+const tempShow = r => { if(document.activeElement !== r) r.value = tempPos(P.temp); r.style.setProperty('--pct', r.value/10+'%'); };
 
 /* ============================== chemistry ============================== */
 /* An ion's radius. The table holds one ionic radius per element, for its common ion:
@@ -6091,7 +6097,7 @@ function buildSliderGroup(host, defs){
     const row=document.createElement('div'); row.className='slider';
     row.innerHTML='<label for="sl-'+s.k+'">'+s.label+'</label><span class="val" id="v-'+s.k+'"></span>'+
       '<span class="note">'+s.note+'</span>'+
-      '<input id="sl-'+s.k+'" type="range" min="'+(s.min||0)+'" max="'+(s.max||100)+'" value="'+P[s.k]+'" aria-label="'+s.label+'">';
+      '<input id="sl-'+s.k+'" type="range" min="'+(s.min||0)+'" max="'+(s.max||100)+'"'+(s.k === 'temp' ? ' step="any"' : '')+' value="'+P[s.k]+'" aria-label="'+s.label+'">';
     host.appendChild(row);
     const input=row.querySelector('input'), val=row.querySelector('.val');
     const sync=()=>{
@@ -6103,7 +6109,7 @@ function buildSliderGroup(host, defs){
         input.classList.add('temp-range');
         /* the 3D bench's own temperature slider shows the same setting */
         const t3 = el('l3Temp');
-        if(t3 && t3 !== document.activeElement){ t3.value = P.temp; t3.style.setProperty('--pct', ((P.temp-T_MIN)/(T_MAX-T_MIN)*100)+'%'); const tv = el('l3TempVal'); if(tv) tv.textContent = kelvin()+' K'; }
+        if(t3 && t3 !== document.activeElement){ tempShow(t3); const tv = el('l3TempVal'); if(tv) tv.textContent = kelvin()+' K'; }
         el('benchTemp').textContent=kelvin()+' K';
         el('benchTemp').style.setProperty('--tc', tempColour(kelvin()));
         el('benchRT').textContent='RT '+(0.008314*kelvin()).toFixed(2)+' kJ/mol';
@@ -9830,7 +9836,7 @@ function courseHTML(){
       if(st.t === 'do' && all && (st.predict || st.after)) h += '<div class="crs-reveal">'+(st.predict ? '<b>'+(CRS.pred === st.predict.a ? 'Your guess was right.' : CRS.pred < 0 ? 'What happened:' : 'Not what you guessed:')+'</b> '+st.predict.why+' ' : '')+(st.after ? glossify(st.after) : '')+'</div>';
       if(st.palette) h += '<div class="ex-pal">'+st.palette.map(sy=>'<button type="button" data-c="add" data-s="'+sy+'" style="--ec:'+BY_SYM[sy].col+'">'+sy+'</button>').join('')+'</div>';
       if(st.build) h += '<div class="ex-build"><input id="crsBuild" type="text" placeholder="Build: water, CO2, caffeine…" autocomplete="off"><button type="button" data-c="build">Build</button></div>';
-      if(st.temp) h += '<div class="ld-ctrl"><label>Temperature <b id="crsTempVal"></b></label><input type="range" class="temp-range" id="crsTemp" min="'+T_MIN+'" max="'+T_MAX+'"></div>';
+      if(st.temp) h += '<div class="ld-ctrl"><label>Temperature <b id="crsTempVal"></b></label><input type="range" class="temp-range" id="crsTemp" min="0" max="1000"></div>';
       if(st.volume) h += '<div class="ld-ctrl"><label>Box size (volume) <b id="crsVolVal"></b></label><input type="range" class="temp-range" id="crsVol" min="300" max="1150" step="10"></div>';
       if(st.scenes) h += '<span class="eyebrow" style="display:block;margin-top:8px">Set out a reaction</span><div class="crs-scenes">'+st.scenes.map(k=>{ const sc = SCENES.find(x=>x.k === k); return sc ? '<button type="button" data-c="scene" data-k="'+k+'">'+sc.label+'</button>' : ''; }).join('')+'</div>';
       const TN = {break:'Break a bond', spark:'Add energy', bond:'Force a bond', measure:'Measure', neutron:'Fire a neutron', catalyst:'Catalyst patch'};
@@ -9951,7 +9957,7 @@ function renderCourse(force){
     [[b1, 'crsBuild'], [g1, 'crsGlossQ']].forEach(([k, id])=>{ const x = el(id); if(x && k){ x.value = k.v; if(k.f){ x.focus(); try{ x.setSelectionRange(k.s, k.s); }catch(e){} } } });
   }
   const ti = el('crsTemp');
-  if(ti){ if(document.activeElement !== ti) ti.value = P.temp; ti.style.setProperty('--pct', ((P.temp-T_MIN)/(T_MAX-T_MIN)*100)+'%'); const tv = el('crsTempVal'); if(tv) tv.textContent = kelvin()+' K · '+(kelvin()-273)+' °C'; }
+  if(ti){ tempShow(ti); const tv = el('crsTempVal'); if(tv) tv.textContent = kelvin()+' K · '+(kelvin()-273)+' °C'; }
   const vi = el('crsVol');
   if(vi){ if(document.activeElement !== vi) vi.value = Math.round(L3.boxTo); vi.style.setProperty('--pct', ((L3.boxTo-300)/850*100)+'%'); const vv = el('crsVolVal'); if(vv) vv.textContent = crsVol().toFixed(2)+' nm³'; }
   const info = el('crsInfo');
@@ -10014,7 +10020,7 @@ function wireCourse(){
   });
   host.addEventListener('keydown', ev=>{ if(ev.target.id === 'crsBuild' && ev.key === 'Enter'){ build(ev.target.value); ev.target.value = ''; } ev.stopPropagation(); });
   host.addEventListener('input', ev=>{
-    if(ev.target.id === 'crsTemp'){ setSlider('temp', +ev.target.value); renderCourse(); }
+    if(ev.target.id === 'crsTemp'){ setSlider('temp', tempAt(ev.target.value)); renderCourse(); }
     if(ev.target.id === 'crsVol'){ L3.boxTo = +ev.target.value; if(L3.boxTo > L3.box) L3.box = L3.boxTo; renderCourse(); }
     if(ev.target.id === 'crsGlossQ'){ CRS.glossQ = ev.target.value; renderCourse(true); }
   });
@@ -11524,7 +11530,7 @@ function anaReactionHTML(){
   const R = ANA.run, res = R.started ? anaResults() : null;
   let h = '<div class="ana-rxset">'+ANA.list.map((e, i)=>'<span class="ana-step"><b>'+anaEsc(e.label)+'</b><button type="button" data-a="n-" data-i="'+i+'">−</button><i>'+(e.n||1)+'</i><button type="button" data-a="n+" data-i="'+i+'">+</button></span>').join('')+
     '<label class="ana-chk"><input type="checkbox" id="anaWater"'+(ANA.water ? ' checked' : '')+'> in water</label></div>'+
-    '<div class="ana-temp"><label>Temperature</label><input type="range" id="anaTemp" min="'+T_MIN+'" max="'+T_MAX+'" value="'+P.temp+'"><span>'+kelvin()+' K</span></div>'+
+    '<div class="ana-temp"><label>Temperature</label><input type="range" class="temp-range" id="anaTemp" min="0" max="1000" value="'+tempPos(P.temp)+'"><span>'+kelvin()+' K</span></div>'+
     '<div class="ana-ctl">'+(R.started && !ANA.held ? '<button type="button" class="ana-go" data-a="pause">Pause</button>' : '<button type="button" class="ana-go" data-a="run">'+(R.started ? 'Carry on ▶' : 'Run the reaction ▶')+'</button>')+
       (R.started ? '<button type="button" class="ana-tg" data-a="nudge" title="Move the molecules part of the way towards each other">Bring them together</button>' : '')+
       '<button type="button" class="ana-tg" data-a="reset">Start again</button><span class="ana-clock">'+(R.started ? anaRnd((L3.simT||0) - R.t0, 1)+' s · '+R.events.length+' step'+(R.events.length === 1 ? '' : 's') : 'set out and waiting')+'</span></div>';
@@ -11699,7 +11705,7 @@ function wireAna(){
   });
   host.addEventListener('input', ev=>{
     if(ev.target.id === 'anaIn'){ ANA.acI = -1; anaSuggest(); }
-    if(ev.target.id === 'anaTemp'){ setSlider('temp', +ev.target.value); ANA.temp = kelvin(); const s = ev.target.nextElementSibling; if(s) s.textContent = kelvin()+' K'; }
+    if(ev.target.id === 'anaTemp'){ setSlider('temp', tempAt(ev.target.value)); ANA.temp = kelvin(); const s = ev.target.nextElementSibling; if(s) s.textContent = kelvin()+' K'; }
     if(ev.target.dataset && ev.target.dataset.st != null){ const k = ev.target.dataset.st; (ANA.stoich[k] || (ANA.stoich[k] = []))[+ev.target.dataset.i] = ev.target.value; renderAna(true); }
     if(ev.target.dataset && ev.target.dataset.ice){ ANA.ice[ev.target.dataset.ice] = ev.target.value; renderAna(true); }
   });
@@ -12236,7 +12242,7 @@ function renderLearnDock(){
     const qa = LEARN_QA[t.k] || {};
     const checks = '<div class="ld-checks"><span class="eyebrow">'+(t.hands ? 'Your turn' : 'Watch for')+'</span>'+t.expect.map((x, j)=>'<div class="ld-check'+(LEARN.ticks[j] ? ' on' : '')+'"><i>'+(LEARN.ticks[j] ? '✓' : '')+'</i>'+(Array.isArray(x) ? x[1] : x.task)+'</div>').join('')+'</div>';
     /* the temperature, in the panel, for the topics where you change it */
-    const ctrl = t.ctrl === 'temp' ? '<div class="ld-ctrl"><label>Temperature <b id="ldTempVal"></b></label><input type="range" class="temp-range" id="ldTemp" min="'+T_MIN+'" max="'+T_MAX+'"></div>' : '';
+    const ctrl = t.ctrl === 'temp' ? '<div class="ld-ctrl"><label>Temperature <b id="ldTempVal"></b></label><input type="range" class="temp-range" id="ldTemp" min="0" max="1000"></div>' : '';
     h = '<div class="ld-head" style="--lc:'+cat.col+'"><button type="button" class="ld-back" data-ld="pick">‹ Quick labs</button>'+exit+'</div>'+
       '<span class="eyebrow ld-cat" style="color:'+cat.col+'">'+c.name+'</span><h3 class="ld-title">'+t.title+'</h3>';
     if(LEARN.phase === 'intro'){
@@ -12292,7 +12298,7 @@ function renderLearnDock(){
     const b2 = el('exBuild'); if(b2 && bv){ b2.value = bv; if(bf) b2.focus(); }
   }
   const ti = el('ldTemp');
-  if(ti){ if(document.activeElement !== ti){ ti.value = P.temp; } ti.style.setProperty('--pct', ((P.temp-T_MIN)/(T_MAX-T_MIN)*100)+'%'); const tv = el('ldTempVal'); if(tv) tv.textContent = kelvin()+' K \u00b7 '+(kelvin()-273)+' \u00b0C'; }
+  if(ti){ tempShow(ti); const tv = el('ldTempVal'); if(tv) tv.textContent = kelvin()+' K \u00b7 '+(kelvin()-273)+' \u00b0C'; }
 }
 function wireLearnDock(){
   el('learnDock').onclick = ev=>{
@@ -12333,7 +12339,7 @@ function wireLearnDock(){
   };
   el('learnBtn').onclick = ()=>learnMode(!LEARN.on);
   el('learnDock').addEventListener('keydown', ev=>{ if(ev.target.id === 'exBuild' && ev.key === 'Enter'){ examBuild(ev.target.value); ev.target.value = ''; } });
-  el('learnDock').addEventListener('input', ev=>{ if(ev.target.id === 'ldTemp'){ setSlider('temp', +ev.target.value); const tv = el('ldTempVal'); if(tv) tv.textContent = kelvin()+' K \u00b7 '+(kelvin()-273)+' \u00b0C'; ev.target.style.setProperty('--pct', ((P.temp-T_MIN)/(T_MAX-T_MIN)*100)+'%'); } });
+  el('learnDock').addEventListener('input', ev=>{ if(ev.target.id === 'ldTemp'){ setSlider('temp', tempAt(ev.target.value)); const tv = el('ldTempVal'); if(tv) tv.textContent = kelvin()+' K \u00b7 '+(kelvin()-273)+' \u00b0C'; ev.target.style.setProperty('--pct', ev.target.value/10+'%'); } });
   document.addEventListener('keydown', ev=>{ if(ev.key === 'Escape' && LEARN.on && !/INPUT|TEXTAREA/.test(ev.target.tagName)) learnMode(false); });
 }
 /* the first time something happens, the HUD offers its card */
@@ -18174,7 +18180,7 @@ function labRender(){
       ((MIX.unit||'n') !== 'n' ? '<p class="mx-scale" id="mxScale">'+mixScaleNote()+'</p>' : '')+
       (!unitN ? '<p class="mx-scale" id="mxScale">'+mixScaleNote()+'</p>' : '')+
       (MIX.goal ? '' : '<div class="mx-adds"><button type="button" class="mx-addrow" data-lb="mxadd">+ Add a substance</button><button type="button" class="mx-addrow" data-lb="mxtosteps" title="Make this step 1, then say what happens next">+ Add a step</button></div>'))+
-      '<label class="lb-sl">Temperature<input type="range" id="mxK" min="100" max="2000" step="10" value="'+MIX.K+'"><b id="mxKv">'+MIX.K+' K</b></label>';
+      '<label class="lb-sl mx-temp">Temperature<input type="range" class="temp-range" id="mxK" min="'+tempPos(crsK(100))+'" max="'+tempPos(crsK(2000))+'" value="'+tempPos(crsK(MIX.K))+'"><b id="mxKv">'+MIX.K+' K</b></label>';
     const eqRow = '<button type="button" class="mx-eq" data-eq="panel"><svg viewBox="0 0 24 24" aria-hidden="true">'+EQ_ICO.hood+'</svg>Equipment<i>'+eqLabel()+'</i></button>';
     const options = '<details class="mx-cond" data-mxd="cond"'+(MIX.condOpen ? ' open' : '')+'><summary>More options</summary>'+
       (MIX.goal ? '' : opt('Amounts in', 'Count molecules, or use real amounts', [['mxu:n', 'molecules'], ['mxu:mol', 'moles'], ['mxu:g', 'grams']], 'mxu:'+(MIX.unit||'n')))+
@@ -18224,7 +18230,7 @@ function labRender(){
       if(k2 === 'size'){ const sc = el('mxScale'); if(sc) sc.innerHTML = mixScaleNote(); }
       if(k2 === 'stir' && L3.mix && L3.mixPow === 'custom') try{ l3Build(); }catch(e){} }; });
     const ks = el('mxK'); c.querySelectorAll('input[type=range]').forEach(r=>{ const f = ()=>r.style.setProperty('--pct', 100*(r.value - r.min)/(r.max - r.min)+'%'); f(); r.addEventListener('input', f); });
-    if(ks) ks.oninput = ()=>{ MIX.K = +ks.value; if(multi && MIX.plan){ MIX.plan.K = MIX.K; MIX.plan.steps[0].K = null; } el('mxKv').textContent = MIX.K+' K'; if(MIX.started) showK(MIX.K); };
+    if(ks) ks.oninput = ()=>{ MIX.K = Math.min(2000, Math.max(100, 5*Math.round(kelvinOf(tempAt(ks.value))/5))); if(multi && MIX.plan){ MIX.plan.K = MIX.K; MIX.plan.steps[0].K = null; } el('mxKv').textContent = MIX.K+' K'; if(MIX.started) showK(MIX.K); };
     labShift();
     return;
   }
@@ -34658,13 +34664,13 @@ function l3Build(){
     '<label class="l3-speed" title="How fast time runs on the 3D bench: 0.1x (slow motion) to 3x. Double-click for 1x.">Speed'+
       '<input type="range" id="l3Speed" min="-1" max="0.477" step="0.01" value="'+Math.log10(L3.speed||1).toFixed(2)+'">'+
       '<b id="l3SpeedVal">'+l3SpeedText()+'</b></label>'+
-    '<label class="l3-speed l3-tempc" title="Temperature of the bench. Drag to heat or cool.">Temp<input type="range" class="temp-range" id="l3Temp" min="'+T_MIN+'" max="'+T_MAX+'" value="'+P.temp+'" aria-label="Temperature"'+(typeof EXP !== 'undefined' && EXP.on && EXP.allow && !EXP.allow.temp ? ' disabled' : '')+'><b id="l3TempVal">'+kelvin()+' K</b></label>';
+    '<label class="l3-speed l3-tempc" title="Temperature of the bench. Drag to heat or cool.">Temp<input type="range" class="temp-range" id="l3Temp" min="0" max="1000" value="'+tempPos(P.temp)+'" aria-label="Temperature"'+(typeof EXP !== 'undefined' && EXP.on && EXP.allow && !EXP.allow.temp ? ' disabled' : '')+'><b id="l3TempVal">'+kelvin()+' K</b></label>';
   l3ClearBtn(); sideRight();
   { const pop = bar.querySelector('.l3-pop'); if(pop && pop.getBoundingClientRect && window.innerWidth <= 1000){ const r = bar.getBoundingClientRect(); pop.style.position = 'fixed'; pop.style.left = Math.max(12, Math.round(r.left))+'px'; pop.style.top = Math.round(r.top + 44)+'px'; pop.style.animation = 'none'; pop.style.overflow = 'auto'; const want = r.top + 46, off = pop.getBoundingClientRect().top - want; pop.style.top = Math.round(r.top + 44 - off)+'px'; pop.style.maxHeight = Math.max(200, Math.round(Math.min(window.innerHeight, el('lab3d').getBoundingClientRect().bottom) - want - 10))+'px'; } }
   if(!l3Build._outside){ l3Build._outside = true;
     document.addEventListener('pointerdown', ev=>{ if(L3.menu && !ev.target.closest('.l3-dd')){ L3.menu = null; l3Build(); } }); }
-  { const tIn = el('l3Temp'); if(tIn){ const tp = ()=>tIn.style.setProperty('--pct', ((tIn.value-T_MIN)/(T_MAX-T_MIN)*100)+'%'); tp();
-    tIn.oninput = ()=>{ setSlider('temp', +tIn.value); tp(); const v = el('l3TempVal'); if(v) v.textContent = kelvin()+' K'; }; } }
+  { const tIn = el('l3Temp'); if(tIn){ const tp = ()=>tIn.style.setProperty('--pct', tIn.value/10+'%'); tp();
+    tIn.oninput = ()=>{ setSlider('temp', tempAt(tIn.value)); tp(); const v = el('l3TempVal'); if(v) v.textContent = kelvin()+' K'; }; } }
   const spIn = el('l3Speed');
   const spSet = v => { L3.speed = Math.pow(10, v); if(Math.abs(L3.speed-1) < 0.04) L3.speed = 1; spIn.style.setProperty('--pct', ((v+1)/1.477*100)+'%'); el('l3SpeedVal').textContent = l3SpeedText(); try{ localStorage.setItem('bondingbench.3dspeed', String(L3.speed)); }catch(e){} };
   spIn.oninput = ()=>spSet(+spIn.value); spIn.style.setProperty('--pct', ((+spIn.value+1)/1.477*100)+'%');
@@ -35431,8 +35437,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 387;
+const VERSION = 388;
 const CHANGELOG = [
+  [388, 'The temperature slider is much bigger, on the bench and in Mix and react. More than half of it now covers everyday temperatures (\u221290 to 330 \u00b0C), so a few degrees are easy to set.'],
   [387, 'The chemistry was checked against 10,516 different reactions worked out from published data, 2,799 of them mixes where nothing should happen, and more than 99% now come out right. That took many fixes: which solids dissolve and in what, which metals push out which, what burns to what, how esters, amides and nitriles are split, and when the equation is shown. Stirring no longer pulls a solid apart, iron(III) binds thiocyanate, and thiosulfate dissolves silver bromide. Big mixes run about a third faster. In the Mac app, Scale \u00d720 now runs smoothly, and a molecule pressed into the corner of the beaker can no longer crash it.'],
   [386, 'A lump of platinum, copper or any metal keeps its shape. It used to flatten under its own weight, and stirring crushed it against the wall until it glowed.'],
   [385, 'Ions added to a mix that has already settled now go into the water. They used to start in the empty air above it, where the stirrer gathered them into a tower. Stirring now moves only the liquid. Pouring water on a fire puts it out, and acids dissolve in that water as they should. In the Mac app: the coloured rings fade again, and big mixes (\u00d710 and \u00d720) react as they do at \u00d71.'],
@@ -36581,7 +36588,7 @@ const eqTint = n => { n = String(n).toLowerCase(); return /copper/.test(n) ? [38
 
 /* the bench bar on a narrow window: closer buttons first, then no water button, then no speed slider, so nothing slides under the bin */
 function barFit(){ const b = el('l3bar'); if(!b || isPhone() || !b.clientWidth) return; b.classList.remove('tight', 'tight2', 'tight3'); const over = () => { const k = [...b.children].filter(x=>x.offsetWidth && getComputedStyle(x).position !== 'absolute').pop(); return k && k.getBoundingClientRect().right > b.getBoundingClientRect().right - parseFloat(getComputedStyle(b).paddingRight) + 1; };
-  ['tight', 'tight2', 'tight3'].forEach(c=>{ if(over()) b.classList.add(c); }); }
+  if(over()) b.classList.add('tight3'); }
 l3Build = (f => function(){ const r = f.apply(this, arguments); try{ barFit(); }catch(e){} return r; })(l3Build);
 if(typeof ResizeObserver === 'function') setTimeout(()=>{ const b = el('l3bar'); if(b && b.parentNode) new ResizeObserver(()=>barFit()).observe(b.parentNode); }, 0);
 
