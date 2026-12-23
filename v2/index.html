@@ -29272,6 +29272,7 @@ function l3Drawn(P0){
   for(const b of new Set(B)){ const p = l3Find(b.a), q = l3Find(b.b), d = gap(b), r0 = l3Len(p, q, b.order); if(d > r0*1.12){ b.ease = {t:L3.simT||0, d, w:clamp((d - r0)/500, 0.2, 0.9)}; b.age = 0; [p, q].forEach(a=>a.cool = Math.max(a.cool||0, 0.6)); } }
 }
 function l3Step(dt){
+  if(typeof BSN !== 'undefined' && BSN.step(dt)) return;   /* in the Mac app the C++ engine moves the atoms (its Sources/native.js) */
   if(!L3.noAuto){ if((L3.pairT = ((L3.pairT||0) + 1) % 2) === 0) l3PairH(dt*2); l3Seek(dt); }
   const A = L3.atoms;
   if(!A.length || !(dt > 0)) return;
@@ -34965,8 +34966,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 382;
+const VERSION = 383;
 const CHANGELOG = [
+  [383, 'In the Mac app, the 3D bench now runs on the new C++ engine, so big mixes are much smoother. Nothing changes on the website.'],
   [382, 'On a smaller window the bench gets more of the room and the side panels less, and the Step button shows its icon again in Safari.'],
   [381, 'Dry salts really do settle into crystals now, stirred or not. They kept trying and never finished: their own weight pressed them flat, and the stirrer carried each ion its own way.'],
   [380, 'Magnesium in steam (and any metal part-way through losing its electrons) no longer picks up a stray charge: it was reacting twice with a hydroxide it already held.'],
