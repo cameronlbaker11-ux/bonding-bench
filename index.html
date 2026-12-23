@@ -28476,7 +28476,7 @@ function l3HalHeld(c, x){ const T = L3_HALK[EL[x.e].sym]; if(!T || !l3BenchWet()
    formed that far out were pulled apart again at once. 80 for all; a long reach for OH- also let Cu2+ grab back the OH-
    it had just lost in acid, so CuO hardly dissolved) */
 const l3PptReach = () => 80;
-let L3_SINK = 20, L3_BEAR = 60000;
+let L3_SINK = 20, L3_BEAR = 60000, L3_BEARM = 1300;
 /* what one contact between two ions in water is worth, net of the water given up
    or taken back: a solid has about three contacts per ion on its surface */
 const l3WetE = (p, q) => {
@@ -28845,6 +28845,7 @@ function l3MixFlow(dt){
   if(solid){ bodies = new Map(); bhop = new Map(); const hs = new Map(); for(const [r, g] of groups){ const k = par2.has(r) ? f2(r) : r; if(!bodies.has(k)) bodies.set(k, []); const B2 = bodies.get(k); for(const a of g){ B2.push(a); if(par2.has(r)) a._lump = k; } const h = hop.get(g); if(h){ const l = hs.get(k) || []; l.push(h); hs.set(k, l); } }
     for(const [k, l] of hs) bhop.set(bodies.get(k), {x:l.reduce((t, h)=>t + h.x, 0)/l.length, y:l.reduce((t, h)=>t + h.y, 0)/l.length, z:l.reduce((t, h)=>t + h.z, 0)/l.length}); }
   const lane = l3Lanes(bodies, bhop, cen, U, thin);
+  const rnd = eqRound() && !eqLab();
   for(const g of bodies.values()){
     let cx = 0, cy = 0, cz = 0; for(const a of g){ cx += a.x; cy += a.y; cz += a.z; }
     const c = {x:cx/g.length, y:cy/g.length, z:cz/g.length};
@@ -28854,6 +28855,11 @@ function l3MixFlow(dt){
     for(const d of ['x','y','z']){ const e = Math.abs(c[d])/(d === 'y' ? B : B*sq) - 0.9; if(e > 0) v[d] -= Math.sign(c[d])*U*e*1.5; }
     { const w = lane.get(g); g[0]._ln = g[0]._ln || {x:0, y:0, z:0}; const l = g[0]._ln, e = Math.min(1, dt*4); for(const d of ['x','y','z']){ l[d] += ((w ? w[d] : 0) - l[d])*e; v[d] += l[d]; } }   /* eased, so no one jerks as partners change */
     const hv = bhop.get(g); if(hv){ v.x += hv.x; v.y += hv.y; v.z += hv.z; }
+    /* no liquid flows through the wall: a lump that reaches it is not pushed on into it (a stirred lump of platinum was crushed there, and glowed) */
+    if(g[0]._lump && g.length > 1){ const stop = (nx, ny, nz, gap) => { const o = v.x*nx + v.y*ny + v.z*nz; if(o > 0 && gap < 160){ const k = o*(1 - Math.max(0, gap)/160); v.x -= k*nx; v.y -= k*ny; v.z -= k*nz; } };
+      let y0 = Infinity, y1 = -Infinity, x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity, rm = 0, ra = null; for(const a of g){ y0 = Math.min(y0, a.y); y1 = Math.max(y1, a.y); x0 = Math.min(x0, a.x); x1 = Math.max(x1, a.x); z0 = Math.min(z0, a.z); z1 = Math.max(z1, a.z); const r = Math.hypot(a.x, a.z); if(r > rm){ rm = r; ra = a; } }
+      stop(0, 1, 0, B - y1); stop(0, -1, 0, B + y0);
+      if(rnd){ if(ra) stop(ra.x/rm, 0, ra.z/rm, L3.box*eqR() - rm); } else { stop(1, 0, 0, B - x1); stop(-1, 0, 0, B + x0); stop(0, 0, 1, B - z1); stop(0, 0, -1, B + z0); } }
     for(const a of g){ flow.set(a.id, v); a.flow = v; }
   }
   return flow;
@@ -29044,6 +29050,8 @@ function l3GravPrep(dt){
     else if(insol && kind === 'liquid' && !inL && rho < 1 && a > 0 && wyS){ const cy = u.reduce((t, x)=>t + x.y, 0)/u.length; if(cy > yTop - 350) a = 0; }
     /* gravity here is made strong enough to watch things settle, and under all of it a crystal's own weight crushed its bottom layers: it never weighs more than its bonds can bear */
     if(dryB && a > 0 && u.length > 1 && u.some(x=>x.ion)) a = Math.min(a, L3_BEAR/u.reduce((t, x)=>t + l3Mass(x), 0));
+    /* the same for a lump of metal: how much of its weight shows is limited by how strongly its atoms hold on to each other and how high they are stacked, or it flattens itself */
+    if(kind === 'solid' && a > 0 && !u.some(x=>x.ion || !l3Metal(x))) a = Math.min(a, L3_BEARM*l3Coh(u[0], u[0])/l3Mass(u[0])/Math.cbrt(u.length));
     a = Math.max(-2.5*g, Math.min(g, a));   /* a bubble rises fast, but not out of all proportion */
     for(const x of u) x.gA = x._ls ? 0 : a;   /* a clump still sorting itself into a crystal is loose, and its own weight pressed it flat on the floor before it could: it falls once it has set (l3Lattice) */
   }
@@ -34972,8 +34980,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 385;
+const VERSION = 386;
 const CHANGELOG = [
+  [386, 'A lump of platinum, copper or any metal keeps its shape. It used to flatten under its own weight, and stirring crushed it against the wall until it glowed.'],
   [385, 'Ions added to a mix that has already settled now go into the water. They used to start in the empty air above it, where the stirrer gathered them into a tower. Stirring now moves only the liquid. Pouring water on a fire puts it out, and acids dissolve in that water as they should. In the Mac app: the coloured rings fade again, and big mixes (\u00d710 and \u00d720) react as they do at \u00d71.'],
   [384, 'In the Mac app, the 3D view is now drawn by the graphics chip, about four times smoother in big mixes, and Scale goes up to \u00d720. On the website, big mixes no longer hitch once a second.'],
   [383, 'In the Mac app, the 3D bench now runs on the new C++ engine, so big mixes are much smoother. Nothing changes on the website.'],
@@ -35594,7 +35603,7 @@ function eqFlow(mix){
   /* a current runs along a wall, never into it: the divider and the round side are walls too (one answer for a whole molecule) */
   if(D || rnd) for(const u of eqMols()){ const f = out.get(u[0].id); if(!f) continue; let x = f.x, z = f.z; const cx = eqMid(u, 'x') - (u[0]._sd > 0 ? D : 0), cz = eqMid(u, 'z');
     if(D && u[0]._sd){ const sd = u[0]._sd, gap = Math.min(...u.map(a=>sd*((a._sd > 0 ? a.x - D : a.x) - L3._dvw))) - EQ_W; if(x*sd < 0) x *= clamp((gap - 60)/220, 0, 1); }
-    if(rnd){ const r = Math.hypot(cx, cz) || 1, o = (x*cx + z*cz)/r; if(o > 0){ const k = o*(1 - clamp((R - r - 130)/220, 0, 1)); x -= k*cx/r; z -= k*cz/r; } }
+    if(rnd && !u[0]._lump){ /* (a lump is stopped there as one piece: l3MixFlow) */ const r = Math.hypot(cx, cz) || 1, o = (x*cx + z*cz)/r; if(o > 0){ const k = o*(1 - clamp((R - r - 130)/220, 0, 1)); x -= k*cx/r; z -= k*cz/r; } }
     const g = {x, y:f.y, z}; u.forEach(a=>out.set(a.id, g)); }
   for(const a of L3.atoms){ const f = out.get(a.id); if(f) a.flow = f; } return out.size ? out : mix;
 }
