@@ -4755,9 +4755,8 @@ function buildGroups(){
   for(let i=0;i<ions.length;i++) for(let j=i+1;j<ions.length;j++){
     const a=ions[i], b=ions[j];
     if(a.charge*b.charge>=0) continue;
-    if(wet && !ppt2D(a, b)) continue;
     const contact = pmToPx(radPm(a)+radPm(b));
-    if(Math.hypot(b.x-a.x, b.y-a.y) < contact*1.5) union(a.id,b.id);
+    if(Math.hypot(b.x-a.x, b.y-a.y) < contact*1.5 && (!wet || ppt2D(a, b))) union(a.id,b.id);
   }
   const map = {};
   atoms.forEach(a=>{ if(a.dying) return; const r=find(a.id); (map[r]=map[r]||{atoms:[],bonds:[]}).atoms.push(a); });
@@ -16726,11 +16725,11 @@ function mixReact(){
   const SC = (MIX.unit||'n') !== 'n' ? mixScale() : null;
   if(SC && SC.err){ const m0 = el('mxMsg'); if(m0) m0.innerHTML = SC.err; return; }
   MIX.per = SC ? SC.per : null;
-  for(let ri=0; ri<MIX.rows.length; ri++){ const nm = MIX.rows[ri][0], k = SC ? SC.n[ri] : MIX.rows[ri][1]; if(!String(nm).trim() || !(k > 0)) continue; const T = mixTemplate(nm); if(!T){ bad.push(nm); continue; } const n = Math.min(240, SC ? Math.round(k) : Math.max(1, Math.round(k*mixXs()))); total += n; list.push([T.name, n, T, MIX.rows[ri][2] === 'lump' ? mixSolidKind(nm) : '']); }
+  for(let ri=0; ri<MIX.rows.length; ri++){ const nm = MIX.rows[ri][0], k = SC ? SC.n[ri] : MIX.rows[ri][1]; if(!String(nm).trim() || !(k > 0)) continue; const T = mixTemplate(nm); if(!T){ bad.push(nm); continue; } const n = Math.min(mixMost(), SC ? Math.round(k) : Math.max(1, Math.round(k*mixXs()))); total += n; list.push([T.name, n, T, MIX.rows[ri][2] === 'lump' ? mixSolidKind(nm) : '']); }
   const msg = el('mxMsg');
   if(bad.length){ if(msg) msg.innerHTML = giantSays(bad[0]) || '<b>Not found:</b> '+bad.join(', ').replace(/[<&]/g, '')+'. Try a name (water, sodium hydroxide), a formula (HCl, h2so4) or SMILES (CCO, c1ccccc1).'; return; }
   if(!list.length){ if(msg) msg.textContent = 'Add at least one molecule and an amount.'; return; }
-  if(total > 400){ if(msg) msg.textContent = 'That is '+total+' molecules: keep it to 400 or fewer so it runs smoothly.'; return; }
+  if(total > mixAll()){ if(msg) msg.textContent = 'That is '+total+' molecules: keep it to '+mixAll()+' or fewer so it runs smoothly.'; return; }
   /* the box starts small and grows just enough to deal them out at the chosen spacing */
   const gap = MIX.crowd === 'custom' ? (MIX.gapC || 150) : MIX_CROWD[MIX.crowd || 'normal'][1];
   LAB._in = true; showEmpty3D(MIX.K, 160); LAB._in = false;
@@ -16765,7 +16764,7 @@ function mixReact(){
   labRender();
   /* a count over 240 of one thing is built as 240: say so, rather than quietly use fewer */
   const capped = MIX.rows.filter(r=>String(r[0]).trim() && (SC ? 0 : +r[1]) > 240).map(r=>String(r[0]).trim());
-  if(capped.length){ const m = el('mxMsg'); if(m) m.textContent = 'At most 240 of each go in, so '+capped.join(' and ')+' '+(capped.length > 1 ? 'were' : 'was')+' cut to 240. For bigger amounts switch to moles or grams: the mix is scaled to fit and keeps your ratio.'; }
+  if(capped.length){ const m = el('mxMsg'); if(m) m.textContent = 'At most '+mixMost()+' of each go in, so '+capped.join(' and ')+' '+(capped.length > 1 ? 'were' : 'was')+' cut to '+mixMost()+'. For bigger amounts switch to moles or grams: the mix is scaled to fit and keeps your ratio.'; }
 }
 /* Water in or out while it reacts. A splash is a tenth of the water there (at least 3
    molecules). It counts as part of what went in, not as made or used: the start of the tally
@@ -16808,7 +16807,7 @@ function mixWater(dir){
   let done = 0;
   l3Push();
   if(dir > 0){
-    if(L3.atoms.length + 3*n > 1500){ if(msg) msg.textContent = 'The box is full: take something out first.'; return; }
+    if(L3.atoms.length + 3*n > mixRoom(1500)){ if(msg) msg.textContent = 'The box is full: take something out first.'; return; }
     const N0 = units.length; L3.quiet = (L3.quiet||0) + 1;
     try{ for(let i=0;i<n;i++){ const m = l3BuildSmiles('O', 'water'); if(m){ done++; (Array.isArray(m) ? m : []).forEach(a=>{ a.cool = 1; }); } } } finally { L3.quiet--; }
     /* more liquid needs more room */
@@ -16903,8 +16902,10 @@ function mixStepLog(eq, then){
    and nothing the lab does shrinks it. Too small a box for what is in it is grown at once */
 /* scale a whole lab: every amount (the reactants, each later step of a route or plan, what you add) is multiplied.
    Amounts given as so many per molecule already on the bench follow by themselves */
-const MIX_XS = [[0.5, '\u00d7\u00bd'], [1, '\u00d71'], [2, '\u00d72'], [3, '\u00d73']];
-const mixXs = () => clamp(+MIX.xs || 1, 0.1, 5);
+/* how big a mix may be: the Mac app's C++ engine carries far more atoms than the website's own code */
+const mixBig = () => typeof BSN !== 'undefined' && !!(BSN.on && BSN.send), mixXsMax = () => mixBig() ? 20 : 5, mixMost = () => mixBig() ? 5000 : 240, mixAll = () => mixBig() ? 5000 : 400, mixRoom = n => mixBig() ? 9000 : n;
+const MIX_XS = () => [[0.5, '\u00d7\u00bd'], [1, '\u00d71'], [2, '\u00d72'], [3, '\u00d73']].concat(mixBig() ? [[5, '\u00d75'], [10, '\u00d710'], [20, '\u00d720']] : []);
+const mixXs = () => clamp(+MIX.xs || 1, 0.1, mixXsMax());
 const MIX_BOXES = [[0, 'Auto'], [600, 'Small'], [1000, 'Medium'], [1500, 'Large'], [2500, 'Huge']];
 function mixBoxHold(){
   const b = (+MIX.boxSz || 0)*eqTall(); if(!(b > 0)) return false;
@@ -16980,9 +16981,9 @@ function mixTake(what){
 }
 function mixAddNext(name, k, lump){
   const msg = el('mxMsg'); if(!MIX.started){ if(msg) msg.textContent = 'Press React first.'; return false; }
-  name = String(name||'').trim(); k = Math.max(1, Math.min(240, Math.round(+k || 0)));
+  name = String(name||'').trim(); k = Math.max(1, Math.min(mixMost(), Math.round(+k || 0)));
   const T = mixTemplate(name); if(!T){ if(msg) msg.innerHTML = giantSays(name) || '<b>Not found:</b> '+escH(name)+'. Try a name like silver nitrate, hydrochloric acid or oxygen.'; return false; }
-  if(L3.atoms.length > 1400){ if(msg) msg.textContent = 'The box is full: take something out first.'; return false; }
+  if(L3.atoms.length > mixRoom(1400)){ if(msg) msg.textContent = 'The box is full: take something out first.'; return false; }
   l3Push(); const eq = mixStepEq(), N0 = Math.max(1, mixUnits().length);
   L3.quiet = (L3.quiet||0) + 1; let done = 0; const had = new Set(L3.atoms.map(a=>a.id));
   const kind = lump ? mixSolidKind(name) : '';
@@ -17544,7 +17545,7 @@ function mixMolar(name){
   try{ const t = l3Template(T.name); return t.syms.reduce((m, sym)=>m + ((BY_SYM[sym] || {}).mass || 0), 0); }catch(e){ return 0; }
 }
 function mixScale(){
-  const u = MIX.unit || 'n', SZ = (MIX.size === 'custom' ? (MIX.sizeC || 1) : MIX_SIZE[MIX.size || 'normal'][1])*mixXs(), CAP = Math.min(600, Math.round(240*SZ)), mol = [], bad = [];
+  const u = MIX.unit || 'n', SZ = (MIX.size === 'custom' ? (MIX.sizeC || 1) : MIX_SIZE[MIX.size || 'normal'][1])*mixXs(), CAP = Math.min(mixBig() ? 4800 : 600, Math.round(240*SZ)), mol = [], bad = [];
   /* a catalyst is one particle however much is asked for: it takes no part in the scaling */
   const cat = MIX.rows.map(([nm, v])=>{ if(!String(nm).trim() || !(+v > 0)) return false; let T = null; try{ T = mixTemplate(nm); }catch(e){} return !!(T && T.atom && CAT_METALS[T.name]); });
   MIX.rows.forEach(([nm, v], i)=>{ v = +v; if(!String(nm).trim() || !(v > 0) || cat[i]){ mol[i] = 0; return; }
@@ -18070,7 +18071,7 @@ function labRender(){
     const multi = MIX.mode === 'multi' && !MIX.goal, folded = MIX.started && !MIX.edit, unitN = (MIX.unit||'n') === 'n', R = MIX.started ? MIX.route : null, nextStep = R && MIX.rstep < R.steps.length - 1 ? R.steps[MIX.rstep + 1] : null;
     /* a row of the options: a name on the left, one dropdown on the right */
     const opt = (lab, tip, list, cur, extra) => '<label class="mx-opt"><span title="'+tip+'">'+lab+'</span><select data-lbsel>'+list.map(([v, l])=>'<option value="'+v+'"'+(v === cur ? ' selected' : '')+'>'+l+'</option>').join('')+'</select></label>'+(extra || '');
-    const xsIn = MIX_XS.some(x=>x[0] === mixXs()) && !MIX.xsCus ? mixXs()+'' : 'cus', bxIn = MIX_BOXES.some(x=>x[0] === (+MIX.boxSz||0)) && !MIX.bxCus ? (+MIX.boxSz||0)+'' : 'cus';
+    const xsIn = MIX_XS().some(x=>x[0] === mixXs()) && !MIX.xsCus ? mixXs()+'' : 'cus', bxIn = MIX_BOXES.some(x=>x[0] === (+MIX.boxSz||0)) && !MIX.bxCus ? (+MIX.boxSz||0)+'' : 'cus';
     const names = '<datalist id="mxNames">'+MOL_SUGG_MIX.map(n=>'<option value="'+n+'">').join('')+'</datalist>';
     const pickHTML = MIX.goal ? '' : '<div class="mx-pick mx-top"><label><select id="mxPick" aria-label="Start from an example or a saved experiment"><option value="">Start from an example\u2026</option>'+(mixMine().length ? '<optgroup label="Your saved experiments">'+mixMine().map((p, i)=>'<option value="m:'+i+'"'+(MIX.pick === 'm:'+i ? ' selected' : '')+'>\u2605 '+escH(p.name)+'</option>').join('')+'</optgroup>' : '')+'<optgroup label="Several steps">'+MIX_ROUTES.map((r, i)=>'<option value="r:'+i+'"'+(multi && MIX.plan && MIX.plan.from === i ? ' selected' : '')+'>'+escH(r.name)+'</option>').join('')+'</optgroup><optgroup label="One reaction">'+MIX_PRESETS.map((p, i)=>'<option value="p:'+i+'"'+(!multi && MIX.pick === 'p:'+i ? ' selected' : '')+'>'+escH(p[0])+'</option>').join('')+'</optgroup>'+
       '<option value="c"'+(!multi && MIX.pick === 'c' ? ' selected' : '')+'>Start empty</option></select></label>'+(/^m:/.test(MIX.pick||'') ? '<button type="button" class="mx-del" data-lb="mxdel:'+MIX.pick.slice(2)+'" title="Delete this saved experiment">Delete</button>' : '')+'</div>';
@@ -18089,7 +18090,7 @@ function labRender(){
       (!unitN ? opt('Molecules', 'How far real amounts are scaled down: more molecules, steadier numbers, slower to run', Object.entries(MIX_SIZE).map(([k2, v])=>['mxs:'+k2, v[0]]).concat([['mxs:custom', 'Custom']]), 'mxs:'+(MIX.size||'normal'), MIX.size === 'custom' ? mixCusHTML('size') : '') : '')+
       opt('Stir', 'Stirring carries whole molecules round so they meet new partners. It adds no heat.', [['mxst:off', 'Off'], ['mxst:light', 'Lightly'], ['mxst:gentle', 'Medium'], ['mxst:vigorous', 'Vigorously']], 'mxst:'+(MIX.stir ? MIX.pow||'gentle' : 'off'))+
       opt('Gravity', 'Solids sink, bubbles rise, oils float. Off, nothing has an up or a down.', [['mxg:on', 'On'], ['mxg:off', 'Off']], 'mxg:'+(MIX.grav !== false ? 'on' : 'off'))+
-      opt('Scale', 'Multiplies every amount. Ratios stay the same.', MIX_XS.map(([x, l])=>['mxxs:'+x, l]).concat([['mxxs:cus', 'Your own']]), 'mxxs:'+xsIn, xsIn === 'cus' ? '<label class="mx-own">\u00d7 <input type="number" min="0.1" max="5" step="0.1" id="mxXsIn" value="'+mixXs()+'"></label>' : '')+
+      opt('Scale', 'Multiplies every amount. Ratios stay the same.', MIX_XS().map(([x, l])=>['mxxs:'+x, l]).concat([['mxxs:cus', 'Your own']]), 'mxxs:'+xsIn, xsIn === 'cus' ? '<label class="mx-own">\u00d7 <input type="number" min="0.1" max="'+mixXsMax()+'" step="0.1" id="mxXsIn" value="'+mixXs()+'"></label>' : '')+
       opt('Box', 'Auto fits the box to what is in it. A size you pick is kept: the lab never shrinks it.', MIX_BOXES.map(([b, l])=>['mxbox:'+b, l+(b ? ' ('+(2*b/1000).toFixed(1)+' nm)' : '')]).concat([['mxbox:cus', 'Your own']]), 'mxbox:'+bxIn, bxIn === 'cus' ? '<label class="mx-own"><input type="number" min="0.6" max="7" step="0.1" id="mxBoxNm" value="'+((+MIX.boxSz||0) > 0 ? (2*MIX.boxSz/1000).toFixed(1) : '')+'" placeholder="2.0"> nm wide</label>' : '')+
       mixBuilderHTML()+'</details>';
     const list = (multi && MIX.plan ? MIX.plan.steps[0].rows : MIX.rows).filter(r=>String(r[0]).trim()).map(([n, k2])=>esc((unitN ? '' : '')+k2+(unitN ? ' ' : MIX.unit === 'g' ? ' g ' : ' mol ')+n)).join(' + ');
@@ -18122,7 +18123,7 @@ function labRender(){
     c.querySelectorAll('[data-pltk]').forEach(inp=>{ inp.oninput = ()=>{ const st = MIX.plan.steps[+inp.dataset.pltk]; st.K = +inp.value; st.say = null; }; });
     c.querySelectorAll('[data-plspark]').forEach(cb=>{ cb.onchange = ()=>{ const st = MIX.plan.steps[+cb.dataset.plspark]; st.spark = cb.checked; st.say = null; }; });
     { const nx = el('mxNextName'); if(nx) nx.oninput = ()=>{ const fb = c.querySelector('[data-mxf="n"]'); if(fb) fb.innerHTML = mixFormHTML('n'); }; if(nx) nx.onkeydown = ev=>{ if(ev.key === 'Enter' && nx.value.trim()) mixAddNext(nx.value, mixAmtN(nx.value, (el('mxNextN')||{}).value || 4), MIX.nextLump); }; }
-    { const xi = el('mxXsIn'); if(xi) xi.onchange = ()=>{ const v = +xi.value; if(!(v > 0)) return; MIX.xs = clamp(v, 0.1, 5); labRender(); }; }
+    { const xi = el('mxXsIn'); if(xi) xi.onchange = ()=>{ const v = +xi.value; if(!(v > 0)) return; MIX.xs = clamp(v, 0.1, mixXsMax()); labRender(); }; }
     { const bn = el('mxBoxNm'); if(bn) bn.onchange = ()=>{ const w = +bn.value; if(!(w > 0)) return; MIX.boxSz = clamp(Math.round(w*500), 300, 3500); if(MIX.started) mixBoxHold(); labRender(); }; }
     c.querySelectorAll('[data-mxn]').forEach(inp=>{ inp.oninput = ()=>{ MIX.rows[+inp.dataset.mxn][0] = inp.value; }; inp.onkeydown = ev=>{ if(ev.key === 'Enter') mixReact(); }; });
     c.querySelectorAll('[data-mxk]').forEach(inp=>{ inp.oninput = ()=>{ MIX.rows[+inp.dataset.mxk][1] = +inp.value; const sc = el('mxScale'); if(sc) sc.innerHTML = mixScaleNote(); }; });
@@ -20874,7 +20875,7 @@ function benchPart(src){
 }
 const clipType = () => typeof MediaRecorder === 'undefined' || !HTMLCanvasElement.prototype.captureStream ? '' : ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find(t=>{ try{ return MediaRecorder.isTypeSupported(t); }catch(e){ return false; } }) || '';
 function clipStart(){
-  if(CLIP.rec){ clipStop(); return; } const type = clipType(); if(!type){ say('This browser cannot record video. Save a snapshot instead.', 'note'); return; } if(!L3.on) set3D(true);
+  if(CLIP.rec){ clipStop(); return; } const type = clipType(); if(!type){ say('This browser cannot record video. Save a snapshot instead.', 'note'); return; } if(!L3.on) set3D(true); l3Draw();
   const src = l3Canvas(), at = benchPart(src), k = Math.min(1, 1280/Math.max(at.w, at.h)), o = document.createElement('canvas'); o.width = Math.round(at.w*k/2)*2; o.height = Math.round(at.h*k/2)*2; const g = o.getContext('2d'), fs = Math.max(12, Math.round(o.height*0.026));
   const back = document.createElement('canvas'); back.width = o.width; back.height = o.height; benchBackdrop(back.getContext('2d'), o.width, o.height);
   const paint = () => { g.drawImage(back, 0, 0);
@@ -32529,9 +32530,11 @@ function l3Draw(){
   const dpr = benchDpr();
   const W3 = cv3.clientWidth, H3 = cv3.clientHeight;
   if(cv3.width !== Math.round(W3*dpr) || cv3.height !== Math.round(H3*dpr)){ cv3.width = Math.round(W3*dpr); cv3.height = Math.round(H3*dpr); }
-  const g = cv3.getContext('2d');
+  const g0 = cv3.getContext('2d'); let g = g0;
   g.setTransform(dpr,0,0,dpr,0,0);
   g.clearRect(0,0,W3,H3);
+  /* in the Mac app the box, the equipment and the molecules are drawn natively, underneath this canvas (its Sources/native.js); labels and marks stay here */
+  const NV = typeof BSN !== 'undefined' && BSN.view ? BSN.view(g0, W3, H3, dpr) : null; if(NV) g = NV.pen;
   const P3 = p => l3Project(p, W3, H3), B = L3.box;
   /* a lab can set a scene in the box: behind everything, over the floor, and in front */
   const scene = LAB.on && !LAB._in && NLAB[LAB.kind] && NLAB[LAB.kind].scene, scn = k => { if(scene && scene[k]) try{ g.save(); scene[k](g, P3, B, W3, H3); }catch(e){ if(!scene._e){ scene._e = 1; console.error(e); } } finally{ g.restore(); } };
@@ -32562,7 +32565,7 @@ function l3Draw(){
   }
   scn('mid'); m3GlFrame(); M3.gl = 1; M3G.defer = []; try{ eqBack(g, P3, B); }finally{ M3.gl = 0; m3GlFlush(g); }
   /* a glossy floor: each atom mirrored faintly below it, fading with height */
-  if(!LOWP.on){ g.save();
+  if(!NV && !LOWP.on){ g.save();
   g.beginPath(); (eqRound() ? m3Ring(P3, B*eqR()*0.97, B) : floor).forEach((p,i)=>i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y)); g.closePath(); g.clip();
   for(const a of L3.atoms){ const p = P3({x:a.x, y:2*B - a.y, z:a.z});
     const h = (B - a.y)/(2*B), r = l3R(a, p.s), col = l3Hue(a) || (l3Metal(a) ? l3Look(a) : l3Vivid(EL[a.e]));
@@ -32570,7 +32573,7 @@ function l3Draw(){
   }
   g.globalAlpha = 1; g.restore(); }
   /* soft shadows on the floor, darker and tighter the lower the atom */
-  if(!LOWP.on) for(const a of L3.atoms){
+  if(!NV && !LOWP.on) for(const a of L3.atoms){
     const p = floorAt(a.x, a.z), r = l3R(a, p.s), h = (B - a.y)/(2*B);
     const R = r*(1.2 + h*0.8); g.globalAlpha = 0.16*(1 - h*0.7); g.drawImage(l3Stamp(''), p.x - R, p.y - R*0.42, 2*R, 2*R*0.42);
   }
@@ -32584,7 +32587,7 @@ function l3Draw(){
   const fog = z => z1 > z0 ? clamp((z - z0)/(z1 - z0), 0, 1)*0.32 : 0;
   const fogCol = (col, z) => mix3(col, L3_HAZE, fog(z));
   /* a metal's shared electrons, as a faint glow over the whole cluster */
-  for(const a of L3.atoms){
+  if(!NV) for(const a of L3.atoms){
     if(!l3Metal(a) || !l3Bonds(a).some(b=>b.type==='metallic')) continue;
     const p = pos.get(a.id), r = l3R(a, p.s)*2.3;
     const sea = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
@@ -32623,6 +32626,7 @@ function l3Draw(){
         /* the metal's own atoms burn brightest in its colour; the rest of the hot gas is tinted by it */
         const [cr, cg, cb] = own ? FLAME_EMIT[EL[a.e].sym].col : mixC(fireCol(T), 0.8), hal = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
         const [er, eg, eb] = tc ? mixC([255, 255, 255], own ? 0.8 : 0.55) : [255, 170 + 50*u, 70 + 70*u], [zr, zg, zb] = tc ? mixC([255, 255, 255], 0.35) : [255, 214, 140];
+        if(NV){ NV.glow(p, r, [cr, cg, cb, (own ? 0.6 + 0.3*u : 0.30 + 0.35*u)*f], [er, eg, eb, (own ? 0.3 : 0.14 + 0.12*u)*f], [zr, zg, zb, 0]); continue; }
         /* hot core in the fire's colour, fading out through a light amber (a darker edge read as smoke) */
         hal.addColorStop(0, 'rgba('+(cr|0)+','+(cg|0)+','+(cb|0)+','+((own ? 0.6 + 0.3*u : 0.30 + 0.35*u)*f).toFixed(3)+')');
         hal.addColorStop(0.4, 'rgba('+(er|0)+','+(eg|0)+','+(eb|0)+','+((own ? 0.3 : 0.14 + 0.12*u)*f).toFixed(3)+')');
@@ -32631,11 +32635,11 @@ function l3Draw(){
       }
     }
   }
-  for(const b of L3.bonds){
+  if(!NV) for(const b of L3.bonds){
     const p = pos.get(b.a), q = pos.get(b.b); if(!p || !q) continue;
     if(L3.mask && (l3Find(b.a).unk === 2 || l3Find(b.b).unk === 2)) continue; items.push({z:(p.z+q.z)/2 + 1, bond:b, p, q});
   }
-  for(const a of L3.atoms) if(!(a.unk === 2 && L3.mask)) items.push({z:pos.get(a.id).z, atom:a, p:pos.get(a.id)});
+  if(!NV) for(const a of L3.atoms) if(!(a.unk === 2 && L3.mask)) items.push({z:pos.get(a.id).z, atom:a, p:pos.get(a.id)});
   /* hydrogen bonds join the same back-to-front pass, so one behind an atom is
      hidden by it rather than drawn across its face */
   if(!L3.hideHB && !(scene && scene.calm)){ const F = L3.hbF || (L3.hbF = new Map()), tn = performance.now(), el1 = clamp((tn - (L3.hbT||tn))/1000, 0, 0.1); L3.hbT = tn; F.forEach(f=>{ f.on = false; });
@@ -32649,7 +32653,7 @@ function l3Draw(){
      atoms: hundreds of them, drawn one gradient tube at a time, cost more than
      everything else together. They go in first, as one faint dashed path per
      colour, under the atoms (which hide their inner ends anyway). */
-  if(L3.view !== 'space'){
+  if(!NV && L3.view !== 'space'){
     const mb = new Map();
     for(const it of items){ if(!it.bond || it.bond.type !== 'metallic') continue; const A1 = l3Find(it.bond.a); if(!A1) continue;
       const k = l3Hue(A1) || l3Vivid(EL[A1.e]), m = mb.get(k) || {pts:[], s:0, n:0}; m.pts.push(it.p.x, it.p.y, it.q.x, it.q.y); m.s += (it.p.s + it.q.s)/2; m.n++; mb.set(k, m); }
@@ -32663,6 +32667,7 @@ function l3Draw(){
     p._ppt = x.col; q._ppt = x.col;
     [p, q].forEach(s0=>{ if(!s0.asite) return; const st = [s0], seen = new Set([s0.id]); while(st.length){ const y = st.pop(); y._ppt = x.col; for(const bb of l3Bonds(y)){ if(bb.type !== 'covalent') continue; const o = l3Find(l3Other(bb, y.id)); if(o && !seen.has(o.id)){ seen.add(o.id); st.push(o); } } } }); }
   if(l3MolOn()) for(const a of L3.atoms) if(a._ppt) a._ppt = l3Hue(a) || a._ppt;
+  if(NV){ NV.atoms(pos, items); g = g0; items.length = 0; }
   for(const it of items){
     if(it.wall){ g.globalAlpha = 1; M3.gl = 1; try{ eqWall(g, P3); }finally{ M3.gl = 0; } continue; }
     if(it.bond && it.bond.type === 'metallic') continue;   /* drawn above, all at once */
@@ -33148,7 +33153,7 @@ function l3Draw(){
     else { g.fillText('Click an element in the table,', cx, cy+54); g.fillText('type a name like caffeine into Build,', cx, cy+74); g.fillText('or pick a reaction on the left.', cx, cy+94); }
     g.restore();
   }
-  if(tank){ g.save(); g.globalAlpha = 1; labTank(g, P3, B, 1, tank); g.restore(); } scn('front'); m3GlAtoms(g, items); M3.gl = 1; M3G.defer = []; try{ eqFront(g, P3, B); }finally{ M3.gl = 0; m3GlFlush(g); }
+  if(tank){ g.save(); g.globalAlpha = 1; labTank(g, P3, B, 1, tank); g.restore(); } scn('front'); if(NV) g = NV.front(); else m3GlAtoms(g, items); M3.gl = 1; M3G.defer = []; try{ eqFront(g, P3, B); }finally{ M3.gl = 0; m3GlFlush(g); } if(NV){ g = g0; NV.done(); }
   if(L3.hitFx && L3.hitFx.length){ const tn = performance.now(); L3.hitFx = L3.hitFx.filter(f=>tn - f.t < (f.go ? 900 : 380));
     for(const f of L3.hitFx){ const k = (tn - f.t)/(f.go ? 900 : 380), pp = l3Project(f, W3, H3); g.save(); g.globalAlpha = (1 - k)*(f.go ? 0.95 : 0.55); g.strokeStyle = f.go ? '#E8742A' : '#7F8A97'; g.lineWidth = f.go ? 4*(1 - k) + 1 : 1.6; g.beginPath(); g.arc(pp.x, pp.y, (f.go ? 14 + 46*k : 7 + 9*k)*Math.max(0.5, Math.min(1.6, pp.s*3)), 0, 6.3); g.stroke(); g.restore(); } }
   if(STEP.on && STEP.focus.length && STEP.bench === '3D'){ const tn = performance.now();
@@ -34237,7 +34242,7 @@ function l3Build(){
     else if(b.dataset.l3 === 'present'){ L3.menu = null; l3Build(); presentToggle(); }
     else if(b.dataset.l3 === 'fit'){ L3.menu = null; l3Build(); l3FitView(true); }
     else if(b.dataset.l3 === 'keys'){ L3.menu = null; l3Build(); toggleKeys(true); }
-    else if(b.dataset.l3 === 'snap'){ L3.menu = null; l3Build();
+    else if(b.dataset.l3 === 'snap'){ L3.menu = null; l3Build(); l3Draw();
       /* the view as a picture, on a white ground, saved where your browser saves downloads */
       const src = l3Canvas(), at = benchPart(src), out = document.createElement('canvas'); out.width = at.w; out.height = at.h;
       const og = out.getContext('2d'); benchBackdrop(og, out.width, out.height); og.drawImage(src, -at.x, -at.y);
@@ -34966,8 +34971,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 383;
+const VERSION = 384;
 const CHANGELOG = [
+  [384, 'In the Mac app, the 3D view is now drawn by the graphics chip, about four times smoother in big mixes, and Scale goes up to \u00d720. On the website, big mixes no longer hitch once a second.'],
   [383, 'In the Mac app, the 3D bench now runs on the new C++ engine, so big mixes are much smoother. Nothing changes on the website.'],
   [382, 'On a smaller window the bench gets more of the room and the side panels less, and the Step button shows its icon again in Safari.'],
   [381, 'Dry salts really do settle into crystals now, stirred or not. They kept trying and never finished: their own weight pressed them flat, and the stirrer carried each ion its own way.'],
@@ -35616,7 +35622,7 @@ function eqRun(dt){
 /* one molecule from the tip of the pipette, if there is room under it */
 function eqDropIn(P){
   let t = EQ.tpl; if(!t || t.q !== P.n){ const M = mixTemplate(P.n); if(!M){ P.on = false; EQ.err = 'Not found: '+P.n; eqPanel(); return false; } t = EQ.tpl = Object.assign({q:P.n}, l3Template(M.name)); if(!t.syms){ P.on = false; EQ.err = 'Not found: '+P.n; eqPanel(); return false; } }
-  if(L3.atoms.length > 1500){ P.on = false; EQ.err = 'The box is full.'; eqPanel(); return false; }
+  if(L3.atoms.length > mixRoom(1500)){ P.on = false; EQ.err = 'The box is full.'; eqPanel(); return false; }
   const B = L3.box, e = Math.max(...t.P.map(p=>Math.hypot(...p))) + 20, rot = l3RandRot(), Q = t.P.map(rot), dv = eqOn('divider'), w = dv ? EQ.dx == null ? (dv.x||0)*eqHalfW() : EQ.dx : null, px = eqTipX(P), near = eqInMix() ? Math.max(125, 205 - 40*(EQ.wait||0)) : 205;   /* in a lab a crowded box is not made bigger: the drop squeezes in */
   for(let k=0;k<40;k++){ const s = B*(0.05 + 0.3*k/40); let x = px + (Math.random()*2 - 1)*s; const z = (Math.random()*2 - 1)*s, y = -B + e + 20 + Math.random()*B*0.4*k/40; if(w != null) x = px < w ? Math.min(x, w - e - EQ_W) : Math.max(x, w + e + EQ_W); { const W = eqHalfW(); x = clamp(x, -W + e, W - e); }
     if(L3.atoms.some(a=>Q.some(p=>Math.hypot(a.x - x - p[0], a.y - y - p[1], a.z - z - p[2]) < near))) continue;
