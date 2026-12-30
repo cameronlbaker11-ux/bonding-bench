@@ -2199,7 +2199,7 @@ body.presenting #labCard,body.presenting #expCard{top:60px;max-height:calc(100vh
 @media (max-width:820px){ #labCard.lm-on{width:auto} .lm-t{display:grid;grid-template-columns:auto 1fr;column-gap:9px;align-items:start} .lm-t i{grid-row:1/3;margin:0} .lm-t{min-height:58px} .lm-again{min-height:44px} #labCard .lb-top button{min-height:38px;min-width:38px} }
 
 /* simpler top bar and toolbar */
-#helpBtn,#courseBtn,#shareBtn,#acctBtn:not(.on){display:none!important}
+#courseBtn,#shareBtn,#acctBtn:not(.on){display:none!important}@media (max-width:760px){#helpBtn{display:none!important}}
 .make-btn{background:var(--r4)!important;color:var(--r4d)!important;font-weight:600}
 #labBtn{background:var(--r5)!important;color:var(--r5d)!important}
 #showBtn{background:var(--r2)!important;color:var(--r2d)!important}
@@ -2776,6 +2776,38 @@ body.v3 #l3Charts.v3-one::before{content:'Temperature';display:block;font:600 13
 .v3-br{flex:0 0 100%;height:0;margin:0}.v3-br[hidden]{display:none}
 @media (min-width:761px){body.v3 #lab3d #l3bar.tight{column-gap:5px!important}}
 /*/LAYOUT*/
+/* the calculator, the reset question, and Search in the top bar */
+#calc,#resetBox{position:fixed;inset:0;z-index:82;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(20,22,26,.28)}#calc[hidden],#resetBox[hidden]{display:none}
+#calc{--so:#0072CE;--on:#FFFFFF;align-items:flex-start;padding-top:7vh}#resetBox{--so:#E4002B;--on:#FFFFFF}
+#calc .sheet{width:min(94vw,620px);max-height:86vh;overflow:auto}#resetBox .sheet{width:min(94vw,440px)}
+#resetBox p{margin:0 0 12px;font-size:14.5px;line-height:1.55;color:var(--ink-2)}
+.cq-btns{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}.cq-btns button{min-height:40px;padding:0 18px;border-radius:10px;border:1px solid #DFE3E9;background:#fff;font:600 14px var(--font-ui);color:var(--ink);cursor:pointer}.cq-btns #resetYes{background:#E4002B;border-color:#E4002B;color:#fff}
+#calcTabs{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 20px}#calcTabs button,.cq-seg button{min-height:36px;padding:0 13px;border-radius:9px;border:1px solid #DFE3E9;background:#fff;font:600 13.5px var(--font-ui);color:var(--ink);cursor:pointer}
+#calcTabs button[aria-selected=true],.cq-seg button[aria-pressed=true]{background:#0072CE;border-color:#0072CE;color:#fff}
+#calcBody h4{margin:22px 0 10px;font:600 14.5px var(--font-ui);color:var(--ink)}#calcBody > h4:first-child{margin-top:4px}
+.cq-f{display:block;margin:0 0 14px}.cq-f > span{display:block;margin-bottom:6px;font:500 13px/1.4 var(--font-ui);color:var(--ink-2)}.cq-f > div{display:flex;align-items:center;gap:10px}.cq-f i{flex:none;font:500 13.5px var(--font-ui);color:var(--ink-2)}
+#calc input,#calc select{min-height:40px;padding:0 12px;border:1px solid #CDD3DC;border-radius:10px;background:#fff;color:var(--ink);font:500 15px var(--font-ui);min-width:0;box-sizing:border-box}#calc .cq-f input{flex:1;width:100%}#calc input:focus-visible,#calc select:focus-visible,#calc button:focus-visible,#resetBox button:focus-visible{outline:2px solid #0072CE;outline-offset:1px}
+.cq-eq{margin:18px 0 16px;padding:14px 16px;border-radius:12px;background:#EEF4FB;font-size:19px;line-height:1.6;overflow-wrap:anywhere}.cq-eq b{color:#0060AE}
+.cq-seg{display:flex;flex-wrap:wrap;gap:8px}
+.cq-row{display:grid;grid-template-columns:minmax(96px,1fr) 120px 172px;gap:10px;align-items:center;margin-bottom:12px}.cq-sp b{display:block;font-size:16px;overflow-wrap:anywhere}.cq-sp span{font-size:12.5px;color:var(--muted)}
+.cq-c{grid-column:2/-1;display:flex;align-items:center;gap:8px;font:500 13.5px var(--font-ui);color:var(--ink-2)}#calc .cq-c input{width:96px}
+.cq-g{display:grid;grid-template-columns:1fr 1fr;gap:2px 18px}.cq-g .cq-f{display:flex;flex-direction:column;justify-content:flex-end}.cq-g.cq-3{grid-template-columns:1fr 1fr 1fr}
+.cq-note{margin:10px 0;font-size:13.5px;line-height:1.55;color:var(--ink-2)}.cq-err{margin:10px 0;font-size:14px;line-height:1.5;color:#B80023}
+.cq-res{display:flex;justify-content:space-between;gap:16px;padding:12px 2px;border-bottom:1px solid #E6E9EE}.cq-res > div:first-child{font-size:16px}.cq-res em{display:block;font:500 12.5px var(--font-ui);color:var(--muted)}.cq-res > div:last-child{text-align:right}.cq-res b{display:block;font-size:17px}.cq-res span{display:block;margin-top:2px;font-size:13px;color:var(--ink-2)}
+.cq-lim{margin:16px 0;padding:12px 16px;border-radius:12px;background:#FFF7D1;font-size:14.5px;line-height:1.5}
+.cq-big{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 16px;margin:14px 0;padding:14px 16px;border-radius:12px;background:#EEF4FB}.cq-big span{font-size:14px;color:var(--ink-2)}.cq-big b{font-size:20px}
+.cq-work{margin:18px 0 4px}.cq-work summary{cursor:pointer;font:600 14px var(--font-ui);color:#0060AE;padding:6px 0}.cq-work ol{margin:8px 0 0;padding-left:20px;font-size:13.5px;line-height:1.7;color:var(--ink-2)}
+#finderQ{min-height:42px}#helpBtn svg,.l3-reset svg{flex:none}
+.bar #helpBtn{align-items:center;gap:7px}
+#moreMenu .mo-ph{display:none}
+@media (min-width:761px){.bar button#helpBtn#helpBtn{display:inline-flex!important}}
+@media (max-width:760px){#calcBtn,.l3-reset{display:none!important}#moreMenu .mo-ph{display:flex!important}.cq-row{grid-template-columns:1fr 1fr}.cq-sp{grid-column:1/-1}.cq-c{grid-column:1/-1}.cq-g.cq-3{grid-template-columns:1fr 1fr}#calc{padding:10px;padding-top:4vh}#calc input,#calc select{font-size:16px}}
+body.presenting .l3-reset{display:none}
+#calcTabs button{padding:0 11px;font-size:13px}
+@media (min-width:1180px){html body #lab3d .l3-reset.l3-reset{font-size:12.5px;gap:6px;width:auto;padding:0 12px}}
+
+@media (max-width:1000px){.bar #helpBtn span{display:none}.bar #helpBtn{padding:0 11px}}
+@media (max-width:900px){#calcBtn{display:none!important}#moreMenu .mo-ph[data-mo=calc]{display:flex!important}}
 </style>
 
 <div class="app">
@@ -2794,13 +2826,14 @@ body.v3 #l3Charts.v3-one::before{content:'Temperature';display:block;font:600 13
     </div>
     <span class="chip" id="benchTemp">298 K</span>
     <span class="chip" id="benchRT">RT 2.48 kJ/mol</span>
-    <button class="ghost-btn help-btn" id="helpBtn" type="button" title="Find any feature: type what you want to do (press /)">How do I&hellip;?</button>
+    <button class="ghost-btn help-btn" id="helpBtn" type="button" title="Find anything on the site: tools, labs, mixes and molecules" aria-label="Search"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.500 10.500L14 14"/></svg><span>Search</span></button>
     <button class="ghost-btn make-btn" id="makeBtn" type="button" title="Choose any substances and amounts, and see what happens">Mix and react</button>
     <button class="ghost-btn play-btn" id="playBtn" type="button" title="Games: predict what a reaction does, or build molecules from atoms against the clock">Games</button>
     <button class="ghost-btn lab-btn" id="labBtn" type="button" title="Ready-made experiments to run and measure">Labs</button>
     <button class="ghost-btn show-btn" id="showBtn" type="button" title="See what this lab can do, and why it works">Quick labs</button>
     <button class="ghost-btn course-btn" id="courseBtn" type="button" aria-haspopup="true" aria-expanded="false" title="The chemistry course, Learn mode (one reaction at a time) and practice questions">Course ▾</button>
     <button class="ghost-btn ana-btn" id="anaBtn" type="button" title="Look at one to four compounds in depth: structure, bonds, shape, electrons, polarity, acids and bases, spectra, and how they react together">Analyse</button>
+    <button class="ghost-btn" id="calcBtn" type="button" title="Stoichiometry, moles, solutions, gases, pH and heat">Calculator</button>
     <button class="ghost-btn learn-btn" id="learnBtn" type="button" title="A quieter view for watching one reaction at a time">Learn</button>
     <button class="ghost-btn teach-btn" id="teachBtn" type="button" title="For students and teachers: share a bench, join a class, build lessons">Class</button>
     <button class="ghost-btn" id="shareBtn" type="button" title="Share this bench as a link">Share</button>
@@ -3267,15 +3300,42 @@ body.v3 #l3Charts.v3-one::before{content:'Temperature';display:block;font:600 13
     <p class="sheet-foot">Click to place &middot; drag onto the bench &middot; radii Cordero, Alvarez &amp; Shannon; Z &ge; 104 estimated</p>
   </div>
 </div>
-<div id="finder" hidden role="dialog" aria-modal="true" aria-label="Find a feature">
+<div id="calc" hidden role="dialog" aria-modal="true" aria-label="Calculator">
   <div class="sheet">
     <div class="sheet-head">
-      <h3>How do I&hellip;?</h3>
+      <h3>Calculator</h3>
+      <button class="close-x" id="closeCalc" type="button" aria-label="Close">
+        <svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M2 2l9 9M11 2l-9 9"/></svg>
+      </button>
+    </div>
+    <div id="calcTabs" role="tablist" aria-label="What to work out"></div>
+    <div id="calcBody"></div>
+  </div>
+</div>
+<div id="resetBox" hidden role="dialog" aria-modal="true" aria-label="Reset everything">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h3>Reset everything?</h3>
+      <button class="close-x" id="closeReset" type="button" aria-label="Close">
+        <svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M2 2l9 9M11 2l-9 9"/></svg>
+      </button>
+    </div>
+    <div>
+    <p>The atoms, equipment, labs, temperature and view all go back to how they start. This can&rsquo;t be undone.</p>
+    <p>Your account, lessons, saved mixes and scores stay.</p>
+    <div class="cq-btns"><button type="button" id="resetNo">Cancel</button><button type="button" id="resetYes">Reset everything</button></div>
+    </div>
+  </div>
+</div>
+<div id="finder" hidden role="dialog" aria-modal="true" aria-label="Search">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h3>Search</h3>
       <button class="close-x" id="closeFinder" type="button" aria-label="Close">
         <svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M2 2l9 9M11 2l-9 9"/></svg>
       </button>
     </div>
-    <input id="finderQ" type="search" placeholder="Type what you want: dipole, lone pairs, heat, measure an angle&hellip;" autocomplete="off" spellcheck="false" aria-label="Search the features">
+    <input id="finderQ" type="search" placeholder="Titration, dipole, caffeine, measure an angle&hellip;" autocomplete="off" spellcheck="false" aria-label="Search the site">
     <div id="finderList"></div>
   </div>
 </div>
@@ -14503,7 +14563,7 @@ function welcomeInit(){
   let seen = false; try{ seen = !!localStorage.getItem('bondingbench.welcomed') || !!localStorage.getItem('bondingbench.showseen'); }catch(e){ seen = true; }
   /* a shared link or a lesson in progress is not a first visit */
   let toured = false; try{ toured = !!localStorage.getItem('bondingbench.tour'); }catch(e){ toured = true; }
-  walkInit(); finderInit(); gameInit(); labInit(); expInit(); moreInit(); moveCardsInit(); popSizeInit(); accInit(); eduInit(); schoolInit(); nlInit(); eduFiveInit(); eduSixInit(); benchToolsInit(); eduEightInit(); clsInit(); navInit(); phInit();
+  walkInit(); finderInit(); calcInit(); resetInit(); gameInit(); labInit(); expInit(); moreInit(); moveCardsInit(); popSizeInit(); accInit(); eduInit(); schoolInit(); nlInit(); eduFiveInit(); eduSixInit(); benchToolsInit(); eduEightInit(); clsInit(); navInit(); phInit();
   if(location.hash || (typeof CRS !== 'undefined' && CRS.on) || (typeof LEARN !== 'undefined' && LEARN.on)) return;
   if(!seen) setTimeout(()=>{ if(L3.atoms.length > 60 || LAB.on) return; helloStart(); }, 350);
 }
@@ -16285,6 +16345,9 @@ function moreRender(){
   const m = el('moreMenu'); if(!m) return;
   const ic = (k, c, p, t, sub) => '<button type="button" data-mo="'+k+'" style="--lt:var(--r'+c+');--ld:var(--r'+c+'d)"><i>'+lmIcon(p)+'</i><span>'+t+(sub ? '<small>'+sub+'</small>' : '')+'</span></button>';
   m.innerHTML = ic('games', 3, '<path d="M12 3.500l2.600 5.400 5.900.800-4.300 4.100 1.100 5.900L12 16.900l-5.300 2.800 1.100-5.900L3.500 9.700l5.900-.800z"/>', 'Games', 'Predict, or build against the clock')+
+    ic('find', 4, '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5.500 5.500"/>', 'Search').replace('<button', '<button class="mo-ph"')+
+    ic('calc', 4, '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8.500 7h7M8.500 12h.1M12 12h.1M15.500 12h.1M8.500 16h.1M12 16h.1M15.500 16h.1"/>', 'Calculator', 'Stoichiometry, moles, solutions').replace('<button', '<button class="mo-ph"')+
+    ic('reset', 1, '<path d="M4 12a8 8 0 1 0 2.500-5.800M6 3v4h4"/>', 'Reset everything').replace('<button', '<button class="mo-ph"')+
     ic('tour', 2, '<path d="M4 12a8 8 0 1 0 2.500-5.800M6 3v4h4"/>', 'Redo the tutorial')+
     (document.fullscreenEnabled || document.webkitFullscreenEnabled ? ic('full', 2, '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>', (document.fullscreenElement || document.webkitFullscreenElement) ? 'Leave full screen' : 'Full screen', 'Everything stays, the browser bars go') : '')+
     ic('prefs', 7, '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>', 'Settings', 'Language, colours, text size')+
@@ -16298,7 +16361,7 @@ function moreInit(){
   const b = el('moreBtn'); if(!b) return;
   b.onclick = ev=>{ ev.stopPropagation(); moreToggle(); };
   el('moreMenu').addEventListener('click', ev=>{ const t = ev.target.closest('[data-mo]'); if(!t) return; const k = t.dataset.mo; if(k === 'full'){ moreToggle(false); const d = document, on = d.fullscreenElement || d.webkitFullscreenElement; try{ const pr = on ? (d.exitFullscreen || d.webkitExitFullscreen).call(d) : (d.documentElement.requestFullscreen || d.documentElement.webkitRequestFullscreen).call(d.documentElement); if(pr && pr.catch) pr.catch(()=>say('This browser would not go full screen.', 'note')); }catch(e){ say('This browser would not go full screen.', 'note'); } return; } if(k === 'about') return; moreToggle(false); if(k === 'games'){ gameStart(); return; } if(k === 'tour'){ labStop(); navLeave(); walkOpen(); return; }
-    if(k === 'ana') el('anaBtn').click(); else if(k === 'learn') el('learnBtn').click(); else if(k === 'clear') el('clearBtn').click();
+    if(k === 'ana') el('anaBtn').click(); else if(k === 'learn') el('learnBtn').click(); else if(k === 'clear') el('clearBtn').click(); else if(k === 'find' || k === 'calc' || k === 'reset'){ moreToggle(false); (k === 'find' ? openFinder : k === 'calc' ? calcOpen : resetAsk)(); }
     else if(k === 'prefs') prefsOpen(); else if(k === 'install') installApp(); else if(k === 'versions') el('versions').hidden = false;
     else if(k === 'sound'){ SFX.on = !SFX.on; try{ localStorage.setItem('bondingbench.sound', SFX.on ? '1' : '0'); }catch(e){} say(SFX.on ? 'Sounds on.' : 'Sounds off.', 'bench'); } });
   document.addEventListener('click', ev=>{ if(!ev.target.closest('.more-wrap')) moreToggle(false); });
@@ -18984,7 +19047,7 @@ function keysInit(){
     else if(k === 'd' || k === 'D') srSay(benchWords()); else hit = false;
     if(hit){ L3.spin = false; ev.preventDefault(); ev.stopPropagation(); } });
   /* windows: focus goes in when one opens, stays in while it is open, and goes back when it closes */
-  const DL = ['acct','teach','share','versions','prefs','finder','showcase'], open = () => DL.map(el).find(d=>d && d.isConnected && !d.hidden);
+  const DL = ['acct','teach','share','versions','prefs','finder','showcase','calc','resetBox'], open = () => DL.map(el).find(d=>d && d.isConnected && !d.hidden);
   new MutationObserver(ms=>ms.forEach(m=>{ const d = m.target; if(m.type !== 'attributes' || !DL.includes(d.id)) return; if(!d.hidden){ if(!d.contains(document.activeElement)){ d._back = document.activeElement; const f = d.querySelector('.close-x, input, button'); if(f && d.id !== 'finder') setTimeout(()=>{ if(!d.hidden && !d.contains(document.activeElement)) f.focus(); }, 40); } } else if(d._back && d._back.isConnected){ const b = d._back; d._back = null; if(document.activeElement === document.body) b.focus(); } })).observe(document.body, {attributes:true, attributeFilter:['hidden'], subtree:true});
   window.addEventListener('keydown', ev=>{ const r = el('repSheet'), d = r && r.isConnected && !r.hidden ? r : open(); if(!d) return;
     if(ev.key === 'Escape' && d.id !== 'repSheet' && d.id !== 'finder'){ const x = d.querySelector('.close-x'); if(x){ x.click(); ev.preventDefault(); ev.stopPropagation(); } return; }
@@ -21458,20 +21521,20 @@ const FIND = { cur:0, rows:[] };
 function findFlash(sel){ setTimeout(()=>{ try{ const n = typeof sel === 'string' ? document.querySelector(sel) : sel; if(!n) return; if(n.closest('details') && !n.closest('details').open) n.closest('details').open = true;
   n.scrollIntoView({block:'nearest'}); scrollTo(0, 0); n.classList.remove('flash-here'); void n.offsetWidth; n.classList.add('flash-here'); setTimeout(()=>n.classList.remove('flash-here'), 1700); }catch(e){} }, 180); }
 function find3D(){ if(CRS.on || LEARN.on || ANA.on){ say('That lives on the open bench. Leave '+(CRS.on ? 'the course' : ANA.on ? 'Analyse' : 'Learn mode')+' first (Exit, top right), then try again.', 'bench'); return false; } if(!L3.on) set3D(true); if(isPhone() && !PH.build){ PH.build = true; phSync(); } return true; }
-function findShow(k, msg){ if(!find3D()) return; l3ShowSet(k, true); findFlash('[data-l3show="'+k+'"]'); if(msg) say(msg, 'bench'); }
+function findShow(k, msg){ if(!find3D()) return; l3ShowSet(k, true); if(!isPhone()){ L3.menu = 'disp'; l3Build(); } findFlash('[data-l3show="'+k+'"]'); if(msg) say(msg, 'bench'); }
 function findTool(k){ if(!find3D()) return; const b = document.querySelector('#l3tools [data-l3tool="'+k+'"]'); if(b){ b.click(); findFlash('#l3tools [data-l3tool="'+k+'"]'); } }
 function findMore(k){ if(!find3D()) return; L3.menu = 'more'; l3Build(); const b = document.querySelector('#l3bar [data-l3="'+k+'"]'); if(b) b.click(); }
 function findView(k){ if(!find3D()) return; L3.view = k; l3Build(); findFlash('#l3bar [data-l3="menu-disp"]'); say(L3_VIEWS[k]+' view. Change it back under View & labels at the top of the bench.', 'bench'); }
 const FINDER = [
   ['See on the molecules', [
-    ['Show dipole arrows', 'Which end of each molecule is negative, with the dipole moment in debye.', 'dipole dipoles polar polarity nonpolar arrow debye moment', 'Left panel → Show on the molecules', ()=>findShow('dip', 'Dipole arrows are on. Each points from the positive end to the negative end; no arrow means nonpolar.'), 'dip'],
-    ['Show partial charges (δ+ / δ−)', 'Which atoms are slightly positive or negative.', 'partial charge delta electronegativity polar', 'Left panel → Show on the molecules', ()=>findShow('q'), 'q'],
-    ['Show shapes and bond angles', 'VSEPR names (bent, tetrahedral…) and the live angles.', 'shape vsepr geometry angle bent linear tetrahedral trigonal pyramidal', 'Left panel → Show on the molecules', ()=>findShow('shape'), 'shape'],
-    ['Show lone pairs', 'The unshared electron pairs on each atom.', 'lone pair electrons unshared nonbonding lewis', 'Left panel → Show on the molecules', ()=>findShow('lp'), 'lp'],
-    ['Show hydrogen bonds', 'Dashed lines where molecules hydrogen-bond.', 'hydrogen bond hbond intermolecular forces imf', 'Left panel → Show on the molecules', ()=>findShow('hb'), 'hb'],
+    ['Show dipole arrows', 'Which end of each molecule is negative, with the dipole moment in debye.', 'dipole dipoles polar polarity nonpolar arrow debye moment', 'View & labels', ()=>findShow('dip', 'Dipole arrows are on. Each points from the positive end to the negative end; no arrow means nonpolar.'), 'dip'],
+    ['Show partial charges (δ+ / δ−)', 'Which atoms are slightly positive or negative.', 'partial charge delta electronegativity polar', 'View & labels', ()=>findShow('q'), 'q'],
+    ['Show shapes and bond angles', 'VSEPR names (bent, tetrahedral…) and the live angles.', 'shape vsepr geometry angle bent linear tetrahedral trigonal pyramidal', 'View & labels', ()=>findShow('shape'), 'shape'],
+    ['Show lone pairs', 'The unshared electron pairs on each atom.', 'lone pair electrons unshared nonbonding lewis', 'View & labels', ()=>findShow('lp'), 'lp'],
+    ['Show hydrogen bonds', 'Dashed lines where molecules hydrogen-bond.', 'hydrogen bond hbond intermolecular forces imf', 'View & labels', ()=>findShow('hb'), 'hb'],
     ['Colour each kind of molecule differently', 'Every substance in its own colour, with a key.', 'colour color by molecule substance species different highlight', 'View & labels → Colour by molecule', ()=>findShow('molcol'), 'molcol'],
-    ['Label the molecules with their names', 'A name tag on every molecule.', 'name label molecule tag', 'Left panel → Show on the molecules', ()=>findShow('molnames'), 'molnames'],
-    ['Label the atoms', 'Element names on the atoms.', 'atom name label element symbol', 'Left panel → Show on the molecules', ()=>findShow('names'), 'names'],
+    ['Label the molecules with their names', 'A name tag on every molecule.', 'name label molecule tag', 'View & labels', ()=>findShow('molnames'), 'molnames'],
+    ['Label the atoms', 'Element names on the atoms.', 'atom name label element symbol', 'View & labels', ()=>findShow('names'), 'names'],
     ['See the charge cloud', 'Each molecule wrapped in its electron cloud: red where electrons gather, blue where they are thin.', 'electrostatic potential esp electron cloud density map charge', 'View & labels → Charge cloud', ()=>findView('esp')],
     ['Space-filling view', 'Atoms at their real sizes, touching.', 'space filling cpk van der waals size view style', 'View & labels → Space-filling', ()=>findView('space')],
     ['Ball-and-stick view', 'The usual view: balls for atoms, sticks for bonds.', 'ball stick view style normal default', 'View & labels → Ball & stick', ()=>findView('ball')],
@@ -21482,47 +21545,46 @@ const FINDER = [
     ['Build a molecule by name', 'Type caffeine, aspirin, H2SO4… and press Build.', 'build make create add molecule compound name formula type', 'Left panel → Build box', ()=>{ if(find3D()){ findFlash('#left3d .l3-build'); setTimeout(()=>{ const f = el('l3Formula'); if(f) f.focus(); }, 250); } }],
     ['Browse the molecule library', 'More than 32,000 molecules, by family.', 'library browse list molecules drugs organic catalogue', 'Left panel → Molecules → Molecule library', ()=>{ if(find3D()) openLib(); }],
     ['Add atoms one at a time', 'Click an element, then click the bench. Atoms near each other bond.', 'atom element place add periodic table', 'Left panel → the periodic table', ()=>{ if(find3D()){ findFlash('#left3d .l3-table'); say('Click an element, then click the bench to drop an atom.', 'bench'); } }],
-    ['Make or break a bond by hand', 'The bond tool joins two atoms you click; the break tool cuts a bond.', 'bond join connect make force', 'Tool rail → second tool', ()=>findTool('bond')],
-    ['Break a bond', 'Click a bond to cut it.', 'break cut split bond cleave', 'Tool rail → third tool', ()=>findTool('break')],
-    ['Delete an atom', 'Click an atom to remove it (or select it and press Delete).', 'delete remove erase atom', 'Tool rail → bin', ()=>findTool('remove')],
-    ['Add water', 'Twelve water molecules at once, to dissolve things in.', 'water solvent dissolve aqueous solution', '⋯ menu → Add 12 waters', ()=>findMore('water')],
-    ['Make a sample of air', 'Nitrogen, oxygen, argon and CO₂ in their real proportions.', 'air atmosphere gas nitrogen oxygen mixture', 'Left panel → More to try → Air', ()=>{ if(find3D()){ l3Push(); l3Air(250, L3.airHumid); findFlash('#left3d details[data-sec="air"] summary'); } }],
+    ['Delete an atom', 'Click an atom to remove it (or select it and press Delete).', 'delete remove erase atom', 'Tools, on the bench', ()=>findTool('remove')],
+    ['Add water', 'Twelve water molecules at once, to dissolve things in.', 'water solvent dissolve aqueous solution', '', ()=>{ if(find3D()){ l3Push(); l3Bulk([['water', 12]]); } }],
+    ['Make a sample of air', 'Nitrogen, oxygen, argon and CO₂ in their real proportions.', 'air atmosphere gas nitrogen oxygen mixture', 'Left panel → More to try → Air', ()=>{ if(find3D()){ l3Push(); l3Air(250, L3.airHumid); findFlash('#left3d details[data-sec="more"] summary'); } }],
     ['Undo', 'Step back one change.', 'undo back mistake revert', 'Left panel → Undo, or Ctrl/Cmd + Z', ()=>{ const b = document.querySelector('[data-l3undo]'); if(L3.on && b) b.click(); else undo(); }],
-    ['Clear the bench', 'Remove everything (Undo brings it back).', 'clear empty reset wipe start over', 'Clear, at the top of the bench (Undo brings it back)', ()=>el('clearBtn').click()]
+    ['Clear the bench', 'Remove everything (Undo brings it back).', 'clear empty wipe', 'The bin, at the top of the bench', ()=>el('clearBtn').click()],
+    ['Reset everything', 'Atoms, equipment, labs, temperature and view go back to how they start.', 'reset clear start over default restart', 'Beside the bin, at the top of the bench', ()=>resetAsk()]
   ]],
   ['Make things happen', [
     ['Run a ready-made reaction', 'Acid + base, metals in water or acid, precipitation, organic reactions.', 'reaction react acid base neutralisation metal precipitate combustion redox', 'Left panel → Reactions', ()=>{ if(find3D()) findFlash('#left3d details[data-sec="rx"] summary'); }],
-    ['Heat or cool the bench', 'Slide the temperature: liquids boil, reactions speed up.', 'heat cool temperature hot cold boil freeze melt kelvin', 'Bench toolbar → Temp', ()=>{ if(find3D()) findFlash(el('l3Temp').closest('.slider')); }],
+    ['Add equipment', 'Fume hood, drain, pipette, divider, heat lamp, electrodes, thermometer and the beaker.', 'equipment apparatus fume hood drain pipette divider lamp electrode anode cathode thermometer beaker round gear', 'Left panel \u2192 Equipment', ()=>{ if(find3D()){ const d = document.querySelector('#left3d details[data-sec=gear]'); if(d) d.open = true; findFlash('#left3d details[data-sec=gear] summary'); } }],
+    ['Heat or cool the bench', 'Slide the temperature: liquids boil, reactions speed up.', 'heat cool temperature hot cold boil freeze melt kelvin', 'Top of the bench → Temp', ()=>{ if(find3D()) findFlash('#l3bar .l3-tempc'); }],
     ['Stir the mixture', 'Stir moves whole molecules around so they meet new partners.', 'stir mix shake circulate', 'Top of the bench → Stir (M)', ()=>{ if(find3D()){ l3MixToggle(true); findFlash('#l3bar [data-l3="mix"]'); } }],
     ['Slow down or speed up time', 'Drag the Speed slider.', 'speed slow fast time motion pause', 'Top of the bench → Speed', ()=>{ if(find3D()) findFlash('#l3bar input[type=range]'); }],
-    ['Pause', 'Freeze everything where it is.', 'pause stop freeze hold', 'Tool rail → pause, or Space', ()=>{ if(!paused) togglePause(); try{ l3BuildTools(); }catch(e){} }],
+    ['Pause', 'Freeze everything where it is.', 'pause stop freeze hold', 'Tools, on the bench', ()=>{ if(!paused) togglePause(); try{ l3BuildTools(); }catch(e){} }],
     ['Step through a reaction slowly', 'Each step plays in slow motion and stops with an explanation.', 'step slow mechanism explain one at a time', 'Top of the bench → Step through', ()=>{ if(find3D()){ const b = document.querySelector('#l3bar [data-steptoggle], #l3bar [data-l3="step"]') || document.querySelector('[data-steptoggle]'); if(b) b.click(); } }],
-    ['Add energy to one spot', 'A spark: heats the atoms where you click.', 'spark energy heat ignite activate', 'Tool rail → spark', ()=>findTool('spark')],
-    ['Shine light on a molecule', 'Fire a photon: it can break a bond.', 'light photon uv lamp photochemistry radical', 'Tool rail → light', ()=>findTool('photon')],
-    ['Apply an electric field', 'Polar molecules turn to line up; ions drift.', 'electric field voltage polar align ions', 'Tool rail → field', ()=>findTool('field')],
-    ['Add hydrogens to an atom', 'Fills an atom\u2019s empty bonds with H: carbon becomes CH\u2084.', 'hydrogen add fill valence saturate complete', 'Tool rail \u2192 Add H', ()=>findTool('addh')],
-    ['Make an ion: add or remove an electron', 'Click an atom to give it an electron, or take one away.', 'ion electron charge ionise cation anion add remove', 'Tool rail \u2192 Add e\u207b / Take e\u207b', ()=>findTool('eplus')],
-    ['Copy a molecule', 'Click any atom to make another of its molecule.', 'copy duplicate clone another more same', 'Tool rail \u2192 Copy', ()=>findTool('copy')],
-    ['Pin an atom in place', 'Holds an atom still while everything else moves.', 'pin hold fix anchor still freeze atom', 'Tool rail \u2192 Pin', ()=>findTool('pin')],
-    ['Cool one spot', 'Take energy away from the atoms where you click.', 'cool cold chill slow energy remove', 'Tool rail \u2192 Cool', ()=>findTool('cool')],
-    ['Fire a neutron', 'Nuclear reactions: hit a nucleus with a neutron.', 'neutron nuclear fission isotope radioactive', 'Tool rail → neutron', ()=>findTool('neutron')]
+    ['Add energy to one spot', 'A spark: heats the atoms where you click.', 'spark energy heat ignite activate', 'Tools, on the bench', ()=>findTool('spark')],
+    ['Shine light on a molecule', 'Fire a photon: it can break a bond.', 'light photon uv lamp photochemistry radical', 'Tools, on the bench', ()=>findTool('photon')],
+    ['Apply an electric field', 'Polar molecules turn to line up; ions drift.', 'electric field voltage polar align ions', 'Tools, on the bench', ()=>findTool('field')],
+    ['Add hydrogens to an atom', 'Fills an atom\u2019s empty bonds with H: carbon becomes CH\u2084.', 'hydrogen add fill valence saturate complete', 'Tools, on the bench', ()=>findTool('addh')],
+    ['Make an ion: add or remove an electron', 'Click an atom to give it an electron, or take one away.', 'ion electron charge ionise cation anion add remove', 'Tools, on the bench', ()=>findTool('eplus')],
+    ['Copy a molecule', 'Click any atom to make another of its molecule.', 'copy duplicate clone another more same', 'Tools, on the bench', ()=>findTool('copy')],
+    ['Pin an atom in place', 'Holds an atom still while everything else moves.', 'pin hold fix anchor still freeze atom', 'Tools, on the bench', ()=>findTool('pin')],
+    ['Cool one spot', 'Take energy away from the atoms where you click.', 'cool cold chill slow energy remove', 'Tools, on the bench', ()=>findTool('cool')],
+    ['Fire a neutron', 'Nuclear reactions: hit a nucleus with a neutron.', 'neutron nuclear fission isotope radioactive', 'Tools, on the bench', ()=>findTool('neutron')]
   ]],
   ['Measure and look', [
-    ['Measure a distance or an angle', 'Click two atoms for a distance, three for an angle.', 'measure distance length angle ruler pm degrees', 'Tool rail → ruler', ()=>findTool('measure')],
-    ['Fit everything in view', 'Bring the whole bench back into the picture.', 'fit zoom view lost centre reset camera', '⋯ menu, or press F', ()=>{ if(find3D()) l3FitView(true); }],
-    ['Present full screen', 'Hide the panels and fill the screen, for a projector.', 'present fullscreen full screen projector class big', '⋯ menu → Present full screen', ()=>{ if(find3D()) presentToggle(true); }],
+    ['Calculator', 'Stoichiometry, balancing, moles, solutions, dilutions, gases, pH and heat.', 'calculator calculate stoichiometry stoich balance equation mole moles molar mass limiting reactant yield molarity concentration dilution gas law ph heat grams math', 'Top bar \u2192 Calculator', ()=>calcOpen()],
+    ['Measure a distance or an angle', 'Click two atoms for a distance, three for an angle.', 'measure distance length angle ruler pm degrees', 'Tools, on the bench', ()=>findTool('measure')],
+    ['Fit everything in view', 'Bring the whole bench back into the picture.', 'fit zoom view lost centre reset camera', 'Press F', ()=>{ if(find3D()) l3FitView(true); }],
+    ['Present full screen', 'Hide the panels and fill the screen, for a projector.', 'present fullscreen full screen projector class big', '', ()=>{ if(find3D()) presentToggle(true); }],
     ['Record a video clip', 'Up to 2 minutes of the bench, saved on your device.', 'record video clip movie film gif share screen', 'More → Record a clip', ()=>clipStart()],
     ['Play the escape room', 'Five locks opened by chemistry, alone or racing a class.', 'escape room game puzzle lock race timer fun', 'More → Games', ()=>labStart('esc')],
     ['Work out what went wrong in an experiment', 'Eight wrong results to investigate.', 'lab disasters error mistake anomaly evaluate what went wrong', 'Top bar → Labs', ()=>labStart('oops')],
     ['See chemistry in everyday life', 'Soap, cakes, airbags, kettles, cold packs and indigestion tablets.', 'real life everyday soap airbag cake baking soda limescale antacid cold pack', 'Top bar → Labs', ()=>labStart('life')],
     ['See the bench as a beaker', 'What these molecules would look like in real life: colour, bubbles, solids and layers.', 'beaker view real life look colour solution bubbles precipitate', 'Top of the bench → Beaker', ()=>beakerToggle(true)],
-    ['Check the hazards of what is on the bench', 'What you would need in a real lab, and what to do afterwards.', 'safety hazard risk assessment goggles gloves danger', '⋯ menu → Safety in a real lab', ()=>benchSafety()],
-    ['Write a report about the bench', 'A picture, a table of what is there, and spaces to write. Print it or save it as a PDF.', 'report write up print pdf notes lab report', '⋯ menu → Write a report', ()=>benchReport()],
+    ['Check the hazards of what is on the bench', 'What you would need in a real lab, and what to do afterwards.', 'safety hazard risk assessment goggles gloves danger', '', ()=>benchSafety()],
+    ['Write a report about the bench', 'A picture, a table of what is there, and spaces to write. Print it or save it as a PDF.', 'report write up print pdf notes lab report', '', ()=>benchReport()],
     ['Do a guided experiment', 'Step by step, marked for you. No account needed.', 'guided experiment lesson assignment steps practice self study', 'Top bar → Labs', ()=>labStart('guide')],
-    ['Save a picture', 'Download the view as an image.', 'save picture image screenshot snapshot png download export', '⋯ menu → Save a snapshot', ()=>findMore('snap')],
-    ['Share this bench as a link', 'A link that opens the bench as it is now.', 'share link send url copy', 'Top bar → Share', ()=>el('shareBtn').click()],
     ['Settings: language, slow computers, colours, text size', 'Spanish and French menus, a low-power mode, colour-blind-safe atoms and larger text.', 'settings language spanish french low power slow chromebook colour blind color accessibility large text screen reader', 'More \u2192 Settings', ()=>prefsOpen()],
-    ['Keyboard shortcuts', 'Every key the bench understands.', 'keyboard shortcut keys hotkey', '⋯ menu, or press ?', ()=>toggleKeys(true)]
+    ['Keyboard shortcuts', 'Every key the bench understands.', 'keyboard shortcut keys hotkey', 'Press ?', ()=>toggleKeys(true)]
   ]],
   ['Learn', [
     ['Watch demonstrations', 'One-click demonstrations with explanations.', 'showcase demo demonstration example watch', 'Top bar → Quick labs', ()=>openShowcase()],
@@ -21536,8 +21598,8 @@ const FINDER = [
     ['Measure the heat of a reaction', 'Calorimetry: mix acid and alkali in an insulated cup, plot the temperature and work out ΔH.', 'calorimetry calorimeter enthalpy heat neutralisation exothermic temperature rise thermometer delta h q mc delta t polystyrene cup lab', 'Top bar → Labs', ()=>labStart('calor')],
     ['Split water with electricity', 'Electrolysis in a Hofmann voltameter: hydrogen and oxygen two to one, gas tests, Faraday’s law.', 'electrolysis split water hydrogen oxygen hofmann voltameter electrode anode cathode faraday current charge squeaky pop glowing splint brine chlorine lab', 'Top bar → Labs', ()=>labStart('elec')],
     ['Do a reaction in several steps', 'Mix and react, then take out a gas or filter off a solid, add something new and react again. Or follow a guided route like the copper cycle.', 'multi step multistep several steps sequence route copper cycle filter precipitate remove waste product add more next step chain synthesis', 'Top bar → Labs → Mix and react', ()=>{ mixOpen(); }],
-    ['Put the whole class’s results on one graph', 'Everyone does one run; see the mean, the spread and the odd ones out.', 'class data pool results graph mean average outlier anomaly repeat teacher spreadsheet', 'Teach → Class data', ()=>poolOpen()],
-    ['Hold a class vote', 'Ask what will happen, count the votes, then run the reaction. On students\u2019 devices or by hands up.', 'vote poll quiz class question hands clicker predict teacher board', 'Teach \u2192 Class vote', ()=>voteOpen()],
+    ['Put the whole class’s results on one graph', 'Everyone does one run; see the mean, the spread and the odd ones out.', 'class data pool results graph mean average outlier anomaly repeat teacher spreadsheet', 'Top bar → Class → Class data', ()=>poolOpen()],
+    ['Hold a class vote', 'Ask what will happen, count the votes, then run the reaction. On students\u2019 devices or by hands up.', 'vote poll quiz class question hands clicker predict teacher board', 'Top bar → Class \u2192 Class vote', ()=>voteOpen()],
     ['Find out what a mystery substance is', 'An unlabelled sample: test it with a flame and four solutions, and name its ions.', 'mystery unknown identify ion test qualitative analysis flame precipitate silver nitrate barium chloride', 'Top bar \u2192 Labs', ()=>labStart('myst')],
     ['Measure a rate of reaction', 'A gas syringe, a clock and a graph: change temperature, concentration, surface area or catalyst.', 'rate reaction kinetics speed gas syringe temperature concentration surface area catalyst graph tangent', 'Top bar \u2192 Labs', ()=>labStart('rate')],
     ['Push an equilibrium', 'Squeeze, heat or add to a reaction that goes both ways.', 'equilibrium le chatelier reversible NO2 N2O4 nitrogen dioxide piston shift', 'Top bar → Labs', ()=>labStart('eqm')],
@@ -21548,15 +21610,15 @@ const FINDER = [
     ['Run a titration', 'Add alkali to acid a drop at a time until it turns pink, then measure an unknown acid.', 'titration lab experiment ph curve indicator acid base neutralise end point equivalence burette', 'Top bar \u2192 Labs', ()=>labStart('titr')],
     ['Test the gas laws', 'Squeeze or heat a gas, record the pressure and find Boyle\u2019s law.', 'gas law boyle charles pressure volume temperature lab experiment piston', 'Top bar \u2192 Labs', ()=>labStart('gas')],
     ['Make a Build it! set for a class', 'Pick the molecules and share a link your students open.', 'teacher class custom set assignment link share game build', 'More \u2192 Games \u2192 Make your own set', ()=>gameStart()],
-    ['Turn the sounds on or off', 'The game and the labs make a few short sounds.', 'sound mute audio volume quiet noise', '\u22ef menu \u2192 Sounds', ()=>{ SFX.on = !SFX.on; try{ localStorage.setItem('bondingbench.sound', SFX.on ? '1' : '0'); l3Build(); }catch(e){} say(SFX.on ? 'Sounds on.' : 'Sounds off.', 'bench'); }],
-    ['Take the course', 'Thirteen units with tasks and questions.', 'course lesson unit teach class curriculum quiz', 'Top bar → Course → the course', ()=>courseStart()],
+    ['Turn the sounds on or off', 'The game and the labs make a few short sounds.', 'sound mute audio volume quiet noise', '', ()=>{ SFX.on = !SFX.on; try{ localStorage.setItem('bondingbench.sound', SFX.on ? '1' : '0'); l3Build(); }catch(e){} say(SFX.on ? 'Sounds on.' : 'Sounds off.', 'bench'); }],
+    ['Take the course', 'Thirteen units with tasks and questions.', 'course lesson unit teach class curriculum quiz', '', ()=>courseStart()],
     ['Compare compounds in depth', 'Analyse up to four compounds: structure, polarity, spectra, reactions.', 'analyse analyze compare spectra ir nmr acid base pka', 'Top bar → Analyse', ()=>el('anaBtn').click()],
-    ['Quiet view of one reaction', 'Learn mode: one reaction at a time, with practice questions.', 'learn mode practice questions quiz quiet', 'Top bar → Course → Learn mode', ()=>el('learnBtn').click()],
-    ['Periodic trends and data', 'Charts of size, electronegativity, ionisation energy and more.', 'periodic table trend data electronegativity radius ionisation chart', 'Left panel (2D bench) → Trends & data', ()=>openBrowser()],
-    ['Replay the guided tour', 'The one-minute walk round the controls.', 'tour guide walkthrough help intro tutorial start', 'Welcome card → Take the tour', ()=>walkOpen()],
+    ['Quiet view of one reaction', 'Learn mode: one reaction at a time, with practice questions.', 'learn mode practice questions quiz quiet', '', ()=>el('learnBtn').click()],
+    ['Periodic trends and data', 'Charts of size, electronegativity, ionisation energy and more.', 'periodic table trend data electronegativity radius ionisation chart', '', ()=>openBrowser()],
+    ['Replay the guided tour', 'The one-minute walk round the controls.', 'tour guide walkthrough help intro tutorial start', '', ()=>walkOpen()],
     ['Make an experiment for a class', 'Write steps for students: set up the bench, ask them to build or watch for something, ask questions, then send one link.', 'teacher teach class experiment worksheet assignment steps lesson plan students homework', 'Top bar \u2192 Class \u2192 Build a lesson', ()=>openTeach()],
-    ['Share this bench as a link', 'A link that opens the bench exactly as it is now.', 'share link send bench copy url', 'Top bar \u2192 Share', ()=>shareBench()],
-    ['Install as an app', 'Put Bonding Sandbox on your computer or Chromebook, so it opens like an app and works offline.', 'install app offline download desktop chromebook home screen pwa', '\u22ef menu \u2192 Install as an app', ()=>installApp()],
+    ['Share this bench as a link', 'A link that opens the bench exactly as it is now.', 'share link send bench copy url', '', ()=>shareBench()],
+    ['Install as an app', 'Put Bonding Sandbox on your computer or Chromebook, so it opens like an app and works offline.', 'install app offline download desktop chromebook home screen pwa', '', ()=>installApp()],
     ['About and privacy', 'Who made it, information for teachers, and the privacy policy (nothing is collected).', 'about privacy policy teacher data contact who made', 'Top bar \u2192 More \u2192 About & privacy', ()=>{ location.href = 'about.html'; }],
     ['What changed in each version', 'The full version history.', 'version history changelog new update', 'Top bar → More → What’s new', ()=>el('verChip').click()]
   ]]
@@ -21564,12 +21626,17 @@ const FINDER = [
 function finderRender(){
   const q = (el('finderQ').value||'').trim().toLowerCase(), words = q.split(/\s+/).filter(Boolean);
   FIND.rows = []; let html = '';
-  FINDER.forEach(([g, list])=>{
-    const hit = list.filter(r=>{ const hay = (r[0]+' '+r[1]+' '+r[2]).toLowerCase(); return words.every(w=>hay.includes(w) || (w.length > 3 && hay.includes(w.replace(/s$/, '')))); });
+  const groups = FINDER.concat(finderMore(words)).map(([g, list])=>{
+    const hit = list.filter(r=>{ const hay = ' '+(r[0]+' '+r[1]+' '+r[2]).toLowerCase().replace(/[^a-z0-9À-￿]+/g, ' '), has = w => hay.includes(' '+w.replace(/[^a-z0-9\u00c0-\uffff]+/g, ' ').trim()); return words.every(w=>has(w) || (w.length > 3 && has(w.replace(/s$/, ''))) || (w.length > 6 && has(w.replace(/(ions?|ing|ed|e)$/, '')))); });
+    /* the best match first: words in the name count for more than words in the description */
+    const sc = r => { const t = r[0].toLowerCase(); return words.reduce((n, w)=>n + (t.split(/[^a-z0-9]+/).includes(w) ? 3 : t.includes(w) ? 2 : r[2].toLowerCase().split(/[^a-z0-9]+/).includes(w) ? 1.5 : 0), 0) + (t === q ? 5 : 0); }, top = L => g === 'Molecules' ? (L[0][0].slice(6).toLowerCase() === q ? 9 : 1) : sc(L[0]);
+    if(words.length && g !== 'Molecules') hit.sort((a, b)=>sc(b) - sc(a)); return {g, hit:words.length ? hit.slice(0, 6) : hit, top:hit.length ? top(hit) : 0}; });
+  if(words.length) groups.sort((a, b)=>b.top - a.top);
+  groups.forEach(({g, hit})=>{
     if(!hit.length) return;
     html += '<span class="eyebrow fd-g">'+g+'</span>';
     hit.forEach(r=>{ const i = FIND.rows.push(r) - 1, sh = r[5] && L3_SHOWS.find(x=>x[0] === r[5]), on = sh && L3.on && sh[3]();
-      html += '<button type="button" class="fd-row'+(i === FIND.cur ? ' cur' : '')+'" data-fd="'+i+'"><div><b>'+r[0]+'</b><span>'+r[1]+'</span><span>Where: '+r[3]+'</span></div><em'+(on ? ' class="on"' : '')+'>'+(on ? 'On' : sh ? 'Turn on' : 'Go')+'</em></button>'; });
+      html += '<button type="button" class="fd-row'+(i === FIND.cur ? ' cur' : '')+'" data-fd="'+i+'"><div><b>'+r[0]+'</b><span>'+r[1]+'</span>'+(r[3] ? '<span>Where: '+r[3]+'</span>' : '')+'</div><em'+(on ? ' class="on"' : '')+'>'+(on ? 'On' : sh ? 'Turn on' : 'Go')+'</em></button>'; });
   });
   if(!FIND.rows.length) html = '<p class="fd-none">Nothing matches “'+q.replace(/[<&]/g, '')+'”. Try a simpler word, such as polar, heat, build or angle.</p>';
   if(FIND.cur >= FIND.rows.length) FIND.cur = 0;
@@ -21579,6 +21646,16 @@ function finderRender(){
 function openFinder(){ if(WALK.on) return; try{ closeWelcome(true); closeShowcase(); }catch(e){} el('finder').hidden = false; el('finderQ').value = ''; FIND.cur = 0; finderRender(); setTimeout(()=>{ try{ el('finderQ').focus(); }catch(e){} }, 40); }
 function closeFinder(){ el('finder').hidden = true; }
 function finderGo(i){ const r = FIND.rows[i]; if(!r) return; closeFinder(); try{ r[4](); }catch(e){ console.error(e); } }
+/* Search also finds the labs, the quick labs, the ready-made mixes and the molecules, once something is typed */
+function finderMore(words){
+  if(!words.length) return []; const lab = k => { labMenu(); const b = el('labCard').querySelector('[data-lb="'+k+'"]'); if(b) b.click(); }, pick = v => { if(!find3D()) return; mixOpen(); mixPick(v); }, src = FINDER.flatMap(g=>g[1].map(r=>String(r[4]))).join('\n');
+  const q = words.join(' '), M = []; if(q.length > 1){ const seen = new Set(), add = (n, f) => { if(!seen.has(n) && M.length < 5){ seen.add(n); M.push(['Build '+n, f ? subF(f) : 'Puts one on the bench.', '', 'Left panel \u2192 Build box', ()=>{ if(!find3D()) return; l3Push(); l3BuildAny(n); l3Build(); }]); } };
+    if(!finderMore.K) finderMore.K = Object.keys(L3_LIB).sort((a, b)=>a.length - b.length); const raw = String(el('finderQ').value||'').trim(); if(/^[A-Z(\[]/.test(raw) && /[A-Z0-9+-]/.test(raw.slice(1)) && !cqSpecies(raw).err && !L3_LIB[q]) add(raw, ''); if(L3_LIB[q]) add(q, LIB_FORMULA[q]); for(const n of finderMore.K){ if(M.length >= 5) break; if(n.startsWith(q)) add(n, LIB_FORMULA[n]); } }
+  return [['Labs', LM.flatMap(g=>g[2]).filter(x=>x[0] !== 'mix' && x[0] !== 'ana' && !labShelved(x[0]) && !src.includes("labStart('"+x[0]+"')")).map(x=>[x[1], x[2]+'.', 'lab experiment', 'Top bar \u2192 Labs', ()=>lab(x[0])])],
+    ['Quick labs', SHOWCASE.map((x, i)=>[x.t, x.d, x.g, 'Top bar \u2192 Quick labs', ()=>showDemo(i)])],
+    ['Mixes to run', MIX_PRESETS.map((x, i)=>[x[0], x[1].map(y=>y[0]).join(' + '), 'mix reaction', 'Mix and react', ()=>pick('p:'+i)]).concat(MIX_ROUTES.map((x, i)=>[x.name, 'Several steps.', 'mix route steps', 'Mix and react \u2192 Several steps', ()=>pick('r:'+i)]))],
+    ['Molecules', M.map(r=>{ r[2] = q; return r; })]];
+}
 function finderInit(){
   const f = el('finder'); if(!f) return;
   el('helpBtn').onclick = openFinder; el('closeFinder').onclick = closeFinder;
@@ -34373,9 +34450,12 @@ try{ L3.toolsMore = localStorage.getItem('bondingbench.toolsmore') === '1'; }cat
 function l3ClearBtn(){
   const host = el('lab3d'); if(!host || el('l3ClearTop')) return; const b = document.createElement('button'); b.type = 'button'; b.id = 'l3ClearTop'; b.className = 'l3-cleartop'; b.title = 'Clear everything off the bench (Undo brings it back)';
   b.innerHTML = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4"/></svg>Clear';
-  b.onclick = ()=>{ L3.menu = null; if(!L3.atoms.length){ l3Preset('H\u2082O'); l3Preset('NaCl'); l3Preset('C\u2082H\u2084'); l3Build(); try{ showFit(); }catch(e){} b.lastChild.textContent = 'Clear'; say('Back to the starting bench: water, sodium chloride and ethene.', 'bench'); return; } l3Push(); l3Clear(); l3Build(); b.lastChild.textContent = 'Reset'; say('Bench cleared. Press Reset for the starting molecules, or Undo (\u2318Z / Ctrl+Z) to bring it all back.', 'bench'); };
+  b.onclick = ()=>{ L3.menu = null; if(!L3.atoms.length) return; l3Push(); l3Clear(); l3Build(); say('Bench cleared. Undo (\u2318Z / Ctrl+Z) brings it back.', 'bench'); };
+  const rs = document.createElement('button'); rs.type = 'button'; rs.id = 'l3Reset'; rs.className = 'l3-cleartop l3-reset'; rs.title = 'Reset everything: atoms, equipment, labs, temperature and view'; rs.setAttribute('aria-label', 'Reset everything'); rs.onclick = resetAsk;
+  rs.innerHTML = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.600-3.700M3 2.500v2.800h2.800"/></svg>Reset';
   /* the toolbar stops short of this button, however wide the button is */
-  const fitBar = () => { const bar = host.querySelector('.l3-bar'); if(!bar || b.offsetParent === null) return; const hr = host.getBoundingClientRect(), br = b.getBoundingClientRect(); if(!br.width) return;
+  const fitBar = () => { const bar = host.querySelector('.l3-bar'); if(!bar || b.offsetParent === null) return; const hr = host.getBoundingClientRect(); let br = b.getBoundingClientRect(); if(!br.width) return;
+    { const x = Math.round(hr.right - br.left + 8)+'px'; if(rs.style.getPropertyValue('right') !== x) rs.style.setProperty('right', x, 'important'); const r = rs.getBoundingClientRect(); if(r.width) br = r; }
     const want = Math.round(hr.right - br.left + 8); if(fitBar.r0 == null){ bar.style.removeProperty('right'); bar.style.removeProperty('padding-right'); fitBar.r0 = parseFloat(getComputedStyle(bar).right) || 0; }   /* the white strip runs to its usual edge; the room for Clear is padding inside it */
     const pad = Math.max(0, want - fitBar.r0)+'px'; if(bar.style.paddingRight !== pad){ bar.style.setProperty('right', fitBar.r0+'px', 'important'); bar.style.setProperty('padding-right', pad, 'important'); try{ barFit(); }catch(e){} }
     if(bar.clientWidth !== fitBar.w){ fitBar.w = bar.clientWidth; try{ barFit(); }catch(e){} }
@@ -34383,8 +34463,8 @@ function l3ClearBtn(){
     const tl = el('l3tools'); if(tl && tl.offsetParent){ if(fitBar.t0 == null){ tl.style.top = ''; fitBar.t0 = parseFloat(getComputedStyle(tl).top) || 0; }
       const need = Math.round(bar.getBoundingClientRect().bottom - tl.offsetParent.getBoundingClientRect().top + 10), top = Math.max(fitBar.t0, need);
       if(parseFloat(tl.style.top || 'NaN') !== top) tl.style.top = top+'px'; } };   /* a side panel sliding away changes the width after the last check */
-  setInterval(()=>{ const t = L3.atoms.length ? 'Clear' : 'Reset'; if(b.lastChild.textContent !== t) b.lastChild.textContent = t; fitBar(); }, 500);
-  addEventListener('resize', ()=>{ fitBar.r0 = null; fitBar(); }); host.appendChild(b);
+  setInterval(fitBar, 500);
+  addEventListener('resize', ()=>{ fitBar.r0 = null; fitBar(); }); host.appendChild(b); host.appendChild(rs);
 }
 function l3BuildTools(){
   const wrap = el('l3tools'); if(!wrap) return;
@@ -35437,8 +35517,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 389;
+const VERSION = 390;
 const CHANGELOG = [
+  [390, 'A calculator, in the top bar: type a reaction and it balances it, finds the limiting reactant, what you get and what is left over, or what you need to make a certain amount, with the working. It also does moles, solutions, dilutions, gases, pH, heat and sums. Search is back, and now finds labs, quick labs, mixes and molecules too. Reset, beside the bin, puts everything back to how it starts.'],
   [389, 'The Mix and react panel stays where you scrolled it while the reaction runs. The drain is back in the middle of the floor, so it never sticks out of a narrow beaker.'],
   [388, 'The temperature slider is much bigger, on the bench and in Mix and react. More than half of it now covers everyday temperatures (\u221290 to 330 \u00b0C), so a few degrees are easy to set.'],
   [387, 'The chemistry was checked against 10,516 different reactions worked out from published data, 2,799 of them mixes where nothing should happen, and more than 99% now come out right. That took many fixes: which solids dissolve and in what, which metals push out which, what burns to what, how esters, amides and nitriles are split, and when the equation is shown. Stirring no longer pulls a solid apart, iron(III) binds thiocyanate, and thiosulfate dissolves silver bromide. Big mixes run about a third faster. In the Mac app, Scale \u00d720 now runs smoothly, and a molecule pressed into the corner of the beaker can no longer crash it.'],
@@ -41035,4 +41116,187 @@ function mixStay(fn, t){
 }
 document.addEventListener('scroll', ev=>{ const c = ev.target; if(c && c.id === 'labCard' && !(Math.abs(c.scrollTop - c._set) < 1)){ c._scT = performance.now(); c._set = null; } }, true);
 labRender = (f => function(){ const same = LAB.kind === 'mix' && LAB._stay === 'mix', a = arguments; LAB._stay = LAB.kind; return same ? mixStay(()=>f.apply(this, a)) : f.apply(this, a); })(labRender);
+/* ---------- the calculator ----------
+   Stoichiometry first; then moles, solutions, gases, pH, heat and plain arithmetic. */
+const CALC = {tab:'st', eq:'', mode:'get', amt:{}, act:'', actOf:null, f:'', v:{}, lead:{}};
+const CQ_TABS = [['st', 'Stoichiometry'], ['mol', 'Moles'], ['sol', 'Solutions'], ['gas', 'Gases'], ['ph', 'pH'], ['heat', 'Heat'], ['calc', 'Arithmetic']];
+const CQ_UNITS = [['g', 'g', 1], ['mg', 'mg', 1e-3], ['kg', 'kg', 1e3], ['mol', 'mol', 1], ['mmol', 'mmol', 1e-3], ['ml', 'mL of solution'], ['l0', 'L of gas, 0 \u00b0C', 22.414], ['l25', 'L of gas, 25 \u00b0C', 24.465], ['n', 'molecules', 6.02214076e23]];
+const CQ_NA = 6.02214076e23, CQ_GAS = new Set('H2 O2 N2 F2 Cl2 O3 He Ne Ar Kr Xe Rn CO CO2 NO NO2 N2O NH3 CH4 C2H6 C2H4 C2H2 C3H8 C4H10 HF HCl HBr HI H2S SO2'.split(' '));
+/* a number as people type it: 0.5, 0,5, 1,000, 3e23, 6.02 x 10^23 */
+function cqNum(t){
+  let s = String(t == null ? '' : t).trim().replace(/\u2212/g, '-').replace(/\s/g, ''); if(!s) return null;
+  s = s.replace(/[x\u00d7*]10\^?\(?([+-]?\d+)\)?$/i, 'e$1'); if(/^[+-]?\d{1,3}(,\d{3})+(\.\d*)?(e|$)/.test(s) && !/^[+-]?0,/.test(s)) s = s.replace(/,/g, ''); else s = s.replace(',', '.');
+  return /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(s) ? +s : NaN;
+}
+/* four figures, and powers of ten when a number is very big or small */
+function cqText(v, sup){
+  if(!isFinite(v)) return '\u2013'; if(v === 0 || Math.abs(v) < 1e-300) return '0'; const a = Math.abs(v), p = +v.toPrecision(4);
+  if(a >= 1e6 || a < 1e-3){ const [m, e] = v.toExponential(3).split('e'); return sup ? m.replace('-', '\u2212')+' \u00d7 10<sup>'+(+e < 0 ? '\u2212' : '')+Math.abs(+e)+'</sup>' : m+'e'+(+e); }
+  const d = Math.max(0, 3 - Math.floor(Math.log10(Math.abs(p)))), t = p.toFixed(Math.min(8, d)); return sup ? t.replace('-', '\u2212') : t;
+}
+const cqF = v => cqText(v, true);
+const cqMass = c => Object.keys(c).reduce((t, s)=>t + c[s]*(s === 'D' ? 2.014 : s === 'T' ? 3.016 : BY_SYM[s].mass), 0);
+/* one substance: H2SO4, CuSO4.5H2O, Fe2+, SO4^2-, water */
+let CQ_NAMES = null;
+function cqName(t){
+  if(!CQ_NAMES){ const N = CQ_NAMES = {}, put = (n, f) => { n = String(n).toLowerCase(); if(!N[n] && l3ParseFormula(f)) N[n] = f; };
+    for(const [n, f] of [['hydrogen', 'H2'], ['oxygen', 'O2'], ['nitrogen', 'N2'], ['fluorine', 'F2'], ['chlorine', 'Cl2'], ['bromine', 'Br2'], ['iodine', 'I2'], ['hydrochloric acid', 'HCl'], ['sulphuric acid', 'H2SO4'], ['ethene', 'C2H4'], ['ethyne', 'C2H2'], ['sulfur', 'S'], ['phosphorus', 'P'], ['aluminum', 'Al'], ['cesium', 'Cs'], ['salt', 'NaCl']]) put(n, f);
+    EL.forEach(e=>{ if(e && e.name) put(e.name, e.sym); }); for(const n in LIB_FORMULA) put(n, LIB_FORMULA[n]); for(const f in NAMES) put(NAMES[f], f); }
+  if(Object.prototype.hasOwnProperty.call(CQ_NAMES, t)) return CQ_NAMES[t];
+  /* anything else in the molecule library, counted from its structure */
+  const sm = Object.prototype.hasOwnProperty.call(L3_LIB, t) ? L3_LIB[t] : null; if(!sm) return null;
+  try{ const c = l3SmilesCounts(sm), q = (sm.match(/\[[^\]]*\]/g)||[]).reduce((n, b)=>{ const m = /([+-]+)(\d*)(?::\d+)?\]$/.exec(b); return m ? n + (m[1][0] === '+' ? 1 : -1)*(m[2] ? +m[2] : m[1].length) : n; }, 0), E = Object.keys(c).filter(e=>c[e]), o = E.includes('C') ? ['C', 'H'].filter(e=>E.includes(e)).concat(E.filter(e=>e !== 'C' && e !== 'H').sort()) : E.sort();
+    return o.length ? o.map(e=>e+(c[e] > 1 ? c[e] : '')).join('')+(q ? '^'+Math.abs(q)+(q > 0 ? '+' : '-') : '') : null; }catch(e){ return null; }
+}
+function cqSpecies(src){
+  let s = String(src||'').trim().replace(/[\u2080-\u2089]/g, c=>String(c.charCodeAt(0) - 0x2080)).replace(/\((aq|s|l|g)\)\s*$/i, '').trim(), k = 1, q = 0;
+  const co = /^(\d+)\s*(?=[A-Za-z(\[])/.exec(s); if(co){ k = +co[1]; s = s.slice(co[0].length); }
+  if(!s) return {err:'Something is missing between two plus signs.'};
+  if(/^e\s*\^?[-\u2212\u207b]$/i.test(s)) return {k, id:'e-', c:{}, q:-1, html:'e<sup>\u2212</sup>', f:'e-', M:0};
+  const named = s.length > 2 ? cqName(s.toLowerCase()) : null; if(named) s = named;
+  /* the charge: superscripts or ^ say it plainly. Without them, Fe2+ is iron 2+, NH4+ is one plus, SO42- is SO4 2- */
+  const SUP = '\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079'; let m;
+  if((m = /([\u2070\u00b9\u00b2\u00b3\u2074-\u2079]*)([\u207a\u207b])$/.exec(s))){ q = (m[1] ? +[...m[1]].map(x=>SUP.indexOf(x)).join('') : 1)*(m[2] === '\u207a' ? 1 : -1); s = s.slice(0, m.index); }
+  else if((m = /(?:\^|\s)\s*[({]?(\d*)([+\-\u2212])(\d*)[)}]?$/.exec(s))){ q = +(m[1] || m[3] || 1)*(m[2] === '+' ? 1 : -1); s = s.slice(0, m.index); }
+  else if((m = /(\d*)([+\-\u2212]+)$/.exec(s))){ const sg = m[2][0] === '+' ? 1 : -1, body = s.slice(0, m.index), d = m[1];
+    if(m[2].length > 1){ q = sg*m[2].length; s = body+d; } else if(!d){ q = sg; s = body; } else if(/^[A-Z][a-z]?$/.test(body) && d.length < 2){ q = sg*+d; s = body; } else if(d.length > 1 || /[)\]]$/.test(body)){ q = sg*+d.slice(-1); s = body+d.slice(0, -1); } else { q = sg; s = body+d; } }
+  s = s.trim().replace(/\[/g, '(').replace(/\]/g, ')'); const c = {};
+  for(const part of s.split(/[\u00b7\u2022*.]/)){ const n = /^\s*(\d+)/.exec(part), x = l3ParseFormula(n ? part.slice(n[0].length) : part);
+    if(!x){ const up = s.toLowerCase() === s ? ' Use capitals: CO is carbon monoxide, Co is cobalt.' : ''; return {err:'I can\u2019t read \u201c'+escH(String(src).trim())+'\u201d as a formula.'+up}; }
+    for(const e in x) c[e] = (c[e]||0) + x[e]*(n ? +n[1] : 1); }
+  const f = s.replace(/\s/g, ''), ch = q ? (Math.abs(q) > 1 ? Math.abs(q) : '')+(q > 0 ? '+' : '\u2212') : '';
+  const html = escH(f).split(/[\u00b7\u2022*.]/).map((p, i)=>{ const n = i ? /^\d+/.exec(p) : null; return (n ? n[0] : '')+p.slice(n ? n[0].length : 0).replace(/\d+/g, '<sub>$&</sub>'); }).join('\u00b7')+(ch ? '<sup>'+ch+'</sup>' : '');
+  return {k, id:f+(q ? '|'+q : ''), f, c, q, html, M:cqMass(c)};
+}
+/* whole numbers in front, found exactly: every element and the charge the same on both sides */
+function cqBalance(src){
+  const sides = String(src||'').split(/\s*(?:<?[-=\u2013\u2014]+>|\u2192|\u27f6|\u21cc|\u21c4|=)\s*/); if(!String(src||'').trim()) return {empty:true};
+  if(sides.length < 2 || !sides[1].trim()) return {err:'Put an arrow between the two sides, such as H2 + O2 -> H2O.'}; if(sides.length > 2) return {err:'There is more than one arrow.'};
+  const S = []; for(const [i, t] of sides.entries()){ for(const p of t.split(/\+(?=\s*(?:\d+\s*)?[\[(A-Za-z])/)){ const x = cqSpecies(p); if(x.err) return x; const same = S.find(y=>y.id === x.id && y.side === i); if(same) same.k += x.k; else S.push({...x, side:i}); } }
+  if(S.length > 12) return {err:'That is more substances than I can balance at once.'};
+  const E = [...new Set(S.flatMap(x=>Object.keys(x.c)))]; for(const e of E) for(const i of [0, 1]) if(!S.some(x=>x.side === i && x.c[e])) return {err:(BY_SYM[e] ? BY_SYM[e].name : e)+' is only on the '+(i ? 'left' : 'right')+', so this can\u2019t balance.'};
+  const gcd = (a, b) => { a = a < 0n ? -a : a; b = b < 0n ? -b : b; while(b) [a, b] = [b, a % b]; return a; };
+  const A = [...E.map(e=>S.map(x=>BigInt(x.c[e]||0)*(x.side ? -1n : 1n))), S.map(x=>BigInt(x.q)*(x.side ? -1n : 1n))], n = S.length, piv = []; let r = 0;
+  for(let j=0;j<n && r<A.length;j++){ const p = A.findIndex((w, i)=>i >= r && w[j] !== 0n); if(p < 0) continue; [A[r], A[p]] = [A[p], A[r]];
+    for(let i=0;i<A.length;i++) if(i !== r && A[i][j] !== 0n){ const a = A[r][j], b = A[i][j]; A[i] = A[i].map((v, x)=>v*a - A[r][x]*b); const g = A[i].reduce((t, v)=>gcd(t, v), 0n); if(g > 1n) A[i] = A[i].map(v=>v/g); }
+    piv.push(j); r++; }
+  let K = null; const free = [...Array(n).keys()].filter(j=>!piv.includes(j));
+  if(free.length === 1){ const j = free[0]; let L = 1n; piv.forEach((p, i)=>{ const d = A[i][p] < 0n ? -A[i][p] : A[i][p]; L = L*d/gcd(L, d); }); K = Array(n).fill(0n); K[j] = L; piv.forEach((p, i)=>{ K[p] = -A[i][j]*L/A[i][p]; }); const g = K.reduce((t, v)=>gcd(t, v), 0n); K = K.map(v=>Number(v/g)); if(K[0] < 0) K = K.map(v=>-v); if(K.some(v=>v <= 0)) K = null; }
+  else if(free.length > 1){ const own = [...E.map(e=>S.reduce((t, x)=>t + x.k*(x.c[e]||0)*(x.side ? -1 : 1), 0)), S.reduce((t, x)=>t + x.k*x.q*(x.side ? -1 : 1), 0)]; if(own.every(v=>v === 0)) K = S.map(x=>x.k); else return {err:'This can be balanced in more than one way. Type the numbers you want in front, and I will use them.'}; }
+  if(!K) return {err:S.some(x=>x.q) ? 'This can\u2019t be balanced: check the formulas and the charges.' : 'This can\u2019t be balanced: a substance is missing, or a formula is wrong.'};
+  S.forEach((x, i)=>{ x.n = K[i]; }); return {S, R:S.filter(x=>!x.side), P:S.filter(x=>x.side)};
+}
+const cqEq = B => [B.R, B.P].map(L=>L.map(x=>(x.n > 1 ? '<b>'+x.n+'</b> ' : '')+x.html).join(' + ')).join(' \u2192 ');
+/* an amount in any unit, as moles */
+function cqMoles(x, a){
+  const v = cqNum(a.v); if(v == null) return null; if(isNaN(v) || v < 0) return NaN; const u = CQ_UNITS.find(z=>z[0] === a.u);
+  if(a.u === 'g' || a.u === 'mg' || a.u === 'kg') return x.M ? v*u[2]/x.M : NaN; if(a.u === 'ml'){ const c = cqNum(a.c); return c == null ? null : c < 0 ? NaN : v/1000*c; }
+  return a.u === 'mol' || a.u === 'mmol' ? v*u[2] : v/u[2];
+}
+const cqAmt = (x, n) => (x.M ? '<b>'+cqF(n*x.M)+' g</b><span>'+cqF(n)+' mol</span>' : '<b>'+cqF(n)+' mol</b>')+(CQ_GAS.has(x.f) && !x.q ? '<span>'+cqF(n*24.465)+' L as a gas at 25 \u00b0C</span>' : '');
+function cqStoich(B){
+  const need = CALC.mode === 'need', L = need ? B.P : B.R, given = L.map(x=>{ const a = CALC.amt[x.id]; return {x, n:a ? cqMoles(x, a) : null}; });
+  const bad = given.find(g=>g.n != null && isNaN(g.n)); if(bad) return {err:'Check the amount of '+bad.x.html+'.'};
+  const G = given.filter(g=>g.n != null); if(!G.length || !G.some(g=>g.n > 0)) return {wait:need ? 'Type how much you want to make.' : 'Type an amount for one substance or more. Any you leave blank counts as plenty.'};
+  G.forEach(g=>{ g.e = g.n/g.x.n; }); const e = need ? Math.max(...G.map(g=>g.e)) : Math.min(...G.map(g=>g.e)), lim = G.find(g=>g.e === e); return {G, e, lim, tie:!need && G.length > 1 && G.every(g=>Math.abs(g.e - e) <= e*1e-3)};
+}
+function cqOut(){
+  const B = CALC.B, need = CALC.mode === 'need'; if(!B || !B.S) return ''; const r = cqStoich(B); if(r.err) return '<p class="cq-err">'+r.err+'</p>'; if(r.wait) return '<p class="cq-note">'+r.wait+'</p>';
+  const {G, e, lim} = r, line = (x, n, note) => '<div class="cq-res"><div>'+x.html+(note ? '<em>'+note+'</em>' : '')+'</div><div>'+cqAmt(x, n)+'</div></div>', yl = need ? cqNum(CALC.v.yl) : null, k = yl > 0 && yl <= 100 ? 100/yl : 1; let h = '';
+  if(need){ h += '<h4>You need</h4>'+B.R.map(x=>line(x, e*x.n*k)).join(''); if(B.P.length > 1) h += '<h4>It also makes</h4>'+B.P.filter(x=>x !== lim.x).map(x=>line(x, e*x.n)).join(''); if(yl != null && !(yl > 0 && yl <= 100)) h += '<p class="cq-err">The yield has to be between 0 and 100%.</p>'; }
+  else {
+    h += '<h4>You get</h4>'+B.P.map(x=>line(x, e*x.n)).join('');
+    if(G.length > 1) h += '<p class="cq-lim">'+(r.tie ? 'Exactly the right proportions: nothing is left over.' : '<b>'+lim.x.html+'</b> runs out first: it is the limiting reactant.')+'</p>';
+    const left = B.R.map(x=>{ const g = G.find(z=>z.x === x); return g ? (g.n - e*x.n > g.n*1e-3 ? line(x, g.n - e*x.n, 'left over') : '') : line(x, e*x.n, 'used'); }).join(''); if(left) h += '<h4>And the rest</h4>'+left;
+    const P = B.P.find(x=>x.id === CALC.actOf) || B.P[0], a = cqNum(CALC.act); if(a != null && P.M) h += isNaN(a) || a < 0 ? '<p class="cq-err">Check the mass you got.</p>' : '<p class="cq-lim">Percentage yield: <b>'+cqF(a/(e*P.n*P.M)*100)+'%</b>'+(a > e*P.n*P.M*1.0005 ? '. More than 100% means it is still wet, or not pure.' : '')+'</p>';
+  }
+  const w = G.map(g=>{ const a = CALC.amt[g.x.id], v = cqF(cqNum(a.v)); return '<li>'+g.x.html+': '+(/g$/.test(a.u) ? v+' '+a.u+' \u00f7 '+cqF(g.x.M)+' g/mol' : a.u === 'ml' ? v+' mL \u00f7 1000 \u00d7 '+cqF(cqNum(a.c))+' mol/L' : a.u === 'l0' || a.u === 'l25' ? v+' L \u00f7 '+CQ_UNITS.find(z=>z[0] === a.u)[2]+' L/mol' : a.u === 'n' ? v+' \u00f7 6.022 \u00d7 10<sup>23</sup>' : v+' '+a.u)+' = '+cqF(g.n)+' mol. Divide by its '+g.x.n+' in the equation: '+cqF(g.e)+'.</li>'; }).join('');
+  const f = need ? B.R[0] : B.P[0];
+  h += '<details class="cq-work"'+(CALC.work ? ' open' : '')+'><summary>Show the working</summary><ol>'+w+(G.length > 1 ? '<li>The '+(need ? 'largest' : 'smallest')+' is '+lim.x.html+', so it sets the rest.</li>' : '')+'<li>'+f.html+': '+cqF(e)+' \u00d7 '+f.n+(k > 1 ? ' \u00f7 '+cqF(yl)+'%' : '')+' = '+cqF(e*f.n*k)+' mol'+(f.M ? ', \u00d7 '+cqF(f.M)+' g/mol = '+cqF(e*f.n*k*f.M)+' g' : '')+'. The others go the same way.</li></ol></details>';
+  return h;
+}
+const cqIn = (k, label, unit, ph, val) => '<label class="cq-f"><span>'+label+'</span><div><input type="text" inputmode="decimal" autocomplete="off" data-cq="'+k+'" value="'+escH(val == null ? CALC.v[k] || '' : val)+'"'+(ph ? ' placeholder="'+ph+'"' : '')+'>'+(unit ? '<i>'+unit+'</i>' : '')+'</div></label>';
+/* fields that follow each other: type in any one and the rest are worked out from it */
+const CQ_LINK = {
+  mol:{to:{m:(v, M)=>v/M, n:v=>v, N:v=>v/CQ_NA, L:v=>v/24.465}, from:{m:(n, M)=>n*M, n:n=>n, N:n=>n*CQ_NA, L:n=>n*24.465}},
+  ph:{to:{pH:v=>v, pOH:v=>14 - v, H:v=>v > 0 ? -Math.log10(v) : NaN, OH:v=>v > 0 ? 14 + Math.log10(v) : NaN}, from:{pH:p=>p, pOH:p=>14 - p, H:p=>10**-p, OH:p=>10**(p - 14)}}
+};
+/* and formulas with one box left blank */
+const cqPrs = () => ({atm:1, kPa:1/101.325, bar:1/1.01325, mmHg:1/760}[CALC.v.gu || 'atm']);
+const CQ_SOLVE = {
+  conc:{keys:['cm', 'cv', 'cc'], say:{cm:['Weigh out', 'g'], cv:['Make it up to', 'mL'], cc:['Concentration', 'mol/L']}, f:{cm:v=>v.cc*v.cv/1000*v.M, cv:v=>v.cm/v.M/v.cc*1000, cc:v=>v.cm/v.M/(v.cv/1000)}},
+  dil:{keys:['d1', 'w1', 'd2', 'w2'], say:{d1:['Strong solution', 'mol/L'], w1:['Take', 'mL of the strong solution'], d2:['Diluted to', 'mol/L'], w2:['Make it up to', 'mL in all']}, f:{d1:v=>v.d2*v.w2/v.w1, w1:v=>v.d2*v.w2/v.d1, d2:v=>v.d1*v.w1/v.w2, w2:v=>v.d1*v.w1/v.d2}},
+  gas:{keys:['gp', 'gv', 'gn', 'gt'], any:['gt'], say:{gp:['Pressure', ''], gv:['Volume', 'L'], gn:['Amount', 'mol'], gt:['Temperature', '\u00b0C']}, f:{gp:v=>v.gn*0.082057*(v.gt + 273.15)/v.gv/cqPrs(), gv:v=>v.gn*0.082057*(v.gt + 273.15)/(v.gp*cqPrs()), gn:v=>v.gp*cqPrs()*v.gv/0.082057/(v.gt + 273.15), gt:v=>v.gp*cqPrs()*v.gv/0.082057/v.gn - 273.15}},
+  heat:{keys:['hq', 'hm', 'hc', 'ht'], any:['hq', 'ht'], say:{hq:['Heat', 'J'], hm:['Mass', 'g'], hc:['Specific heat capacity', 'J/(g \u00b0C)'], ht:['Temperature change', '\u00b0C']}, f:{hq:v=>v.hm*v.hc*v.ht, hm:v=>v.hq/v.hc/v.ht, hc:v=>v.hq/v.hm/v.ht, ht:v=>v.hq/v.hm/v.hc}}
+};
+function cqSolve(k){
+  const S = CQ_SOLVE[k], v = {}, blank = [], note = t => '<p class="cq-note">'+t+'</p>', err = t => '<p class="cq-err">'+t+'</p>';
+  for(const q of S.keys){ const x = cqNum(CALC.v[q]); if(x == null) blank.push(q); else if(isNaN(x)) return err('Check the '+S.say[q][0].toLowerCase()+'.'); else if(x <= 0 && !(S.any || []).includes(q)) return err('That has to be more than 0.'); else v[q] = x; }
+  if(k === 'conc'){ if(!CALC.f.trim()) return note('Type the substance first.'); const s = cqSpecies(CALC.f); if(s.err) return err(s.err); if(!s.M) return err('Electrons can\u2019t be weighed out.'); v.M = s.M; }
+  if(v.gt != null && v.gt <= -273.15) return err('Nothing is colder than \u2212273.15 \u00b0C.');
+  if(blank.length !== 1) return note(blank.length ? 'Fill in all but one box. The blank one is worked out.' : 'Leave one box blank: that is the one worked out.');
+  const q = blank[0], r = S.f[q](v); if(!isFinite(r) || r <= 0 && !(S.any || []).includes(q)) return err('Those numbers don\u2019t go together.');
+  if(k === 'dil' && (v.d2 || r) > (v.d1 || r)*1.0000001 && q !== 'w1' && q !== 'w2') return err('Adding water can\u2019t make it stronger.'); if(k === 'dil' && (q === 'w1' && r > v.w2*1.0000001 || q === 'w2' && r < v.w1*0.9999999)) return err('Adding water can\u2019t make it stronger.');
+  return '<div class="cq-big"><span>'+S.say[q][0]+'</span><b>'+cqF(r)+' '+(q === 'gp' ? CALC.v.gu || 'atm' : S.say[q][1])+'</b></div>'+(k === 'dil' ? note('That is '+cqF((v.w2 || r) - (v.w1 || r))+' mL of water added.') : '');
+}
+function cqMolOut(){ if(!CALC.f.trim()) return '<p class="cq-note">Type a formula or a name, such as Ca(OH)2 or glucose.</p>'; const s = cqSpecies(CALC.f); if(s.err) return '<p class="cq-err">'+s.err+'</p>'; if(!s.M) return '<p class="cq-err">An electron has almost no mass.</p>';
+  return '<div class="cq-big"><span>Molar mass of '+s.html+'</span><b>'+cqF(s.M).replace(/^.*$/, s.M >= 1e6 ? '$&' : s.M.toFixed(2))+' g/mol</b></div><p class="cq-note">By mass: '+Object.keys(s.c).map(e=>e+' '+(cqMass({[e]:s.c[e]})/s.M*100).toFixed(1)+'%').join(' \u00b7 ')+'</p>'; }
+function cqLinkGo(k, from){
+  const L = CQ_LINK[k], src = from || CALC.lead[k]; if(!src) return ''; CALC.lead[k] = src; let M = 1; if(k === 'mol'){ const s = CALC.f.trim() ? cqSpecies(CALC.f) : {err:1}; M = s.err || !s.M ? null : s.M; }
+  const v = cqNum(CALC.v[src]), base = v == null || isNaN(v) || (k === 'mol' && v < 0) || src === 'm' && !M ? NaN : L.to[src](v, M);
+  for(const q in L.from) if(q !== src){ CALC.v[q] = isFinite(base) && !(q === 'm' && !M) ? cqText(L.from[q](base, M), false) : ''; const i = el('calc').querySelector('[data-cq="'+q+'"]'); if(i) i.value = CALC.v[q]; }
+  return v != null && isNaN(v) ? '<p class="cq-err">Check that number.</p>' : k === 'ph' && isFinite(base) ? '<div class="cq-big"><span>At 25 \u00b0C this is</span><b>'+(Math.abs(base - 7) < 0.005 ? 'neutral' : base < 7 ? 'acidic' : 'basic (alkaline)')+'</b></div>' : '';
+}
+function cqArith(){ const t = String(CALC.v.ex||'').trim(); if(!t) return '<p class="cq-note">Use + \u2212 * / ^ and brackets, sqrt( ), log( ), ln( ), exp( ). M(H2O) is a molar mass.</p>'; try{ return '<div class="cq-big"><span>=</span><b>'+cqF(vCalc(t.replace(/=\s*$/, ''), {pi:Math.PI, R:8.314462618, NA:CQ_NA}))+'</b></div>'; }catch(e){ const m = String(e.message||'').replace(' is not in the question', ' is not something I know').replace('the formula', 'it'); return '<p class="cq-err">'+escH(capFirst(m))+'.</p>'; } }
+/* the parts of the panel under the equation */
+function cqRows(){
+  const B = CALC.B, need = CALC.mode === 'need'; if(!B || B.empty) return '<p class="cq-note">Type both sides, with formulas or names. The numbers in front are worked out for you.</p>'; if(B.err) return '<p class="cq-err">'+B.err+'</p>';
+  const L = (need ? B.P : B.R).filter(x=>x.id !== 'e-' || !need), row = x => { const a = CALC.amt[x.id] || (CALC.amt[x.id] = {v:'', u:'g', c:''}); if(!x.M && /g$/.test(a.u)) a.u = 'mol';
+    return '<div class="cq-row"><div class="cq-sp"><b>'+x.html+'</b><span>'+(x.M ? x.M.toFixed(2)+' g/mol' : '')+'</span></div><input type="text" inputmode="decimal" autocomplete="off" data-cqa="'+escH(x.id)+'" value="'+escH(a.v)+'" aria-label="Amount of '+escH(x.f)+'"><select data-cqu="'+escH(x.id)+'" aria-label="Unit for '+escH(x.f)+'">'+CQ_UNITS.filter(u=>x.M || !/g$/.test(u[0])).map(u=>'<option value="'+u[0]+'"'+(u[0] === a.u ? ' selected' : '')+'>'+u[1]+'</option>').join('')+'</select>'+
+      (a.u === 'ml' ? '<label class="cq-c">at <input type="text" inputmode="decimal" autocomplete="off" data-cqc="'+escH(x.id)+'" value="'+escH(a.c)+'" aria-label="Concentration of '+escH(x.f)+'"> mol/L</label>' : '')+'</div>'; };
+  return '<p class="cq-eq">'+cqEq(B)+'</p><div class="cq-seg" role="group" aria-label="What to work out"><button type="button" data-cqm="get" aria-pressed="'+!need+'">What will I get?</button><button type="button" data-cqm="need" aria-pressed="'+need+'">What do I need?</button></div>'+
+    '<h4>'+(need ? 'You want to make' : 'You start with')+'</h4>'+L.map(row).join('')+
+    (need ? cqIn('yl', 'Expected yield, if you know it', '%', '100') : '<label class="cq-f"><span>What you really got, for the percentage yield (optional)</span><div><input type="text" inputmode="decimal" autocomplete="off" data-cqact="1" value="'+escH(CALC.act)+'"><i>g of '+(B.P.length > 1 ? '<select data-cqof="1" aria-label="Which product">'+B.P.map(x=>'<option value="'+escH(x.id)+'"'+(x.id === CALC.actOf ? ' selected' : '')+'>'+escH(x.f)+'</option>').join('')+'</select>' : B.P[0].html)+'</i></div></label>');
+}
+function cqBody(){
+  const t = CALC.tab, sub = '<label class="cq-f"><span>Substance</span><div><input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" data-cqf="1" value="'+escH(CALC.f)+'" placeholder="NaCl"></div></label>', out = id => '<div class="cq-out" id="'+id+'" aria-live="polite"></div>';
+  if(t === 'st') return '<label class="cq-f"><span>Reaction</span><div><input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" data-cqe="1" value="'+escH(CALC.eq)+'" placeholder="H2 + O2 -> H2O"></div></label><div id="cqRows"></div>'+out('cqOut');
+  if(t === 'mol') return sub+out('cqOut')+'<h4>Type any one, and the others follow</h4><div class="cq-g">'+cqIn('m', 'Mass', 'g')+cqIn('n', 'Amount', 'mol')+cqIn('N', 'Particles', '')+cqIn('L', 'Volume, if a gas at 25 \u00b0C', 'L')+'</div>'+out('cqOut2');
+  if(t === 'sol') return '<h4>Make a solution</h4>'+sub+'<div class="cq-g cq-3">'+cqIn('cm', 'Mass', 'g')+cqIn('cv', 'Volume', 'mL')+cqIn('cc', 'Concentration', 'mol/L')+'</div>'+out('cqOut')+'<h4>Dilute one</h4><div class="cq-g">'+cqIn('d1', 'Starts at', 'mol/L')+cqIn('w1', 'Volume taken', 'mL')+cqIn('d2', 'Ends at', 'mol/L')+cqIn('w2', 'Final volume', 'mL')+'</div>'+out('cqOut2');
+  if(t === 'gas') return '<div class="cq-g">'+cqIn('gp', 'Pressure', '<select data-cqgu="1" aria-label="Pressure unit">'+['atm', 'kPa', 'bar', 'mmHg'].map(u=>'<option'+(u === (CALC.v.gu||'atm') ? ' selected' : '')+'>'+u+'</option>').join('')+'</select>')+cqIn('gv', 'Volume', 'L')+cqIn('gn', 'Amount', 'mol')+cqIn('gt', 'Temperature', '\u00b0C')+'</div>'+out('cqOut')+'<p class="cq-note">PV = nRT, for an ideal gas.</p>';
+  if(t === 'ph') return '<h4>Type any one, and the others follow</h4><div class="cq-g">'+cqIn('pH', 'pH', '')+cqIn('pOH', 'pOH', '')+cqIn('H', '[H\u207a]', 'mol/L')+cqIn('OH', '[OH\u207b]', 'mol/L')+'</div>'+out('cqOut');
+  if(t === 'heat'){ if(CALC.v.hc == null) CALC.v.hc = '4.184'; return '<div class="cq-g">'+cqIn('hm', 'Mass', 'g')+cqIn('hc', 'Specific heat capacity', 'J/(g \u00b0C)')+cqIn('ht', 'Temperature change', '\u00b0C')+cqIn('hq', 'Heat', 'J')+'</div>'+out('cqOut')+'<p class="cq-note">q = mc\u0394T. 4.184 is water.</p>'; }
+  return '<label class="cq-f"><span>Sum</span><div><input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" data-cq="ex" value="'+escH(CALC.v.ex||'')+'" placeholder="2.5 / M(NaCl)"></div></label>'+out('cqOut');
+}
+function cqUpdate(from){
+  const t = CALC.tab, a = el('cqOut'), b = el('cqOut2'), set = (x, h) => { if(x && x._h !== h){ x.innerHTML = h; x._h = h; } };
+  if(t === 'st') set(a, cqOut()); else if(t === 'mol'){ set(a, cqMolOut()); set(b, cqLinkGo('mol', from)); } else if(t === 'sol'){ set(a, cqSolve('conc')); set(b, cqSolve('dil')); }
+  else if(t === 'gas') set(a, cqSolve('gas')); else if(t === 'ph') set(a, cqLinkGo('ph', from)); else if(t === 'heat') set(a, cqSolve('heat')); else set(a, cqArith());
+}
+function cqRender(){ const c = el('calcBody'); if(!c) return; el('calcTabs').innerHTML = CQ_TABS.map(([k, n])=>'<button type="button" role="tab" data-cqt="'+k+'" aria-selected="'+(k === CALC.tab)+'">'+n+'</button>').join(''); c.innerHTML = cqBody(); c.scrollTop = 0; if(CALC.tab === 'st'){ CALC.B = cqBalance(CALC.eq); el('cqRows').innerHTML = cqRows(); } cqUpdate(); }
+function calcOpen(tab){ try{ closeWelcome(true); closeShowcase(); closeFinder(); }catch(e){} if(tab) CALC.tab = tab; el('calc').hidden = false; cqRender(); setTimeout(()=>{ const i = el('calcBody').querySelector('input'); if(i && !isPhone()) i.focus(); }, 30); }
+function calcInit(){
+  const d = el('calc'); if(!d || !d.addEventListener) return; const close = () => { d.hidden = true; }; el('closeCalc').onclick = close; el('calcBtn').onclick = ()=>calcOpen();
+  d.addEventListener('keydown', ev=>{ if(ev.key === 'Escape') return; ev.stopPropagation(); });
+  d.addEventListener('input', ev=>{ const s = ev.target.dataset; if(s.cqe){ CALC.eq = ev.target.value; const B = cqBalance(CALC.eq); CALC.B = B; el('cqRows').innerHTML = cqRows(); cqUpdate(); }
+    else if(s.cqa){ CALC.amt[s.cqa].v = ev.target.value; cqUpdate(); } else if(s.cqc){ CALC.amt[s.cqc].c = ev.target.value; cqUpdate(); } else if(s.cqact){ CALC.act = ev.target.value; cqUpdate(); } else if(s.cqf){ CALC.f = ev.target.value; cqUpdate(); }
+    else if(s.cq){ CALC.v[s.cq] = ev.target.value; cqUpdate(s.cq); } });
+  d.addEventListener('change', ev=>{ const s = ev.target.dataset; if(s.cqu){ CALC.amt[s.cqu].u = ev.target.value; el('cqRows').innerHTML = cqRows(); cqUpdate(); const f = [...d.querySelectorAll('[data-cqu]')].find(x=>x.dataset.cqu === s.cqu); if(f) f.focus(); } else if(s.cqof){ CALC.actOf = ev.target.value; cqUpdate(); } else if(s.cqgu){ CALC.v.gu = ev.target.value; cqUpdate(); } });
+  d.addEventListener('toggle', ev=>{ if(ev.target.classList && ev.target.classList.contains('cq-work')) CALC.work = ev.target.open; }, true);
+  d.addEventListener('click', ev=>{ if(ev.target === d){ close(); return; } const b = ev.target.closest('[data-cqt],[data-cqm]'); if(!b) return; if(b.dataset.cqt){ CALC.tab = b.dataset.cqt; cqRender(); const t = d.querySelector('[data-cqt="'+CALC.tab+'"]'); if(t) t.focus(); } else { CALC.mode = b.dataset.cqm; el('cqRows').innerHTML = cqRows(); cqUpdate(); } });
+}
+
+/* ---------- Reset: the bench as it is on a first visit ----------
+   What someone made or earned stays: their account, lessons, saved mixes and slots, scores, language and reading settings. */
+const RESET_KEYS = ['3d', '3dspeed', '2dspeed', 'mode', 'rescue', 'round', 'shape', 'notherm', 'freepress', 'table', 'l3table', 'l3open', 'meas', 'toolsmore', 'toolshid', 'wide', 'huge', 'hidel', 'hider', 'leftw', 'rightw', 'popsize', 'cardpos', 'analysis', 'stepwatch'];
+function resetAsk(){ if(document.body.classList.contains('exp-lock')){ say('A lesson is running, so the bench can\u2019t be reset now.', 'bench'); return; } try{ closeFinder(); }catch(e){} el('resetBox').hidden = false; setTimeout(()=>el('resetNo').focus(), 30); }
+function resetAll(){
+  l3Save = () => {};   /* the bench is saved as it goes: not this time */
+  RESET_KEYS.forEach(k=>{ try{ localStorage.removeItem('bondingbench.'+k); }catch(e){} });
+  try{ history.replaceState(null, '', location.pathname+location.search); }catch(e){} location.reload();
+}
+function resetInit(){
+  const d = el('resetBox'); if(!d || !d.addEventListener) return; const no = () => { d.hidden = true; }; el('resetNo').onclick = no; el('closeReset').onclick = no; el('resetYes').onclick = resetAll;
+  d.addEventListener('click', ev=>{ if(ev.target === d) no(); }); d.addEventListener('keydown', ev=>{ if(ev.key !== 'Escape') ev.stopPropagation(); });
+}
 </script>
