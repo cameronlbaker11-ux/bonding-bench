@@ -48,6 +48,11 @@
   try{ if(document.fonts) document.fonts.ready.then(()=>{ if(!home.hidden) drawAll(); }); }catch(e){}
   /* on a phone the course and the one-reaction view are sheets under the box, so the box stays in the middle */
   const under = f => function(){ const r = f.apply(this, arguments); if(isPhone() && (CRS.on || LEARN.on)){ L3.shiftX = 0; const d = el(CRS.on ? 'courseDock' : 'learnDock'), c = el('c3d').getBoundingClientRect(), o = d && !d.hidden && !d.classList.contains('collapsed') ? Math.max(0, c.bottom - d.getBoundingClientRect().top) : 0, y = Math.round(Math.min(o, c.height*0.6)/2); L3.shiftY = y; if(Math.abs((V.y || 0) - y) > 12){ V.y = y; try{ l3FitView(true); }catch(e){} } } else if(V.y){ V.y = 0; L3.shiftY = 0; } return r; }; renderCourse = under(renderCourse); renderLearnDock = under(renderLearnDock);
+  /* Search: Search sits by More, says where things are here, and opens the way in that has them */
+  bar.insertBefore(el('helpBtn'), el('moreBtn').closest('.more-wrap'));
+  FINDER.forEach(g=>g[1].forEach(r=>{ const w = r[3] || '', f = r[4], need = /Left panel . (Equipment|Reactions)/.test(w) && !/Labs/.test(w) ? 'experiment' : /periodic table|More to try/.test(w) ? 'explore' : '';
+    r[3] = w.replace(/^Top bar . (Labs|Quick labs)/, 'Experiment \u2192 $1').replace('Labs \u2192 Mix and react', 'Mix and react').replace(/^Top bar . Class/, 'Learn \u2192 Class').replace(/^Top bar . Analyse/, 'Explore \u2192 Analyse').replace(/^Top bar . Calculator/, 'More \u2192 Calculator').replace(/^Top bar . More/, 'More');
+    r[4] = () => { if(need && V.mode !== need) mark(need); f(); }; }));
   helloStart = () => {};   /* the three cards take the place of the welcome card */
   window.__v2 = {go, act, show, hide, V};
   /* a shared bench, a lesson or a class link goes straight where it points */

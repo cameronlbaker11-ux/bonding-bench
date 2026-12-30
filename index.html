@@ -644,12 +644,12 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border:1.5px solid va
 #finderQ{width:100%;padding:11px 13px;border:1px solid var(--line);border-radius:10px;font:500 15px var(--font-ui);background:var(--sunk);outline:none}
 #finderQ:focus{border-color:var(--accent);background:var(--surface)}
 #finderList{overflow:auto;margin-top:10px;min-height:120px}
-.fd-g{display:block;margin:12px 2px 5px}
-.fd-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:8px 10px;border-radius:9px;border:0;background:none;cursor:pointer}
+.fd-g{display:block;margin:18px 14px 6px}.fd-g:first-child{margin-top:8px}
+.fd-row{display:flex;align-items:center;gap:16px;width:100%;text-align:left;padding:11px 14px;border-radius:9px;border:0;background:none;cursor:pointer}
 .fd-row:hover,.fd-row.cur{background:var(--sunk)}
-.fd-row b{display:block;font-size:13.5px;font-weight:600}
-.fd-row span{display:block;font-size:12px;color:var(--muted);line-height:1.4}
-.fd-row em{margin-left:auto;flex:none;font-style:normal;font:500 11px var(--font-ui);color:var(--accent);border:1px solid var(--line);border-radius:7px;padding:4px 8px;white-space:nowrap}
+.fd-row b{display:block;font-size:15px;font-weight:600;margin-bottom:2px}
+.fd-row span{display:block;font-size:13.5px;color:var(--muted);line-height:1.4}
+.fd-row em{margin-left:auto;flex:none;font-style:normal;font:600 13px var(--font-ui);color:var(--accent);border:1px solid var(--line);border-radius:8px;padding:6px 12px;white-space:nowrap}
 .fd-row em.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .fd-none{padding:18px 10px;color:var(--muted);font-size:13px}
 .help-btn{border-color:var(--accent)!important;color:var(--accent)!important;font-weight:600}
@@ -2806,8 +2806,11 @@ body.presenting .l3-reset{display:none}
 #calcTabs button{padding:0 11px;font-size:13px}
 @media (min-width:1180px){html body #lab3d .l3-reset.l3-reset{font-size:12.5px;gap:6px;width:auto;padding:0 12px}}
 
-@media (max-width:1000px){.bar #helpBtn span{display:none}.bar #helpBtn{padding:0 11px}}
+@media (max-width:1000px){.bar #helpBtn span{display:none}.bar button#helpBtn#helpBtn{padding:0 11px;min-height:34px}}
 @media (max-width:900px){#calcBtn{display:none!important}#moreMenu .mo-ph[data-mo=calc]{display:flex!important}}
+/* a narrow panel: each piece of equipment puts its name and description under the picture, clear of the switch */
+#left3d .l3-sec[data-sec=gear]{container-type:inline-size}
+@container (max-width:250px){#left3d .eq-t{display:grid;grid-template-columns:1fr 34px;gap:4px 10px;align-items:center}#left3d .eq-t > span{display:contents}#left3d .eq-t b{grid-column:1/-1;grid-row:2;margin-top:6px}#left3d .eq-t small{grid-column:1/-1;grid-row:3;margin-top:0}#left3d .eq-t > i{grid-column:2;grid-row:1}#left3d .eq-seg button{padding-left:4px;padding-right:4px}#left3d .eq-shape{min-width:0}}
 </style>
 
 <div class="app">
@@ -21649,11 +21652,11 @@ function finderGo(i){ const r = FIND.rows[i]; if(!r) return; closeFinder(); try{
 /* Search also finds the labs, the quick labs, the ready-made mixes and the molecules, once something is typed */
 function finderMore(words){
   if(!words.length) return []; const lab = k => { labMenu(); const b = el('labCard').querySelector('[data-lb="'+k+'"]'); if(b) b.click(); }, pick = v => { if(!find3D()) return; mixOpen(); mixPick(v); }, src = FINDER.flatMap(g=>g[1].map(r=>String(r[4]))).join('\n');
-  const q = words.join(' '), M = []; if(q.length > 1){ const seen = new Set(), add = (n, f) => { if(!seen.has(n) && M.length < 5){ seen.add(n); M.push(['Build '+n, f ? subF(f) : 'Puts one on the bench.', '', 'Left panel \u2192 Build box', ()=>{ if(!find3D()) return; l3Push(); l3BuildAny(n); l3Build(); }]); } };
+  const q = words.join(' '), M = []; if(q.length > 1){ const seen = new Set(), add = (n, f) => { if(!seen.has(n) && M.length < 5){ seen.add(n); M.push(['Build '+n, f ? subF(f) : 'Puts one on the bench.', '', '', ()=>{ if(!find3D()) return; l3Push(); l3BuildAny(n); l3Build(); }]); } };
     if(!finderMore.K) finderMore.K = Object.keys(L3_LIB).sort((a, b)=>a.length - b.length); const raw = String(el('finderQ').value||'').trim(); if(/^[A-Z(\[]/.test(raw) && /[A-Z0-9+-]/.test(raw.slice(1)) && !cqSpecies(raw).err && !L3_LIB[q]) add(raw, ''); if(L3_LIB[q]) add(q, LIB_FORMULA[q]); for(const n of finderMore.K){ if(M.length >= 5) break; if(n.startsWith(q)) add(n, LIB_FORMULA[n]); } }
-  return [['Labs', LM.flatMap(g=>g[2]).filter(x=>x[0] !== 'mix' && x[0] !== 'ana' && !labShelved(x[0]) && !src.includes("labStart('"+x[0]+"')")).map(x=>[x[1], x[2]+'.', 'lab experiment', 'Top bar \u2192 Labs', ()=>lab(x[0])])],
-    ['Quick labs', SHOWCASE.map((x, i)=>[x.t, x.d, x.g, 'Top bar \u2192 Quick labs', ()=>showDemo(i)])],
-    ['Mixes to run', MIX_PRESETS.map((x, i)=>[x[0], x[1].map(y=>y[0]).join(' + '), 'mix reaction', 'Mix and react', ()=>pick('p:'+i)]).concat(MIX_ROUTES.map((x, i)=>[x.name, 'Several steps.', 'mix route steps', 'Mix and react \u2192 Several steps', ()=>pick('r:'+i)]))],
+  return [['Labs', LM.flatMap(g=>g[2]).filter(x=>x[0] !== 'mix' && x[0] !== 'ana' && !labShelved(x[0]) && !src.includes("labStart('"+x[0]+"')")).map(x=>[x[1], x[2]+'.', 'lab experiment', '', ()=>lab(x[0])])],
+    ['Quick labs', SHOWCASE.map((x, i)=>[x.t, x.d, x.g, '', ()=>showDemo(i)])],
+    ['Mixes to run', MIX_PRESETS.map((x, i)=>[x[0], x[1].map(y=>y[0]).join(' + '), 'mix reaction', '', ()=>pick('p:'+i)]).concat(MIX_ROUTES.map((x, i)=>[x.name, 'Several steps.', 'mix route steps', '', ()=>pick('r:'+i)]))],
     ['Molecules', M.map(r=>{ r[2] = q; return r; })]];
 }
 function finderInit(){
@@ -35517,8 +35520,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 390;
+const VERSION = 391;
 const CHANGELOG = [
+  [391, 'Search is easier to read, with bigger text and more room. In a narrow window, the equipment descriptions no longer run into their switches.'],
   [390, 'A calculator, in the top bar: type a reaction and it balances it, finds the limiting reactant, what you get and what is left over, or what you need to make a certain amount, with the working. It also does moles, solutions, dilutions, gases, pH, heat and sums. Search is back, and now finds labs, quick labs, mixes and molecules too. Reset, beside the bin, puts everything back to how it starts.'],
   [389, 'The Mix and react panel stays where you scrolled it while the reaction runs. The drain is back in the middle of the floor, so it never sticks out of a narrow beaker.'],
   [388, 'The temperature slider is much bigger, on the bench and in Mix and react. More than half of it now covers everyday temperatures (\u221290 to 330 \u00b0C), so a few degrees are easy to set.'],
