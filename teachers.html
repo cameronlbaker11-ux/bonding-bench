@@ -100,7 +100,7 @@ footer::before{content:'';position:absolute;left:0;right:0;top:0;height:3px;bord
 .top-t{padding:44px 0 34px;max-width:760px}.top-t h1{font:500 clamp(36px,5.4vw,58px)/1.08 var(--font-display);margin:0 0 16px;letter-spacing:-.01em;text-wrap:balance}.top-t p{font-size:19px;color:var(--ink-2);margin:0 0 24px;max-width:34em}
 .try{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.try a{display:flex;flex-direction:column;gap:6px;text-decoration:none;color:var(--ink);border-radius:18px;padding:22px 22px 20px;border:1px solid var(--line);min-height:170px}.try a:nth-child(1){background:#F7F0EF}.try a:nth-child(2){background:#EEF2F7}.try a:nth-child(3){background:#EDF1F7}.try a:hover{border-color:var(--ink)}.try b{font:500 23px/1.2 var(--font-display)}.try span{color:var(--ink-2);font-size:15px;line-height:1.5}.try em{font-style:normal;font-weight:600;font-size:15px;margin-top:auto;padding-top:8px}
 .topics{border-top:1px solid var(--line)}.topics a{display:grid;grid-template-columns:210px 1fr auto;gap:4px 24px;align-items:baseline;padding:16px 12px;border-bottom:1px solid var(--line);text-decoration:none;color:var(--ink)}.topics a:hover{background:#EEF2F7}.topics b{font-weight:600;font-size:17px}.topics span{color:var(--ink-2);font-size:15.5px}.topics strong{color:var(--ink);font-weight:600}.topics em{font-style:normal;font-weight:600;font-size:15px;color:var(--accent)}section .sub.after{margin:24px 0 0}
-@media (max-width:760px){nav{white-space:nowrap}nav a[href*=about]{display:none}.topics a{grid-template-columns:1fr auto;padding:16px 4px}.topics span{grid-column:1/-1;grid-row:2}}
+@media (max-width:760px){.topics a{grid-template-columns:1fr auto;padding:16px 4px}.topics span{grid-column:1/-1;grid-row:2}}
 dl.qa{margin:0;max-width:760px}dl.qa dt{font-weight:600;padding-top:18px}dl.qa dd{margin:4px 0 0;padding-bottom:18px;border-bottom:1px solid var(--line);color:var(--ink-2)}
 ol.how{margin:0;padding-left:22px;max-width:700px}ol.how li{padding:7px 0;color:var(--ink-2)}ol.how b{color:var(--ink)}
 @media (max-width:760px){.try{grid-template-columns:1fr}.try a{min-height:0}.film{margin-bottom:40px}}
@@ -108,6 +108,12 @@ ol.how{margin:0;padding-left:22px;max-width:700px}ol.how li{padding:7px 0;color:
 nav a:last-child{background:#0072CE;color:#FFFFFF}
 /* one typeface everywhere: Spectral. Its small letters are small, so text is scaled to match; figures line up */
 *{font-size-adjust:.5!important;font-variant-numeric:lining-nums tabular-nums!important}h1,h1 *,h2,h2 *,h3,h3 *{font-size-adjust:none!important}
+/* the header never breaks a name or a link in two; on narrow screens the links get their own row */
+.brand,nav a{white-space:nowrap}.brand svg{flex:none}.btns{display:flex;flex-wrap:wrap;gap:12px}.btns .btn{margin:0}
+@media (max-width:760px){header.top{flex-wrap:wrap;justify-content:flex-start;gap:14px 24px}header.top nav{display:contents}header.top .brand{margin-right:auto}header.top::after{content:'';order:1;flex-basis:100%;height:0;margin-top:-14px}header.top nav a{order:2;margin:0;font-size:15px}header.top nav a:last-child{order:0;padding:8px 16px}
+.hero-art{max-width:none;aspect-ratio:2}.two > *,.grid > *{min-width:0}ul.ticks li{overflow-wrap:anywhere}.hero-art svg{width:auto;height:72%}}
+@media (max-width:430px){header.top{column-gap:12px}header.top .brand{font-size:18px;gap:6px}header.top .brand svg{width:26px;height:26px}header.top nav a:last-child{font-size:14px;padding:7px 12px}header.top nav a:not(:last-child){margin-right:10px}}
+@media (max-width:370px){header.top .brand{font-size:16px}header.top nav a:last-child{font-size:13px;padding:7px 10px}}
 </style>
 </head>
 <body>
@@ -119,7 +125,7 @@ nav a:last-child{background:#0072CE;color:#FFFFFF}
   <div class="top-t">
     <h1>Show your class the atoms, then let them run the reaction.</h1>
     <p>A chemistry lab in the browser, free for you and your students. Try a lesson now. There is nothing to sign up for.</p>
-    <a class="btn" href="/#try=heat-speeds-things-up">Try a lesson</a><a class="btn ghost" href="#start">Use it with a class</a>
+    <div class="btns"><a class="btn" href="/#try=heat-speeds-things-up">Try a lesson</a><a class="btn ghost" href="#start">Use it with a class</a></div>
   </div>
   <div class="film"><video controls muted playsinline loop preload="none" poster="teachers.jpg" src="teachers.mp4" aria-label="A 40-second look at Bonding Sandbox: a molecule, a reaction, a rates experiment and a class graph. No sound."></video></div>
 
