@@ -20,9 +20,9 @@ A free chemistry lab where you can see the atoms. Build any molecule, watch it t
 - `og-image.png`: the picture shown when the link is shared
 - `tests/`: Node checks (`node tests/realism.js` and the others)
 
-### v2
+### The three ways in
 
-`v2/` is a trial of the same app with three ways in: Explore, Experiment and Learn. `v2/index.html` is generated, so don't edit it: change `index.html`, `v2/v2.css` or `v2/v2.js`, then run `node v2/build.js`.
+Explore, Experiment and Learn are the last block of the style sheet and of the script in `index.html` (`#v2Tabs`, `window.__v2`). `/v2` and `/v3` were trials of this layout and forward to the main page.
 
 ## Classes (optional accounts)
 
