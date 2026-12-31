@@ -11079,32 +11079,36 @@ function anaReactSetup(){
   crsSetup.clear(box, ANA.temp);
   ANA.parts = ANA.list.map(e=>{ const ids = new Set(); for(let k=0;k<(e.n||1);k++) anaBuildOne(e).forEach(a=>ids.add(a.id)); return ids; });
   if(ANA.water){ const ids = new Set(); for(let k=0;k<10;k++) anaBuildOne({q:'water', sm:L3_LIB.water, lib:'water'}).forEach(a=>ids.add(a.id)); ANA.parts.water = ids; }
-  /* predict from the molecules as built, then let them settle for a few frames
-     (rings turn aromatic, bonds find their lengths) before anything is counted */
-  ANA.pred = anaPredict();
-  for(let k=0;k<8;k++) l3Step(1/60);
+  /* predicted and counted as built. No time runs before Run is pressed: in a few frames of it HCl and NH3 had already reacted */
+  ANA.pred = anaPredict(); try{ l3Aromatic(); }catch(e){}
   ANA.held = true;
-  ANA.run = {started:false, t0:L3.simT||0, census0:anaCensus(), tally0:anaTally(), events:[], series:[], dH:0, done:false};
+  ANA.run = {started:false, t0:L3.simT||0, census0:anaCensus(), tally0:anaTally(), events:[], series:[], dH:0, done:false, slowTo:0.35};
   anaSample(true);
   setTimeout(()=>{ try{ l3FitView(true); }catch(e){} }, 40);
 }
 function anaRunStart(){
   ANA.tab = 'rx';
   if(!ANA.run) anaReactSetup();
-  ANA.held = false; ANA.run.started = true; ANA.run.t0 = L3.simT||0;
+  if(!ANA.run.started){ ANA.run.t0 = L3.simT||0; L3.abClock = L3.rxClock = L3.mrT = -0.1; }   /* the reaction checks start afresh, not part way through from the last bench: the first can come 0.2 s in */
+  ANA.held = false; ANA.run.started = true;
   if(paused) togglePause();
   renderAna(true);
 }
+/* a run opens in slow motion and stays in it while steps keep coming, then eases up to the usual speed: an acid and a base are done in a fifth of a second. Only the clock is slowed; the chemistry is the same */
+const ANA_SLOW = 0.1;
+function anaRate(sp){ const R = ANA.run; if(!ANA.on || !R || !R.started || ANA.tab !== 'rx' || STEP.on) return sp;
+  const d = (L3.simT||0) - R.t0 - R.slowTo; return d < 0 ? Math.min(sp, ANA_SLOW) : Math.min(sp, ANA_SLOW + d*3); }
+const anaIsSlow = () => anaRate(1) < 1;
 /* every step the engine reports during the run, kept with its reason */
 function anaOnNote(dE, what, m){
   const R = ANA.run; if(!R || !R.started) return;
-  R.dH += dE||0;
+  R.dH += dE||0; { const t = (L3.simT||0) - R.t0; if(t < R.slowTo) R.slowTo = Math.max(R.slowTo, t + 0.25); }
   if(m && R.events.length < 400) R.events.push({t:(L3.simT||0) - R.t0, dE:dE||0, title:m.title || what, eq:m.eq || '', why:m.why || '', c:m.c || ''});
 }
 function anaSample(force){
   const R = ANA.run; if(!R || (!R.started && !force)) return;
   const t = (L3.simT||0) - R.t0;
-  if(!force && R.series.length && t - R.series[R.series.length-1].t < 0.35) return;
+  if(!force && R.series.length && t - R.series[R.series.length-1].t < (anaIsSlow() ? 0.02 : 0.35)) return;
   const c = anaCensus(), counts = {}; c.forEach((v, k)=>{ counts[k] = v.n; });
   const A = L3.atoms.filter(a=>!a.dying), T = A.length ? A.reduce((s, a)=>s + l3Temp(a), 0)/A.length : 0;
   R.series.push({t, counts, T, dH:R.dH});
@@ -11699,11 +11703,13 @@ function anaShowAll(){
 }
 /* the amounts, drawn as in Mix and react: what you started with in warm colours, what is made in cool ones */
 function anaAmounts(R, S, keys){
+  /* one that is over early is not squeezed flat by the long quiet after it */
+  { let l = 0; const f = q => keys.map(k=>q.counts[k]||0).join(); for(let i=1;i<S.length;i++) if(f(S[i]) !== f(S[i-1])) l = S[i].t; if(l && l < 1.5) S = S.filter(q=>q.t <= Math.max(0.5, l*2)); }
   if(S.length < 3 || !keys.length) return '<p class="ana-note">The chart fills in as the run goes.</p>';
   const KC = R.keyC || (R.keyC = new Map()), [warm, cool] = AMT_COLS, used = new Set(keys.map(k=>KC.get(k)).filter(Boolean));
   keys.forEach(k=>{ if(KC.get(k)) return; const c = (R.census0.has(k) ? warm.concat(cool) : cool.concat(warm)).find(x=>!used.has(x)); KC.set(k, c); used.add(c); });
   if(R.gpick && !keys.includes(R.gpick)) R.gpick = null;
-  return amountsChart({H:S.map(q=>({t:q.t, c:q.counts})), ch:keys.map(k=>({k, L:k})), KC, fm:anaEsc, W:isPhone() ? 300 : 440, Ht:isPhone() ? 124 : 160, keep:G=>{ R.cg = G; }});
+  return amountsChart({H:S.map(q=>({t:q.t, c:q.counts})), ch:keys.map(k=>({k, L:k})), KC, fm:anaEsc, W:isPhone() ? 300 : 440, Ht:isPhone() ? 124 : 160, tMin:0.5, keep:G=>{ R.cg = G; }});
 }
 function anaPaint(){ const R = ANA.run; if(R && R.cg) amountsPaint(document.querySelector('#anaDock .mx-chartw'), R.cg, R, R.keyC); }
 (function(){
@@ -11714,7 +11720,7 @@ function anaPaint(){ const R = ANA.run; if(R && R.cg) amountsPaint(document.quer
     if(n === 'pointerup' && c && Math.hypot(ev.clientX - h[0], ev.clientY - h[1]) < 5){ const G = r.cg, q = mixChartAt(ev, c, G), m = G.H.reduce((b, x)=>Math.abs(x.t - q.t) < Math.abs(b.t - q.t) ? x : b), near = G.ch.map(x=>[Math.abs(G.Y(m.c[x.k] || 0) - q.y), x.k]).sort((a, b)=>a[0] - b[0])[0]; if(near && near[0] < 12) r.gpick = r.gpick === near[1] ? null : near[1]; }
     if(ev.pointerType !== 'mouse') r.scrub = null; anaPaint(); }));
   document.addEventListener('click', ev=>{ const b = ev.target.closest && ev.target.closest('#anaDock [data-mxk]'), r = R(); if(b && r){ r.gpick = r.gpick === b.dataset.mxk ? null : b.dataset.mxk; anaPaint(); } });
-  document.addEventListener('keydown', ev=>{ const r = R(), c = document.activeElement; if(!r || !c || !c.closest || !c.closest('#anaDock .mx-chart') || !/^(ArrowLeft|ArrowRight|Escape)$/.test(ev.key)) return; ev.preventDefault(); ev.stopPropagation(); const G = r.cg; r.scrub = ev.key === 'Escape' ? null : Math.max(0, Math.min(G.tMax, (r.scrub == null ? G.tMax : r.scrub) + (ev.key === 'ArrowLeft' ? -1 : 1)*Math.max(0.5, G.tMax/40))); anaPaint(); }, true);
+  document.addEventListener('keydown', ev=>{ const r = R(), c = document.activeElement; if(!r || !c || !c.closest || !c.closest('#anaDock .mx-chart') || !/^(ArrowLeft|ArrowRight|Escape)$/.test(ev.key)) return; ev.preventDefault(); ev.stopPropagation(); const G = r.cg; r.scrub = ev.key === 'Escape' ? null : Math.max(0, Math.min(G.tMax, (r.scrub == null ? G.tMax : r.scrub) + (ev.key === 'ArrowLeft' ? -1 : 1)*Math.max(G.tMax < 4 ? 0.02 : 0.5, G.tMax/40))); anaPaint(); }, true);
 })();
 function anaReactionHTML(){
   if(!ANA.run) anaReactSetup();
@@ -11724,7 +11730,7 @@ function anaReactionHTML(){
     '<div class="ana-temp"><label>Temperature</label><input type="range" class="temp-range" id="anaTemp" min="0" max="1000" value="'+tempPos(P.temp)+'"><span>'+kelvin()+' K</span></div>'+
     '<div class="ana-ctl">'+(R.started && !ANA.held ? '<button type="button" class="ana-go" data-a="pause">Pause</button>' : '<button type="button" class="ana-go" data-a="run">'+(R.started ? 'Carry on ▶' : 'Run the reaction ▶')+'</button>')+
       (R.started ? '<button type="button" class="ana-tg" data-a="nudge" title="Move the molecules part of the way towards each other">Bring them together</button>' : '')+
-      '<button type="button" class="ana-tg" data-a="reset">Start again</button><span class="ana-clock">'+(R.started ? anaRnd((L3.simT||0) - R.t0, 1)+' s · '+R.events.length+' step'+(R.events.length === 1 ? '' : 's') : 'set out and waiting')+'</span></div>';
+      '<button type="button" class="ana-tg" data-a="reset">Start again</button><span class="ana-clock">'+(R.started ? anaRnd((L3.simT||0) - R.t0, 1)+' s · '+R.events.length+' step'+(R.events.length === 1 ? '' : 's')+(anaIsSlow() ? ' · slow motion' : '') : 'set out and waiting')+'</span></div>';
   h += anaSec('pred', 'Prediction', ANA.pred.map(p=>'<div class="ana-pred v-'+p.verdict.replace(/\s/g, '')+'"><span class="ana-kind">'+p.kind+' · '+p.verdict+'</span><b>'+p.title+'</b>'+(p.eq ? '<code>'+p.eq+'</code>' : '')+'<p>'+p.why+'</p></div>').join('')+
     '<p class="ana-note">Worked out before anything moves, from the pKa values, electrode potentials, solubilities and structures the bench knows. Then run it and see.</p>');
   /* the calculators, for whichever predicted reaction is picked */
@@ -17844,14 +17850,14 @@ function mixChartSVG(rows, kind, fm){
 const AMT_COLS = [['#CF1F33', '#D9730D', '#A98600', '#7A4A21'], ['#0072CE', '#2C8C55', '#743A97', '#2F3540']];   /* started with, made: eight that tell apart */
 function amountsChart(o){
   const {H, ch, KC, fm} = o;
-  const W = o.W || 300, Ht = o.Ht || 124, L = 26, R = 8, T = 8, B = 18, tMax = Math.max(4, H[H.length - 1].t), per = o.per || 0;
+  const W = o.W || 300, Ht = o.Ht || 124, L = 26, R = 8, T = 8, B = 18, tMax = Math.max(o.tMin || 4, H[H.length - 1].t), per = o.per || 0;
   const yMax = Math.max(1, ...ch.map(r=>Math.max(...H.map(h=>h.c[r.k] || 0)))), fmtY = v => per ? +(v*per).toPrecision(2) : v;
   const X = t => L + (W - L - R)*t/tMax, Y = v => T + (Ht - T - B)*(1 - v/yMax);
   o.keep({H, ch, X, Y, W, L, R, T, yb:Ht - B, tMax, per});
   let svg = '<svg class="mx-chart" viewBox="0 0 '+W+' '+Ht+'" tabindex="0" role="img" aria-label="Amounts over time. Left and right arrow keys read off a moment.">'+
     '<rect x="0" y="0" width="'+W+'" height="'+Ht+'" fill="transparent"/><line x1="'+L+'" y1="'+(Ht - B)+'" x2="'+(W - R)+'" y2="'+(Ht - B)+'" class="ax"/><line x1="'+L+'" y1="'+T+'" x2="'+L+'" y2="'+(Ht - B)+'" class="ax"/>'+
     '<text x="'+(L - 4)+'" y="'+(T + 4)+'" class="tk" text-anchor="end">'+fmtY(yMax)+'</text><text x="'+(L - 4)+'" y="'+(Ht - B)+'" class="tk" text-anchor="end">0</text>'+
-    '<text x="'+L+'" y="'+(Ht - 4)+'" class="tk">0 s</text><text x="'+(W - R)+'" y="'+(Ht - 4)+'" class="tk" text-anchor="end">'+Math.round(tMax)+' s</text>';
+    '<text x="'+L+'" y="'+(Ht - 4)+'" class="tk">0 s</text><text x="'+(W - R)+'" y="'+(Ht - 4)+'" class="tk" text-anchor="end">'+(tMax < 4 ? tMax.toFixed(1) : Math.round(tMax))+' s</text>';
   for(const r of ch) svg += '<g data-k="'+escH(r.k)+'"><polyline points="'+H.map(h=>X(h.t).toFixed(1)+','+Y(h.c[r.k] || 0).toFixed(1)).join(' ')+'" fill="none" stroke="'+KC.get(r.k)+'" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></g>';
   svg += '<g class="mx-cur"></g></svg>';
   return '<div class="mx-chartw"><span>Amounts over time'+(per ? ' (mol)' : '')+(o.note ? ' \u00b7 water left off the scale' : '')+'<b></b></span>'+svg+
@@ -17863,7 +17869,7 @@ function mixChartPaint(){ amountsPaint(document.querySelector('#mxTally .mx-char
 function amountsPaint(w, G, S, KC){   /* S: which substance is picked (gpick) and the moment being read (scrub) */
   if(!w || !G || !G.H.length) return;
   const H = G.H, at = S.scrub == null ? H[H.length - 1] : H.reduce((b, h)=>Math.abs(h.t - S.scrub) < Math.abs(b.t - S.scrub) ? h : b), val = r => at.c[r.k] || 0;
-  w.querySelector('span>b').textContent = S.scrub == null ? '' : 'at '+Math.round(at.t)+' s';
+  w.querySelector('span>b').textContent = S.scrub == null ? '' : 'at '+(G.tMax < 4 ? at.t.toFixed(2) : Math.round(at.t))+' s';
   w.querySelectorAll('.mx-chart g[data-k]').forEach(g=>{ g.style.opacity = S.gpick && g.dataset.k !== S.gpick ? 0.15 : 1; g.firstChild.setAttribute('stroke-width', g.dataset.k === S.gpick ? 2.8 : 1.8); });
   w.querySelector('.mx-keys').classList.toggle('one', !!S.gpick);
   w.querySelectorAll('[data-mxk]').forEach(b=>{ const r = G.ch.find(c=>c.k === b.dataset.mxk), on = b.dataset.mxk === S.gpick; if(!r) return;   /* used up since the graph was drawn */
@@ -35806,8 +35812,9 @@ function energyPanel(){
 }
 
 /* ============================== versions & recovery ============================== */
-const VERSION = 395;
+const VERSION = 396;
 const CHANGELOG = [
+  [396, 'In Analyse, a run now starts in slow motion, so you can watch fast reactions such as an acid and a base. Nothing reacts before you press Run, and the graph zooms in on a reaction that is over quickly.'],
   [395, 'The molecule library has a new look: sections on the left, a sheet of structures, and a viewer that shows the one you press in 3D, to turn by hand. Point at any structure and it turns into its 3D shape. The top of the bench fits on one row: Stir, Speed and step by step are under Motion, the beaker view is in View & labels, and Reset everything is in More. The graph in Analyse now works like the one in Mix and react.'],
   [394, 'The pictures on the front page turn cleanly when you point at them: no lines in the glass, and nothing shows through what is in front of it. The colours in the logo now blend into each other.'],
   [393, 'A new front page: Explore, Experiment or Learn. Each one shows only what it needs, so the bench has less on it: four tools instead of twelve (the rest are under More tools), equipment on one line each, and a shorter More menu. Record a clip is in More, and the games are under Learn, in Challenges.'],
@@ -36990,7 +36997,7 @@ function frameBody(now){
     /* the 3D bench's own speed, 0.1x to 3x; at 3x a frame is cut into more steps so it stays steady */
     /* step through slows it further, and holds it still after each reaction step */
     stepTick(now);
-    if(!paused && !RP.on && !STEP.hold && !learnHeld() && !(ANA.on && ANA.held) && !expHeld()){ const sp = (L3.speed || 1)*stepRate(now), n = sp > 1.5 ? 2 : 1; for(let i=0;i<n;i++) l3Step(dt*sp/n); l3Pins(); l3Sane(); rpRecord(); } l3FocusTidy();
+    if(!paused && !RP.on && !STEP.hold && !learnHeld() && !(ANA.on && ANA.held) && !expHeld()){ const sp = anaRate((L3.speed || 1)*stepRate(now)), n = sp > 1.5 ? 2 : 1; for(let i=0;i<n;i++) l3Step(dt*sp/n); l3Pins(); l3Sane(); rpRecord(); } l3FocusTidy();
     if(L3.spin && !L3.drag){ L3.yaw += Math.min(dt, 0.05)*0.35; L3.dirty = true; }
     if(LEARN.on && now - (renderLearnDock._t||0) > 1000){ renderLearnDock._t = now; renderLearnDock(); }
     if(RP.on) rpFrame(dt); else l3Draw();
